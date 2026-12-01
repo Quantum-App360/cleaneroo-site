@@ -286,9 +286,38 @@ const connecte = () => sessionActive || !!profilMemorise();
 /** Repères sous le formulaire de l'accueil (prompt 2, partie 2). */
 const REPERES_HEROS = [["carte-bancaire", "Paiement 100 % sécurisé"], ["bouclier-coche", "Cleaneurs vérifiés et assurés"],
   ["appareil-photo", "Compte rendu photo avant / après"], ["cadenas", "Données protégées"]];
+/* Accueil du téléphone façon app iPhone (01/12/2026, demande de Vincent ; lots iOS 40 et 44) : en-tête aux couleurs de la marque
+ * « Je fais nettoyer », les 4 profils en cartes colorées (filet, tuile en dégradé, étiquette), réserver ou décrire son besoin,
+ * bloc nuit « Je suis Cleaner » (même bascule que l'interrupteur de l'en-tête) et « Comment ça marche » en 3 étapes.
+ * Affiché sous 860 px pour les visiteurs ; sur ordinateur, l'accueil habituel reste. Les pages et prix ne changent pas. */
+const PROFILS_ACCUEIL = [
+  ["particulier", "Particulier", "logement", "#0A9BD6", "Mon logement, mon canapé, ma voiture", "Crédit d'impôt de 50 %, selon éligibilité"],
+  ["entreprise", "Professionnel", "bureaux", "#3D7FE8", "Bureaux, commerces, cabinets, copropriétés", "Factures au nom de votre société"],
+  ["pro", "Conciergerie", "cle", "#0FA396", "Locations saisonnières, agences immobilières", "Tous vos logements au même endroit"],
+  ["hotellerie", "Hôtel ou camping", "location", "#DE8200", "Chambres, mobil-homes, chalets, gîtes", "Rotation du jour, unité par unité"],
+];
+function accueilApp() {
+  return `<section class="accueil-app">
+    <div class="aa-entete"><span class="aa-surtitre">${tr("Cleaneroo")}</span><h1>${tr("Je fais nettoyer")}</h1>
+      <p>${tr("Choisissez votre profil : votre espace s'ouvre avec ses prestations et ses prix.")}</p></div>
+    <div class="aa-profils">${PROFILS_ACCUEIL.map(([id, nom, ic, c, sous, tag]) => `<a class="aa-profil" href="#/compte/${id}" style="--c:${c}">
+        <span class="aa-tuile">${icone(ic)}</span><span class="aa-corps"><b>${tr(nom)}</b><span>${tr(sous)}</span><em>${tr(tag)}</em></span><span class="aa-aller" aria-hidden="true">›</span></a>`).join("")}</div>
+    <div class="aa-actions"><a class="bouton plein" href="#/reserver">${icone("ajouter")} ${tr("Réserver un nettoyage")}</a>
+      <button type="button" class="bouton secondaire plein" data-assistant-ia>${icone("instantane")}<span>${tr("Décrire mon besoin")}</span></button>
+      <p class="aa-connexion"><a href="#/compte">${tr("J'ai déjà un compte : me connecter")}</a></p></div>
+    <div class="aa-cleaner"><span class="aa-halo"></span><span class="aa-tuile aa-tuile-nuit">${icone("cleaneurs")}</span>
+      <h2>${tr("Je suis Cleaner")}</h2><p>${tr("Missions près de chez vous, à votre rythme, payées chaque semaine.")}</p>
+      <button type="button" class="bouton aa-bouton-nuit" data-bascule-mode>${tr("Passer en mode Cleaner")}</button></div>
+    <div class="aa-etapes"><h2>${tr("Comment ça marche")}</h2><ol>
+      <li><b>${tr("Décrivez")}</b><span>${tr("Prestation, photos, créneau : le prix s'affiche tout de suite.")}</span></li>
+      <li><b>${tr("Un Cleaner vérifié accepte")}</b><span>${tr("Identité, SIRET, attestation URSSAF et assurance contrôlés.")}</span></li>
+      <li><b>${tr("Vous validez")}</b><span>${tr("Paiement sécurisé à la réservation, versé au Cleaner après votre validation.")}</span></li></ol></div>
+  </section>`;
+}
+
 function pageAccueil() {
   const m = messagesNotif();
-  return `
+  return `${connecte() ? "" : accueilApp()}
   <section class="heros-2026">
     <div class="conteneur heros-grille">
       <div class="heros-texte">

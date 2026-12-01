@@ -3873,3 +3873,62 @@ body.avec-menu .sous-onglets:has([data-sous-onglet="aujourdhui"]), body.avec-men
   .entete { padding-top: env(safe-area-inset-top); }
   .entete.menu-ouvert .nav, .voile-menu { top: calc(68px + env(safe-area-inset-top)) !important; }
 }
+
+/* ================================================================================================
+   Accueil du téléphone façon app iPhone (01/12/2026, app.js accueilApp ; lots iOS 40 et 44). Sous 860 px, il remplace le grand
+   titre, la barre des espaces, « Devenir Cleaneur » et la barre « Être rappelé » du bas (le téléphone reste dans l'en-tête).
+   ================================================================================================ */
+.accueil-app { display: none; }
+@media (max-width: 859px) {
+  .accueil-app { display: block; padding: 0 0 28px; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, Arial, sans-serif; }
+  body:has(.accueil-app) .heros-2026, body:has(.accueil-app) #barre-espaces, body:has(.accueil-app) .rappel-mobile { display: none !important; }
+  .aa-entete { background: linear-gradient(135deg, #0596C4 0%, #04BEE5 48%, #0DC88D 100%); color: #04202A; border-radius: 0 0 28px 28px;
+    padding: 26px 22px 46px; position: relative; overflow: hidden; }
+  .aa-entete::after { content: ""; position: absolute; width: 220px; height: 220px; right: -70px; top: -90px; border-radius: 50%; background: rgba(255,255,255,.22); }
+  .aa-surtitre { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .75; }
+  .aa-entete h1 { font-size: 32px; font-weight: 800; letter-spacing: -.02em; margin: 6px 0 6px; color: #04202A; }
+  .aa-entete p { margin: 0; font-size: 15.5px; line-height: 1.45; max-width: 30ch; color: #04202A; }
+  .aa-profils { display: flex; flex-direction: column; gap: 10px; margin: -24px 16px 0; position: relative; z-index: 1; }
+  .aa-profil { display: flex; align-items: center; gap: 14px; padding: 14px 14px 14px 16px; border-radius: 16px; text-decoration: none; color: var(--texte);
+    background: color-mix(in srgb, var(--c) 4%, var(--surface)); border: 1px solid color-mix(in srgb, var(--c) 18%, var(--separateur));
+    border-left: 4px solid var(--c); box-shadow: 0 4px 12px rgba(15, 16, 21, .10); transition: transform .15s; }
+  .aa-profil:active { transform: scale(.98); }
+  .aa-tuile { width: 46px; height: 46px; border-radius: 13px; flex: none; display: grid; place-items: center;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--c) 70%, #fff), var(--c)); box-shadow: 0 6px 14px color-mix(in srgb, var(--c) 35%, transparent); }
+  .aa-tuile .ico { width: 24px; height: 24px; color: #fff; }
+  .aa-profil:active .aa-tuile { transform: scale(1.06); }
+  .aa-corps { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+  .aa-corps b { font-size: 17px; font-weight: 700; }
+  .aa-corps > span { font-size: 13.5px; color: var(--texte2); }
+  .aa-corps em { align-self: flex-start; margin-top: 5px; font-style: normal; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+    background: color-mix(in srgb, var(--c) 12%, var(--surface)); color: color-mix(in srgb, var(--c) 55%, #000); }
+  .aa-aller { font-size: 24px; color: var(--texte3); }
+  .aa-actions { display: flex; flex-direction: column; gap: 10px; margin: 18px 16px 0; }
+  .aa-actions .bouton { border-radius: 16px; min-height: 52px; }
+  .aa-connexion { text-align: center; margin: 2px 0 0; font-size: 14.5px; }
+  .aa-connexion a { color: var(--primaire); font-weight: 700; text-decoration: none; display: inline-block; padding: 10px; }
+  .aa-cleaner { margin: 22px 16px 0; padding: 22px 20px 20px; border-radius: 24px; position: relative; overflow: hidden; color: #F4FBF9;
+    background: linear-gradient(160deg, #12303A 0%, #0B5B46 70%, #0A7A3E 100%); border: 1px solid rgba(63, 224, 122, .3); box-shadow: 0 12px 32px rgba(0,0,0,.25); }
+  .aa-halo { position: absolute; width: 220px; height: 220px; right: -60px; top: -80px; border-radius: 50%; background: radial-gradient(circle, rgba(63,224,122,.45), transparent 65%); }
+  .aa-tuile-nuit { --c: #12A234; position: relative; }
+  .aa-cleaner h2 { position: relative; font-size: 22px; font-weight: 800; margin: 12px 0 4px; color: #fff; }
+  .aa-cleaner p { position: relative; margin: 0 0 14px; color: #BBD0CD; font-size: 14.5px; }
+  .aa-bouton-nuit { position: relative; width: 100%; border-radius: 16px; background: linear-gradient(90deg, #0DC88D, #1AD934) !important; color: #04261A !important; }
+  .aa-etapes { margin: 26px 16px 0; }
+  .aa-etapes h2 { font-size: 20px; font-weight: 800; margin: 0 0 12px; }
+  .aa-etapes ol { list-style: none; margin: 0; padding: 0; counter-reset: aa; position: relative; }
+  .aa-etapes ol::before { content: ""; position: absolute; left: 15px; top: 16px; bottom: 16px; width: 2px; background: linear-gradient(#04BEE5, #0DC88D); opacity: .5; }
+  .aa-etapes li { counter-increment: aa; position: relative; padding: 2px 0 16px 46px; display: flex; flex-direction: column; gap: 2px; }
+  .aa-etapes li::before { content: counter(aa); position: absolute; left: 0; top: 0; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+    background: linear-gradient(135deg, #0596C4, #0DC88D); color: #04202A; font-weight: 800; font-size: 15px; }
+  .aa-etapes li b { font-size: 16px; }
+  .aa-etapes li span { font-size: 14px; color: var(--texte2); }
+}
+@media (max-width: 859px) and (prefers-reduced-motion: no-preference) {
+  .aa-profil { animation: app-carte .25s cubic-bezier(.2, .8, .2, 1) both; }
+  .aa-profil:nth-child(2) { animation-delay: .06s; } .aa-profil:nth-child(3) { animation-delay: .12s; } .aa-profil:nth-child(4) { animation-delay: .18s; }
+}
+@keyframes app-carte { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (max-width: 859px) and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .aa-corps em { background: color-mix(in srgb, var(--c) 22%, var(--surface)); color: color-mix(in srgb, var(--c) 45%, #fff); }
+}

@@ -163,7 +163,7 @@ export function basculer() {
   const p0 = moi();
   if (!p0) {   // visiteur : site client ⇄ pages Cleaner (01/12/2026)
     const vers = !modeCleaneur(), dansAppli = /^\/(index\.html)?$/.test(location.pathname);
-    transitionCourte(vers, document.activeElement?.closest?.(".bascule-visiteur") || document.querySelector(".bascule-visiteur"), () => {
+    transitionCourte(vers, document.activeElement?.closest?.("[data-bascule-mode]") || document.querySelector(".bascule-visiteur"), () => {
       fixerMode(vers);
       const cible = vers ? "#/mode-cleaneur" : "#/";
       if (dansAppli) { location.hash = cible; window.dispatchEvent(new Event("cleaneroo-mode")); } else location.href = "/" + cible;
