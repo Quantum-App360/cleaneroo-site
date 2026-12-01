@@ -37,7 +37,7 @@ export const SUJETS = {
 
   probleme: { titre: "Résultat insatisfaisant, casse ou dommage", cles: ["litige", "sale", "mal fait", "pas propre", "casse", "cassé", "dommage", "dégât", "vol", "abîmé", "réclamation", "insatisfait"],
     texte: "Avant de valider, vous pouvez **demander une reprise** au Cleaneur. Pour une casse ou un dommage, ouvrez un **litige** depuis la prestation (photos à l'appui) : Cleaneroo réunit les preuves (photos avant / après horodatées, compte rendu, signature) et vous prépare un **dossier prêt à envoyer à l'assurance**. L'indemnisation relève de l'assurance responsabilité civile professionnelle du Cleaneur ou de votre assurance habitation, selon le cas.",
-    liens: [["Mes prestations", "#/mes-demandes"], ["Garantie et assurances", "#/garantie"]], humain: true },
+    liens: [["Mes prestations", "#/mes-demandes"], ["En cas de dommage", "#/garantie"]], humain: true },
 
   factures: { titre: "Factures et attestations", cles: ["facture", "factures", "attestation", "crédit d'impôt", "pdf", "factur-x", "comptable", "tva"],
     texte: "Une **facture PDF** est créée automatiquement à la fin de chaque prestation, dans l'onglet « Factures » de votre espace. Les professionnels reçoivent un PDF au format **Factur-X** (facture électronique lisible par les logiciels comptables et les plateformes agréées). Particuliers : l'attestation annuelle pour le **crédit d'impôt** est dans le même onglet.",

@@ -154,7 +154,7 @@ export const encartPaiementSecurise = () => `<div class="encart-paiement">${icon
 
 /** Bande « Vos garanties Cleaneroo » (accueil, juste après « Comment ça marche ? »). */
 export const bandeGaranties = () => `<section class="bloc bande-garanties"><div class="conteneur">
-  <div class="titre-section revele"><span class="surtitre">En toute confiance</span><h2>Vos garanties Cleaneroo</h2><p class="muet">Sécurisé, vérifié, assuré : ce que Cleaneroo vous garantit à chaque réservation.</p></div>
+  <div class="titre-section revele"><span class="surtitre">En toute confiance</span><h2>Vos garanties Cleaneroo</h2><p class="muet">Paiement sécurisé, intervenants vérifiés et assurés en RC Pro : ce que Cleaneroo contrôle à chaque réservation.</p></div>
   <div class="revele">${blocReassurance()}</div>
   <div class="revele" style="margin-top:22px">${logosPaiement({ classe: "centre" })}</div></div></section>`;
 

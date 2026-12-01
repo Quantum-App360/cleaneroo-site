@@ -65,7 +65,7 @@ export function reglesEnClair() {
  *  et « désinfection ») ; les modules Cleaneroo sont conseillés, jamais imposés (décision du 16/11/2026, base-formations-loi.sql). */
 export function etapesCleaneur() {
   const etapes = [
-    `${tr("Avoir un statut d'indépendant (pas encore auto-entrepreneur ? Création gratuite en ligne sur")} <a href="https://www.autoentrepreneur.urssaf.fr" target="_blank" rel="noopener">autoentrepreneur.urssaf.fr</a>, ${tr("environ 15 minutes)")}`,
+    `${tr("Avoir un statut d'indépendant (pas encore auto-entrepreneur ? La création est gratuite et se fait en ligne sur")} <a href="https://formalites.entreprises.gouv.fr" target="_blank" rel="noopener">formalites.entreprises.gouv.fr</a>${tr(", le guichet unique des formalités d'entreprise)")}`,
     tr("Préparer vos documents (pièce d'identité, SIRET, RC Pro, attestation de vigilance URSSAF)"),
     tr("Déposer votre dossier (zone, prestations ; chaque document vérifié avant activation)"),
     tr("Signer le contrat de prestataire (les modules de formation sont conseillés, gratuits et facultatifs)"),
@@ -76,7 +76,7 @@ export function etapesCleaneur() {
   return `<h2 class="titre-section">${icone("valide", { tuile: true })}${tr("Les étapes")}</h2>
     ${etapes.map((t, i) => `<div class="carte etape-cleaneur"><b>${i + 1}.</b> <span>${t}</span></div>`).join("")}
     <p class="petit" style="margin:4px 0 14px">${tr("Seules les prestations qui exigent un certificat imposé par la loi (Certibiocide pour les nuisibles et la désinfection) ne vous sont proposées qu'avec ce certificat.")}</p>
-    <div class="note bon-a-savoir"><b>${tr("Bon à savoir")}</b> ${tr("Vous ne faites que du ménage chez des particuliers ? Déclarez-vous aussi « services à la personne » (gratuit, en ligne sur la plateforme NOVA) : vos clients pourront bénéficier du crédit d'impôt, ce qui rend vos missions plus attractives. Attention, cette déclaration impose de n'exercer que des services à la personne (pas de bureaux ni de véhicules).")}</div>`;
+    <div class="note bon-a-savoir"><b>${tr("Bon à savoir")}</b> ${tr("Vous faites surtout du ménage chez des particuliers ? Déclarez-vous aussi « services à la personne » (gratuit, en ligne sur la plateforme NOVA) : vos clients pourront bénéficier du crédit d'impôt, selon éligibilité, ce qui rend vos missions plus attractives. Cette déclaration encadre vos autres activités (bureaux, véhicules, conciergeries) : vérifiez les conditions avant de la faire.")}</div>`;
 }
 
 /** Zone et date de lancement (REGLES.LANCEMENT_ZONE et LANCEMENT_DATE, remplies par Vincent). */

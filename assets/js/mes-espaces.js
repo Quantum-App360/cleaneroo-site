@@ -180,7 +180,7 @@ function blocCeQuIlFaut(p) {
   const items = [
     [true, "Prénom, nom et e-mail", "Repris de votre compte."],
     [!!p.telephone, "Téléphone mobile", p.telephone ? "Déjà enregistré." : "Demandé ci-dessous."],
-    [false, "SIRET de micro-entrepreneur", "Création gratuite sur le site officiel de l'URSSAF.", "https://autoentrepreneur.urssaf.fr"],
+    [false, "SIRET de micro-entrepreneur", "Création gratuite en ligne sur le guichet unique des formalités d'entreprise.", "https://formalites.entreprises.gouv.fr"],
     [false, "Assurance RC Pro", "À votre nom, couvrant vos activités de ménage."],
     [false, "Attestation URSSAF et pièce d'identité", "À envoyer dans « Mon dossier »."],
   ];

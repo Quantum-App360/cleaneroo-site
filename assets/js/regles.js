@@ -189,7 +189,6 @@ export const REGLES = {
   ANNULATION_TARDIVE_PCT: 25,
   VALIDATION_AUTO_H: 48,
   POURBOIRE_CHOIX_C: [200, 500, 1000],   // pourboires proposés au client (100 % pour le Cleaneur)
-  GARANTIE_PLAFOND_C: 300000,
   // Accès impossible / client absent (copie de Regles.kt) : après 15 min d'attente, 30 % du prix entre 20 et 60 €.
   INDEMNITE_PCT: 30,
   INDEMNITE_MIN_C: 2000,
