@@ -5297,4 +5297,7 @@ export const T = [
   ["Signature du contrat, puis votre première mission accompagnée.", "Contract signature, then your first supervised job.", "Firma del contratto, poi la tua prima missione accompagnata.", "Firma del contrato y luego tu primera misión acompañada."],
   ["Inscription reçue", "Sign-up received", "Iscrizione ricevuta", "Registro recibido"],
   ["Vous êtes pré-inscrit : vous pourrez recevoir des missions dès que votre SIRET sera actif.", "You are pre-registered: you can receive jobs as soon as your SIRET is active.", "Sei pre-iscritto: potrai ricevere missioni non appena il tuo SIRET sarà attivo.", "Estás pre-registrado: podrás recibir misiones en cuanto tu SIRET esté activo."],
+  ["Votre zone d'intervention", "Your work area", "La tua zona di intervento", "Tu zona de intervención"],
+  ["Jusqu'à quelle distance acceptez-vous de vous déplacer ? Vous ne recevrez que les missions de cette zone. Vous pourrez la changer à tout moment.", "How far are you willing to travel? You will only receive jobs within this area. You can change it at any time.", "Fino a che distanza accetti di spostarti? Riceverai solo le missioni di questa zona. Potrai cambiarla in qualsiasi momento.", "¿Hasta qué distancia aceptas desplazarte? Solo recibirás misiones de esta zona. Podrás cambiarla en cualquier momento."],
+  ["Zone de", "Area of", "Zona di", "Zona de"],
 ];

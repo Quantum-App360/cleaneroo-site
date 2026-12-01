@@ -1,0 +1,87 @@
+// Back-office « Carte des Cleaners » (1er décembre 2026, demande de Vincent) : où les Cleaners sont domiciliés et la zone kilométrique
+// dans laquelle ils interviennent. Position : adresse de l'entreprise géocodée à l'inscription, sinon la commune d'intervention
+// (signalée « position approximative »). Couleur selon l'état du dossier. Données : carte_cleaneurs (administration seulement,
+// outils/base-inscription-cleaners.sql). Rien n'est modifié depuis cet écran ; « Ouvrir le dossier » mène à Dossiers Cleaneurs.
+import { supabase } from "./donnees.js";
+import { chargerLeaflet } from "./cartes.js";
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ETATS = {
+  valide: ["Validé", "#12A234"], a_verifier: ["À vérifier", "#E58A00"], en_creation: ["Entreprise en création", "#3D7FE8"],
+  brouillon: ["Dossier non envoyé", "#8A96A3"], refuse: ["Refusé", "#D0485A"],
+};
+const TYPES = { independant: "Indépendant", societe: "Société", salarie: "Salarié d'une société" };
+const ALERTES = { siret_doublon: "SIRET déjà utilisé", telephone_doublon: "téléphone déjà utilisé", adresse_differente: "adresse différente du registre",
+  en_creation: "pas encore de SIRET", siret_absent: "SIRET manquant ou faux", registre_autre_nom: "SIRET à un autre nom" };
+function etatDe(c) {
+  if (c.dossier === "VALIDE") return "valide";
+  if (c.dossier === "REFUSE") return "refuse";
+  if (c.entreprise_etat === "en_creation") return "en_creation";
+  if (c.dossier === "A_VERIFIER") return "a_verifier";
+  return "brouillon";
+}
+
+let carte = null;
+
+export async function ecranCarte(vue, titre, ouvrirDossier = () => {}, rebrancher = () => {}) {
+  vue.innerHTML = `${titre}<p class="muet">Chargement de la carte…</p>`;
+  rebrancher();
+  const { data, error } = await supabase.rpc("carte_cleaneurs");
+  if (error) {
+    vue.innerHTML = `${titre}<p class="erreur">${esc(/carte_cleaneurs/.test(error.message) ? "La base n'est pas encore à jour : appliquez outils/base-inscription-cleaners.sql." : error.message)}</p>`;
+    return rebrancher();
+  }
+  const tous = (data || []).map(c => ({ ...c, etat: etatDe(c) }));
+  const places = tous.filter(c => c.lat != null && c.lon != null), sans = tous.filter(c => c.lat == null || c.lon == null);
+  const compte = e => tous.filter(c => c.etat === e).length;
+  const choisis = new Set(Object.keys(ETATS));
+  vue.innerHTML = `${titre}
+    <p class="muet">${tous.length} Cleaner${tous.length > 1 ? "s" : ""} · ${places.length} sur la carte${sans.length ? ` · ${sans.length} sans adresse ni ville` : ""}. Cercle : zone d'intervention choisie par le Cleaner.</p>
+    <div class="bo-carte-filtres">${Object.entries(ETATS).map(([k, [nom, coul]]) => `<label><input type="checkbox" data-etat="${k}" checked>
+      <span class="bo-pastille" style="background:${coul}"></span>${nom} (${compte(k)})</label>`).join("")}
+      <label><input type="checkbox" data-zones checked> Afficher les zones</label></div>
+    <div class="bo-carte" id="bo-carte"></div>
+    <div class="bo-carte-liste"><table class="tableau-simple"><tr><th>Cleaner</th><th>Type</th><th>Adresse</th><th>Zone</th><th>Dossier</th><th>À vérifier</th></tr>
+      ${tous.map(c => `<tr data-ligne="${c.id}"><td><b>${esc(c.prenom)} ${esc(c.nom)}</b>${c.raison_sociale ? `<br><small>${esc(c.raison_sociale)}</small>` : ""}</td>
+        <td>${esc(TYPES[c.type] || c.type)}</td><td>${esc(c.adresse || `${c.code_postal} ${c.ville}`)}${c.precision_position === "commune" ? " <small class=\"muet\">(commune)</small>" : c.precision_position === "aucune" ? " <small class=\"erreur\">(non placé)</small>" : ""}</td>
+        <td>${c.zone_km ?? "—"} km</td><td><span class="bo-pastille" style="background:${ETATS[c.etat][1]}"></span> ${ETATS[c.etat][0]}</td>
+        <td>${(c.alertes || []).map(a => esc(ALERTES[a] || a)).join(", ")}</td></tr>`).join("")}</table></div>`;
+  rebrancher();
+  let L;
+  try { L = await chargerLeaflet(); } catch { vue.querySelector("#bo-carte").innerHTML = `<p class="erreur" style="padding:16px">La carte n'a pas pu se charger.</p>`; return; }
+  if (carte) { carte.remove(); carte = null; }
+  carte = L.map("bo-carte", { scrollWheelZoom: true });
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "© OpenStreetMap" }).addTo(carte);
+  const couche = L.layerGroup().addTo(carte), marqueurs = new Map();
+  const dessiner = () => {
+    couche.clearLayers(); marqueurs.clear();
+    const zones = vue.querySelector("[data-zones]").checked;
+    const visibles = places.filter(c => choisis.has(c.etat));
+    for (const c of visibles) {
+      const coul = ETATS[c.etat][1];
+      if (zones && c.zone_km) L.circle([c.zone_lat ?? c.lat, c.zone_lon ?? c.lon], { radius: c.zone_km * 1000, color: coul, weight: 1, fillColor: coul, fillOpacity: .06 }).addTo(couche);
+      const m = L.circleMarker([c.lat, c.lon], { radius: 9, color: "#fff", weight: 2, fillColor: coul, fillOpacity: 1, dashArray: c.precision_position === "commune" ? "3" : null })
+        .bindPopup(`<div class="bo-popup"><b>${esc(c.prenom)} ${esc(c.nom)}</b>${c.raison_sociale ? `<br>${esc(c.raison_sociale)}` : ""}
+          <p>${esc(TYPES[c.type] || c.type)} · ${ETATS[c.etat][0]}</p>
+          <p>${esc(c.adresse || `${c.code_postal} ${c.ville}`)}${c.precision_position === "commune" ? "<br><small>Position approximative (commune d'intervention)</small>" : ""}</p>
+          <p>Zone : ${c.zone_km ?? "—"} km${c.telephone ? ` · <a href="tel:${esc(c.telephone)}">${esc(c.telephone)}</a>` : ""}</p>
+          ${c.siret ? `<p>SIRET ${esc(c.siret)}</p>` : ""}
+          ${(c.alertes || []).length ? `<p style="color:#D0485A">À vérifier : ${(c.alertes || []).map(a => esc(ALERTES[a] || a)).join(", ")}</p>` : ""}
+          <button type="button" class="bouton petit-bouton" data-ouvrir="${c.id}">Ouvrir le dossier</button></div>`)
+        .addTo(couche);
+      marqueurs.set(c.id, m);
+    }
+    const pts = visibles.map(c => [c.lat, c.lon]);
+    if (pts.length) carte.fitBounds(L.latLngBounds(pts).pad(0.3), { maxZoom: 11 });
+    else carte.setView([43.7, 6.4], 7);   // Provence-Alpes-Côte d'Azur et Corse par défaut
+  };
+  dessiner();
+  carte.on("popupopen", e => e.popup.getElement()?.querySelector("[data-ouvrir]")?.addEventListener("click", ev => ouvrirDossier(ev.currentTarget.dataset.ouvrir)));
+  vue.querySelectorAll("[data-etat]").forEach(c => c.onchange = () => { c.checked ? choisis.add(c.dataset.etat) : choisis.delete(c.dataset.etat); dessiner(); });
+  vue.querySelector("[data-zones]").onchange = dessiner;
+  vue.querySelectorAll("[data-ligne]").forEach(tr => tr.onclick = () => {
+    const m = marqueurs.get(tr.dataset.ligne);
+    if (m) { carte.setView(m.getLatLng(), 12); m.openPopup(); document.getElementById("bo-carte").scrollIntoView({ behavior: "smooth", block: "center" }); }
+    else ouvrirDossier(tr.dataset.ligne);
+  });
+}

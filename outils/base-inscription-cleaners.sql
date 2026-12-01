@@ -9,6 +9,8 @@
 -- 4. siret_deja_inscrit : contrôle en direct pendant l'inscription.
 -- 5. Ajout du SIRET plus tard (entreprise en création) : la gestion est prévenue, le dossier repasse « à vérifier ».
 -- 6. Validation d'un dossier refusée sans SIRET (sauf salarié d'une société Cleaner) : pas de missions tant que le SIRET n'est pas actif.
+-- 7. Domicile des Cleaners sur une carte (gestion) : position de l'adresse de l'entreprise (géocodée à l'inscription), zone kilométrique
+--    choisie à l'inscription (profils.zone_km), fonction carte_cleaneurs (administration seulement).
 -- Script rejouable. Ne touche ni aux prix, ni aux commissions, ni aux paiements.
 
 -- 1. Colonnes -----------------------------------------------------------------------------------------------------------------------
@@ -19,6 +21,8 @@ alter table public.profils add column if not exists entreprise_etat text not nul
 alter table public.profils add column if not exists siret_controle jsonb;
 alter table public.profils add column if not exists inscription_alertes text[] not null default '{}';
 alter table public.profils add column if not exists conditions_cleaner_le timestamptz;
+alter table public.profils add column if not exists adresse_lat double precision;
+alter table public.profils add column if not exists adresse_lon double precision;
 grant update (raison_sociale) on public.profils to authenticated;
 
 -- 4. Contrôle en direct : ce SIRET est-il déjà celui d'un compte ? (le SIRET est une donnée publique du registre)
@@ -41,6 +45,7 @@ declare
   v_ctl jsonb := case when jsonb_typeof(m->'siret_controle') = 'object' then m->'siret_controle' end;
   v_tel text := regexp_replace(coalesce(m->>'telephone', ''), '[^0-9]', '', 'g');
   v_alertes text[] := '{}';
+  v_alat double precision; v_alon double precision; v_km integer;
   v_etat text;
   p public.profils;
   norm_adr text; norm_reg text;
@@ -66,12 +71,21 @@ begin
     v_alertes := v_alertes || ('registre_' || coalesce(v_ctl->>'etat', 'inconnu'))::text;
   end if;
   v_etat := case when v_creation then 'en_creation' else 'a_verifier' end;
+  -- Position de l'adresse (France métropolitaine et Corse) et zone kilométrique choisie.
+  begin
+    v_alat := nullif(m->>'adresse_lat', '')::double precision; v_alon := nullif(m->>'adresse_lon', '')::double precision;
+    v_km := nullif(m->>'zone_km', '')::integer;
+  exception when others then v_alat := null; v_alon := null; v_km := null; end;
+  if v_alat is null or v_alon is null or v_alat not between 40 and 52 or v_alon not between -6 and 10 then v_alat := null; v_alon := null; end if;
+  if v_km is not null and v_km not between 1 and 100 then v_km := null; end if;
   perform set_config('cleaneroo.inscription', '1', true);   -- le déclencheur « SIRET ajouté » ne prévient pas une 2e fois
   update public.profils set
     siret = case when v_sir <> '' then v_sir else siret end,
     raison_sociale = case when v_rs <> '' then v_rs else raison_sociale end,
     adresse = case when v_adr <> '' then v_adr else adresse end,
     adresse_registre = v_reg,
+    adresse_lat = coalesce(v_alat, adresse_lat), adresse_lon = coalesce(v_alon, adresse_lon),
+    zone_km = coalesce(v_km, zone_km),
     entreprise_etat = v_etat,
     siret_controle = coalesce(v_ctl, siret_controle),
     inscription_alertes = v_alertes,
@@ -138,10 +152,31 @@ begin
   execute replace(f, ancien, nouveau);
 end $$;
 
+-- 7. Carte des Cleaners (gestion) : domicile (adresse de l'entreprise, sinon la commune d'intervention), zone, état du dossier.
+create or replace function public.carte_cleaneurs() returns table (id uuid, prenom text, nom text, type text, raison_sociale text, telephone text,
+  adresse text, code_postal text, ville text, lat double precision, lon double precision, precision_position text,
+  zone_lat double precision, zone_lon double precision, zone_km smallint, dossier text, entreprise_etat text, siret text,
+  alertes text[], inscrit_le timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select p.id, p.prenom, p.nom,
+    case when p.employeur_id is not null then 'salarie' when coalesce(p.societe, '') <> '' and coalesce(p.siret_societe, '') <> '' then 'societe' else 'independant' end,
+    coalesce(nullif(p.raison_sociale, ''), p.societe, ''), coalesce(p.telephone, ''), coalesce(p.adresse, ''), coalesce(p.code_postal, ''), coalesce(p.ville, ''),
+    coalesce(p.adresse_lat, p.zone_lat), coalesce(p.adresse_lon, p.zone_lon),
+    case when p.adresse_lat is not null then 'adresse' when p.zone_lat is not null then 'commune' else 'aucune' end,
+    p.zone_lat, p.zone_lon, p.zone_km, coalesce(p.dossier, ''), coalesce(p.entreprise_etat, ''), coalesce(p.siret, ''),
+    coalesce(p.inscription_alertes, '{}'), p.cree_le
+  from public.profils p
+  where public.est_admin() and 'cleaneur' = any (coalesce(p.statuts, '{}')) and p.banni_le is null
+  order by p.cree_le desc;
+$$;
+revoke all on function public.carte_cleaneurs() from public, anon;
+grant execute on function public.carte_cleaneurs() to authenticated;
+
 -- Contrôle (lecture seule) : à lire dans les résultats.
 select 'colonnes' as controle, (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'profils'
   and column_name in ('raison_sociale', 'adresse_registre', 'entreprise_etat', 'siret_controle', 'inscription_alertes', 'conditions_cleaner_le')) = 6 as ok
 union all select 'déclencheur inscription', exists (select 1 from pg_trigger where tgname = 'apres_inscription_zentreprise')
 union all select 'déclencheur SIRET ajouté', exists (select 1 from pg_trigger where tgname = 'profils_siret_ajoute')
 union all select 'SIRET unique', exists (select 1 from pg_indexes where indexname = 'profils_siret_unique')
+union all select 'carte des Cleaners', exists (select 1 from pg_proc where proname = 'carte_cleaneurs')
 union all select 'validation sans SIRET refusée', position('sans_siret' in pg_get_functiondef('public.decider_dossier_cleaneur(uuid, boolean, text)'::regprocedure)) > 0;

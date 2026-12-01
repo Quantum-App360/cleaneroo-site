@@ -4042,3 +4042,23 @@ body.avec-menu .sous-onglets:has([data-sous-onglet="aujourdhui"]), body.avec-men
 .ic-frise div { display: flex; flex-direction: column; gap: 2px; }
 .ic-frise small { color: var(--texte-doux, #6B7785); }
 @media (max-width: 600px) { .ic-carte { padding: 16px; } .ic-actions { flex-direction: column-reverse; } .ic-actions .plein { max-width: none; } }
+.ic-zone { margin: 6px 0 10px; padding: 14px; border-radius: 14px; border: 1px solid var(--separateur, #E3E8EF); }
+.ic-zone-titre { margin: 0 0 10px; display: flex; flex-direction: column; gap: 3px; }
+.ic-zone-titre small { font-size: 13px; color: var(--texte-doux, #6B7785); }
+.ic-km { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.ic-km label { cursor: pointer; }
+.ic-km input { position: absolute; opacity: 0; pointer-events: none; }
+.ic-km span { display: inline-block; padding: 8px 12px; border-radius: 999px; border: 1.5px solid var(--separateur, #E3E8EF); font-weight: 700; font-size: 14px; }
+.ic-km input:checked + span { background: var(--primaire, #0A9BD6); border-color: var(--primaire, #0A9BD6); color: #fff; }
+.ic-km input:focus-visible + span { outline: 2px solid var(--primaire, #0A9BD6); outline-offset: 2px; }
+.ic-carte-zone { height: 210px; border-radius: 12px; overflow: hidden; z-index: 0; }
+/* Back-office : carte des Cleaners */
+.bo-carte { height: 560px; border-radius: 14px; overflow: hidden; border: 1px solid #E3E8EF; z-index: 0; }
+.bo-carte-filtres { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 8px 0 12px; }
+.bo-carte-filtres label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.bo-pastille { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
+.bo-carte-liste { margin-top: 14px; }
+.bo-carte-liste tr { cursor: pointer; }
+.bo-carte-liste tr:hover td { background: rgba(10,155,214,.06); }
+.bo-popup b { font-size: 15px; }
+.bo-popup p { margin: 4px 0; }

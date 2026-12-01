@@ -13,6 +13,7 @@ import { icone } from "./icones.js";
 import { esc } from "./commun.js";
 import { consulterEntreprise, comparerTitulaire } from "./siret-officiel.js";
 import { champCodeParrain, oublierCodeParrain } from "./parrainage.js";
+import { chercherAdresse, chargerLeaflet } from "./cartes.js";
 
 const CLE = "cleaneroo-inscription-cleaner";
 const QUALITES = ["Gérant(e)", "Président(e)", "Directeur(rice) général(e)", "Responsable d'exploitation", "Associé(e)", "Autre"];
@@ -21,7 +22,7 @@ const MDP_MIN = 10;
 /** Ce qui a été saisi, gardé 1 h sur l'appareil (jamais le mot de passe). */
 let etat = null;
 const nouvelEtat = type => ({ type, etape: type ? 1 : 0, enCreation: false, siret: "", raisonSociale: "", rue: "", cpEntreprise: "", communeEntreprise: "",
-  adresseRegistre: "", qualite: "", civilite: "", prenom: "", nom: "", telephone: "", cp: "", ville: "", email: "", le: Date.now() });
+  adresseRegistre: "", qualite: "", civilite: "", prenom: "", nom: "", telephone: "", cp: "", ville: "", email: "", zoneKm: REGLES.ZONE_KM_DEFAUT, le: Date.now() });
 function charger(type) {
   try { const x = JSON.parse(localStorage.getItem(CLE) || "null"); if (x && Date.now() - x.le < 3600e3) return { ...nouvelEtat(type), ...x, type: type || x.type, etape: type && x.type !== type ? 1 : x.etape }; } catch { /* rien */ }
   return nouvelEtat(type);
@@ -131,6 +132,9 @@ function etapeVous() {
     <label class="champ">${tr("Téléphone mobile")}<input type="tel" name="telephone" maxlength="20" autocomplete="tel" value="${esc(etat.telephone)}" required></label>
     <div class="grille-2"><label class="champ">${tr("Code postal où vous intervenez")}<input name="cp" inputmode="numeric" maxlength="5" autocomplete="off" value="${esc(etat.cp || etat.cpEntreprise)}" required></label>
       <label class="champ">${tr("Ville où vous intervenez")}<input name="ville" maxlength="100" autocomplete="off" value="${esc(etat.ville || etat.communeEntreprise)}" required></label></div>
+    <div class="ic-zone"><p class="ic-zone-titre"><b>${tr("Votre zone d'intervention")}</b><small>${tr("Jusqu'à quelle distance acceptez-vous de vous déplacer ? Vous ne recevrez que les missions de cette zone. Vous pourrez la changer à tout moment.")}</small></p>
+      <div class="ic-km" role="radiogroup" aria-label="${esc(tr("Votre zone d'intervention"))}">${REGLES.ZONES_KM.filter(k => k <= 50).map(k => `<label><input type="radio" name="zoneKm" value="${k}" ${Number(etat.zoneKm) === k ? "checked" : ""}><span>${k} km</span></label>`).join("")}</div>
+      <div class="ic-carte-zone" data-carte-zone hidden></div><p class="petit muet" data-legende-zone></p></div>
     <p class="erreur" data-erreur role="alert"></p>
     <div class="ic-actions"><button type="button" class="bouton secondaire" data-retour>‹ ${tr("Retour")}</button><button type="submit" class="bouton plein">${tr("Continuer")}</button></div>`;
 }
@@ -207,6 +211,7 @@ function brancher(vue) {
       f.siret.addEventListener("blur", () => { garderChamps(f); controlerSiret(vue, f); });
     }
   }
+  if (etat.etape === 2) brancherZone(vue, f);
   if (etat.etape === 3) {
     const jauge = vue.querySelector("[data-jauge]"), texte = vue.querySelector("[data-jauge-texte]");
     f.mdp.addEventListener("input", () => {
@@ -232,6 +237,9 @@ function brancher(vue) {
       if (etat.rue.trim().length < 4) return erreurSur(vue, "Indiquez le numéro et la rue.", "rue");
       if (!/^[0-9]{5}$/.test(etat.cpEntreprise) || etat.communeEntreprise.trim().length < 2) return erreurSur(vue, "Indiquez le code postal et la ville de l'adresse.", "cpEntreprise");
       if (etat.type === "societe" && !etat.qualite) return erreurSur(vue, "Indiquez votre qualité dans la société.", "qualite");
+      // Position de l'adresse (carte des Cleaners en gestion, centre de la zone par défaut) ; le service indisponible ne bloque rien.
+      const pos = await chercherAdresse(`${etat.rue} ${etat.cpEntreprise} ${etat.communeEntreprise}`, etat.cpEntreprise).catch(() => null);
+      etat.adrLat = pos?.lat ?? null; etat.adrLon = pos?.lon ?? null;
       etat.etape = 2; sauver(); return rendre(vue);
     }
     if (etat.etape === 2) {
@@ -275,6 +283,7 @@ function garderChamps(f) {
   for (const k of ["siret", "raisonSociale", "rue", "cpEntreprise", "communeEntreprise", "qualite", "prenom", "nom", "telephone", "cp", "ville", "email"])
     if (f[k] && typeof f[k].value === "string") etat[k] = k === "siret" ? chiffres(f[k].value) : f[k].value.trim();
   const c = f.querySelector("[name=civilite]:checked"); if (c) etat.civilite = c.value;
+  const z = f.querySelector("[name=zoneKm]:checked"); if (z) etat.zoneKm = Number(z.value);
 }
 
 async function creer(vue, f, email) {
@@ -290,7 +299,8 @@ async function creer(vue, f, email) {
     civilite: etat.civilite, telephone: chiffres(etat.telephone).length ? etat.telephone.replace(/[^0-9+]/g, "") : "", qualite: soc ? etat.qualite : "",
     typeCleaneur: etat.type, engagement: soc && f.engagement.checked, codePostal: etat.cp, ville: etat.ville, zoneLat: etat.lat ?? null, zoneLon: etat.lon ?? null,
     siret: etat.enCreation ? "" : etat.siret, raisonSociale: etat.raisonSociale, adresse, adresseRegistre: fiche?.adresse || "",
-    siretControle, enCreation: !soc && etat.enCreation, conditionsCleaner: new Date().toISOString() });
+    siretControle, enCreation: !soc && etat.enCreation, conditionsCleaner: new Date().toISOString(),
+    adresseLat: etat.adrLat ?? null, adresseLon: etat.adrLon ?? null, zoneKm: Number(etat.zoneKm) || REGLES.ZONE_KM_DEFAUT });
   oublierCodeParrain();
   try { localStorage.setItem("cleaneroo-sous-onglet-cleaneur", "profil"); } catch { /* rien */ }
   const { ecranConfirmerEmail, ecranCompteExistant } = await import("./compte.js");
@@ -320,4 +330,38 @@ export function friseSuite(enCreation = false) {
   return `<div class="ic-suite"><h2>${tr("Inscription reçue")}</h2>
     ${enCreation ? `<p class="note">${tr("Vous êtes pré-inscrit : vous pourrez recevoir des missions dès que votre SIRET sera actif.")}</p>` : ""}
     <ol class="ic-frise">${etapes.map(([t, d, ok]) => `<li class="${ok ? "faite" : ""}"><span>${ok ? "✓" : ""}</span><div><b>${tr(t)}</b><small>${tr(d)}</small></div></li>`).join("")}</ol></div>`;
+}
+
+/* Étape 2 : aperçu de la zone d'intervention sur une carte (cercle autour de la ville choisie, sinon de l'adresse). */
+let carteZone = null;
+async function brancherZone(vue, f) {
+  const boite = vue.querySelector("[data-carte-zone]"), legende = vue.querySelector("[data-legende-zone]");
+  let centre = null, cle = "";
+  const maj = async () => {
+    const km = Number(f.querySelector("[name=zoneKm]:checked")?.value || etat.zoneKm), cp = f.cp.value.trim(), ville = f.ville.value.trim();
+    const k = `${cp}|${ville.toLowerCase()}`;
+    if (k !== cle) {
+      cle = k;
+      centre = /^[0-9]{5}$/.test(cp) && ville.length > 1 ? await chercherAdresse(ville, cp).catch(() => null) : null;
+      if (!centre && etat.adrLat) centre = { lat: etat.adrLat, lon: etat.adrLon, ville: etat.communeEntreprise };
+    }
+    if (!centre || !boite.isConnected) { boite.hidden = true; legende.textContent = ""; return; }
+    try {
+      const L = await chargerLeaflet();
+      boite.hidden = false;
+      if (carteZone && carteZone.getContainer() !== boite) { carteZone.remove(); carteZone = null; }
+      if (!carteZone) {
+        carteZone = L.map(boite, { zoomControl: false, attributionControl: true, scrollWheelZoom: false, dragging: false, doubleClickZoom: false, touchZoom: false });
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "© OpenStreetMap" }).addTo(carteZone);
+      }
+      carteZone.eachLayer(l => { if (!(l instanceof L.TileLayer)) carteZone.removeLayer(l); });
+      const cercle = L.circle([centre.lat, centre.lon], { radius: km * 1000, color: "#12A234", weight: 2, fillColor: "#12A234", fillOpacity: .12 }).addTo(carteZone);
+      L.circleMarker([centre.lat, centre.lon], { radius: 6, color: "#fff", weight: 2, fillColor: "#12A234", fillOpacity: 1 }).addTo(carteZone);
+      carteZone.fitBounds(cercle.getBounds(), { padding: [10, 10] });
+      legende.textContent = `${tr("Zone de")} ${km} km ${tr("autour de")} ${centre.ville || ville}.`;
+    } catch { boite.hidden = true; }
+  };
+  f.querySelectorAll("[name=zoneKm]").forEach(r => r.addEventListener("change", () => { etat.zoneKm = Number(r.value); sauver(); maj(); }));
+  f.cp.addEventListener("change", maj); f.ville.addEventListener("change", maj);
+  maj();
 }
