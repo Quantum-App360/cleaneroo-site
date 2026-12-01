@@ -4073,3 +4073,20 @@ body.mode-cleaneur .cesu-apercu { background: #4A3500; color: #FFE2A0; }
 @media (max-width: 600px) { .cta-cleaner .bouton { width: 100%; justify-content: center; } }
 .fond-cleaneroo .cta-cleaner .bouton:not(.clair):not(.secondaire):not(.danger) { background: var(--degrade); color: #05220F; border: 0; }
 .heros-cleaner { min-height: 0 !important; }
+
+/* Accueil Cleaner : vraie photo (image générée, 01/12/2026) sous un voile vert foncé pour que le texte reste lisible. */
+.fond-cleaneroo.heros-cleaner {
+  background:
+    linear-gradient(180deg, rgba(6, 34, 30, .94) 0%, rgba(8, 44, 40, .86) 45%, rgba(8, 44, 40, .55) 75%, rgba(8, 44, 40, .35) 100%),
+    url("img/cleaner-accueil-780.webp") center bottom / cover no-repeat, #0B2F33 !important;
+}
+.heros-cleaner .bulle, .heros-cleaner .vagues { display: none; }
+@media (min-width: 861px) {
+  .fond-cleaneroo.heros-cleaner {
+    padding: 56px 0 64px !important;
+    background:
+      linear-gradient(90deg, rgb(8, 44, 40) 0%, rgb(8, 44, 40) 42%, rgba(8, 44, 40, .55) 58%, rgba(8, 44, 40, .2) 80%, rgba(8, 44, 40, .1) 100%),
+      url("img/cleaner-accueil-grand.webp") right 88% / 60% auto no-repeat, rgb(8, 44, 40) !important;
+  }
+}
+.heros-cleaner .cta-cleaner .lien-bouton, .heros-cleaner .partager-cleaneur, .heros-cleaner .etiquette { text-shadow: 0 1px 8px rgba(0, 0, 0, .55); }
