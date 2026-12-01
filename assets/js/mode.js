@@ -71,22 +71,36 @@ export function basculeVisiteur() {
     title="${tr(c ? "Revenir au site client" : "Passer en mode Cleaner")}"><span class="cote-client">${tr("Client")}</span><span class="interrupteur" aria-hidden="true"><i></i></span><span class="cote-cleaner">${tr("Cleaner")}</span></button>`;
 }
 
-/** Petite transition de l'interrupteur des visiteurs (01/12/2026, environ 0,7 s) : le curseur glisse, un voile aux couleurs de
- *  l'espace d'arrivée (vert Cleaner, bleu client) s'ouvre en cercle depuis l'interrupteur, la page change dessous, puis il s'efface. */
+/** Transition de l'interrupteur des visiteurs (01/12/2026, refaite à la demande de Vincent, environ 1,1 s) :
+ *  1. le curseur glisse ; 2. un rideau aux couleurs de l'espace d'arrivée s'ouvre en cercle depuis l'interrupteur, avec des
+ *  halos lumineux et des bulles qui montent ; 3. au centre, la tuile du logo apparaît avec un léger rebond, puis le nom de
+ *  l'espace, sa promesse et une barre qui se remplit ; 4. la page change dessous, le rideau s'efface en s'agrandissant
+ *  et le nouveau contenu arrive en fondu. Rien de tout cela si l'appareil demande moins d'animations. */
 function transitionCourte(versCleaneur, origine, puis) {
   document.querySelectorAll(".bascule-visiteur").forEach(b => { b.classList.toggle("actif", versCleaneur); b.setAttribute("aria-pressed", String(versCleaneur)); });
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) { puis(); return; }
   const r = origine?.getBoundingClientRect(), x = r ? r.left + r.width / 2 : innerWidth - 60, y = r ? r.top + r.height / 2 : 30;
+  const bulles = Array.from({ length: 10 }, (_, i) => `<i style="left:${6 + i * 9.5 + Math.random() * 5}%;--t:${10 + Math.round(Math.random() * 26)}px;--d:${Math.round(Math.random() * 260)}ms;--h:${40 + Math.round(Math.random() * 35)}vh"></i>`).join("");
   const v = document.createElement("div");
   v.className = `transition-mode ${versCleaneur ? "vers-cleaneur" : "vers-client"}`;
   v.setAttribute("aria-hidden", "true");
   v.style.setProperty("--x", `${x}px`); v.style.setProperty("--y", `${y}px`);
-  v.innerHTML = `<b>${tr(versCleaneur ? "Espace Cleaner" : "Espace client")}</b>`;
+  v.innerHTML = `<span class="tm-halo h1"></span><span class="tm-halo h2"></span><span class="tm-bulles">${bulles}</span>
+    <span class="tm-centre"><span class="tm-tuile"><img src="/assets/img/logo-marque.svg?v=3" alt="" width="56" height="56"></span>
+      <b>${tr(versCleaneur ? "Espace Cleaner" : "Espace client")}</b>
+      <small>${tr(versCleaneur ? "Vos missions, près de chez vous" : "Le ménage, 100 % digitalisé et sécurisé")}</small>
+      <span class="tm-barre"><i></i></span></span>`;
   setTimeout(() => {
     document.body.append(v);
-    setTimeout(() => { puis(); scrollTo(0, 0); setTimeout(() => v.classList.add("sort"), 120); }, 380);
-    setTimeout(() => v.remove(), 1200);
-  }, 180);   // le curseur a glissé avant que le voile s'ouvre
+    setTimeout(() => {
+      puis(); scrollTo(0, 0);
+      const vue = document.getElementById("vue");
+      vue?.classList.remove("entree-mode"); void vue?.offsetWidth; vue?.classList.add("entree-mode");
+      setTimeout(() => vue?.classList.remove("entree-mode"), 800);
+      setTimeout(() => v.classList.add("sort"), 140);
+    }, 760);
+    setTimeout(() => v.remove(), 1500);
+  }, 170);   // le curseur a glissé avant que le rideau s'ouvre
 }
 
 /** Transition « mousse et raclette » (18 novembre 2026) : des bulles de savon gonflent et couvrent l'écran,

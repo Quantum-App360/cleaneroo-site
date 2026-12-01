@@ -4945,4 +4945,6 @@ export const T = [
   ["Ville où vous intervenez", "Town where you work", "Città in cui lavora", "Ciudad donde trabaja"]
   ["Indiquez le code postal et la ville où vous intervenez.", "Enter the postcode and the town where you work.", "Indichi il codice postale e la città in cui lavora.", "Indique el código postal y la ciudad donde trabaja."]
   ["Ville introuvable pour ce code postal : vérifiez l'orthographe.", "Town not found for this postcode: check the spelling.", "Città non trovata per questo codice postale: controlli l'ortografia.", "Ciudad no encontrada para este código postal: compruebe la ortografía."]
+  ["Vos missions, près de chez vous", "Your jobs, close to home", "Le sue missioni, vicino a casa", "Sus misiones, cerca de casa"],
+  ["Le ménage, 100 % digitalisé et sécurisé", "Cleaning, 100% digital and secure", "Le pulizie, 100% digitali e sicure", "La limpieza, 100 % digital y segura"],
 ];
