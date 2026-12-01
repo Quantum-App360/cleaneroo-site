@@ -4058,3 +4058,18 @@ body.mode-cleaneur .cesu-apercu { background: #4A3500; color: #FFE2A0; }
 /* 01/12/2026, demande de Vincent : partie client toujours sur fond clair (comme le site vitrine et l'app iPhone), même si le
    téléphone est en mode sombre ; partie Cleaner toujours sombre (body.mode-cleaneur). Les pages portent <html data-theme="light">. */
 :root[data-theme="light"] { color-scheme: light; }
+
+/* Accueil Cleaner (01/12/2026, demande de Vincent) : bouton « Je deviens Cleaner », partage discret, barre du bas « Je m'inscris ». */
+.heros-cleaner .accroche-cleaner { font-size: clamp(18px, 4.6vw, 22px); font-weight: 600; margin: 0 0 14px; }
+.cta-cleaner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 18px 0 6px; }
+.cta-cleaner .bouton { min-height: 52px; padding: 0 26px; font-size: 17px; }
+.partage-discret { margin-top: 6px; }
+.partage-discret .partager-cleaneur { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; opacity: .85; }
+.rappel-mobile .rappel-inscription { display: none; }
+@media (max-width: 860px) {
+  body.mode-cleaneur.visiteur .rappel-mobile [data-rappel] { display: none; }
+  body.mode-cleaneur.visiteur .rappel-mobile .rappel-inscription { display: flex; align-items: center; justify-content: center; background: var(--degrade); color: #05220F; font-weight: 800; text-decoration: none; }
+}
+@media (max-width: 600px) { .cta-cleaner .bouton { width: 100%; justify-content: center; } }
+.fond-cleaneroo .cta-cleaner .bouton:not(.clair):not(.secondaire):not(.danger) { background: var(--degrade); color: #05220F; border: 0; }
+.heros-cleaner { min-height: 0 !important; }

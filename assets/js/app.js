@@ -458,7 +458,7 @@ function reveler(racine) {
 }
 
 function pageInscription(type = "client") {
-  return `<section class="fond-cleaneroo" style="padding:40px 0 90px">${decor([[90, 20, 90], [4, 60, 60]], [])}
+  return `<section class="fond-cleaneroo heros-cleaner" style="padding:32px 0 36px">${decor([[90, 20, 90], [4, 60, 60]], [])}
     <div class="conteneur"><h1 style="margin-top:10px">Les réservations ouvrent très bientôt</h1><div class="trait-corail"></div>
       <p class="slogan" style="font-size:20px;font-weight:600;margin:0">${MESSAGE_LANCEMENT}</p></div></section>
   <section class="bloc"><div class="etroit">${formulaireInscription(type, type === "cleaneur")}</div></section>`;
@@ -501,12 +501,13 @@ function blocOffreCleaneurs() {
  *  règles du jeu, étapes, un seul parcours d'inscription. Contenu dans devenir-cleaneur.js ; partagée par https://cleaneroo.fr/cleaneur/. */
 function pageDevenir() {
   const ex = exempleCleaneur();
-  return `<section class="fond-cleaneroo" style="padding:40px 0 90px">${decor([[90, 20, 90], [4, 60, 60]], [])}
-    <div class="conteneur"><h1>Devenir Cleaneur</h1><div class="trait-corail"></div>
-      <p class="accroche-gain"><b>${accrocheGain(ex)}</b> <button type="button" class="lien-bouton" data-defiler-gain>${tr("Voir le détail")} ›</button></p>
-      <p>Travaillez à votre rythme, près de chez vous.</p>
-      <div class="etiquettes"><span class="etiquette">Missions proches</span><span class="etiquette">Compte rendu guidé</span><span class="etiquette">Paiement sécurisé</span></div>
-      <div class="partage-cleaneur">${boutonPartagerCleaneur()}</div></div></section>
+  return `<section class="fond-cleaneroo heros-cleaner" style="padding:32px 0 44px">${decor([[90, 20, 90], [4, 60, 60]], [])}
+    <div class="conteneur"><h1>${tr("Devenir Cleaner")}</h1><div class="trait-corail"></div>
+      <p class="accroche-cleaner">${tr("Des missions de ménage près de chez vous, à votre rythme.")}</p>
+      <div class="etiquettes"><span class="etiquette">${tr("Vous choisissez vos missions")}</span><span class="etiquette">${tr("Paiement chaque semaine")}</span><span class="etiquette">${tr("Inscription en 3 minutes")}</span></div>
+      <div class="cta-cleaner"><a class="bouton" href="#/devenir-cleaneur/inscription">${tr("Je deviens Cleaner")} ›</a>
+        <button type="button" class="lien-bouton" data-defiler-gain>${tr("Combien je gagne ?")}</button></div>
+      <div class="partage-cleaneur partage-discret">${boutonPartagerCleaneur()}</div></div></section>
   <section class="bloc"><div class="etroit">${blocChoixCleaneur()}<div data-acces-cleaneur></div>${blocQuiAttendent()}${blocLancementCleaneur()}${guideVideo("cleaneur", "page-devenir")}${blocApercuTournee()}${tableauGain(ex)}${blocOffreCleaneurs()}
     ${reglesEnClair()}${etapesCleaneur()}
     <div style="margin-top:18px">${pretACommencer()}</div>
@@ -752,6 +753,7 @@ async function afficherPage() {
       : route === "mode-cleaneur" || route === "devenir-cleaneur" ? `<div class="barre-espaces"><div class="conteneur">${boutonMode()}</div></div>` : "";
     traduire(barre);
   }
+  try { document.body.classList.toggle("visiteur", !localStorage.getItem("cleaneroo-moi")); } catch { /* rien */ }   // barre du bas « Je m'inscris » (01/12/2026)
   document.body.classList.toggle("sans-rappel", route === "reserver" || route === "estimer" || route === "messages" || (route === "devenir-cleaneur" && param === "inscription"));
   // Pages qui attendent le serveur : animation de chargement pendant l'attente.
   if (route === "messages") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); await pageMessages(vue, chemin.split("/").slice(1).join("/")); return; }

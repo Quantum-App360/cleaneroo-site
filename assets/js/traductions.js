@@ -5300,4 +5300,11 @@ export const T = [
   ["Votre zone d'intervention", "Your work area", "La tua zona di intervento", "Tu zona de intervención"],
   ["Jusqu'à quelle distance acceptez-vous de vous déplacer ? Vous ne recevrez que les missions de cette zone. Vous pourrez la changer à tout moment.", "How far are you willing to travel? You will only receive jobs within this area. You can change it at any time.", "Fino a che distanza accetti di spostarti? Riceverai solo le missioni di questa zona. Potrai cambiarla in qualsiasi momento.", "¿Hasta qué distancia aceptas desplazarte? Solo recibirás misiones de esta zona. Podrás cambiarla en cualquier momento."],
   ["Zone de", "Area of", "Zona di", "Zona de"],
+  ["Des missions de ménage près de chez vous, à votre rythme.", "Cleaning jobs near you, at your own pace.", "Missioni di pulizia vicino a te, al tuo ritmo.", "Misiones de limpieza cerca de ti, a tu ritmo."],
+  ["Vous choisissez vos missions", "You choose your jobs", "Scegli tu le missioni", "Tú eliges tus misiones"],
+  ["Paiement chaque semaine", "Paid every week", "Pagamento ogni settimana", "Pago cada semana"],
+  ["Je deviens Cleaner", "Become a Cleaner", "Divento Cleaner", "Me hago Cleaner"],
+  ["Combien je gagne ?", "How much will I earn?", "Quanto guadagno?", "¿Cuánto gano?"],
+  ["Je m'inscris · 3 min", "Sign up · 3 min", "Mi iscrivo · 3 min", "Me registro · 3 min"],
+  ["Partager à un Cleaner", "Share with a Cleaner", "Condividi con un Cleaner", "Compartir con un Cleaner"],
 ];

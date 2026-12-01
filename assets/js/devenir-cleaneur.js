@@ -97,14 +97,14 @@ export function pretACommencer() {
 
 /** « Partager à un Cleaneur » : partage du téléphone, ou lien copié sur ordinateur. */
 export const boutonPartagerCleaneur = () =>
-  `<button type="button" class="bouton secondaire partager-cleaneur" data-partager-cleaneur>${icone("partager")} ${tr("Partager à un Cleaneur")}</button><span class="petit" data-partage-ok aria-live="polite"></span>`;
+  `<button type="button" class="lien-bouton partager-cleaneur" data-partager-cleaneur>${icone("partager")} ${tr("Partager à un Cleaner")}</button><span class="petit" data-partage-ok aria-live="polite"></span>`;
 document.addEventListener("click", async e => {
   if (e.target.closest("[data-defiler-gain]")) return document.getElementById("exemple-gain")?.scrollIntoView({ behavior: "smooth", block: "start" });
   const b = e.target.closest("[data-partager-cleaneur]");
   if (!b) return;
   const texte = tr("Missions de ménage près de chez vous, en auto-entrepreneur. Libre d'accepter, sans minimum ni exclusivité.");
   const ok = b.parentElement?.querySelector("[data-partage-ok]");
-  if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { await navigator.share({ title: tr("Devenir Cleaneur"), text: texte, url: LIEN_CLEANEUR }); return; } catch { /* annulé */ } }
+  if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { await navigator.share({ title: tr("Devenir Cleaner"), text: texte, url: LIEN_CLEANEUR }); return; } catch { /* annulé */ } }
   try { await navigator.clipboard.writeText(LIEN_CLEANEUR); if (ok) ok.textContent = tr("Lien copié :") + " " + LIEN_CLEANEUR; }
   catch { if (ok) ok.textContent = LIEN_CLEANEUR; }
 });

@@ -54,8 +54,10 @@ function pastilleEspace(p) {
  *  Visiteur : lien « Devenir Cleaneur » ou retour. */
 export function boutonMode() {
   const p = moi();
-  if (!p) return modeCleaneur() ? `<a class="lien-connexion lien-mode" href="#/" data-retour-client>${tr("Accueil clients")}</a>`
-    : `<a class="lien-connexion lien-mode" href="#/devenir-cleaneur">${tr("Devenir Cleaneur")}</a>`;
+  // Visiteur : l'interrupteur « Client | Cleaner » de l'en-tête suffit ; le lien « Accueil clients » (qui débordait sous l'en-tête
+  // du téléphone) est retiré côté Cleaner (01/12/2026).
+  if (!p) return modeCleaneur() ? ""
+    : `<a class="lien-connexion lien-mode" href="#/devenir-cleaneur">${tr("Devenir Cleaner")}</a>`;
   if (p.role === "admin") return "";
   if (!estDoubleProfil(p)) return pastilleEspace(p);
   const c = modeCleaneur();

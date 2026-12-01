@@ -270,7 +270,7 @@ function fenetreRappel() {
 export function installerRappel(villeParDefaut = "") {
   if (document.getElementById("fenetre-rappel")) return;
   document.querySelector(".entete .actions-entete")?.insertAdjacentHTML("afterbegin", boutonRappel("rappel-entete", villeParDefaut));
-  document.body.insertAdjacentHTML("beforeend", `<div class="rappel-mobile">${boutonRappel("", villeParDefaut)}</div>${fenetreRappel()}`);
+  document.body.insertAdjacentHTML("beforeend", `<div class="rappel-mobile">${boutonRappel("", villeParDefaut)}<a class="bouton rappel-inscription" href="#/devenir-cleaneur/inscription">${tr("Je m'inscris · 3 min")}</a></div>${fenetreRappel()}`);
   const d = document.getElementById("fenetre-rappel"), f = d.querySelector("form"), erreur = f.querySelector(".erreur");
   traduire(d); traduire(document.querySelector(".rappel-mobile")); traduire(document.querySelector(".rappel-entete") || document.createElement("i"));
   document.addEventListener("click", e => {
