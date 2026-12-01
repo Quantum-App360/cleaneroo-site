@@ -8,7 +8,9 @@ import { CESU_AVANT_ACTIVER, ecartsReglages } from "./cesu.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const date = d => (d ? new Date(d).toLocaleDateString("fr-FR") : "");
-const ETATS = { off: "Coupé : rien de CESU n'existe sur le site", apercu: "Aperçu : visible seulement des comptes de gestion et des testeurs", public: "Public : ouvert à tous" };
+const ETATS = { off: "Coupé : rien de CESU n'existe sur le site", apercu: "Aperçu : visible seulement des comptes de gestion et des testeurs",
+  inscriptions: "Pré-inscriptions : côté salarié ouvert à tous (présentation, inscription, profil) ; côté employeur fermé (offres, contrats, frais)",
+  public: "Public : ouvert à tous" };
 const STATUTS = { INCOMPLET: "Incomplet", EN_VERIFICATION: "À vérifier", VALIDE: "Validé", RETIRE: "Retiré" };
 const SIGNALEMENTS = { salaire_non_recu: "Salaire non reçu", desaccord_heures: "Désaccord sur les heures", declaration_retard: "Déclaration en retard", autre: "Autre" };
 
@@ -24,7 +26,7 @@ export async function ecranCesu(vue, titre, rebrancher = () => {}) {
     <p class="muet">Le particulier est l'employeur ; Cleaneroo met en relation et ne verse aucun salaire. Gratuit pour le salarié.</p>
     <div class="carte" style="margin:12px 0"><h3 style="margin:0 0 6px">État du service</h3>
       <p style="margin:0 0 10px"><b>${esc(ETATS[g.etat] || g.etat)}</b></p>
-      <div class="segments">${["off", "apercu", "public"].map(e => `<button type="button" data-etat="${e}" class="${g.etat === e ? "choisi" : ""}" ${e === "public" && manques.length ? "disabled title=\"Liste « Avant d'activer » incomplète\"" : ""}>${{ off: "Coupé", apercu: "Aperçu", public: "Public" }[e]}</button>`).join("")}</div>
+      <div class="segments">${["off", "apercu", "inscriptions", "public"].map(e => `<button type="button" data-etat="${e}" class="${g.etat === e ? "choisi" : ""}" ${e === "public" && manques.length ? "disabled title=\"Liste « Avant d'activer » incomplète\"" : ""}>${{ off: "Coupé", apercu: "Aperçu", inscriptions: "Pré-inscriptions", public: "Public" }[e]}</button>`).join("")}</div>
       <p class="petit" data-retour-etat></p></div>
     <div class="carte" style="margin:12px 0"><h3 style="margin:0 0 6px">Avant d'activer (${8 - manques.length}/8)</h3>
       <p class="petit">Chaque point est coché par un compte de gestion, avec son nom et la date. Tant qu'il en manque un, le service ne peut pas être ouvert au public. Le point 1 retire aussi le bandeau « Modèle en cours de validation juridique ».</p>

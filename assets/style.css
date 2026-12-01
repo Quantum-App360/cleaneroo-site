@@ -4121,3 +4121,9 @@ body.mode-cleaneur .cesu-apercu { background: #4A3500; color: #FFE2A0; }
   .accueil-app .aa-accroche p.aa-confiance, .accueil-app .aa-accroche p.aa-confiance span { font-size: 12.5px !important; }
   .accueil-app .aa-accroche p.aa-note { font-size: 11px !important; }
 }
+
+/* Emploi CESU, état « pré-inscriptions » : explication de la mise en relation gratuite (1er décembre 2026). */
+.cesu-preinscription { margin: 0 0 16px; border: 1px solid color-mix(in srgb, #0DC88D 45%, var(--separateur)); background: color-mix(in srgb, #0DC88D 8%, var(--surface)); }
+.cesu-preinscription-titre { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+.cesu-preinscription-titre .ico { width: 22px; height: 22px; color: #0B7A55; flex: none; }
+.cesu-preinscription ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.45; }
