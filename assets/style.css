@@ -4127,3 +4127,7 @@ body.mode-cleaneur .cesu-apercu { background: #4A3500; color: #FFE2A0; }
 .cesu-preinscription-titre { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
 .cesu-preinscription-titre .ico { width: 22px; height: 22px; color: #0B7A55; flex: none; }
 .cesu-preinscription ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.45; }
+/* Choix « Vous êtes » de l'inscription Cleaner : la tuile d'icône garde sa taille (elle s'étirait sur téléphone) et la carte
+   « Salarié(e) chez des particuliers (CESU) », qui est un lien, a le même titre que les deux autres (1er décembre 2026). */
+.ic-statut > .tuile-ico { flex: none; }
+a.ic-statut, a.ic-statut b { color: inherit !important; text-decoration: none; }
