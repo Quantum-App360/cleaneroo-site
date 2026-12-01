@@ -1,0 +1,17 @@
+{
+  "name": "Cleaneroo",
+  "short_name": "Cleaneroo",
+  "description": "Le ménage, 100 % digitalisé et sécurisé : réservations, suivi en direct, missions des Cleaners.",
+  "lang": "fr",
+  "start_url": "/?source=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#0787B8",
+  "background_color": "#F5F8FA",
+  "icons": [
+    { "src": "/assets/img/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/img/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/img/icone-masquable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

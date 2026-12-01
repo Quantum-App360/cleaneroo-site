@@ -16,7 +16,7 @@ import { esc } from "./commun.js";
 import { blocQuiAttendent } from "./attente.js";
 
 export const ESPACES = ["particulier", "cleaneur", "entreprise", "pro", "hotellerie"];
-const NOMS = { particulier: "Espace Particulier", cleaneur: "Espace Cleaneur", entreprise: "Espace Entreprise", pro: "Espace Conciergerie", hotellerie: "Espace Hôtels et campings" };
+const NOMS = { particulier: "Espace Particulier", cleaneur: "Espace Cleaner", entreprise: "Espace Pro", pro: "Espace Conciergerie", hotellerie: "Espace Hôtel ou camping" };
 /** Missions types du simulateur : prix et durée calculés comme pour un client (moteur de prix). */
 export const MISSIONS_TYPES = ["rental", "home", "windows", "car"];
 const SEMAINES_PAR_MOIS = 52 / 12;

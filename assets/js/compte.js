@@ -49,8 +49,8 @@ const ROLES = { client: "Client", cleaneur: "Cleaneur", admin: "Administrateur" 
 const NOMS_STATUTS = {
   // Un particulier qui a plusieurs logements reste Particulier : il les enregistre tous dans « Mes biens » (13 novembre 2026).
   particulier: ["Particulier", "Particulier", "logement", "Je cherche un ménage pour mon logement, ou pour plusieurs."],
-  entreprise: ["Entreprise", "Entreprise ou professionnel", "bureaux", "Je réserve le ménage de mes bureaux, commerces ou locaux (SIRET ou SIREN demandé)."],
-  hotellerie: ["Hôtels et campings", "Hôtel ou camping", "location", "Je gère un hôtel, un camping ou une résidence de tourisme (SIRET ou SIREN demandé)."],
+  entreprise: ["Professionnel", "Professionnel", "bureaux", "Je réserve le ménage de mes bureaux, commerces ou locaux (SIRET ou SIREN demandé)."],
+  hotellerie: ["Hôtel ou camping", "Hôtel ou camping", "location", "Je gère un hôtel, un camping ou une résidence de tourisme (SIRET ou SIREN demandé)."],
   pro: ["Conciergerie", "Conciergerie ou SCI", "location", "Je gère des locations saisonnières pour des propriétaires ou au nom d'une société (SIRET ou SIREN demandé)."],
   cleaneur: ["Cleaneur", "Cleaneur", "cleaneurs", "Je propose mes services en auto-entrepreneur."],
 };

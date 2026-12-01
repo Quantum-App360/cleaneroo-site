@@ -1,112 +1,200 @@
-// Menu latéral des espaces connectés (26/11/2026, retours de Michael) : sur ordinateur, toute la navigation de l'espace
-// est à gauche, au même endroit, et la page en cours y est surlignée. Trois niveaux bien distincts : le menu pour se déplacer,
-// les onglets et les cartes pour s'organiser dans la page, les boutons pour agir. Sous 1100 px, le menu du haut (burger) reprend la main.
-// Côté Cleaneur, les rubriques de l'espace (Aujourd'hui, Missions, Gains, Profil) sont pilotées depuis ce menu.
+// Navigation des espaces connectés, au plus près de l'app iPhone (01/12/2026, prompt « L'app web au plus près de l'app iPhone »).
+// Mêmes onglets, dans le même ordre, avec les mêmes icônes et pastilles que l'app :
+//   - téléphone et tablette (moins de 1 100 px) : barre d'onglets fixe en bas, et en haut la tuile de l'espace, la cloche et la maison ;
+//   - ordinateur : menu latéral (tuile et nom de l'espace, onglets, séparateur, menu secondaire).
+// Un onglet est soit une page (#/messages…), soit une rubrique d'une page d'espace (sous-onglets.js : data-sous-onglet).
+// Historique : menu latéral du 26/11/2026 (retours de Michael), sous-onglets des espaces depuis le 12/11/2026.
 import { tr, traduire } from "./langue.js";
 import { icone } from "./icones.js";
 
-const CLE_SOUS = "cleaneroo-sous-onglet-cleaneur";
+/** Les espaces, comme dans l'app : nom, couleur, icône de la tuile. */
+export const ESPACES_APP = {
+  particulier: { nom: "Particulier", couleur: "#0A9BD6", icone: "logement" },
+  entreprise: { nom: "Professionnel", couleur: "#3D7FE8", icone: "bureaux" },
+  pro: { nom: "Conciergerie", couleur: "#0FA396", icone: "cle" },
+  hotellerie: { nom: "Hôtel ou camping", couleur: "#DE8200", icone: "location" },
+  cleaneur: { nom: "Indépendant", couleur: "#12A234", icone: "cleaneurs" },
+  societe: { nom: "Société de nettoyage", couleur: "#7A5CF0", icone: "equipe" },
+};
 
-/** Entrées du menu selon l'espace : [lien, libellé, icône, rubrique de l'espace Cleaneur]. */
-export function entreesMenu(type) {
-  const communs = [["#/messages", "Messages", "message"], ["#/favoris", "Mes favoris", "coeur"]];
+const MESSAGES = ["#/messages", "Messages", "message"];
+/** Onglets de chaque espace (partie 2.1) : [lien, libellé, icône, rubrique de la page (sous-onglets.js) ou rien]. */
+export function entreesMenu(type, societe = aUneSociete()) {
   switch (type) {
-    case "particulier": return [["#/tableau", "Accueil", "logement"], ["#/reserver", "Réserver", "ajouter"], ["#/mes-demandes", "Mes prestations", "calendrier"],
-      ...communs, ["#/mes-biens", "Mes biens", "cle"], ["#/compte/particulier", "Mon compte", "equipe"]];
-    case "entreprise": return [["#/compte/entreprise", "Mon espace", "bureaux"], ["#/reserver/office", "Réserver", "ajouter"], ["#/mes-demandes", "Mes prestations", "calendrier"],
-      ...communs, ["#/prestations", "Prestations", "document"]];
-    case "pro": return [["#/compte/pro", "Planning", "calendrier"], ["#/reserver/rental", "Réserver", "ajouter"], ["#/mes-demandes", "Mes prestations", "document"],
-      ...communs, ["#/mes-biens", "Mes biens", "cle"]];
-    case "hotellerie": return [["#/compte/hotellerie", "Mon espace", "location"], ["#/reserver/hospitality", "Réserver", "ajouter"], ["#/mes-demandes", "Mes prestations", "calendrier"],
-      ...communs, ["#/mes-biens", "Mes sites", "cle"]];
-    case "cleaneur": return [["#/compte/cleaneur", "Ma société", "equipe", "societe"], ["#/compte/cleaneur", "Aujourd'hui", "horloge", "aujourdhui"],
-      ["#/compte/cleaneur", "Missions", "calendrier", "missions"], ["#/compte/cleaneur", "Gains", "paiement", "gains"], ["#/messages", "Messages", "message"],
-      ["#/notifications", "Notifications", "cloche"], ["#/compte/cleaneur", "Profil et documents", "document", "profil"], ["#/comment-ca-marche", "Comment ça marche", "formation"]];
+    case "particulier": return [["#/tableau", "Accueil", "logement"], ["#/mes-demandes", "Réservations", "calendrier"], MESSAGES, ["#/compte/particulier", "Mon compte", "equipe"]];
+    case "entreprise": return [["#/compte/entreprise", "Accueil", "logement", "accueil"], ["#/mes-demandes", "Réservations", "calendrier"], MESSAGES,
+      ["#/compte/entreprise", "Mon compte", "equipe", "compte"]];
+    case "pro": return [["#/compte/pro", "Aujourd'hui", "horloge", "aujourdhui"], ["#/compte/pro", "Planning", "calendrier", "planning"],
+      ["#/compte/pro", "Logements", "cle", "biens"], ["#/compte/pro", "Ménages", "termine", "menages"], ["#/compte/pro", "Gestion", "document", "gestion"]];
+    case "hotellerie": return [["#/compte/hotellerie", "Pilotage", "horloge", "aujourdhui"], ["#/compte/hotellerie", "Rotation", "repeter", "menages"],
+      ["#/compte/hotellerie", "Hébergements", "location", "biens"], ["#/compte/hotellerie", "Qualité", "bouclier-coche", "qualite"], ["#/compte/hotellerie", "Gestion", "document", "gestion"]];
+    case "cleaneur": return [...(societe ? [["#/compte/cleaneur", "Société", "equipe", "societe"]] : []), ["#/compte/cleaneur", "Accueil", "logement", "aujourdhui"],
+      ["#/compte/cleaneur", "Agenda", "calendrier", "missions"], MESSAGES, ["#/compte/cleaneur", "Mon compte", "cleaneurs", "compte"]];
     default: return [];
   }
 }
 
-/** Pages où le menu s'affiche : celles de l'espace, pas les pages de présentation du site. */
+/** Menu secondaire (sous les onglets sur ordinateur, dans le menu ☰ sur téléphone). */
+export function entreesSecondaires(type) {
+  const fin = [["#/notifications", "Notifications", "cloche"], ["#/aide", "Aide et assistance", "message"], ["#/compte", "Changer d'espace", "repeter"], ["#/", "Accueil Cleaneroo", "logement"]];
+  switch (type) {
+    case "particulier": return [["#/favoris", "Mes Cleaneurs favoris", "coeur"], ["#/mes-biens", "Adresses et sites", "cle"], ...fin];
+    case "entreprise": return [["#/favoris", "Mes Cleaneurs favoris", "coeur"], ["#/mes-biens", "Adresses et sites", "cle"], ["#/mes-demandes", "Réservations", "calendrier"], ...fin];
+    case "pro": case "hotellerie": return [["#/mes-demandes", "Toutes les prestations", "calendrier"], MESSAGES, ["#/favoris", "Mes Cleaneurs favoris", "coeur"], ...fin];
+    case "cleaneur": return [["#/comment-ca-marche", "Comment ça marche", "formation"], ...fin];
+    default: return [];
+  }
+}
+
+/** Pages où la navigation de l'espace s'affiche : celles de l'espace, pas les pages de présentation du site. */
 const PAGES_ESPACE = ["tableau", "reserver", "mes-demandes", "mes-biens", "messages", "notifications", "favoris", "compte", "demande", "aide", "importer-biens", "formation"];
 export function pageAvecMenu(hash, type) {
   const [route, param] = hash.replace(/^#\/?/, "").split("/");
-  if (!entreesMenu(type).length) return false;
+  if (!entreesMenu(type, false).length) return false;
   if (type === "cleaneur") return ["compte", "messages", "notifications", "demande", "aide", "formation", "comment-ca-marche"].includes(route) && (route !== "compte" || !param || param === "cleaneur");
   if (route === "compte") return !param || param === type || param === "particulier";
   return PAGES_ESPACE.includes(route);
 }
 
-/** Entrée active : la rubrique Cleaneur affichée, sinon le lien le plus long qui correspond à l'adresse. */
+/** Rubrique affichée dans la page d'espace (sous-onglets.js), ou celle mémorisée. */
+function rubriqueCourante(type) {
+  const c = document.querySelector(".contenu-onglet[data-sous-actif]");
+  if (c && location.hash.startsWith(`#/compte/${type}`)) return c.dataset.sousActif;
+  try { return localStorage.getItem(`cleaneroo-sous-onglet-${type}`); } catch { return null; }
+}
+
+/** Onglet actif : la rubrique de la page d'espace, sinon le lien le plus long qui correspond à l'adresse. */
 export function entreeActive(entrees, hash, sous) {
   const ici = hash || "#/";
-  const avecSous = entrees.filter(e => e[3]);
-  if (avecSous.length && ici.startsWith("#/compte/cleaneur")) return avecSous.find(e => e[3] === sous) || avecSous.find(e => e[3] === "aujourdhui");
-  if (ici.startsWith("#/demande/")) return entrees.find(e => e[0] === "#/mes-demandes") || null;
-  return entrees.filter(e => !e[3] && (ici === e[0] || ici.startsWith(e[0] + "/") || (e[0].startsWith("#/reserver") && ici.startsWith("#/reserver"))))
-    .sort((a, b) => b[0].length - a[0].length)[0] || null;
+  const page = ici.split("?")[0];
+  const avecSous = entrees.filter(e => e[3] && page.startsWith(e[0]));
+  if (avecSous.length) return avecSous.find(e => e[3] === sous) || avecSous[0];
+  if (ici.startsWith("#/demande/") || ici.startsWith("#/reserver")) return entrees.find(e => e[0] === "#/mes-demandes") || null;
+  return entrees.filter(e => !e[3] && (ici === e[0] || ici.startsWith(e[0] + "/"))).sort((a, b) => b[0].length - a[0].length)[0] || null;
 }
 
-let typeCourant = "visiteur", nomCourant = "";
-let sousCourant = null;
+const aUneSociete = () => !!document.querySelector('.sous-onglets [data-sous-onglet="societe"]:not([hidden])') ||
+  (() => { try { return JSON.parse(localStorage.getItem("cleaneroo-moi") || "{}").societeCleaneur === true; } catch { return false; } })();
+const espaceAffiche = type => type === "cleaneur" && aUneSociete() ? "societe" : type;
 
-function aside() {
-  let a = document.querySelector(".menu-lateral");
+let typeCourant = "visiteur";
+
+/** Un onglet : lien, icône, libellé, pastille des messages. */
+function lienOnglet(e, actif, classe) {
+  return `<a class="${classe}${e === actif ? " actif" : ""}" href="${e[0]}"${e[3] ? ` data-sous-menu="${e[3]}"` : ""}${e === actif ? ' aria-current="page"' : ""}>
+    <span class="ico-onglet">${icone(e[2])}${e[0] === "#/messages" ? '<b class="menu-compteur" data-compteur-messages hidden></b>' : ""}${e[0] === "#/notifications" ? '<b class="menu-compteur pastille-cloche-notifs" hidden></b>' : ""}</span>
+    <span class="libelle-onglet">${tr(e[1])}</span></a>`;
+}
+
+/** Tuile et nom de l'espace (toucher = changer d'espace, comme l'app). */
+function tuileEspace(type, classe) {
+  const x = ESPACES_APP[espaceAffiche(type)];
+  if (!x) return "";
+  return `<a class="${classe}" href="#/compte" title="${tr("Changer d'espace")}" style="--couleur-espace:${x.couleur}">
+    <span class="tuile-espace" aria-hidden="true">${icone(x.icone)}</span><span class="nom-espace">${tr(x.nom)}</span></a>`;
+}
+
+function elements() {
+  let a = document.querySelector(".menu-lateral"), b = document.querySelector(".barre-onglets"), h = document.querySelector(".haut-app");
   if (!a) {
-    a = document.createElement("aside");
-    a.className = "menu-lateral";
-    a.setAttribute("aria-label", tr("Menu de l'espace"));
+    a = document.createElement("aside"); a.className = "menu-lateral"; a.setAttribute("aria-label", tr("Menu de l'espace"));
     document.querySelector(".entete")?.after(a);
-    a.addEventListener("click", e => {
-      const l = e.target.closest("[data-sous-menu]");
-      if (!l) return;
-      try { localStorage.setItem(CLE_SOUS, l.dataset.sousMenu); } catch { /* rien */ }
-      const bouton = document.querySelector(`.sous-onglets [data-sous-onglet="${l.dataset.sousMenu}"]`);
-      if (bouton && location.hash.startsWith("#/compte/cleaneur")) { e.preventDefault(); bouton.click(); window.scrollTo({ top: 0, behavior: "smooth" }); }
-    });
   }
-  return a;
+  if (!b) {
+    b = document.createElement("nav"); b.className = "barre-onglets"; b.setAttribute("aria-label", tr("Onglets de l'espace"));
+    document.body.append(b);
+  }
+  if (!h) {
+    h = document.createElement("div"); h.className = "haut-app";
+    document.querySelector(".entete .conteneur")?.append(h);
+  }
+  [a, b].forEach(z => {
+    if (z.dataset.branche) return;
+    z.dataset.branche = "1";
+    z.addEventListener("click", e => {
+      const l = e.target.closest("a[href]");
+      if (!l) return;
+      const sous = l.dataset.sousMenu, href = l.getAttribute("href");
+      const ici = location.hash.split("?")[0];
+      // Onglet déjà ouvert : retour en haut de sa page (geste de l'app).
+      if (l.classList.contains("actif")) { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+      if (!sous) return;
+      try { localStorage.setItem(`cleaneroo-sous-onglet-${typeCourant}`, sous); } catch { /* rien */ }
+      const bouton = document.querySelector(`.sous-onglets [data-sous-onglet="${sous}"]`);
+      if (bouton && ici.startsWith(href)) { e.preventDefault(); bouton.click(); window.scrollTo({ top: 0 }); }
+    });
+  });
+  return { a, b, h };
 }
 
-/** (Re)dessine le menu pour cet espace et cette page. */
+/** (Re)dessine la navigation de l'espace pour cette page. */
 export function rendreMenuLateral(type, nomEspace) {
-  typeCourant = type; nomCourant = nomEspace || "";
-  const entrees = entreesMenu(type);
+  typeCourant = type;
   const visible = pageAvecMenu(location.hash, type);
+  const reservation = location.hash.startsWith("#/reserver");
   document.body.classList.toggle("avec-menu", visible);
-  if (!visible) { document.querySelector(".menu-lateral")?.setAttribute("hidden", ""); return; }
-  try { sousCourant = sousCourant || localStorage.getItem(CLE_SOUS); } catch { /* rien */ }
-  const actif = entreeActive(entrees, location.hash, sousCourant);
-  // « Ma société » n'apparaît que si l'espace en a une (même règle que l'onglet de la page).
-  const societe = !!document.querySelector('.sous-onglets [data-sous-onglet="societe"]:not([hidden])');
-  const a = aside();
-  a.hidden = false;
-  a.innerHTML = `<p class="menu-lateral-titre">${tr(nomCourant)}</p><nav>${entrees.filter(e => e[3] !== "societe" || societe).map(e => `<a href="${e[0]}"${e[3] ? ` data-sous-menu="${e[3]}"` : ""}${e === actif ? ' class="actif" aria-current="page"' : ""}>${icone(e[2])}<span>${tr(e[1])}</span>${e[0] === "#/messages" ? '<b class="menu-compteur" data-compteur-messages hidden></b>' : ""}${e[0] === "#/notifications" ? '<b class="menu-compteur pastille-cloche-notifs" hidden></b>' : ""}</a>`).join("")}</nav>
+  // Couleurs, police et mesures de l'app : espaces connectés et réservation (style.css, « Espaces façon app »).
+  document.body.classList.toggle("espace-app", visible || (reservation && type !== "visiteur" && type !== "admin"));
+  document.body.classList.toggle("en-reservation", reservation);
+  const z = document.querySelector('meta[name="theme-color"]');
+  if (z) z.content = document.body.classList.contains("mode-cleaneur") ? "#0F2229" : "#F5F8FA";
+  if (!visible) {
+    document.querySelector(".menu-lateral")?.setAttribute("hidden", "");
+    document.querySelector(".barre-onglets")?.setAttribute("hidden", "");
+    const h = document.querySelector(".haut-app"); if (h) h.innerHTML = "";
+    return;
+  }
+  const entrees = entreesMenu(type), secondaires = entreesSecondaires(type);
+  const actif = entreeActive(entrees, location.hash, rubriqueCourante(type));
+  const { a, b, h } = elements();
+  a.hidden = false; b.hidden = false;
+  a.innerHTML = `${tuileEspace(type, "menu-lateral-espace")}<nav>${entrees.map(e => lienOnglet(e, actif, "")).join("")}</nav>
+    <hr class="menu-separateur"><nav class="menu-secondaire">${secondaires.map(e => lienOnglet(e, secondaires.find(x => x[0] === location.hash.split("?")[0]) || null, "")).join("")}</nav>
     <div class="menu-lateral-bas"><button type="button" data-rappel>${icone("telephone")}<span>${tr("Être rappelé")}</span></button></div>`;
-  traduire(a);
-  compterMessages(a);
+  b.style.setProperty("--n-onglets", entrees.length);
+  b.innerHTML = entrees.map(e => lienOnglet(e, actif, "onglet")).join("");
+  h.innerHTML = `${tuileEspace(type, "haut-app-espace")}
+    <span class="haut-app-actions"><a class="haut-app-bouton" href="#/notifications" aria-label="${tr("Notifications")}">${icone("cloche")}<b class="menu-compteur pastille-cloche-notifs" hidden></b></a>
+    <a class="haut-app-bouton" href="#/" aria-label="${tr("Accueil Cleaneroo")}">${icone("logement")}</a></span>`;
+  // Menu ☰ du téléphone : le menu secondaire, comme l'app (les onglets sont en bas).
+  const nav = document.querySelector(".entete .nav");
+  if (nav && !nav.querySelector(".nav-app")) nav.insertAdjacentHTML("afterbegin", `<div class="nav-app">${secondaires.map(e => `<a href="${e[0]}">${icone(e[2])}<span>${tr(e[1])}</span></a>`).join("")}
+    <button type="button" class="lien-nav-app" data-rappel>${icone("telephone")}<span>${tr("Être rappelé")}</span></button></div>`);
+  [a, b, h].forEach(x => traduire(x));
+  compterMessages();
+  import("./notifications.js").then(m => m.majCloche()).catch(() => null);
 }
 
 /** Nombre de messages non lus, pris dans les conversations de l'utilisateur. */
-async function compterMessages(a) {
-  const b = a.querySelector("[data-compteur-messages]");
-  if (!b) return;
+async function compterMessages() {
+  const bs = document.querySelectorAll("[data-compteur-messages]");
+  if (!bs.length) return;
   try {
     const { supabase } = await import("./donnees.js");
     const { data } = await supabase.rpc("mes_conversations");
     const n = (data || []).reduce((s, c) => s + (Number(c.non_lus) || 0), 0);
-    if (!b.isConnected) return;
-    b.textContent = n > 99 ? "99+" : String(n); b.hidden = !n;
+    bs.forEach(b => { b.textContent = n > 99 ? "99+" : String(n); b.hidden = !n; });
   } catch { /* hors ligne : pas de compteur */ }
 }
 
-/** Changement de rubrique dans l'espace Cleaneur (sous-onglets.js) : le menu suit. */
+/** Changement de rubrique dans une page d'espace (sous-onglets.js) : les onglets suivent. */
 addEventListener("cleaneroo:sous-onglet", e => {
-  if (e.detail?.espace !== "cleaneur") return;
-  sousCourant = e.detail.id;
-  const a = document.querySelector(".menu-lateral");
-  if (!a || a.hidden) return;
-  a.querySelectorAll("[data-sous-menu]").forEach(l => { const oui = location.hash.startsWith("#/compte/cleaneur") && l.dataset.sousMenu === sousCourant; l.classList.toggle("actif", oui); oui ? l.setAttribute("aria-current", "page") : l.removeAttribute("aria-current"); });
-  const soc = a.querySelector('[data-sous-menu="societe"]');
-  const aSociete = !!document.querySelector('.sous-onglets [data-sous-onglet="societe"]:not([hidden])');
-  if (!soc && aSociete) rendreMenuLateral(typeCourant, nomCourant);
+  if (!document.body.classList.contains("avec-menu")) return;
+  const entrees = entreesMenu(typeCourant);
+  const sous = e.detail?.id;
+  // Une société de nettoyage découverte après coup : l'onglet « Société » apparaît.
+  if (typeCourant === "cleaneur" && sous && !document.querySelector('.barre-onglets [data-sous-menu="societe"]') && aUneSociete()) {
+    rendreMenuLateral(typeCourant); return;
+  }
+  const actif = entreeActive(entrees, location.hash, sous);
+  document.querySelectorAll(".menu-lateral nav:not(.menu-secondaire) a, .barre-onglets a").forEach(l => {
+    const oui = !!actif && l.getAttribute("href") === actif[0] && (l.dataset.sousMenu || "") === (actif[3] || "");
+    l.classList.toggle("actif", oui); oui ? l.setAttribute("aria-current", "page") : l.removeAttribute("aria-current");
+  });
 });
+
+/** Clavier ouvert sur téléphone : la barre d'onglets se cache (comme l'app). */
+addEventListener("focusin", e => { if (e.target.matches?.("input:not([type=checkbox]):not([type=radio]), textarea, select")) document.body.classList.add("clavier-ouvert"); });
+addEventListener("focusout", () => setTimeout(() => {
+  if (!document.activeElement?.matches?.("input:not([type=checkbox]):not([type=radio]), textarea, select")) document.body.classList.remove("clavier-ouvert");
+}, 50));

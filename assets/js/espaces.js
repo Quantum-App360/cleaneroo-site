@@ -24,7 +24,7 @@ import { blocSociete, blocActiverSociete, blocSalarie } from "./societe.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 // Quatre espaces (13 novembre 2026) : Particulier, Entreprise (bureaux, commerces), Conciergerie (statut « pro » : conciergeries et SCI), Cleaneur.
-export const ONGLETS = [["particulier", "Particulier", "logement"], ["entreprise", "Entreprise", "bureaux"], ["pro", "Conciergerie", "location"], ["hotellerie", "Hôtels et campings", "location"], ["cleaneur", "Cleaneur", "cleaneurs"]];
+export const ONGLETS = [["particulier", "Particulier", "logement"], ["entreprise", "Professionnel", "bureaux"], ["pro", "Conciergerie", "location"], ["hotellerie", "Hôtel ou camping", "location"], ["cleaneur", "Cleaner", "cleaneurs"]];
 
 /**
  * Espaces du compte : un par statut coché (particulier, pro, cleaneur ; cumulables). profils.espace = l'espace ouvert,
@@ -41,7 +41,7 @@ export function ongletParDefaut(p, biens) {
   if (p.espace === "pro" || p.societe || biens.length >= REGLES.SEUIL_ESPACE_PRO_BIENS) return "pro";
   return "particulier";
 }
-export const NOMS_ESPACES = { particulier: "Mon espace Particulier", entreprise: "Mon espace Entreprise", pro: "Mon espace Conciergerie", hotellerie: "Mon espace Hôtels et campings", cleaneur: "Mon espace Cleaneur" };
+export const NOMS_ESPACES = { particulier: "Mon espace Particulier", entreprise: "Mon espace Professionnel", pro: "Mon espace Conciergerie", hotellerie: "Mon espace Hôtel ou camping", cleaneur: "Mon espace Cleaner" };
 
 export function barreOnglets(actif, ids = ONGLETS.map(o => o[0])) {
   return `<nav class="onglets-compte" aria-label="Mes espaces">${ONGLETS.filter(o => ids.includes(o[0])).map(([id, nom, ico]) =>

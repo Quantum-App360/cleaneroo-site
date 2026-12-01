@@ -3756,3 +3756,120 @@ body.mode-cleaneur .bascule-visiteur { background: rgba(255,255,255,.08); color:
 @keyframes tm-sort { from { opacity: 1; transform: none; filter: none; } to { opacity: 0; transform: scale(1.06); filter: blur(6px); } }
 @keyframes tm-entree { from { opacity: 0; transform: translateY(14px) scale(.985); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
 @media (max-width: 520px) { .bascule-visiteur { padding-left: 9px !important; } .bascule-visiteur .cote-client { display: none; } }
+
+/* ================================================================================================
+   Espaces façon app (01/12/2026, prompt « L'app web au plus près de l'app iPhone ») : dans les espaces connectés et la
+   réservation (body.espace-app, posé par menu-lateral.js), mêmes couleurs, police, coins, ombres et gestes que l'app iPhone.
+   Les pages vitrine gardent leur style. Les boutons sur dégradé gardent le texte à l'encre (règle de contraste du 19/11 :
+   le blanc sur ces dégradés reste sous 4,5:1).
+   ================================================================================================ */
+@media (prefers-color-scheme: light) {
+  body.espace-app:not(.mode-cleaneur) {
+    --texte: #0F1015; --texte2: #424650; --texte3: #6E737D; --encre: #0F1015;
+    --fond: #F5F8FA; --degrade-fond: linear-gradient(180deg, #F5F8FA 0%, #FFFFFF 100%);
+    --surface: #FFFFFF; --creux: #EEF1F5; --separateur: #E5E8EE; --carte-fond: #F5F8FA;
+    --primaire: #0787B8; --marque: #0E9FD3; --marque-clair: #14AE96; --turquoise: #0E9FD3; --info: #0787B8;
+    --degrade: linear-gradient(90deg, #0E9FD3 0%, #14AE96 100%);
+    --succes: #0FA82A; --erreur: #C4343F; --alerte: #9A5B00;
+    --ombre: 0 4px 12px rgba(15, 16, 21, .10); --ombre-relief: 0 4px 12px rgba(15, 16, 21, .10); --ombre-forte: 0 12px 32px rgba(15, 16, 21, .14);
+  }
+}
+body.espace-app.mode-cleaneur {
+  --fond: #0F2229; --degrade-fond: linear-gradient(180deg, #16323C 0%, #0C1A1F 100%);
+  --surface: #1B343D; --carte-fond: #244450; --creux: #0B191E;
+  --texte: #F4FBF9; --texte2: #BBD0CD; --texte3: #93ABA9; --encre: #F4FBF9;
+  --primaire: #3FE07A; --degrade: linear-gradient(90deg, #0DC88D 0%, #1AD934 100%); --info: #02BBFD;
+  --separateur: rgba(63, 224, 122, .20);
+  --ombre: 0 4px 12px rgba(0, 0, 0, .40); --ombre-relief: 0 4px 12px rgba(0, 0, 0, .40); --ombre-forte: 0 12px 32px rgba(0, 0, 0, .55);
+}
+body.espace-app { background: var(--degrade-fond); background-attachment: fixed;
+  --police: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, Arial, sans-serif; --rayon: 16px; --rayon-l: 16px; }
+body.espace-app, body.espace-app button, body.espace-app input, body.espace-app select, body.espace-app textarea { font-family: var(--police); }
+body.espace-app h1, body.espace-app h2 { font-weight: 700; letter-spacing: -.01em; }
+body.espace-app h3 { font-weight: 600; letter-spacing: 0; }
+body.espace-app .carte { border-radius: 16px; box-shadow: var(--ombre); }
+body.espace-app .bouton { border-radius: 16px; min-height: 48px; }
+body.espace-app .bouton, body.espace-app button, body.espace-app a.carte { -webkit-tap-highlight-color: transparent; }
+body.espace-app .bouton:active, body.espace-app a.carte:active, body.espace-app .onglet:active { transform: scale(.98); }
+body.espace-app .tampon, body.espace-app .badge { border-radius: 999px; }
+body.espace-app button, body.espace-app .bouton, body.espace-app .lien-bouton { min-height: 44px; }
+/* Les rubriques pilotées par les onglets de l'app ne s'affichent plus en double dans la page. */
+body.avec-menu .sous-onglets:has([data-sous-onglet="aujourdhui"]), body.avec-menu .sous-onglets:has([data-sous-onglet="accueil"]) { display: none !important; }
+
+/* Menu latéral (ordinateur) : tuile et nom de l'espace, onglets de l'app, séparateur, menu secondaire. */
+.menu-lateral-espace { display: flex !important; align-items: center; gap: 10px; margin: 0 0 12px; padding: 8px 10px !important; }
+.tuile-espace { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--couleur-espace, var(--primaire)); flex: none; }
+.tuile-espace .ico { width: 17px !important; height: 17px !important; color: #fff !important; }
+.nom-espace { font-weight: 700; font-size: 15px; color: var(--texte); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-lateral .ico-onglet { position: relative; display: inline-flex; }
+.menu-lateral .ico-onglet .menu-compteur { position: absolute !important; top: -8px; right: -12px; min-width: 18px; height: 18px; font-size: 11px; padding: 0 5px; }
+.menu-separateur { border: 0; border-top: 1px solid var(--separateur); margin: 12px 6px; }
+.menu-secondaire a { font-size: 14px !important; padding: 8px 12px !important; font-weight: 500 !important; }
+.menu-secondaire a.actif { background: color-mix(in srgb, var(--primaire) 12%, transparent) !important; color: var(--texte) !important; box-shadow: none !important; }
+.menu-secondaire a.actif .ico { color: var(--primaire) !important; }
+
+/* Barre d'onglets en bas et barre du haut (téléphone et tablette), comme l'app. */
+.barre-onglets, .haut-app, .nav-app { display: none; }
+@media (max-width: 1099px) {
+  body.avec-menu .barre-onglets:not([hidden]) { display: grid; grid-template-columns: repeat(var(--n-onglets, 4), 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+    padding: 6px 4px calc(4px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--surface) 94%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(18px); backdrop-filter: saturate(180%) blur(18px); border-top: .5px solid var(--separateur); }
+  .barre-onglets .onglet { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 48px; padding: 2px 2px 0;
+    text-decoration: none; color: var(--texte2); font-size: 10.5px; font-weight: 600; letter-spacing: .01em; transition: color .15s, transform .15s; }
+  .barre-onglets .onglet .ico { width: 22px; height: 22px; }
+  .barre-onglets .onglet.actif { color: var(--primaire); }
+  .barre-onglets .libelle-onglet { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .barre-onglets .ico-onglet { position: relative; display: inline-flex; }
+  .barre-onglets .menu-compteur, .haut-app .menu-compteur { position: absolute !important; top: -5px; right: -11px; min-width: 17px; height: 17px; padding: 0 4px;
+    font-size: 10.5px; background: #E5383B; border: 2px solid var(--surface); box-sizing: content-box; }
+  body.avec-menu #vue { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  body.avec-menu .rappel-mobile, body.avec-menu .pied { display: none !important; }
+  body.avec-menu.clavier-ouvert .barre-onglets, body.avec-menu.en-reservation .barre-onglets { display: none !important; }
+  body.avec-menu.en-reservation #vue { padding-bottom: 0; }
+  /* Barre du haut : ☰, tuile et nom de l'espace (toucher = changer d'espace), cloche, maison. */
+  body.avec-menu .haut-app { display: flex; flex: 1; min-width: 0; align-items: center; justify-content: space-between; gap: 8px; }
+  body.avec-menu .entete .marque, body.avec-menu .entete .actions-entete { display: none !important; }
+  .haut-app-espace { display: inline-flex; align-items: center; gap: 9px; min-width: 0; min-height: 44px; text-decoration: none; }
+  .haut-app-actions { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+  .haut-app-bouton { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; color: var(--texte); }
+  .haut-app-bouton .ico { width: 22px; height: 22px; }
+  .haut-app-bouton:active { background: var(--creux); }
+  /* Menu ☰ : le menu secondaire de l'app (les onglets sont en bas). */
+  body.avec-menu .entete .nav > a { display: none !important; }
+  body.avec-menu .entete.menu-ouvert .nav .nav-app { display: flex; flex-direction: column; gap: 2px; }
+  .nav-app a, .nav-app .lien-nav-app { display: flex !important; align-items: center; gap: 12px; padding: 13px 12px !important; font-size: 16px !important; border-radius: 12px;
+    color: var(--texte) !important; text-decoration: none; background: none; border: 0; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+  .nav-app .ico { width: 20px; height: 20px; color: var(--texte2); }
+}
+/* Apparition des cartes en cascade (décalage 0,06 s, montée de 12 px), comme l'app. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Seulement à l'arrivée sur une page (classe vue-entree d'app.js) : les mises à jour en direct ne font pas clignoter les cartes. */
+  body.espace-app #vue.vue-entree .carte { animation: app-carte .4s cubic-bezier(.2, .8, .2, 1) both; }
+  body.espace-app #vue.vue-entree .carte:nth-child(2) { animation-delay: .06s; } body.espace-app #vue.vue-entree .carte:nth-child(3) { animation-delay: .12s; }
+  body.espace-app #vue.vue-entree .carte:nth-child(4) { animation-delay: .18s; } body.espace-app #vue.vue-entree .carte:nth-child(5) { animation-delay: .24s; }
+  @keyframes app-carte { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+}
+/* « Mon compte » en liste, comme l'app : tuile d'icône colorée, libellé, chevron (sous-onglets.js, LIGNES_COMPTE). */
+.liste-compte-app { padding: 6px !important; margin: 0 0 16px; display: flex; flex-direction: column; }
+.ligne-compte-app { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 10px; border-radius: 12px; text-decoration: none; color: var(--texte) !important;
+  background: none; border: 0; font: inherit; width: 100%; text-align: left; cursor: pointer; }
+.ligne-compte-app + .ligne-compte-app { border-top: 1px solid var(--separateur); border-radius: 0 0 12px 12px; }
+.ligne-compte-app:hover { background: color-mix(in srgb, var(--primaire) 6%, transparent); }
+.tuile-ligne { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; flex: none; }
+.tuile-ligne .ico { width: 18px; height: 18px; color: #fff; }
+.libelle-ligne { flex: 1; font-weight: 600; font-size: 15.5px; }
+.ligne-compte-app .chevron { color: var(--texte3); font-size: 22px; line-height: 1; }
+.ligne-compte-app.sortie .libelle-ligne { color: var(--erreur); }
+/* Le bas de page de l'espace (Mes espaces, déconnexion, suppression du compte) n'apparaît que dans « Mon compte » ou « Gestion ». */
+.large-compte:has(.contenu-onglet[data-sous-actif]:not([data-sous-actif="compte"]):not([data-sous-actif="gestion"]):not([data-sous-actif="profil"]):not([data-sous-actif="factures"]):not([data-sous-actif="parrainage"]))
+  > :is(#mes-espaces, #ajout-espace, .supprimer-compte, p:has(#deconnexion-compte)) { display: none; }
+/* Installation comme une app (installation.js) et application ouverte depuis l'écran d'accueil. */
+.encart-installation { display: flex; align-items: flex-start; gap: 12px; padding: 14px !important; margin: 0 0 12px; position: relative; }
+.encart-installation .corps { flex: 1; }
+.encart-installation .corps b { display: block; margin: 2px 28px 2px 0; }
+.encart-installation .petit { margin: 2px 0 8px; }
+.fermer-encart { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; background: none; font-size: 22px; color: var(--texte3); cursor: pointer; }
+@media (display-mode: standalone) {
+  .entete { padding-top: env(safe-area-inset-top); }
+  .entete.menu-ouvert .nav, .voile-menu { top: calc(68px + env(safe-area-inset-top)) !important; }
+}

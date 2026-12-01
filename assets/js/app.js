@@ -909,6 +909,8 @@ async function afficher() {
       barre.classList.add("fini");
       setTimeout(() => { if (tour === tourPage) barre.classList.remove("active", "fini"); }, 450);
       void vue.offsetWidth; vue.classList.add("vue-entree");
+      // 01/12/2026 : la classe d'arrivée est retirée ensuite, pour que les mises à jour en direct ne rejouent pas l'apparition des cartes.
+      setTimeout(() => { if (tour === tourPage) vue.classList.remove("vue-entree"); }, 1000);
     }
   }
 }

@@ -33,14 +33,15 @@ const LIENS = {
   // Visiteur en mode Cleaneur : l'interface ne parle que du métier de Cleaneur.
   visiteurCleaneur: [["#/mode-cleaneur", "Devenir Cleaneur"], ["#/comment-ca-marche", "Comment ça marche"], ["#/qui-sommes-nous", "Qui sommes-nous ?"]],
   // L'essentiel, selon l'espace ouvert ; on change d'espace depuis le bouton du compte (à droite).
-  particulier: [["#/tableau", "Accueil"], ["#/mes-demandes", "Mes prestations"], ["#/mes-biens", "Mes biens"]],
-  entreprise: [["#/compte/entreprise", "Mon espace"], ["#/mes-demandes", "Mes prestations"], ["#/prestations", "Prestations"]],
-  hotellerie: [["#/compte/hotellerie", "Mon espace"], ["#/mes-demandes", "Mes prestations"], ["#/mes-biens", "Mes sites"]],
-  pro: [["#/compte/pro", "Planning"], ["#/mes-demandes", "Mes prestations"], ["#/mes-biens", "Mes biens"]],
-  cleaneur: [["#/compte/cleaneur", "Mes missions"], ["#/comment-ca-marche", "Comment ça marche"]],
+  // 01/12/2026 : mêmes mots que l'app iPhone (Réservations, Adresses et sites, Logements, Mon compte).
+  particulier: [["#/tableau", "Accueil"], ["#/mes-demandes", "Réservations"], ["#/messages", "Messages"], ["#/compte/particulier", "Mon compte"]],
+  entreprise: [["#/compte/entreprise", "Accueil"], ["#/mes-demandes", "Réservations"], ["#/messages", "Messages"], ["#/mes-biens", "Adresses et sites"]],
+  hotellerie: [["#/compte/hotellerie", "Pilotage"], ["#/mes-demandes", "Réservations"], ["#/mes-biens", "Hébergements"]],
+  pro: [["#/compte/pro", "Aujourd'hui"], ["#/mes-demandes", "Réservations"], ["#/mes-biens", "Logements"]],
+  cleaneur: [["#/compte/cleaneur", "Accueil"], ["#/messages", "Messages"], ["#/comment-ca-marche", "Comment ça marche"]],
   admin: [["gestion.html", "Tableau de bord"], ["#/compte/cleaneur", "Missions"], ["#/mes-demandes", "Mes prestations"], ["#/mes-biens", "Mes biens"]],
 };
-const NOM_ESPACE = { particulier: "Espace Particulier", entreprise: "Espace Entreprise", pro: "Espace Conciergerie", hotellerie: "Espace Hôtels et campings", cleaneur: "Espace Cleaneur", admin: "Administration" };
+const NOM_ESPACE = { particulier: "Espace Particulier", entreprise: "Espace Pro", pro: "Espace Conciergerie", hotellerie: "Espace Hôtel ou camping", cleaneur: "Espace Cleaner", admin: "Administration" };
 
 /** Page d'accueil de chaque espace : son tableau de bord (logo, arrivée après connexion, cleaneroo.fr ouvert par un compte connecté). */
 const ACCUEIL_ESPACE = { visiteur: "#/", particulier: "#/tableau", entreprise: "#/compte/entreprise", pro: "#/compte/pro", hotellerie: "#/compte/hotellerie", cleaneur: "#/compte/cleaneur", admin: "#/tableau" };

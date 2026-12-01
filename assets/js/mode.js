@@ -41,7 +41,7 @@ export function fixerMode(cleaneur) {
 }
 
 /** Nom de l'espace client d'un double profil (Particulier, Entreprise…). */
-const NOMS_CLIENT = { particulier: "Particulier", entreprise: "Entreprise", pro: "Conciergerie", hotellerie: "Hôtellerie" };
+const NOMS_CLIENT = { particulier: "Particulier", entreprise: "Professionnel", pro: "Conciergerie", hotellerie: "Hôtel ou camping" };
 const espaceClientDe = p => ESPACES_CLIENT.includes(p?.espace) ? p.espace : (p?.statuts || []).find(x => ESPACES_CLIENT.includes(x)) || "particulier";
 
 /** Compte à un seul profil (27/11/2026) : pastille vers la présentation de l'autre espace, avec l'adhésion intégrée (mes-espaces.js). */
