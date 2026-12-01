@@ -285,5 +285,6 @@ export function blocMesEspaces(p, ouverts) {
     ${manquants.length ? `<p class="petit" style="margin:12px 0 6px"><b>${tr("Ajouter un espace")}</b></p>
       ${manquants.map(x => `<a class="carte ligne-compte" href="#/espace/${x}">${icone(x === "cleaneur" ? "cleaneurs" : x === "entreprise" ? "bureaux" : x === "particulier" ? "logement" : "location", { tuile: true })}
         <div class="corps"><b>${tr(NOMS[x])}</b><p class="petit" style="margin:2px 0 0">${tr(x === "cleaneur" ? "Simulez votre chiffre d'affaires et proposez vos services." : "Découvrir cet espace et l'ajouter à mon compte.")}</p></div><span class="aller" aria-hidden="true">›</span></a>`).join("")}` : ""}
+    <div data-espace-cesu hidden></div>
   </div>`;
 }

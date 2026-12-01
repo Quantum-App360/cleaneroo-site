@@ -79,7 +79,7 @@ const CRENEAUX_RAPPEL = { matin: "le matin", midi: "à midi", apres_midi: "l'apr
 let onglet = "demandes";
 
 /** Rubriques du back-office : identifiant, nom, icône. */
-const RUBRIQUES_BO = [["prelancement", "Pré-lancement", "equipe"], ["ouverture", "Ouverture des réservations", "cle"], ["demandes", "Demandes", "calendrier"], ["inscriptions", "Inscriptions au lancement", "avis"], ["dossiers", "Dossiers Cleaneurs", "cleaneurs"],
+const RUBRIQUES_BO = [["prelancement", "Pré-lancement", "equipe"], ["ouverture", "Ouverture des réservations", "cle"], ["demandes", "Demandes", "calendrier"], ["inscriptions", "Inscriptions au lancement", "avis"], ["dossiers", "Dossiers Cleaneurs", "cleaneurs"], ["cesu", "Emploi CESU", "document"],
   ["litiges", "Litiges", "garantie"], ["controle", "Contrôle des Cleaneurs", "photo"], ["support", "Support", "telephone"], ["secteurs", "Secteurs à recruter", "position"], ["zones", "Zones et partenaires", "position"], ["risques", "Risques de contournement", "garantie"], ["visites", "Visites", "instantane"], ["ia", "Cleaneroo AI", "instantane"], ["tarifs", "Tarifs", "paiement"], ["connexions", "Connexions logiciels", "logement"]];
 let compteurs = {};
 /** Chiffres clés (en tête et pastilles du menu), relus à chaque changement de rubrique. */
@@ -480,6 +480,7 @@ async function liste() {
   if (onglet === "visites") return listeVisites();
   if (onglet === "secteurs") return listeSecteurs();
   if (onglet === "risques") { const { ecranRisques } = await import("./gestion-risques.js"); await ecranRisques(vue, titreBO()); return brancherOnglets(); }
+  if (onglet === "cesu") { const { ecranCesu } = await import("./gestion-cesu.js"); return ecranCesu(vue, titreBO(), brancherOnglets); }
   if (onglet === "zones") { const { ecranZones } = await import("./gestion-zones.js"); await ecranZones(vue, titreBO()); return brancherOnglets(); }
   if (onglet === "litiges") return listeLitiges();
   if (onglet === "support") return listeSupport();

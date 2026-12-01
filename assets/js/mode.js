@@ -236,5 +236,6 @@ export function blocChoixCleaneur() {
       <div><b>${tr("Je référence ma société de nettoyage")}</b>
       <p class="petit">${tr("Vous avez des salariés : planning, missions attribuées à vos équipes, factures au nom de la société.")}</p></div>
       <span class="aller" aria-hidden="true">›</span></a>
+    <div data-carte-cesu hidden></div>
   </div>`;
 }

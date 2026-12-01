@@ -759,6 +759,9 @@ async function afficherPage() {
   if (route === "compte") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); await pageCompte(vue, param); return; }
   if (route === "rejoindre") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageRejoindre } = await import("./societe.js"); const { session: sessionCompte } = await import("./donnees.js"); await pageRejoindre(vue, param, !!(await sessionCompte().catch(() => null))); return; }
   if (route === "carte" || route === "recherche") { window.scrollTo(0, 0); const { pageCarteClient, brancherCarteClient } = await import("./carte-client.js"); vue.innerHTML = pageCarteClient(); traduire(vue); brancherCarteClient(vue); return; }
+  // Emploi CESU (01/12/2026) : n'existe que si le serveur le permet (aperçu : gestion et testeurs) ; sinon « Page introuvable ».
+  if (route === "devenir-cleaneur" && param === "cesu") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageDevenirCesu } = await import("./emploi-cesu.js"); await pageDevenirCesu(vue); return; }
+  if (route === "emploi-cesu") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageEmploiCesu } = await import("./emploi-cesu.js"); await pageEmploiCesu(vue, param || ""); return; }
   if (route === "creer-micro-entreprise") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageMicro } = await import("./micro-entreprise.js"); await pageMicro(vue); return; }
   if (route === "aide") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageAssistant } = await import("./assistant.js"); await pageAssistant(vue, param); return; }
   if (route === "garantie") { window.scrollTo(0, 0); const { pageGarantie } = await import("./garantie.js"); pageGarantie(vue); return; }
@@ -892,6 +895,7 @@ async function afficherPage() {
   brancherAvantApres(vue);
   brancherParcours(vue);
   brancherDesignSystem(vue);
+  if (vue.querySelector("[data-carte-cesu]")) import("./emploi-cesu.js").then(m => m.brancherCarteCesu(vue)).catch(() => {});
   window.scrollTo(0, 0);
 }
 

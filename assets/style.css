@@ -3959,3 +3959,29 @@ body.avec-menu .sous-onglets:has([data-sous-onglet="aujourdhui"]), body.avec-men
 .micro-pied { margin: 6px 0 24px; }
 .note-micro { margin: 0 0 12px; }
 .encart-micro { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+
+/* Emploi CESU (01/12/2026) : espace du salarié, présentation, aperçu */
+.cesu-apercu { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 12px; padding: 6px 12px; border-radius: 999px; background: #FFF3D6; color: #7A4B00; font-size: 13px; font-weight: 700; }
+.cesu-gratuit { display: flex; align-items: center; gap: 8px; margin: 18px 0; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--succes, #2E9E72) 12%, transparent); font-weight: 600; }
+.cesu-tableau-boite { overflow-x: auto; margin: 0 0 6px; }
+.cesu-tableau { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 520px; }
+.cesu-tableau th, .cesu-tableau td { padding: 10px 12px; border-bottom: 1px solid var(--separateur, #E3E8EF); text-align: left; vertical-align: top; }
+.cesu-tableau thead th { font-size: 15px; }
+.cesu-tableau tbody th { font-weight: 700; width: 26%; }
+.cesu-charte { margin: 0 0 12px; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+.cesu-pas { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--primaire, #0A9BD6); }
+.cesu-etape h2 { margin-top: 0; font-size: 20px; }
+.cesu-creneaux table { border-collapse: collapse; margin: 6px 0 4px; }
+.cesu-creneaux th, .cesu-creneaux td { padding: 4px 8px; text-align: center; font-size: 13px; }
+.cesu-creneaux tbody th { text-align: left; }
+.cesu-creneaux input, .cesu-taches input { width: 18px; height: 18px; }
+.cesu-taches { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px; }
+.cesu-entete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.cesu-offres { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cesu-offres p { margin: 6px 0 0; }
+.cesu-a-faire { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cesu-droits details { margin: 0 0 8px; }
+.cesu-droits summary { cursor: pointer; }
+.cesu-non-recu { margin-top: 10px; }
+.cesu-non-recu summary { cursor: pointer; font-weight: 700; }
+@media (prefers-color-scheme: dark) { .cesu-apercu { background: #4A3500; color: #FFE2A0; } }

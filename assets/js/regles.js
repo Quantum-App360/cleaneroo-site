@@ -307,6 +307,56 @@ export const REGLES = {
   // choisi par le client. Pas la location saisonnière ni l'hôtellerie (calendrier des réservations). Même liste que proposer_prochain_passage.
   RUBRIQUES_PASSAGE: ["home", "windows", "office", "commerce", "communal", "car", "outdoor", "pool", "textiles"],
   MISSIONS_SECTEUR_MIN: 3,       // moins de 3 missions disponibles dans le périmètre : conseil d'agrandir le secteur
+  // Emploi CESU (1er décembre 2026, prompt-site-espace-cesu.md) : valeurs par défaut ; le serveur fait foi (table cesu_reglages,
+  // mêmes valeurs, outils/base-cesu.sql). Interrupteur cesu_etat (off / apercu / public) côté serveur, départ « apercu ».
+  CESU_TIERCE_DECLARATION: false,        // déclaration par Cleaneroo (API Urssaf) : plus tard
+  CESU_PONCTUEL: false,                  // ménage ponctuel : fermé au lancement
+  CESU_VITRES: false,                    // vitres du logement : fermé au lancement
+  CESU_CUMUL_MEME_CLIENT: false,
+  CESU_FERIE_CHOME_PAYE: true,           // jour férié chômé compté comme dû : À VALIDER par l'avocate
+  CESU_DATE_MAJ: "2026-12-01",
+  // Salaire minimum : centimes BRUTS par heure, hors congés payés. Convention collective des particuliers employeurs (IDCC 3239),
+  // avenant n° 11, en vigueur le 1er novembre 2026.
+  CESU_MINIMA_BRUT_C: { 1: 1268, 2: 1282, 3: 1297, 4: 1316 },
+  CESU_SMIC_BRUT_C: 1251,                // 1er décembre 2026, décret n° 2026-1082
+  CESU_NIVEAU_DEFAUT: 1,                 // employé(e) familial(e), ménage courant
+  CESU_CP_PCT: 10,                       // congés payés compris dans le salaire horaire
+  CESU_CP_INCLUS_MAX_H_MOIS: 32,         // art. D. 1271-5-1 du Code du travail
+  // Cotisations : ESTIMATIONS, pour mille du brut (cas général). À vérifier sur le site officiel.
+  CESU_TAUX_SALARIAL_PM: 219,
+  CESU_TAUX_PATRONAL_PM: 474,
+  CESU_DEDUCTION_PATRONALE_C: 200,       // par heure
+  CESU_SEMAINE_MIN_MINUTES: 120,         // 2 h
+  CESU_SEMAINE_MAX_MINUTES: 420,         // 7 h : 7 × 52 / 12 = 30 h 20, sous les 32 h par mois
+  CESU_SEMAINE_PAS_MINUTES: 30,
+  CESU_NET_PAS_C: 10,
+  CESU_DECLARATION_JOUR_LIMITE: 5,       // déclaration au plus tard le 5 du mois suivant
+  CESU_CESUPLUS_DEBIT_JO: 2,
+  CESU_CESUPLUS_VERSEMENT_JO: 4,
+  CESU_ESSAI_MAX_MOIS: 1,                // CDI
+  CESU_TITRE_SEJOUR_JO: 2,               // vérification du titre de séjour en préfecture
+  CESU_CONFIRMATION_H: 72,               // délai de l'employeur pour corriger un pointage
+  CESU_SAISIE_TARDIVE_J: 7,
+  CESU_SEMAINES_PLANIFIEES: 8,
+  // Frais Cleaneroo, payés par le particulier, TTC. HYPOTHÈSES à confirmer par Vincent.
+  CESU_FRAIS_MER_C: 4900,                // mise en relation, une fois par offre
+  CESU_FRAIS_MER_MOMENT: "entretien",    // "entretien" ou "contrat"
+  CESU_FRAIS_SERVICE_HEURE_C: 200,       // par heure confirmée
+  CESU_FRAIS_ELIGIBLES_CREDIT: false,    // vrai seulement si la société est déclarée « services à la personne »
+  CESU_VERSION_CONDITIONS: "cesu-employeur-2026-12-a",
+  CESU_VERSION_CHARTE: "cesu-salarie-2026-12-a",
+  CESU_VERSION_CONTRAT: "cesu-cdi-2026-12-a",
+  // Liens officiels (adresses à vérifier avant l'ouverture au public)
+  CESU_URL: {
+    cesu: "https://www.cesu.urssaf.fr",
+    contrat: "https://www.service-public.gouv.fr/particuliers/vosdroits/F12202",
+    creditImpot: "https://www.service-public.gouv.fr/particuliers/vosdroits/F12",
+    salarieEtranger: "https://www.justice.fr/fiche/particulier-employeur-embaucher-salarie-etranger",
+    essai: "https://www.justice.fr/fiche/particulier-employeurperiode-essai-salarie-employe-domicile",
+    tempsTravail: "https://www.justice.fr/fiche/particulier-employeur-temps-travail-salarie-employe-domicile",
+    absenceEmployeur: "https://www.justice.fr/fiche/absence-particulier-employeur-met-fin-contrat-salarie",
+    droitTravail: "https://code.travail.gouv.fr/themes/particulier-employeur",
+  },
 };
 
 /** Durée d'exclusivité du Cleaneur demandé (heures) pour une prestation à cette date (null : date flexible → 12 h). */
