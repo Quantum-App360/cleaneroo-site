@@ -23,25 +23,21 @@ export function exempleCleaneur() {
 export const accrocheGain = (ex = exempleCleaneur()) =>
   `${tr("Jusqu'à")} ${euros(ex.pro.horaireAvantC)}${tr("/h avant cotisations, calculé sur l'exemple ci-dessous")}`;
 
-/** Tableau « ce qui vous reste vraiment » : Gratuite et Pro, du prix payé par le client au taux horaire net. */
+/** Tableau de l'exemple (décision de Vincent, 01/12/2026) : seulement le prix payé par le client et ce qui est versé au Cleaner après
+ *  la commission et les frais de paiement Stripe ; les cotisations URSSAF sont citées en petit, sans montant ni taux horaire. */
 export function tableauGain(ex = exempleCleaneur()) {
   const lignes = [
     ["Prix payé par le client", x => euros(x.prixC)],
-    ["Versé après commission", x => euros(x.verseC)],
-    ["Frais de paiement Stripe", x => `−${euros(x.stripeC)}`],
-    [`${tr("Cotisations URSSAF estimées")} (${pct(REGLES.URSSAF_SERVICES_PCT)})`, x => `−${euros(x.cotisationsC)}`],
-    ["Reste pour vous", x => `<b>${euros(x.resteC)}</b>`, "total"],
-    ["Par heure avant cotisations", x => euros(x.horaireAvantC)],
-    ["Par heure après cotisations et frais", x => `<b>${euros(x.horaireNetC)}</b>`, "fort"],
+    ["Versé sur votre compte, après commission et frais de paiement", x => `<b>${euros(x.verseC - x.stripeC)}</b>`, "fort"],
   ];
   return `<div class="carte teintee gain-cleaneur" id="exemple-gain">
     <b>${icone("paiement")} ${tr("Exemple : un ménage de location saisonnière")}</b>
     <p class="petit" style="margin:4px 0 10px">${tr("Prix calculé comme pour un client")} : ${euros(ex.prixC)} · ${tr("durée estimée")} ${duree(ex.dureeMin)}</p>
-    <div class="table-gain" role="table" aria-label="${esc(tr("Ce qui vous reste, formule Gratuite et formule Pro"))}">
+    <div class="table-gain" role="table" aria-label="${esc(tr("Ce qui vous est versé, formule Gratuite et formule Pro"))}">
       <div class="ligne-gain entete" role="row"><span role="columnheader"></span><span role="columnheader">${tr("Gratuite")}</span><span role="columnheader">${tr("Pro")}</span></div>
       ${lignes.map(([lib, f, cl]) => `<div class="ligne-gain${cl ? ` ${cl}` : ""}" role="row"><span role="rowheader">${tr(lib)}</span><span role="cell">${f(ex.gratuit)}</span><span role="cell">${f(ex.pro)}</span></div>`).join("")}
     </div>
-    <p class="petit" style="margin:10px 0 0">${tr("Estimation pour une micro-entreprise de services, sans ACRE ni versement libératoire. Pourboires en plus, à 100 % pour vous (soumis aux cotisations). Le temps de trajet n'est pas compté.")}</p>
+    <p class="petit" style="margin:10px 0 0">${tr("Reste à déduire : vos cotisations URSSAF de micro-entrepreneur, selon votre situation. Pourboires en plus, à 100 % pour vous.")}</p>
     <p class="petit muet" style="margin:4px 0 0">${tr("Commission")} ${pct(REGLES.COMMISSION_GRATUIT_PB / 100)} ${tr("en Gratuite")}, ${pct(REGLES.COMMISSION_PRO_PB / 100)} ${tr("en Pro (abonnement de")} ${euros(REGLES.ABONNEMENT_CLEANEUR_C)} ${tr("par mois, non déduit ici)")} · ${tr("frais Stripe des cartes européennes standard :")} ${pct(REGLES.FRAIS_STRIPE_PCT)} + ${euros(REGLES.FRAIS_STRIPE_FIXE_C)}.</p>
   </div>`;
 }

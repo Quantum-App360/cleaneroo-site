@@ -5307,4 +5307,7 @@ export const T = [
   ["Combien je gagne ?", "How much will I earn?", "Quanto guadagno?", "¿Cuánto gano?"],
   ["Je m'inscris · 3 min", "Sign up · 3 min", "Mi iscrivo · 3 min", "Me registro · 3 min"],
   ["Partager à un Cleaner", "Share with a Cleaner", "Condividi con un Cleaner", "Compartir con un Cleaner"],
+  ["Versé sur votre compte, après commission et frais de paiement", "Paid into your account, after commission and payment fees", "Versato sul tuo conto, dopo commissione e costi di pagamento", "Ingresado en tu cuenta, tras comisión y gastos de pago"],
+  ["Ce qui vous est versé, formule Gratuite et formule Pro", "What you are paid, Free plan and Pro plan", "Quanto ti viene versato, formula Gratuita e formula Pro", "Lo que se te paga, plan Gratuito y plan Pro"],
+  ["Reste à déduire : vos cotisations URSSAF de micro-entrepreneur, selon votre situation. Pourboires en plus, à 100 % pour vous.", "Still to deduct: your URSSAF micro-entrepreneur contributions, depending on your situation. Tips on top, 100% yours.", "Restano da dedurre: i tuoi contributi URSSAF da micro-imprenditore, secondo la tua situazione. Mance in più, al 100% per te.", "Queda por deducir: tus cotizaciones URSSAF de microempresario, según tu situación. Propinas aparte, 100 % para ti."],
 ];
