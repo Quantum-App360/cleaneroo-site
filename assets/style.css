@@ -3932,3 +3932,30 @@ body.avec-menu .sous-onglets:has([data-sous-onglet="aujourdhui"]), body.avec-men
 @media (max-width: 859px) and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .aa-corps em { background: color-mix(in srgb, var(--c) 22%, var(--surface)); color: color-mix(in srgb, var(--c) 45%, #fff); }
 }
+
+/* Guide « Créer ma micro-entreprise » (01/12/2026, micro-entreprise.js) */
+.micro-entete { margin: 0 0 18px; }
+.micro-entete h1 { margin: 6px 0 6px; }
+.micro-sous { font-size: 18px; font-weight: 600; color: var(--texte2); margin: 0 0 10px; }
+.micro-alerte { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 16px; }
+.micro-bloc { margin: 0 0 16px; }
+.micro-bloc h2 { font-size: 21px; margin: 0 0 12px; }
+.micro-liste { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 4px; counter-reset: micro; }
+.micro-liste li { padding: 6px 0; border-bottom: 1px solid var(--separateur); }
+.micro-liste li:last-child { border-bottom: 0; }
+.micro-case { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; min-height: 44px; }
+.micro-case input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: var(--primaire); }
+.micro-case span { display: flex; flex-direction: column; gap: 2px; }
+.micro-case b { font-weight: 600; }
+.micro-case input:checked + span b { color: var(--texte2); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--texte2) 50%, transparent); }
+.micro-action { margin: 4px 0 4px 34px; }
+.micro-demande { margin: 10px 0 4px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--primaire) 8%, transparent); }
+.micro-bas { margin-top: 12px; }
+.micro-volet { border-bottom: 1px solid var(--separateur); padding: 10px 0; }
+.micro-volet summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+.micro-volet p { margin: 8px 0 2px; color: var(--texte2); }
+.micro-reperes { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.micro-securite { display: flex; gap: 8px; align-items: flex-start; }
+.micro-pied { margin: 6px 0 24px; }
+.note-micro { margin: 0 0 12px; }
+.encart-micro { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }

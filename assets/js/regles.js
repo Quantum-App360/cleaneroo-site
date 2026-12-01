@@ -211,6 +211,21 @@ export const REGLES = {
   RETENUE_MAX_PCT: 50,
   VERSEMENT_LIBERATOIRE_PCT: 1.7,
   PLAFOND_MICRO_SERVICES_C: 8360000,   // 83 600 € de chiffre d'affaires par an (prestations de services, 2026-2028)
+  // Guide « Créer ma micro-entreprise » (01/12/2026, micro-entreprise.js). Adresses vérifiées le 01/12/2026.
+  MICRO: {
+    URL_CREATION: "https://formalites.entreprises.gouv.fr",
+    URL_URSSAF: "https://www.autoentrepreneur.urssaf.fr",
+    URL_NOVA: "https://nova.entreprises.gouv.fr",
+    ACRE_DELAI_J: 60,                  // décret du 6 février 2026
+    VERSEMENT_LIBERATOIRE_MOIS: 3,
+    PLAFOND_CA_SERVICES_C: 8360000,    // 83 600 €, période 2026-2028
+    FRANCHISE_TVA_SERVICES_C: 3750000, // 37 500 €
+    COMPTE_DEDIE_SEUIL_C: 1000000,     // 10 000 € deux années de suite
+    MAJ: "2026-11-30",
+    PARTENAIRE_ACTIF: false,           // aucun partenaire vérifié : laisser à false
+    PARTENAIRE_NOM: "",
+    PARTENAIRE_URL: "",
+  },
   DEVIS_VALIDITE_JOURS: 30,
   // Programme Cleaneur (12 novembre 2026, repris de Vincent ; calcul en base : niveau_de dans base-niveaux.sql, copie dans Regles.kt).
   // avance : minutes d'avance sur les missions des particuliers. Un niveau de moins si annulations > 5 % ou avertissement en cours.

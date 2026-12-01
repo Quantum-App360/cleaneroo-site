@@ -8,7 +8,7 @@
 #   - les traductions des textes locaux des villes dans assets/js/traductions.js (bloc <villes-textes>).
 import io, json, os, re, html
 
-VERSION = "2026120106"
+VERSION = "2026120107"
 DATE_PLAN = "2026-11-06"        # date des pages dans sitemap.xml
 SITE = "https://cleaneroo.fr"
 
@@ -139,6 +139,7 @@ def gabarit(chemin, titre, description, corps, attrs="", indexer=True, og_type="
         <a href="/#/comment-ca-marche">Comment ça marche</a>
         <a href="/#/qui-sommes-nous">Qui sommes-nous ?</a>
         <a href="/#/devenir-cleaneur">Devenir Cleaneur</a>
+        <a href="/#/creer-micro-entreprise">Créer sa micro-entreprise</a>
       </nav>
       <div class="actions-entete">
         <div id="choix-langue"></div>
@@ -167,6 +168,7 @@ def gabarit(chemin, titre, description, corps, attrs="", indexer=True, og_type="
         <a href="/#/qui-sommes-nous">Qui sommes-nous ?</a>
         <a href="/#/carte">Cleaneroo près de chez vous</a>
         <a href="/#/devenir-cleaneur">Devenir Cleaneur</a>
+        <a href="/#/creer-micro-entreprise">Créer sa micro-entreprise</a>
         <a href="/#/confidentialite">Confidentialité</a>
         <a href="/#/conditions">Conditions d'utilisation</a>
         <a href="/#/conditions-cleaneurs">Contrat de prestataire</a>
@@ -271,6 +273,27 @@ for motif, par in remplacements:
 src = src.replace("<head>\n", '<head>\n  <base href="/">\n  <script>history.replaceState(null, "", "/" + (location.hash || "#/devenir-cleaneur"));</script>\n', 1)
 ecrire("cleaneur/index.html", src)
 plan.append("/cleaneur/")
+
+# ------------------------------------------------------------------ Guide /creer-micro-entreprise/ (01/12/2026, prompt-site-onglet-micro-entreprise.md)
+# Même principe que /cleaneur/ : copie de index.html avec ses balises, qui devient « /#/creer-micro-entreprise » à l'ouverture (même module).
+titre_m = "Créer sa micro-entreprise de ménage · Guide gratuit · Cleaneroo"
+desc_m = ("Les pièces à préparer, les 5 étapes sur le site officiel et la suite : URSSAF, assurance, services à la personne. "
+          "Démarche gratuite, en ligne.")
+src = lire("index.html")
+for motif, par in [
+    (r"<title>.*?</title>", f"<title>{e(titre_m)}</title>"),
+    (r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{e(desc_m)}">'),
+    (r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{e(titre_m)}">'),
+    (r'<meta property="og:description" content="[^"]*">', f'<meta property="og:description" content="{e(desc_m)}">'),
+    (r'<meta property="og:image" content="[^"]*">', f'<meta property="og:image" content="{SITE}/assets/img/partage-cleaneur.jpg">'),
+    (r'<meta property="og:url" content="[^"]*">', f'<meta property="og:url" content="{SITE}/creer-micro-entreprise/">'),
+    (r'<link rel="canonical" href="[^"]*">', f'<link rel="canonical" href="{SITE}/creer-micro-entreprise/">'),
+]:
+    assert re.search(motif, src), motif
+    src = re.sub(motif, lambda m, par=par: par, src, count=1)
+src = src.replace("<head>\n", '<head>\n  <base href="/">\n  <script>history.replaceState(null, "", "/" + (location.hash || "#/creer-micro-entreprise"));</script>\n', 1)
+ecrire("creer-micro-entreprise/index.html", src)
+plan.append("/creer-micro-entreprise/")
 
 # ------------------------------------------------------------------ Comparatifs (faits vérifiables uniquement : cases concurrent à remplir après contrôle)
 for c in CONCURRENTS:

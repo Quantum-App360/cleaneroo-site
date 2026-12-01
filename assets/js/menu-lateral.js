@@ -41,7 +41,7 @@ export function entreesSecondaires(type) {
     case "particulier": return [["#/favoris", "Mes Cleaneurs favoris", "coeur"], ["#/mes-biens", "Adresses et sites", "cle"], ...fin];
     case "entreprise": return [["#/favoris", "Mes Cleaneurs favoris", "coeur"], ["#/mes-biens", "Adresses et sites", "cle"], ["#/mes-demandes", "Réservations", "calendrier"], ...fin];
     case "pro": case "hotellerie": return [["#/mes-demandes", "Toutes les prestations", "calendrier"], MESSAGES, ["#/favoris", "Mes Cleaneurs favoris", "coeur"], ...fin];
-    case "cleaneur": return [["#/comment-ca-marche", "Comment ça marche", "formation"], ...fin];
+    case "cleaneur": return [...(sansSiret() ? [["#/creer-micro-entreprise", "Créer ma micro-entreprise", "document"]] : []), ["#/comment-ca-marche", "Comment ça marche", "formation"], ...fin];
     default: return [];
   }
 }
@@ -51,7 +51,7 @@ const PAGES_ESPACE = ["tableau", "reserver", "mes-demandes", "mes-biens", "messa
 export function pageAvecMenu(hash, type) {
   const [route, param] = hash.replace(/^#\/?/, "").split("/");
   if (!entreesMenu(type, false).length) return false;
-  if (type === "cleaneur") return ["compte", "messages", "notifications", "demande", "aide", "formation", "comment-ca-marche"].includes(route) && (route !== "compte" || !param || param === "cleaneur");
+  if (type === "cleaneur") return ["compte", "messages", "notifications", "demande", "aide", "formation", "comment-ca-marche", "creer-micro-entreprise"].includes(route) && (route !== "compte" || !param || param === "cleaneur");
   if (route === "compte") return !param || param === type || param === "particulier";
   return PAGES_ESPACE.includes(route);
 }
@@ -73,6 +73,8 @@ export function entreeActive(entrees, hash, sous) {
   return entrees.filter(e => !e[3] && (ici === e[0] || ici.startsWith(e[0] + "/"))).sort((a, b) => b[0].length - a[0].length)[0] || null;
 }
 
+/** Guide micro-entreprise (01/12/2026) : dans la navigation tant que le SIRET du dossier est vide (profil mémorisé par entete.js). */
+export const sansSiret = () => { try { const m = JSON.parse(localStorage.getItem("cleaneroo-moi") || "{}"); return m.aSiret === false; } catch { return false; } };
 const aUneSociete = () => !!document.querySelector('.sous-onglets [data-sous-onglet="societe"]:not([hidden])') ||
   (() => { try { return JSON.parse(localStorage.getItem("cleaneroo-moi") || "{}").societeCleaneur === true; } catch { return false; } })();
 const espaceAffiche = type => type === "cleaneur" && aUneSociete() ? "societe" : type;

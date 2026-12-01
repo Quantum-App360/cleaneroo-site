@@ -4,6 +4,7 @@
 import { tr, traduire } from "./langue.js";
 import { icone } from "./icones.js";
 import { encartInstallation } from "./installation.js";
+import { sansSiret } from "./menu-lateral.js";
 
 // 01/12/2026 (prompt « L'app web au plus près de l'app iPhone ») : les rubriques suivent les onglets de l'app. Les anciennes rubriques
 // restent des alias (liens, mémoire de l'appareil, appels .click() d'autres fichiers) : « gains » et « profil » ouvrent « Mon compte »…
@@ -65,7 +66,8 @@ function ranger(conteneur, g, depart) {
 const LIGNES_COMPTE = {
   cleaneur: [["Votre profil", "cleaneurs", "#12A234", "compte", "cleaneur-profil"], ["Dossier professionnel", "document", "#3D7FE8", "compte", "dossier"],
     ["Revenus et versements", "paiement", "#0FA396", "compte", "cleaneur-gains"], ["Mon activité et cotisations", "credit-impot", "#DE8200", "compte", "mon-activite"],
-    ["Contrat de prestataire", "cadenas", "#7A5CF0", null, "#/conditions-cleaneurs"], ["Assistance", "message", "#0A9BD6", null, "#/aide"]],
+    ["Contrat de prestataire", "cadenas", "#7A5CF0", null, "#/conditions-cleaneurs"], ["Créer ma micro-entreprise", "document", "#0E9FD3", null, "#/creer-micro-entreprise", "sansSiret"],
+    ["Assistance", "message", "#0A9BD6", null, "#/aide"]],
   particulier: [["Votre profil", "equipe", "#0A9BD6", "profil", null], ["Adresses et sites", "cle", "#0FA396", null, "#/mes-biens"],
     ["Paiements et factures", "paiement", "#3D7FE8", "factures", null], ["Mes Cleaneurs favoris", "coeur", "#E5383B", null, "#/favoris"],
     ["Parrainage", "cadeau", "#DE8200", "parrainage", null], ["Assistance", "message", "#6E737D", null, "#/aide"]],
@@ -74,8 +76,8 @@ const LIGNES_COMPTE = {
     ["Assistance", "message", "#6E737D", null, "#/aide"]],
 };
 function listeCompte(c, espace, choisir) {
-  const lignes = LIGNES_COMPTE[espace];
-  if (!lignes || c.querySelector("#liste-compte-app")) return;
+  const lignes = (LIGNES_COMPTE[espace] || []).filter(l => l[5] !== "sansSiret" || sansSiret());
+  if (!lignes.length || c.querySelector("#liste-compte-app")) return;
   const d = document.createElement("div");
   d.id = "liste-compte-app"; d.className = "liste-compte-app carte";
   if (espace === "particulier") d.dataset.toujours = "1";

@@ -197,11 +197,17 @@ async function listeDossiers() {
   vue.innerHTML = `${titreBO()}
     <p class="muet">${data.length} compte(s) Cleaneur · ${n("A_VERIFIER")} à vérifier · ${n("VALIDE")} validé(s) · ${n("BROUILLON")} en préparation · ${n("REFUSE")} à corriger</p>
     ${data.map(d => `<div class="carte ligne-demande" data-dossier="${d.id}"><div><b>${esc(d.prenom)} ${esc(d.nom)}</b>
-      <div class="petit">${esc(d.email)} · ${d.ville || d.code_postal ? `${esc(d.code_postal)} ${esc(d.ville)}` : `<span style="color:var(--corail-texte)">ville non renseignée</span>`}${d.dossier_soumis_le ? ` · envoyé le ${dateLongue(new Date(d.dossier_soumis_le))}` : ""}</div></div>
+      <div class="petit">${esc(d.email)} · ${d.ville || d.code_postal ? `${esc(d.code_postal)} ${esc(d.ville)}` : `<span style="color:var(--corail-texte)">ville non renseignée</span>`}${d.dossier_soumis_le ? ` · envoyé le ${dateLongue(new Date(d.dossier_soumis_le))}` : ""}</div>
+      <div class="petit" data-micro="${d.id}" hidden></div></div>
       <div class="actions-ligne-dossier"><button type="button" class="bouton secondaire petit-bouton" data-ecrire="${d.id}">${icone("message")} Écrire</button>
         <span class="tampon">${ETAT_DOSSIER[d.dossier]}</span></div></div>`).join("") || `<p class="muet">Aucun compte Cleaneur pour l'instant.</p>`}
     <div id="stats-supplements"></div>`;
   brancherOnglets();
+  // Guide micro-entreprise (01/12/2026) : demande déposée sur le site officiel, SIRET pas encore reçu (outils/base-micro-entreprise.sql).
+  supabase.rpc("micro_en_cours").then(({ data: micro }) => (micro || []).forEach(m => {
+    const z = vue.querySelector(`[data-micro="${m.id}"]`);
+    if (z) { z.hidden = false; z.innerHTML = `<b style="color:var(--primaire)">Micro-entreprise en cours de création depuis le ${dateLongue(new Date(m.micro_demande_le + "T12:00:00"))}</b>`; }
+  })).catch(() => null);
   vue.querySelectorAll("[data-dossier]").forEach(c => c.onclick = e => {
     const d = data.find(x => x.id === c.dataset.dossier);
     if (e.target.closest("[data-ecrire]")) detailDossier(d, { messagerie: true }); else detailDossier(d);

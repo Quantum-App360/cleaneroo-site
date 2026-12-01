@@ -65,7 +65,7 @@ export function reglesEnClair() {
  *  et « désinfection ») ; les modules Cleaneroo sont conseillés, jamais imposés (décision du 16/11/2026, base-formations-loi.sql). */
 export function etapesCleaneur() {
   const etapes = [
-    `${tr("Avoir un statut d'indépendant (pas encore auto-entrepreneur ? La création est gratuite et se fait en ligne sur")} <a href="https://formalites.entreprises.gouv.fr" target="_blank" rel="noopener">formalites.entreprises.gouv.fr</a>${tr(", le guichet unique des formalités d'entreprise)")}`,
+    `${tr("Avoir un statut d'indépendant (pas encore auto-entrepreneur ?")} <a href="#/creer-micro-entreprise">${tr("Suivez notre guide")}</a>${tr(" : la création est gratuite et se fait en ligne)")}`,
     tr("Préparer vos documents (pièce d'identité, SIRET, RC Pro, attestation de vigilance URSSAF)"),
     tr("Déposer votre dossier (zone, prestations ; chaque document vérifié avant activation)"),
     tr("Signer le contrat de prestataire (les modules de formation sont conseillés, gratuits et facultatifs)"),

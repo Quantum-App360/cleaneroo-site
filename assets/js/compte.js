@@ -193,6 +193,7 @@ export async function pageCompte(vue, param) {
   if (onglet === "pro") { brancherPro(vue, p, biens.filter(l => categorieBien(l) === "logement"), demandes, { majProfil, recharger: () => pageCompte(vue) }); brancherInvitationsPro(vue); brancherAbonnementPro(vue, () => { majLienCompte(); pageCompte(vue, "pro"); }); }
   // Onglets à l'intérieur des espaces Cleaneur et Pro (la page ne défile plus sur des dizaines d'écrans).
   if ((onglet === "cleaneur" && cleaneur) || ["pro", "hotellerie", "entreprise", "particulier"].includes(onglet)) installerSousOnglets(vue, onglet);
+  if (onglet === "cleaneur" && cleaneur) import("./micro-entreprise.js").then(m => m.focusSiret()).catch(() => null);
   // Ajouter un espace : Particulier ou Cleaneur tout de suite ; Pro avec la société (raison sociale + SIRET/SIREN).
   const ajouter = async (statut, bouton) => {
     if (bouton) bouton.disabled = true;
@@ -265,8 +266,10 @@ function blocInscriptionCleaneur(type) {
       <a href="#/compte/cleaneur/societe" class="${soc ? "choisi" : ""}">${tr("Société de nettoyage")}</a></div>
     <p class="petit" style="margin:0 0 10px">${tr(soc ? "Pré-inscription de votre société : vous enverrez ensuite ses documents (Kbis ou SIRET, RC Pro, attestation URSSAF) depuis « Mon dossier »."
       : "Pré-inscription en auto-entrepreneur : vous enverrez ensuite vos documents (pièce d'identité, SIRET, RC Pro, attestation URSSAF) depuis « Mon dossier ».")}</p>
+    ${soc ? "" : `<p class="petit note-micro">${icone("document")} ${tr("Pas encore de SIRET ? Créez votre compte maintenant et suivez notre guide.")} <a href="#/creer-micro-entreprise">${tr("Créer ma micro-entreprise")} ›</a></p>`}
     ${soc ? `<div class="grille-2"><label class="champ">${tr("Raison sociale")}<input name="societe" maxlength="120" autocomplete="organization"></label>
-      <label class="champ">${tr("SIRET ou SIREN")}<input name="siretSociete" inputmode="numeric" maxlength="17"></label></div><p class="petit" data-fiche-siret></p>` : ""}
+      <label class="champ">${tr("SIRET ou SIREN")}<input name="siretSociete" inputmode="numeric" maxlength="17"></label></div><p class="petit" data-fiche-siret></p>
+      <p class="petit note-micro">${tr("Pas encore de SIRET ?")} <a href="#/creer-micro-entreprise">${tr("Voir le guide pour créer votre micro-entreprise")} ›</a></p>` : ""}
     <fieldset class="civilite"><legend>${tr("Civilité")}</legend>
       <label class="case"><input type="radio" name="civilite" value="madame"> <span>${tr("Madame")}</span></label>
       <label class="case"><input type="radio" name="civilite" value="monsieur"> <span>${tr("Monsieur")}</span></label></fieldset>
@@ -656,7 +659,11 @@ function blocDossier(p, docs) {
   const [etat, texte] = DOSSIER[p.dossier] || DOSSIER.BROUILLON;
   const modifiable = p.dossier !== "A_VERIFIER" && p.dossier !== "VALIDE";
   const manquants = DOCUMENTS_CLEANEUR.filter(d => d.obligatoire && !docs.some(x => x.type === d.type && x.statut !== "REFUSE"));
-  return `<div class="carte" id="dossier"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b>Mon dossier Cleaneur</b><span class="tampon">${etat}</span></div>
+  // Guide micro-entreprise (01/12/2026) : encart tant que le SIRET est vide, puis simple lien.
+  const micro = p.siret ? `<p class="petit" style="margin:0 0 8px"><a href="#/creer-micro-entreprise">${tr("Guide micro-entreprise")} ›</a></p>`
+    : `<div class="note encart-micro" style="margin:0 0 12px"><span><b>${tr("Pas encore de SIRET ?")}</b> ${tr("La micro-entreprise se crée gratuitement en ligne. Notre guide vous indique quoi préparer et quoi faire ensuite.")}</span>
+      <a class="bouton secondaire petit-bouton" href="#/creer-micro-entreprise">${tr("Créer ma micro-entreprise")}</a></div>`;
+  return `${micro}<div class="carte" id="dossier"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b>Mon dossier Cleaneur</b><span class="tampon">${etat}</span></div>
     <p class="petit" style="margin:6px 0 4px">${texte}${p.dossier === "REFUSE" && p.dossier_motif ? ` <b>${esc(p.dossier_motif)}</b>` : ""}</p>
     <p class="petit" style="margin:0 0 10px">Photographiez chaque document avec votre téléphone (bien à plat, lisible en entier) ou ajoutez un fichier PDF.</p>
     ${DOCUMENTS_CLEANEUR.map(d => {
