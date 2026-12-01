@@ -4940,80 +4940,80 @@ export const T = [
   ["Cleaner", "Cleaner", "Cleaner", "Cleaner"],
   ["Passer en mode Cleaner", "Switch to Cleaner mode", "Passa alla modalità Cleaner", "Pasar al modo Cleaner"],
   ["Revenir au site client", "Back to the client site", "Torna al sito clienti", "Volver al sitio de clientes"],
-  ["Mode Cleaner", "Cleaner mode", "Modalità Cleaner", "Modo Cleaner"]
-  ["Espace Cleaner", "Cleaner space", "Spazio Cleaner", "Espacio Cleaner"]
-  ["Ville où vous intervenez", "Town where you work", "Città in cui lavora", "Ciudad donde trabaja"]
-  ["Indiquez le code postal et la ville où vous intervenez.", "Enter the postcode and the town where you work.", "Indichi il codice postale e la città in cui lavora.", "Indique el código postal y la ciudad donde trabaja."]
-  ["Ville introuvable pour ce code postal : vérifiez l'orthographe.", "Town not found for this postcode: check the spelling.", "Città non trovata per questo codice postale: controlli l'ortografia.", "Ciudad no encontrada para este código postal: compruebe la ortografía."]
+  ["Mode Cleaner", "Cleaner mode", "Modalità Cleaner", "Modo Cleaner"],
+  ["Espace Cleaner", "Cleaner space", "Spazio Cleaner", "Espacio Cleaner"],
+  ["Ville où vous intervenez", "Town where you work", "Città in cui lavora", "Ciudad donde trabaja"],
+  ["Indiquez le code postal et la ville où vous intervenez.", "Enter the postcode and the town where you work.", "Indichi il codice postale e la città in cui lavora.", "Indique el código postal y la ciudad donde trabaja."],
+  ["Ville introuvable pour ce code postal : vérifiez l'orthographe.", "Town not found for this postcode: check the spelling.", "Città non trovata per questo codice postale: controlli l'ortografia.", "Ciudad no encontrada para este código postal: compruebe la ortografía."],
   ["Vos missions, près de chez vous", "Your jobs, close to home", "Le sue missioni, vicino a casa", "Sus misiones, cerca de casa"],
   ["Le ménage, 100 % digitalisé et sécurisé", "Cleaning, 100% digital and secure", "Le pulizie, 100% digitali e sicure", "La limpieza, 100 % digital y segura"],
   // Navigation façon app iPhone (01/12/2026)
-  ["Réservations", "Bookings", "Prenotazioni", "Reservas"]
-  ["Mon compte", "My account", "Il mio account", "Mi cuenta"]
-  ["Agenda", "Schedule", "Agenda", "Agenda"]
-  ["Logements", "Properties", "Alloggi", "Alojamientos"]
-  ["Ménages", "Cleanings", "Pulizie", "Limpiezas"]
-  ["Gestion", "Management", "Gestione", "Gestión"]
-  ["Pilotage", "Overview", "Controllo", "Control"]
-  ["Rotation", "Turnover", "Rotazione", "Rotación"]
-  ["Hébergements", "Units", "Alloggi", "Alojamientos"]
-  ["Qualité", "Quality", "Qualità", "Calidad"]
-  ["Société", "Company", "Società", "Empresa"]
-  ["Indépendant", "Self-employed", "Indipendente", "Autónomo"]
-  ["Société de nettoyage", "Cleaning company", "Impresa di pulizie", "Empresa de limpieza"]
-  ["Professionnel", "Business", "Professionista", "Profesional"]
-  ["Hôtel ou camping", "Hotel or campsite", "Hotel o campeggio", "Hotel o camping"]
-  ["Mon espace Professionnel", "My Business space", "Il mio spazio Professionista", "Mi espacio Profesional"]
-  ["Mon espace Hôtel ou camping", "My Hotel or campsite space", "Il mio spazio Hotel o campeggio", "Mi espacio Hotel o camping"]
-  ["Mon espace Cleaner", "My Cleaner space", "Il mio spazio Cleaner", "Mi espacio Cleaner"]
-  ["Espace Pro", "Business space", "Spazio Pro", "Espacio Pro"]
-  ["Espace Hôtel ou camping", "Hotel or campsite space", "Spazio Hotel o campeggio", "Espacio Hotel o camping"]
-  ["Votre profil", "Your profile", "Il suo profilo", "Su perfil"]
-  ["Paiements et factures", "Payments and invoices", "Pagamenti e fatture", "Pagos y facturas"]
-  ["Adresses et sites", "Addresses and sites", "Indirizzi e sedi", "Direcciones y sedes"]
-  ["Mes Cleaneurs favoris", "My favourite Cleaners", "I miei Cleaner preferiti", "Mis Cleaners favoritos"]
-  ["Assistance", "Support", "Assistenza", "Asistencia"]
-  ["Se déconnecter", "Log out", "Esci", "Cerrar sesión"]
-  ["Dossier professionnel", "Professional file", "Fascicolo professionale", "Expediente profesional"]
-  ["Revenus et versements", "Earnings and payouts", "Guadagni e versamenti", "Ingresos y pagos"]
-  ["Mon activité et cotisations", "My activity and contributions", "La mia attività e contributi", "Mi actividad y cotizaciones"]
-  ["Contrat de prestataire", "Service provider contract", "Contratto di prestatore", "Contrato de proveedor"]
-  ["Changer d'espace", "Switch space", "Cambia spazio", "Cambiar de espacio"]
-  ["Accueil Cleaneroo", "Cleaneroo home", "Home Cleaneroo", "Inicio Cleaneroo"]
-  ["Aide et assistance", "Help and support", "Aiuto e assistenza", "Ayuda y asistencia"]
-  ["Toutes les prestations", "All services", "Tutti i servizi", "Todos los servicios"]
-  ["Onglets de l'espace", "Space tabs", "Schede dello spazio", "Pestañas del espacio"]
-  ["Votre profil et votre société", "Your profile and company", "Il suo profilo e la sua società", "Su perfil y su empresa"]
-  ["Menu de l'espace", "Space menu", "Menu dello spazio", "Menú del espacio"]
-  ["Cleaner", "Cleaner", "Cleaner", "Cleaner"]
-  ["Ajoutez Cleaneroo à votre écran d'accueil", "Add Cleaneroo to your home screen", "Aggiungi Cleaneroo alla schermata Home", "Añade Cleaneroo a tu pantalla de inicio"]
-  ["Dans Safari, touchez Partager, puis « Sur l'écran d'accueil ». Cleaneroo s'ouvrira en plein écran, comme une app.", "In Safari, tap Share, then “Add to Home Screen”. Cleaneroo will open full screen, like an app.", "In Safari, tocca Condividi, poi « Aggiungi alla schermata Home ». Cleaneroo si aprirà a schermo intero, come un'app.", "En Safari, toca Compartir y luego «Añadir a pantalla de inicio». Cleaneroo se abrirá a pantalla completa, como una app."]
-  ["Cleaneroo s'ouvrira en plein écran, comme une app, sans passer par le navigateur.", "Cleaneroo will open full screen, like an app, without going through the browser.", "Cleaneroo si aprirà a schermo intero, come un'app, senza passare dal browser.", "Cleaneroo se abrirá a pantalla completa, como una app, sin pasar por el navegador."]
-  ["Installer", "Install", "Installa", "Instalar"]
-  ["Fermer", "Close", "Chiudi", "Cerrar"]
+  ["Réservations", "Bookings", "Prenotazioni", "Reservas"],
+  ["Mon compte", "My account", "Il mio account", "Mi cuenta"],
+  ["Agenda", "Schedule", "Agenda", "Agenda"],
+  ["Logements", "Properties", "Alloggi", "Alojamientos"],
+  ["Ménages", "Cleanings", "Pulizie", "Limpiezas"],
+  ["Gestion", "Management", "Gestione", "Gestión"],
+  ["Pilotage", "Overview", "Controllo", "Control"],
+  ["Rotation", "Turnover", "Rotazione", "Rotación"],
+  ["Hébergements", "Units", "Alloggi", "Alojamientos"],
+  ["Qualité", "Quality", "Qualità", "Calidad"],
+  ["Société", "Company", "Società", "Empresa"],
+  ["Indépendant", "Self-employed", "Indipendente", "Autónomo"],
+  ["Société de nettoyage", "Cleaning company", "Impresa di pulizie", "Empresa de limpieza"],
+  ["Professionnel", "Business", "Professionista", "Profesional"],
+  ["Hôtel ou camping", "Hotel or campsite", "Hotel o campeggio", "Hotel o camping"],
+  ["Mon espace Professionnel", "My Business space", "Il mio spazio Professionista", "Mi espacio Profesional"],
+  ["Mon espace Hôtel ou camping", "My Hotel or campsite space", "Il mio spazio Hotel o campeggio", "Mi espacio Hotel o camping"],
+  ["Mon espace Cleaner", "My Cleaner space", "Il mio spazio Cleaner", "Mi espacio Cleaner"],
+  ["Espace Pro", "Business space", "Spazio Pro", "Espacio Pro"],
+  ["Espace Hôtel ou camping", "Hotel or campsite space", "Spazio Hotel o campeggio", "Espacio Hotel o camping"],
+  ["Votre profil", "Your profile", "Il suo profilo", "Su perfil"],
+  ["Paiements et factures", "Payments and invoices", "Pagamenti e fatture", "Pagos y facturas"],
+  ["Adresses et sites", "Addresses and sites", "Indirizzi e sedi", "Direcciones y sedes"],
+  ["Mes Cleaneurs favoris", "My favourite Cleaners", "I miei Cleaner preferiti", "Mis Cleaners favoritos"],
+  ["Assistance", "Support", "Assistenza", "Asistencia"],
+  ["Se déconnecter", "Log out", "Esci", "Cerrar sesión"],
+  ["Dossier professionnel", "Professional file", "Fascicolo professionale", "Expediente profesional"],
+  ["Revenus et versements", "Earnings and payouts", "Guadagni e versamenti", "Ingresos y pagos"],
+  ["Mon activité et cotisations", "My activity and contributions", "La mia attività e contributi", "Mi actividad y cotizaciones"],
+  ["Contrat de prestataire", "Service provider contract", "Contratto di prestatore", "Contrato de proveedor"],
+  ["Changer d'espace", "Switch space", "Cambia spazio", "Cambiar de espacio"],
+  ["Accueil Cleaneroo", "Cleaneroo home", "Home Cleaneroo", "Inicio Cleaneroo"],
+  ["Aide et assistance", "Help and support", "Aiuto e assistenza", "Ayuda y asistencia"],
+  ["Toutes les prestations", "All services", "Tutti i servizi", "Todos los servicios"],
+  ["Onglets de l'espace", "Space tabs", "Schede dello spazio", "Pestañas del espacio"],
+  ["Votre profil et votre société", "Your profile and company", "Il suo profilo e la sua società", "Su perfil y su empresa"],
+  ["Menu de l'espace", "Space menu", "Menu dello spazio", "Menú del espacio"],
+  ["Cleaner", "Cleaner", "Cleaner", "Cleaner"],
+  ["Ajoutez Cleaneroo à votre écran d'accueil", "Add Cleaneroo to your home screen", "Aggiungi Cleaneroo alla schermata Home", "Añade Cleaneroo a tu pantalla de inicio"],
+  ["Dans Safari, touchez Partager, puis « Sur l'écran d'accueil ». Cleaneroo s'ouvrira en plein écran, comme une app.", "In Safari, tap Share, then “Add to Home Screen”. Cleaneroo will open full screen, like an app.", "In Safari, tocca Condividi, poi « Aggiungi alla schermata Home ». Cleaneroo si aprirà a schermo intero, come un'app.", "En Safari, toca Compartir y luego «Añadir a pantalla de inicio». Cleaneroo se abrirá a pantalla completa, como una app."],
+  ["Cleaneroo s'ouvrira en plein écran, comme une app, sans passer par le navigateur.", "Cleaneroo will open full screen, like an app, without going through the browser.", "Cleaneroo si aprirà a schermo intero, come un'app, senza passare dal browser.", "Cleaneroo se abrirá a pantalla completa, como una app, sin pasar por el navegador."],
+  ["Installer", "Install", "Installa", "Instalar"],
+  ["Fermer", "Close", "Chiudi", "Cerrar"],
   // Accueil du téléphone façon app (01/12/2026)
-  ["Je fais nettoyer", "I need cleaning", "Voglio far pulire", "Necesito limpieza"]
-  ["Choisissez votre profil : votre espace s'ouvre avec ses prestations et ses prix.", "Choose your profile: your space opens with its services and prices.", "Scegli il tuo profilo: il tuo spazio si apre con i suoi servizi e i suoi prezzi.", "Elige tu perfil: tu espacio se abre con sus servicios y sus precios."]
-  ["Mon logement, mon canapé, ma voiture", "My home, my sofa, my car", "La mia casa, il mio divano, la mia auto", "Mi casa, mi sofá, mi coche"]
-  ["Bureaux, commerces, cabinets, copropriétés", "Offices, shops, practices, residential buildings", "Uffici, negozi, studi, condomini", "Oficinas, comercios, consultas, comunidades"]
-  ["Locations saisonnières, agences immobilières", "Holiday rentals, estate agencies", "Affitti brevi, agenzie immobiliari", "Alquileres vacacionales, inmobiliarias"]
-  ["Chambres, mobil-homes, chalets, gîtes", "Rooms, mobile homes, chalets, holiday cottages", "Camere, case mobili, chalet, agriturismi", "Habitaciones, mobile homes, chalés, casas rurales"]
-  ["Crédit d'impôt de 50 %, selon éligibilité", "50% tax credit, subject to eligibility", "Credito d'imposta del 50%, secondo i requisiti", "Crédito fiscal del 50 %, según elegibilidad"]
-  ["Factures au nom de votre société", "Invoices in your company's name", "Fatture intestate alla tua società", "Facturas a nombre de tu empresa"]
-  ["Tous vos logements au même endroit", "All your properties in one place", "Tutti i tuoi alloggi in un unico posto", "Todos tus alojamientos en un mismo lugar"]
-  ["Rotation du jour, unité par unité", "Today's turnover, unit by unit", "Rotazione del giorno, unità per unità", "Rotación del día, unidad por unidad"]
-  ["Réserver un nettoyage", "Book a cleaning", "Prenota una pulizia", "Reservar una limpieza"]
-  ["Décrire mon besoin", "Describe my need", "Descrivi la mia esigenza", "Describir lo que necesito"]
-  ["J'ai déjà un compte : me connecter", "I already have an account: log in", "Ho già un account: accedi", "Ya tengo una cuenta: iniciar sesión"]
-  ["Je suis Cleaner", "I'm a Cleaner", "Sono un Cleaner", "Soy Cleaner"]
-  ["Missions près de chez vous, à votre rythme, payées chaque semaine.", "Jobs near you, at your own pace, paid every week.", "Missioni vicino a te, al tuo ritmo, pagate ogni settimana.", "Misiones cerca de ti, a tu ritmo, pagadas cada semana."]
-  ["Passer en mode Cleaner", "Switch to Cleaner mode", "Passa alla modalità Cleaner", "Pasar al modo Cleaner"]
-  ["Comment ça marche", "How it works", "Come funziona", "Cómo funciona"]
-  ["Décrivez", "Describe", "Descrivi", "Describe"]
-  ["Prestation, photos, créneau : le prix s'affiche tout de suite.", "Service, photos, time slot: the price appears straight away.", "Servizio, foto, fascia oraria: il prezzo appare subito.", "Servicio, fotos, franja horaria: el precio aparece al momento."]
-  ["Un Cleaner vérifié accepte", "A verified Cleaner accepts", "Un Cleaner verificato accetta", "Un Cleaner verificado acepta"]
-  ["Identité, SIRET, attestation URSSAF et assurance contrôlés.", "ID, SIRET, URSSAF certificate and insurance checked.", "Identità, SIRET, attestato URSSAF e assicurazione controllati.", "Identidad, SIRET, certificado URSSAF y seguro comprobados."]
-  ["Vous validez", "You approve", "Tu convalidi", "Tú validas"]
-  ["Paiement sécurisé à la réservation, versé au Cleaner après votre validation.", "Secure payment when booking, paid to the Cleaner after your approval.", "Pagamento sicuro alla prenotazione, versato al Cleaner dopo la tua convalida.", "Pago seguro al reservar, abonado al Cleaner tras tu validación."]
-  ["Cleaneroo", "Cleaneroo", "Cleaneroo", "Cleaneroo"]
+  ["Je fais nettoyer", "I need cleaning", "Voglio far pulire", "Necesito limpieza"],
+  ["Choisissez votre profil : votre espace s'ouvre avec ses prestations et ses prix.", "Choose your profile: your space opens with its services and prices.", "Scegli il tuo profilo: il tuo spazio si apre con i suoi servizi e i suoi prezzi.", "Elige tu perfil: tu espacio se abre con sus servicios y sus precios."],
+  ["Mon logement, mon canapé, ma voiture", "My home, my sofa, my car", "La mia casa, il mio divano, la mia auto", "Mi casa, mi sofá, mi coche"],
+  ["Bureaux, commerces, cabinets, copropriétés", "Offices, shops, practices, residential buildings", "Uffici, negozi, studi, condomini", "Oficinas, comercios, consultas, comunidades"],
+  ["Locations saisonnières, agences immobilières", "Holiday rentals, estate agencies", "Affitti brevi, agenzie immobiliari", "Alquileres vacacionales, inmobiliarias"],
+  ["Chambres, mobil-homes, chalets, gîtes", "Rooms, mobile homes, chalets, holiday cottages", "Camere, case mobili, chalet, agriturismi", "Habitaciones, mobile homes, chalés, casas rurales"],
+  ["Crédit d'impôt de 50 %, selon éligibilité", "50% tax credit, subject to eligibility", "Credito d'imposta del 50%, secondo i requisiti", "Crédito fiscal del 50 %, según elegibilidad"],
+  ["Factures au nom de votre société", "Invoices in your company's name", "Fatture intestate alla tua società", "Facturas a nombre de tu empresa"],
+  ["Tous vos logements au même endroit", "All your properties in one place", "Tutti i tuoi alloggi in un unico posto", "Todos tus alojamientos en un mismo lugar"],
+  ["Rotation du jour, unité par unité", "Today's turnover, unit by unit", "Rotazione del giorno, unità per unità", "Rotación del día, unidad por unidad"],
+  ["Réserver un nettoyage", "Book a cleaning", "Prenota una pulizia", "Reservar una limpieza"],
+  ["Décrire mon besoin", "Describe my need", "Descrivi la mia esigenza", "Describir lo que necesito"],
+  ["J'ai déjà un compte : me connecter", "I already have an account: log in", "Ho già un account: accedi", "Ya tengo una cuenta: iniciar sesión"],
+  ["Je suis Cleaner", "I'm a Cleaner", "Sono un Cleaner", "Soy Cleaner"],
+  ["Missions près de chez vous, à votre rythme, payées chaque semaine.", "Jobs near you, at your own pace, paid every week.", "Missioni vicino a te, al tuo ritmo, pagate ogni settimana.", "Misiones cerca de ti, a tu ritmo, pagadas cada semana."],
+  ["Passer en mode Cleaner", "Switch to Cleaner mode", "Passa alla modalità Cleaner", "Pasar al modo Cleaner"],
+  ["Comment ça marche", "How it works", "Come funziona", "Cómo funciona"],
+  ["Décrivez", "Describe", "Descrivi", "Describe"],
+  ["Prestation, photos, créneau : le prix s'affiche tout de suite.", "Service, photos, time slot: the price appears straight away.", "Servizio, foto, fascia oraria: il prezzo appare subito.", "Servicio, fotos, franja horaria: el precio aparece al momento."],
+  ["Un Cleaner vérifié accepte", "A verified Cleaner accepts", "Un Cleaner verificato accetta", "Un Cleaner verificado acepta"],
+  ["Identité, SIRET, attestation URSSAF et assurance contrôlés.", "ID, SIRET, URSSAF certificate and insurance checked.", "Identità, SIRET, attestato URSSAF e assicurazione controllati.", "Identidad, SIRET, certificado URSSAF y seguro comprobados."],
+  ["Vous validez", "You approve", "Tu convalidi", "Tú validas"],
+  ["Paiement sécurisé à la réservation, versé au Cleaner après votre validation.", "Secure payment when booking, paid to the Cleaner after your approval.", "Pagamento sicuro alla prenotazione, versato al Cleaner dopo la tua convalida.", "Pago seguro al reservar, abonado al Cleaner tras tu validación."],
+  ["Cleaneroo", "Cleaneroo", "Cleaneroo", "Cleaneroo"],
 ];
