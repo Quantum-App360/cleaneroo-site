@@ -738,7 +738,7 @@ async function afficherPage() {
   if (route === "" && modeCleaneur()) { location.replace("#/mode-cleaneur"); return; }
   if (route === "mode-cleaneur" && (profilMemorise()?.statuts || []).includes("cleaneur")) { location.replace("#/compte/cleaneur"); return; }
   // Liens de démarchage (23/11/2026) : #/devenir-cleaneur/independant et #/devenir-cleaneur/societe ouvrent directement le bon formulaire.
-  if (route === "devenir-cleaneur" && ["independant", "societe"].includes(param)) { location.replace(`#/compte/cleaneur/${param}`); return; }
+  if (route === "devenir-cleaneur" && ["independant", "societe"].includes(param)) { location.replace(`#/devenir-cleaneur/inscription/${param}`); return; }
   // Connexion demandée depuis une page (réservation en cours, messages…) : on y revient une fois connecté.
   if (route === "compte" && !param && pagePrecedente && !connecte()) noterRetourConnexion(pagePrecedente);
   pagePrecedente = location.hash;
@@ -752,7 +752,7 @@ async function afficherPage() {
       : route === "mode-cleaneur" || route === "devenir-cleaneur" ? `<div class="barre-espaces"><div class="conteneur">${boutonMode()}</div></div>` : "";
     traduire(barre);
   }
-  document.body.classList.toggle("sans-rappel", route === "reserver" || route === "estimer" || route === "messages");
+  document.body.classList.toggle("sans-rappel", route === "reserver" || route === "estimer" || route === "messages" || (route === "devenir-cleaneur" && param === "inscription"));
   // Pages qui attendent le serveur : animation de chargement pendant l'attente.
   if (route === "messages") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); await pageMessages(vue, chemin.split("/").slice(1).join("/")); return; }
   if (route === "notifications") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); await pageNotifications(vue, param); return; }
@@ -761,6 +761,8 @@ async function afficherPage() {
   if (route === "carte" || route === "recherche") { window.scrollTo(0, 0); const { pageCarteClient, brancherCarteClient } = await import("./carte-client.js"); vue.innerHTML = pageCarteClient(); traduire(vue); brancherCarteClient(vue); return; }
   // Emploi CESU (01/12/2026) : n'existe que si le serveur le permet (aperçu : gestion et testeurs) ; sinon « Page introuvable ».
   if (route === "devenir-cleaneur" && param === "cesu") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageDevenirCesu } = await import("./emploi-cesu.js"); await pageDevenirCesu(vue); return; }
+  // Inscription des Cleaners (01/12/2026) : page en 3 étapes (entreprise, vous, compte), inscription-cleaner.js.
+  if (route === "devenir-cleaneur" && param === "inscription") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageInscriptionCleaner } = await import("./inscription-cleaner.js"); await pageInscriptionCleaner(vue, chemin.split("/")[2] || ""); return; }
   if (route === "emploi-cesu") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageEmploiCesu } = await import("./emploi-cesu.js"); await pageEmploiCesu(vue, param || ""); return; }
   if (route === "creer-micro-entreprise") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageMicro } = await import("./micro-entreprise.js"); await pageMicro(vue); return; }
   if (route === "aide") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageAssistant } = await import("./assistant.js"); await pageAssistant(vue, param); return; }

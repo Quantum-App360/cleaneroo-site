@@ -66,3 +66,29 @@ export const MESSAGES_SIRET = {
 };
 /** Résultats qui empêchent d'enregistrer le SIRET. */
 export const SIRET_REFUSE = ["invalide", "introuvable", "ferme", "autre_nom"];
+
+/** Inscription des Cleaners (1er décembre 2026) : fiche complète d'un SIRET pour pré-remplir le formulaire et contrôler l'entreprise.
+ *  etat : "ok", "invalide", "introuvable", "indisponible". fiche : raison sociale, adresse découpée, active, date de création, code NAF.
+ *  entreprise : la fiche brute du registre, pour comparerTitulaire (nom du titulaire, indépendants). */
+export async function consulterEntreprise(numero) {
+  const n = String(numero || "").replace(/\D/g, "");
+  if (n.length !== 14 || !sirenSiretValide(n)) return { etat: "invalide" };
+  let e;
+  try {
+    const r = await fetch(`https://recherche-entreprises.api.gouv.fr/search?q=${n}&per_page=5`);
+    if (!r.ok) return { etat: "indisponible" };
+    e = ((await r.json()).results || []).find(x => x.siren === n.slice(0, 9));
+  } catch { return { etat: "indisponible" }; }
+  if (!e) return { etat: "introuvable" };
+  const et = [e.siege, ...(e.matching_etablissements || [])].find(x => x?.siret === n);
+  if (!et) return { etat: "introuvable" };
+  const cp = et.code_postal || "", commune = et.libelle_commune || "";
+  const joli = t => t.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+  const complete = et.adresse || "";
+  const rue = complete.replace(new RegExp(`\\s*${cp}\\s+${commune.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "i"), "").trim();
+  return { etat: "ok", entreprise: e, fiche: {
+    nom: e.nom_complet || e.nom_raison_sociale || "", rue: /[a-z]/.test(rue) ? rue : joli(rue).replace(/\b(De|Du|Des|La|Le|Les|Et|D|L)\b/g, x => x.toLowerCase()), codePostal: cp, commune: joli(commune), adresse: complete,
+    active: e.etat_administratif === "A" && (!et.etat_administratif || et.etat_administratif === "A"),
+    creeLe: et.date_creation || e.date_creation || "", naf: et.activite_principale || e.activite_principale || "",
+    nonDiffusible: !!(e.statut_diffusion && e.statut_diffusion !== "O") } };
+}

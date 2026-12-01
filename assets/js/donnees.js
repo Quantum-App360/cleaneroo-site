@@ -249,11 +249,16 @@ export async function session() {
  * Chaque statut n'ouvre que son espace ; la base vérifie tout (outils/base-statuts.sql).
  */
 export async function creerCompte({ email, mdp, statuts, prenom, nom, societe = "", siretSociete = "", codeParrain = "", secteur = "",
-  civilite = "", telephone = "", qualite = "", typeCleaneur = "", engagement = false, codePostal = "", ville = "", zoneLat = null, zoneLon = null }) {
+  civilite = "", telephone = "", qualite = "", typeCleaneur = "", engagement = false, codePostal = "", ville = "", zoneLat = null, zoneLon = null,
+  siret = "", raisonSociale = "", adresse = "", adresseRegistre = "", siretControle = null, enCreation = false, conditionsCleaner = "" }) {
   const st = ["particulier", "entreprise", "pro", "hotellerie", "cleaneur"].filter(x => statuts.includes(x));
   const { data, error } = await supabase.auth.signUp({ email, password: mdp,
     options: { data: { canal: (() => { try { return localStorage.getItem("cleaneroo-canal") || ""; } catch { return ""; } })(), statuts: st, prenom, nom, societe, secteur, civilite, telephone, qualite, type_cleaneur: typeCleaneur, engagement_formation: engagement ? "true" : "", siret_societe: siretSociete.replace(/\D/g, ""), code_parrain: codeParrain.trim().toUpperCase().slice(0, 20),
       code_postal: codePostal, ville, zone_lat: zoneLat, zone_lon: zoneLon,
+      // Inscription des Cleaners (01/12/2026) : entreprise, adresse et contrôle du registre, lus par le déclencheur
+      // apres_inscription_zentreprise (outils/base-inscription-cleaners.sql), qui refait les contrôles.
+      siret: String(siret).replace(/\D/g, ""), raison_sociale: raisonSociale, adresse, adresse_registre: adresseRegistre,
+      siret_controle: siretControle, entreprise_en_creation: enCreation ? "true" : "", conditions_cleaner: conditionsCleaner,
       role: st.includes("cleaneur") ? "cleaneur" : "client", espace: st.includes("pro") ? "pro" : st.includes("entreprise") ? "entreprise" : "particulier" }, emailRedirectTo: retour("compte") } });
   if (error) throw new Error(error.message);
   // Adresse déjà inscrite (par e-mail ou avec Google) : Supabase ne renvoie pas d'erreur et n'envoie AUCUN e-mail (protection
@@ -313,7 +318,7 @@ export async function monProfil() {
   if (error) throw new Error(error.message);
   return data ? { ...data, email: s.user.email } : null;
 }
-const CHAMPS_PROFIL = ["prenom", "nom", "telephone", "civilite", "qualite", "siret_societe", "code_postal", "ville", "siret", "societe", "prestations", "zone_km", "zone_lat", "zone_lon", "espace", "disponibilites", "adresse", "sap_numero", "sap_date", "micro_demande_le"];
+const CHAMPS_PROFIL = ["prenom", "nom", "telephone", "civilite", "qualite", "siret_societe", "code_postal", "ville", "siret", "societe", "prestations", "zone_km", "zone_lat", "zone_lon", "espace", "disponibilites", "adresse", "sap_numero", "sap_date", "micro_demande_le", "raison_sociale"];
 export async function majProfil(champs) {
   const s = await session();
   const maj = Object.fromEntries(Object.entries(champs).filter(([k]) => CHAMPS_PROFIL.includes(k)));

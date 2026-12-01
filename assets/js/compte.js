@@ -109,7 +109,8 @@ export async function pageCompte(vue, param) {
   if (param === "mdp" && s) return ecranNouveauMdp(vue);
   if (!s) {
     // Un espace = un parcours (23/11/2026, retour de Vincent) : l'adresse décide de la page (indépendant ou société pour un Cleaneur).
-    if (param === "cleaneur") typeCleaneur = location.hash.split("/")[3] === "societe" ? "societe" : "independant";
+    // Nouvelle page d'inscription des Cleaners (01/12/2026) : les anciens liens y mènent.
+    if (param === "cleaneur") { location.replace(`#/devenir-cleaneur/inscription/${location.hash.split("/")[3] === "societe" ? "societe" : "independant"}`); return; }
     return ecranConnexion(vue, ["creer", "particulier", "entreprise", "cleaneur", "pro", "hotellerie", "salarie"].includes(param) ? "creer" : "connexion", "", false,
       VITRINES[param] || param === "salarie" ? param : "client");
   }
@@ -391,7 +392,7 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
 const NOMS_INSCRIPTION = { cleaneur: "Cleaneur", particulier: "Particulier", entreprise: "Entreprise", pro: "Conciergerie", hotellerie: "Hôtels et campings" };
 
 /** Adresse déjà inscrite (Supabase n'envoie alors aucun e-mail) : se connecter ; l'espace demandé s'ajoute ensuite au compte. */
-function ecranCompteExistant(vue, email, roleDefaut, statuts) {
+export function ecranCompteExistant(vue, email, roleDefaut, statuts) {
   const espaces = statuts.map(x => tr(NOMS_INSCRIPTION[x] || x)).join(", ");
   window.scrollTo(0, 0);
   vue.innerHTML = `<section class="bloc"><div class="etroit">${titre(tr("Vous avez déjà un compte"))}
@@ -417,7 +418,7 @@ function ecranCompteExistant(vue, email, roleDefaut, statuts) {
 }
 
 /** Nouvelle adresse : plus qu'une étape. Le lien de l'e-mail connecte directement (retourEmail) et ouvre l'espace créé. */
-function ecranConfirmerEmail(vue, email, roleDefaut) {
+export function ecranConfirmerEmail(vue, email, roleDefaut) {
   const cleaneur = roleDefaut === "cleaneur";
   window.scrollTo(0, 0);
   vue.innerHTML = `<section class="bloc"><div class="etroit">${titre(tr("Plus qu'une étape : confirmez votre e-mail"))}
@@ -471,7 +472,7 @@ async function appliquerInscriptionEnAttente(p) {
   const manquants = (x.statuts || []).filter(st => !(p.statuts || []).includes(st));
   for (const st of manquants) await ajouterStatut(st).catch(() => null);
   const champs = { prenom: x.prenom, nom: x.nom, telephone: x.telephone, civilite: x.civilite, qualite: x.qualite, societe: x.societe, siret_societe: x.siretSociete,
-    code_postal: x.code_postal, ville: x.ville, zone_lat: x.zone_lat, zone_lon: x.zone_lon };
+    code_postal: x.code_postal, ville: x.ville, zone_lat: x.zone_lat, zone_lon: x.zone_lon, siret: x.siret, adresse: x.adresse, raison_sociale: x.raison_sociale };
   const vides = Object.fromEntries(Object.entries(champs).filter(([k, v]) => v && !p[k]));
   if (Object.keys(vides).length) await majProfil(vides).catch(() => null);
   if (!manquants.length) return null;
