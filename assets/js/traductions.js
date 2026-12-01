@@ -5310,4 +5310,11 @@ export const T = [
   ["Versé sur votre compte, après commission et frais de paiement", "Paid into your account, after commission and payment fees", "Versato sul tuo conto, dopo commissione e costi di pagamento", "Ingresado en tu cuenta, tras comisión y gastos de pago"],
   ["Ce qui vous est versé, formule Gratuite et formule Pro", "What you are paid, Free plan and Pro plan", "Quanto ti viene versato, formula Gratuita e formula Pro", "Lo que se te paga, plan Gratuito y plan Pro"],
   ["Reste à déduire : vos cotisations URSSAF de micro-entrepreneur, selon votre situation. Pourboires en plus, à 100 % pour vous.", "Still to deduct: your URSSAF micro-entrepreneur contributions, depending on your situation. Tips on top, 100% yours.", "Restano da dedurre: i tuoi contributi URSSAF da micro-imprenditore, secondo la tua situazione. Mance in più, al 100% per te.", "Queda por deducir: tus cotizaciones URSSAF de microempresario, según tu situación. Propinas aparte, 100 % para ti."],
+  ["Rentrez.", "Come home.", "Torna a casa.", "Vuelve a casa."],
+  ["Tout est propre.", "Everything is clean.", "È tutto pulito.", "Todo está limpio."],
+  ["Un Cleaner vérifié s'occupe de tout. Vous réservez en 2 minutes, vous payez seulement quand c'est validé.", "A verified Cleaner takes care of everything. Book in 2 minutes, pay only once you approve the work.", "Un Cleaner verificato si occupa di tutto. Prenoti in 2 minuti e paghi solo dopo la tua conferma.", "Un Cleaner verificado se encarga de todo. Reservas en 2 minutos y solo pagas cuando lo validas."],
+  ["Voir mon prix en 30 secondes", "See my price in 30 seconds", "Vedi il mio prezzo in 30 secondi", "Ver mi precio en 30 segundos"],
+  ["Crédit d'impôt de 50 %*", "50% tax credit*", "Credito d'imposta del 50%*", "Crédito fiscal del 50 %*"],
+  ["Cleaners vérifiés", "Verified Cleaners", "Cleaner verificati", "Cleaners verificados"],
+  ["* selon éligibilité", "* subject to eligibility", "* in base all'idoneità", "* según elegibilidad"],
 ];

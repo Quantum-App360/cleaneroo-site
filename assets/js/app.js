@@ -297,14 +297,28 @@ const PROFILS_ACCUEIL = [
   ["hotellerie", "Hôtel ou camping", "location", "#DE8200", "Chambres, mobil-homes, chalets, gîtes", "Rotation du jour, unité par unité"],
 ];
 function accueilApp() {
+  /* 01/12/2026 (Vincent, « Vendu ») : première page qui accroche — photo du salon, logo Cleaneroo sur le mur, promesse en gros,
+   * 3 choix en un geste et « Voir mon prix ». Les profils, le bloc Cleaner et les étapes restent dessous. */
   return `<section class="accueil-app">
-    <div class="aa-entete"><span class="aa-surtitre">${tr("Cleaneroo")}</span><h1>${tr("Je fais nettoyer")}</h1>
-      <p>${tr("Choisissez votre profil : votre espace s'ouvre avec ses prestations et ses prix.")}</p></div>
+    <div class="aa-accroche">
+      <img class="aa-photo" src="assets/img/client-accueil-780.webp" alt="" width="780" height="1104" fetchpriority="high">
+      <div class="aa-voile" aria-hidden="true"></div>
+      <img class="aa-logo" src="assets/img/logo-complet.webp" alt="Cleaneroo" width="460" height="375">
+      <a class="aa-se-connecter" href="#/compte">${tr("Se connecter")}</a>
+      <div class="aa-texte">
+        <h1><span>${tr("Rentrez.")}</span> <span>${tr("Tout est propre.")}</span></h1>
+        <p>${tr("Un Cleaner vérifié s'occupe de tout. Vous réservez en 2 minutes, vous payez seulement quand c'est validé.")}</p>
+        <div class="aa-choix">${[["home", "logement", "Logement"], ["textiles", "canape", "Canapé"], ["car", "vehicule", "Voiture"]]
+          .map(([id, ic, nom]) => `<a href="#/reserver/${id}">${icone(ic)}<span>${tr(nom)}</span></a>`).join("")}</div>
+        <a class="bouton aa-prix" href="#/reserver">${tr("Voir mon prix en 30 secondes")}</a>
+        <p class="aa-confiance"><span>${tr("Crédit d'impôt de 50 %*")}</span><span aria-hidden="true">·</span><span>${tr("Cleaners vérifiés")}</span></p>
+        <p class="aa-note">${tr("* selon éligibilité")}</p>
+      </div>
+    </div>
+    <h2 class="aa-titre">${tr("Pour qui ?")}</h2>
     <div class="aa-profils">${PROFILS_ACCUEIL.map(([id, nom, ic, c, sous, tag]) => `<a class="aa-profil" href="#/compte/${id}" style="--c:${c}">
         <span class="aa-tuile">${icone(ic)}</span><span class="aa-corps"><b>${tr(nom)}</b><span>${tr(sous)}</span><em>${tr(tag)}</em></span><span class="aa-aller" aria-hidden="true">›</span></a>`).join("")}</div>
-    <div class="aa-actions"><a class="bouton plein" href="#/reserver">${icone("ajouter")} ${tr("Réserver un nettoyage")}</a>
-      <button type="button" class="bouton secondaire plein" data-assistant-ia>${icone("instantane")}<span>${tr("Décrire mon besoin")}</span></button>
-      <p class="aa-connexion"><a href="#/compte">${tr("J'ai déjà un compte : me connecter")}</a></p></div>
+    <div class="aa-actions"><button type="button" class="bouton secondaire plein" data-assistant-ia>${icone("instantane")}<span>${tr("Décrire mon besoin")}</span></button></div>
     <div class="aa-cleaner"><span class="aa-halo"></span><span class="aa-tuile aa-tuile-nuit">${icone("cleaneurs")}</span>
       <h2>${tr("Je suis Cleaner")}</h2><p>${tr("Missions près de chez vous, à votre rythme, payées chaque semaine.")}</p>
       <button type="button" class="bouton aa-bouton-nuit" data-bascule-mode>${tr("Passer en mode Cleaner")}</button></div>

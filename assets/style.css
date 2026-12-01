@@ -4090,3 +4090,34 @@ body.mode-cleaneur .cesu-apercu { background: #4A3500; color: #FFE2A0; }
   }
 }
 .heros-cleaner .cta-cleaner .lien-bouton, .heros-cleaner .partager-cleaneur, .heros-cleaner .etiquette { text-shadow: 0 1px 8px rgba(0, 0, 0, .55); }
+
+/* Accueil client mobile « qui accroche » (01/12/2026, validé par Vincent) : photo du salon, logo sur le mur, fondu bleu nuit
+   sous le canapé, promesse et bouton « Voir mon prix ». */
+@media (max-width: 859px) {
+  .accueil-app .aa-accroche { position: relative; display: flex; flex-direction: column; text-align: left;
+    background: #04202A; color: #fff; overflow: hidden; }
+  .aa-accroche .aa-photo { position: absolute; top: 0; left: 0; width: 100%; height: 480px; object-fit: cover; object-position: center 90%; }
+  .aa-accroche .aa-voile { position: absolute; top: 0; left: 0; right: 0; height: 482px;
+    background: linear-gradient(180deg, rgba(4,32,42,.35) 0%, rgba(4,32,42,0) 16%, rgba(4,32,42,0) 74%, rgba(4,32,42,.55) 86%, #04202A 100%); }
+  .aa-accroche .aa-logo { position: absolute; top: 46px; left: 50%; width: min(200px, 54%); height: auto; transform: translateX(-50%); opacity: .95; }
+  .aa-accroche .aa-se-connecter { position: absolute; top: 14px; right: 16px; padding: 10px 14px; border-radius: 999px; background: rgba(4,32,42,.45);
+    color: #fff; font-size: 13.5px; font-weight: 600; text-decoration: none; }
+  .aa-accroche .aa-texte { position: relative; padding: 352px 20px 26px; display: flex; flex-direction: column; gap: 14px; }
+  .aa-accroche h1 { margin: 0; font-size: 44px; line-height: 1.02; font-weight: 800; letter-spacing: -.03em; color: #fff; text-align: left; text-shadow: 0 2px 14px rgba(0,0,0,.25); }
+  .aa-accroche h1 span { display: block; }
+  .aa-accroche .aa-texte > p { margin: 0; font-size: 16px !important; line-height: 1.45; color: #DCEBEE; text-align: left; }
+  .aa-accroche .aa-choix { display: flex; gap: 8px; }
+  .aa-accroche .aa-choix a { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 0 8px; border-radius: 999px;
+    background: #fff; color: #04202A; font-size: 14.5px; font-weight: 700; text-decoration: none; }
+  .aa-accroche .aa-choix .ico { width: 18px; height: 18px; }
+  .aa-accroche .aa-prix { min-height: 58px; border-radius: 16px; font-size: 17px; font-weight: 800; background: #0DC88D !important; color: #04261A !important;
+    border: 0; box-shadow: none; display: flex; align-items: center; justify-content: center; }
+  .aa-accroche .aa-confiance { display: flex; justify-content: center; gap: 12px; margin: 0 !important; font-size: 12.5px !important; text-align: center !important; color: #BFD6DB !important; }
+  .aa-accroche .aa-note { margin: -10px 0 0 !important; text-align: center !important; font-size: 11px !important; color: #9FB9BF !important; }
+  .accueil-app .aa-titre { margin: 24px 20px 10px; font-size: 20px; font-weight: 800; }
+  .accueil-app .aa-profils { margin: 0 16px; }
+}
+@media (max-width: 859px) {
+  .accueil-app .aa-accroche p.aa-confiance, .accueil-app .aa-accroche p.aa-confiance span { font-size: 12.5px !important; }
+  .accueil-app .aa-accroche p.aa-note { font-size: 11px !important; }
+}
