@@ -19,7 +19,7 @@ function styles() {
   .fond-bulles b { position: absolute; width: 360px; height: 160px; border-radius: 50%; filter: blur(28px); opacity: .5;
     background: radial-gradient(closest-side, rgba(37,181,191,.20), rgba(37,181,191,0)); animation: mousse 14s ease-in-out infinite alternate; }
   @keyframes mousse { from { transform: translate3d(-20px,0,0) scale(1); } to { transform: translate3d(30px,-20px,0) scale(1.12); } }
-  @media (prefers-color-scheme: dark) { .fond-bulles i { opacity: .35; } .fond-bulles b { opacity: .25; } }
+  body.mode-cleaneur .fond-bulles i { opacity: .35; } body.mode-cleaneur .fond-bulles b { opacity: .25; }
   /* Options conseillées : bordure qui tourne doucement et reflet qui passe (incite sans forcer). */
   .formule.conseillee, .tranche.conseillee { position: relative; overflow: hidden; }
   .formule.conseillee::after, .tranche.conseillee::after { content: ""; position: absolute; inset: 0; pointer-events: none;

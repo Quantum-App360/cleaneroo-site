@@ -978,7 +978,7 @@ a.ligne-compte:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba
 .pastille.autre { background: color-mix(in srgb, var(--turquoise) 16%, transparent); color: var(--primaire); }
 .pastille.ko { background: color-mix(in srgb, var(--erreur) 16%, transparent); color: var(--erreur); }
 .pastille.ko::after { content: " ⚠"; }
-@media (prefers-color-scheme: dark) { .pastille.airbnb { color: #FF9A9D; } .pastille.booking { color: #8FB4F0; } }
+body.mode-cleaneur .pastille.airbnb { color: #FF9A9D; } body.mode-cleaneur .pastille.booking { color: #8FB4F0; }
 .aide-ical { margin-top: 14px; }
 .aide-ical p { margin: 8px 0; font-size: 14.5px; }
 .ligne-compte .bouton { white-space: nowrap; }
@@ -1872,9 +1872,7 @@ details.piece.complete .pastille-piece { background: #4FA82E; border-color: #4FA
 .sq-montant { height: 18px; border-radius: 8px; }
 @keyframes sq-balaye { from { background-position: 160% 0; } to { background-position: -60% 0; } }
 @keyframes sq-apparait { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@media (prefers-color-scheme: dark) {
-  .sq { background-color: rgba(255, 255, 255, .07); background-image: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, .10) 50%, transparent 80%); }
-}
+body.mode-cleaneur .sq { background-color: rgba(255, 255, 255, .07); background-image: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, .10) 50%, transparent 80%); }
 @media (max-width: 560px) { .sq-pilule { width: 84px; } .sq-carte { grid-template-columns: 42px 1fr 52px; padding: 14px; } .sq-rond { width: 42px; height: 42px; } }
 @media (prefers-reduced-motion: reduce) {
   .logo-attente *, .barre-attente i, .chargeur-pro, .chargeur-ligne, .sq { animation: none !important; }
@@ -1929,10 +1927,8 @@ body.avec-decor main, body.avec-decor #vue, body.avec-decor footer { position: r
 @keyframes eponge-frotte { 0%, 100% { transform: translateX(-6px) rotate(-4deg); } 50% { transform: translateX(6px) rotate(4deg); } }
 @keyframes mousse { 0% { opacity: 0; transform: translateY(6px) scale(.3); } 25% { opacity: 1; } 70% { opacity: .9; transform: translateY(-22px) scale(1); } 100% { opacity: 0; transform: translateY(-34px) scale(1.15); } }
 
-@media (prefers-color-scheme: dark) {
-  .decor-tableau .tache { opacity: .16; }
-  .bulle-decor { opacity: .6; }
-}
+body.mode-cleaneur .decor-tableau .tache { opacity: .16; }
+body.mode-cleaneur .bulle-decor { opacity: .6; }
 @media (max-width: 700px) {
   .decor-tableau .tache { filter: blur(40px); }
   .bulle-decor:nth-of-type(n+6), .etoile-decor:nth-of-type(n+5) { display: none; }
@@ -2646,9 +2642,7 @@ body.mode-cleaneur .guide-video .lien-bouton { color: var(--texte2); }
 /* Chiffres clés : couleur pleine et foncée au lieu d'un dégradé clair (2 à 3:1) */
 .bandeau-chiffres [data-teinte] b { background: none; color: var(--tt, var(--texte)); -webkit-text-fill-color: currentColor; }
 /* Titre du héros : dégradé du logo dans ses teintes foncées pour rester lisible (≥ 4,8:1) en thème clair */
-@media not (prefers-color-scheme: dark) {
-  body:not(.mode-cleaneur) .heros-2026 h1 .degrade-texte { background-image: linear-gradient(100deg, #0A6F93, #087A69 55%, #1E7A5E); }
-}
+body:not(.mode-cleaneur) .heros-2026 h1 .degrade-texte { background-image: linear-gradient(100deg, #0A6F93, #087A69 55%, #1E7A5E); }
 /* Onglets des espaces : un libellé long (« Hôtels et campings ») passe sur deux lignes au lieu de déborder sur l'onglet voisin */
 .onglets-compte a { text-align: center; }
 .onglets-compte a span { white-space: normal; line-height: 1.2; }
@@ -3374,7 +3368,7 @@ a.chiffre-jour:hover { border-color: color-mix(in srgb, var(--primaire) 50%, tra
 .puce-statut.vert { background: color-mix(in srgb, #2BB673 18%, transparent); color: #17734A; }
 .puce-statut.corail { background: color-mix(in srgb, var(--corail) 18%, transparent); color: #A84A27; }
 .puce-statut.gris { background: var(--creux); color: var(--texte2); }
-@media (prefers-color-scheme: dark) { .puce-statut.vert { color: #6BE3A8; } .puce-statut.corail { color: #FFB394; } }
+body.mode-cleaneur .puce-statut.vert { color: #6BE3A8; } body.mode-cleaneur .puce-statut.corail { color: #FFB394; }
 .detail-demande { position: sticky; top: 84px; padding: 20px; }
 .detail-demande h2 { display: flex; align-items: center; gap: 8px; font-size: 20px; margin: 10px 0 4px; } .detail-demande h2 .ico { width: 22px; height: 22px; color: var(--turquoise); }
 .etapes-demande { list-style: none; padding: 0; margin: 16px 0; }
@@ -3470,7 +3464,7 @@ a.chiffre-jour:hover { border-color: color-mix(in srgb, var(--primaire) 50%, tra
   .colonne-conversation { border-right: 0; }
   .diagnostic-ia > div { grid-template-columns: 1fr; gap: 0; }
 }
-@media (prefers-color-scheme: dark) { .source-ia.client { color: #6BE3A8; } .source-ia.inconnue { color: #FFB394; } }
+body.mode-cleaneur .source-ia.client { color: #6BE3A8; } body.mode-cleaneur .source-ia.inconnue { color: #FFB394; }
 .puce-exemple.choisie { background: var(--primaire); color: var(--fond); border-color: var(--primaire); }
 /* Mon matériel (Cleaneur) : choix multiples, cases carrées. */
 .grille-materiel { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
@@ -3763,16 +3757,14 @@ body.mode-cleaneur .bascule-visiteur { background: rgba(255,255,255,.08); color:
    Les pages vitrine gardent leur style. Les boutons sur dégradé gardent le texte à l'encre (règle de contraste du 19/11 :
    le blanc sur ces dégradés reste sous 4,5:1).
    ================================================================================================ */
-@media (prefers-color-scheme: light) {
-  body.espace-app:not(.mode-cleaneur) {
-    --texte: #0F1015; --texte2: #424650; --texte3: #6E737D; --encre: #0F1015;
-    --fond: #F5F8FA; --degrade-fond: linear-gradient(180deg, #F5F8FA 0%, #FFFFFF 100%);
-    --surface: #FFFFFF; --creux: #EEF1F5; --separateur: #E5E8EE; --carte-fond: #F5F8FA;
-    --primaire: #0787B8; --marque: #0E9FD3; --marque-clair: #14AE96; --turquoise: #0E9FD3; --info: #0787B8;
-    --degrade: linear-gradient(90deg, #0E9FD3 0%, #14AE96 100%);
-    --succes: #0FA82A; --erreur: #C4343F; --alerte: #9A5B00;
-    --ombre: 0 4px 12px rgba(15, 16, 21, .10); --ombre-relief: 0 4px 12px rgba(15, 16, 21, .10); --ombre-forte: 0 12px 32px rgba(15, 16, 21, .14);
-  }
+body.espace-app:not(.mode-cleaneur) {
+  --texte: #0F1015; --texte2: #424650; --texte3: #6E737D; --encre: #0F1015;
+  --fond: #F5F8FA; --degrade-fond: linear-gradient(180deg, #F5F8FA 0%, #FFFFFF 100%);
+  --surface: #FFFFFF; --creux: #EEF1F5; --separateur: #E5E8EE; --carte-fond: #F5F8FA;
+  --primaire: #0787B8; --marque: #0E9FD3; --marque-clair: #14AE96; --turquoise: #0E9FD3; --info: #0787B8;
+  --degrade: linear-gradient(90deg, #0E9FD3 0%, #14AE96 100%);
+  --succes: #0FA82A; --erreur: #C4343F; --alerte: #9A5B00;
+  --ombre: 0 4px 12px rgba(15, 16, 21, .10); --ombre-relief: 0 4px 12px rgba(15, 16, 21, .10); --ombre-forte: 0 12px 32px rgba(15, 16, 21, .14);
 }
 body.espace-app.mode-cleaneur {
   --fond: #0F2229; --degrade-fond: linear-gradient(180deg, #16323C 0%, #0C1A1F 100%);
@@ -3984,7 +3976,7 @@ body.avec-menu .sous-onglets:has([data-sous-onglet="aujourdhui"]), body.avec-men
 .cesu-droits summary { cursor: pointer; }
 .cesu-non-recu { margin-top: 10px; }
 .cesu-non-recu summary { cursor: pointer; font-weight: 700; }
-@media (prefers-color-scheme: dark) { .cesu-apercu { background: #4A3500; color: #FFE2A0; } }
+body.mode-cleaneur .cesu-apercu { background: #4A3500; color: #FFE2A0; }
 
 /* Inscription des Cleaners (01/12/2026, inscription-cleaner.js) */
 .ic-page { padding-top: 28px; }
@@ -4062,3 +4054,7 @@ body.avec-menu .sous-onglets:has([data-sous-onglet="aujourdhui"]), body.avec-men
 .bo-carte-liste tr:hover td { background: rgba(10,155,214,.06); }
 .bo-popup b { font-size: 15px; }
 .bo-popup p { margin: 4px 0; }
+
+/* 01/12/2026, demande de Vincent : partie client toujours sur fond clair (comme le site vitrine et l'app iPhone), même si le
+   téléphone est en mode sombre ; partie Cleaner toujours sombre (body.mode-cleaneur). Les pages portent <html data-theme="light">. */
+:root[data-theme="light"] { color-scheme: light; }

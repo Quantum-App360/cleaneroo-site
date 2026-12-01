@@ -210,8 +210,8 @@ function styles() {
     .question-formation.fausse{border-color:#E0654B;background:#FFF7F5}
     .explication-formation{color:#B3361F;font-size:.88rem;margin:6px 0 0}
     .succes-formation{color:#16756C}
-    @media (prefers-color-scheme:dark){.bloc-formation{background:rgba(255,255,255,.06)}.bloc-formation.securite{background:rgba(224,101,75,.12)}
-      .bloc-formation.produits{background:rgba(80,140,220,.12)}.question-formation.fausse{background:rgba(224,101,75,.1)}}`;
+    body.mode-cleaneur .bloc-formation{background:rgba(255,255,255,.06)}body.mode-cleaneur .bloc-formation.securite{background:rgba(224,101,75,.12)}
+      body.mode-cleaneur .bloc-formation.produits{background:rgba(80,140,220,.12)}body.mode-cleaneur .question-formation.fausse{background:rgba(224,101,75,.1)}`;
   document.head.appendChild(s);
 }
 

@@ -225,6 +225,6 @@ function styles() {
     .lien-traduire{border:0;background:none;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}
     .vide-fil{text-align:center;margin:auto}.vide-fil .tuile-ico{margin:0 auto 6px}
     @media (max-width:520px){.entete-fil{flex-wrap:wrap}.voir-prestation{align-self:flex-start;flex-basis:100%;padding-left:60px}}
-    @media (prefers-color-scheme:dark){.bulle-msg{background:rgba(255,255,255,.08)}.bulle-msg.support{background:rgba(245,179,1,.15)}}`;
+    body.mode-cleaneur .bulle-msg{background:rgba(255,255,255,.08)}body.mode-cleaneur .bulle-msg.support{background:rgba(245,179,1,.15)}`;
   document.head.appendChild(s);
 }
