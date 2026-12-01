@@ -197,11 +197,15 @@ async function listeDossiers() {
   vue.innerHTML = `${titreBO()}
     <p class="muet">${data.length} compte(s) Cleaneur · ${n("A_VERIFIER")} à vérifier · ${n("VALIDE")} validé(s) · ${n("BROUILLON")} en préparation · ${n("REFUSE")} à corriger</p>
     ${data.map(d => `<div class="carte ligne-demande" data-dossier="${d.id}"><div><b>${esc(d.prenom)} ${esc(d.nom)}</b>
-      <div class="petit">${esc(d.email)} · ${esc(d.code_postal)} ${esc(d.ville)}${d.dossier_soumis_le ? ` · envoyé le ${dateLongue(new Date(d.dossier_soumis_le))}` : ""}</div></div>
-      <div style="text-align:right"><span class="tampon">${ETAT_DOSSIER[d.dossier]}</span></div></div>`).join("") || `<p class="muet">Aucun compte Cleaneur pour l'instant.</p>`}
+      <div class="petit">${esc(d.email)} · ${d.ville || d.code_postal ? `${esc(d.code_postal)} ${esc(d.ville)}` : `<span style="color:var(--corail-texte)">ville non renseignée</span>`}${d.dossier_soumis_le ? ` · envoyé le ${dateLongue(new Date(d.dossier_soumis_le))}` : ""}</div></div>
+      <div class="actions-ligne-dossier"><button type="button" class="bouton secondaire petit-bouton" data-ecrire="${d.id}">${icone("message")} Écrire</button>
+        <span class="tampon">${ETAT_DOSSIER[d.dossier]}</span></div></div>`).join("") || `<p class="muet">Aucun compte Cleaneur pour l'instant.</p>`}
     <div id="stats-supplements"></div>`;
   brancherOnglets();
-  vue.querySelectorAll("[data-dossier]").forEach(c => c.onclick = () => detailDossier(data.find(d => d.id === c.dataset.dossier)));
+  vue.querySelectorAll("[data-dossier]").forEach(c => c.onclick = e => {
+    const d = data.find(x => x.id === c.dataset.dossier);
+    if (e.target.closest("[data-ecrire]")) detailDossier(d, { messagerie: true }); else detailDossier(d);
+  });
   // Suppléments pour imprévu (90 jours) : repérer les Cleaneurs qui en demandent trop souvent (plus d'un sur cinq missions = à surveiller).
   const { data: sup } = await supabase.rpc("stats_supplements");
   const z = vue.querySelector("#stats-supplements");
@@ -213,7 +217,52 @@ async function listeDossiers() {
         <div style="text-align:right"><span class="tampon" style="${taux > 0.2 ? "background:var(--erreur);color:#fff" : ""}">${Math.round(taux * 100)} %</span></div></div>`; }).join("")}`;
 }
 
-async function detailDossier(d) {
+/* Messagerie avec le Cleaner (01/12/2026, Vincent) : la conversation « Cleaneroo · Support » de son compte (fil support:<id>,
+ * outils/base-messagerie.sql), lue et écrite directement depuis son dossier. Il la retrouve dans « Messages » de son espace. */
+let minuterieMessagerie = null;
+async function blocMessagerieCleaneur(zone, d, ouvrir) {
+  if (!zone) return;
+  clearInterval(minuterieMessagerie);
+  const fil = `support:${d.id}`, qui = esc(d.prenom || "le Cleaner");
+  zone.innerHTML = `<details class="carte messagerie-dossier" id="messagerie" ${ouvrir ? "open" : ""} style="margin-top:14px">
+    <summary><b>${icone("message")} Messagerie avec ${qui}</b> <span class="petit" data-non-lus></span></summary>
+    <div class="fil-dossier" data-fil aria-live="polite"><p class="muet">Chargement…</p></div>
+    <form class="saisie-message" data-envoi autocomplete="off" style="margin-top:10px">
+      <textarea name="texte" rows="2" maxlength="2000" placeholder="Votre message à ${qui}…" aria-label="Votre message"></textarea>
+      <button class="bouton" type="submit">Envoyer</button></form>
+    <p class="petit muet" style="margin:6px 0 0">${qui} reçoit une notification et répond depuis « Messages » de son espace (conversation « Cleaneroo · Support »).
+      <a href="./#/messages/${encodeURIComponent(fil)}" target="_blank" rel="noopener">Ouvrir dans la messagerie</a></p>
+    <p class="erreur" data-erreur></p></details>`;
+  const boite = zone.querySelector("[data-fil]"), form = zone.querySelector("[data-envoi]"), err = zone.querySelector("[data-erreur]");
+  const date = iso => new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const charger = async () => {
+    if (!zone.isConnected) { clearInterval(minuterieMessagerie); return; }
+    const { data, error } = await supabase.rpc("messages_du_fil", { p_fil: fil });
+    if (error) { boite.innerHTML = `<p class="erreur">${esc(error.message)}</p>`; return; }
+    zone.querySelector("[data-non-lus]").textContent = data?.length ? `· ${data.length} message(s)` : "· aucun échange";
+    boite.innerHTML = (data || []).length ? data.map(m => `<div class="bulle-dossier ${m.role === "support" ? "de-moi" : ""}">
+        <span class="petit muet">${m.role === "support" ? "Cleaneroo" : qui} · ${date(m.cree_le)}</span>
+        ${m.texte ? `<p>${esc(m.texte)}</p>` : ""}${m.photo ? `<p class="petit">${icone("appareil-photo")} Photo jointe (visible dans la messagerie)</p>` : ""}</div>`).join("")
+      : `<p class="muet">Aucun message pour l'instant. Écrivez à ${qui} : il ou elle sera notifié(e).</p>`;
+    boite.scrollTop = boite.scrollHeight;
+  };
+  await charger();
+  minuterieMessagerie = setInterval(charger, 20000);
+  if (ouvrir) { zone.scrollIntoView({ behavior: "smooth", block: "start" }); form.texte.focus(); }
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const texte = form.texte.value.trim();
+    if (!texte) return;
+    const b = form.querySelector("button"); b.disabled = true; err.textContent = "";
+    const { data, error } = await supabase.rpc("envoyer_message", { p_fil: fil, p_texte: texte, p_photo: "" });
+    b.disabled = false;
+    if (error || data !== "ok") { err.textContent = error?.message || (data === "interdit" ? "Envoi refusé : ce compte n'a pas les droits d'administration." : "Envoi impossible, réessayez."); return; }
+    form.texte.value = ""; await charger();
+  };
+  form.texte.addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) form.requestSubmit(); });
+}
+
+async function detailDossier(d, { messagerie = false } = {}) {
   const docs = await documentsDe(d.id).catch(() => []);
   vue.innerHTML = `<button class="lien-bouton" id="retour">‹ Tous les dossiers</button>
     <h1>${esc(d.prenom)} ${esc(d.nom)}</h1><div class="trait-corail"></div>
@@ -226,6 +275,7 @@ async function detailDossier(d) {
       <dt>Prestations</dt><dd>${(d.prestations || []).map(id => esc(rubrique(id)?.nom || id)).join(", ") || "—"}</dd>
       ${d.dossier_motif ? `<dt>Motif envoyé</dt><dd>${esc(d.dossier_motif)}</dd>` : ""}
     </dl></div>
+    <div id="messagerie-cleaneur"></div>
     <div id="dossier-admin"></div>
     <h2 style="margin-top:20px">Documents</h2>
     ${docs.map(x => `<div class="carte" style="margin-bottom:10px"><b>${NOM_DOC[x.type] || x.type}</b> <span class="tampon">${{ A_VERIFIER: "À vérifier", ACCEPTE: "Accepté", REFUSE: "Refusé" }[x.statut]}</span>
@@ -246,6 +296,7 @@ async function detailDossier(d) {
   const recharger = async () => { const liste = await dossiersCleaneurs().catch(() => []); const n = liste.find(x => x.id === d.id); n ? detailDossier(n) : listeDossiers(); };
   document.getElementById("retour").onclick = listeDossiers;
   blocDossierAdmin(document.getElementById("dossier-admin"), d.id, recharger);
+  blocMessagerieCleaneur(document.getElementById("messagerie-cleaneur"), d, messagerie);
   vue.querySelectorAll("[data-voir]").forEach(b => b.onclick = async () => { const f = window.open("", "_blank"); try { f.location = await lienDocument(b.dataset.voir); } catch { f?.close(); } });
   vue.querySelectorAll("[data-doc-ok]").forEach(b => b.onclick = async () => { await deciderDocument(b.dataset.docOk, true).catch(e => alert(e.message)); recharger(); });
   vue.querySelectorAll("[data-doc-non]").forEach(b => b.onclick = async () => {

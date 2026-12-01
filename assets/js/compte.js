@@ -274,6 +274,8 @@ function blocInscriptionCleaneur(type) {
       <label class="champ">${tr("Nom")}<input name="nom" required maxlength="80" autocomplete="family-name"></label></div>
     ${soc ? `<label class="champ">${tr("Votre qualité dans la société")}<select name="qualite"><option value="">${tr("Choisissez…")}</option>${QUALITES.map(q => `<option value="${q}">${tr(q)}</option>`).join("")}</select></label>` : ""}
     <label class="champ">${tr("Téléphone")}<input type="tel" name="telephone" required maxlength="20" autocomplete="tel"></label>
+    <div class="grille-2"><label class="champ">${tr("Code postal")}<input name="code_postal" required inputmode="numeric" maxlength="5" autocomplete="postal-code"></label>
+      <label class="champ">${tr("Ville où vous intervenez")}<input name="ville" required maxlength="100" autocomplete="address-level2"></label></div>
     ${soc ? `<label class="case"><input type="checkbox" name="engagement"> <span>${tr("En tant qu'employeur, je forme mes salariés (hygiène, sécurité, gestes et produits, équipements de protection) et je réponds de leur formation. Une prestation réglementée n'est confiée qu'à un salarié qui a l'attestation exigée par la loi.")}</span></label>` : ""}`;
 }
 
@@ -464,7 +466,8 @@ async function appliquerInscriptionEnAttente(p) {
   if (String(x.email || "").toLowerCase() !== String(s.user.email || "").toLowerCase()) return null;
   const manquants = (x.statuts || []).filter(st => !(p.statuts || []).includes(st));
   for (const st of manquants) await ajouterStatut(st).catch(() => null);
-  const champs = { prenom: x.prenom, nom: x.nom, telephone: x.telephone, civilite: x.civilite, qualite: x.qualite, societe: x.societe, siret_societe: x.siretSociete };
+  const champs = { prenom: x.prenom, nom: x.nom, telephone: x.telephone, civilite: x.civilite, qualite: x.qualite, societe: x.societe, siret_societe: x.siretSociete,
+    code_postal: x.code_postal, ville: x.ville, zone_lat: x.zone_lat, zone_lon: x.zone_lon };
   const vides = Object.fromEntries(Object.entries(champs).filter(([k, v]) => v && !p[k]));
   if (Object.keys(vides).length) await majProfil(vides).catch(() => null);
   if (!manquants.length) return null;
@@ -481,6 +484,19 @@ async function inscrireCleaneur(f, email, erreur, vue, type) {
   if (!f.prenom.value.trim() || !f.nom.value.trim()) return erreur("Indiquez votre prénom et votre nom.");
   if (soc && !f.qualite.value) return erreur("Indiquez votre qualité dans la société.");
   if (tel.replace(/\D/g, "").length < 10) return erreur("Indiquez un numéro de téléphone valable.");
+  // Ville obligatoire (01/12/2026, Vincent) : elle place le Cleaner sur la carte des secteurs et dans la liste des dossiers.
+  const cp = f.code_postal.value.trim();
+  let ville = f.ville.value.trim();
+  if (!/^[0-9]{5}$/.test(cp) || ville.length < 2) return erreur("Indiquez le code postal et la ville où vous intervenez.");
+  let centre = null, serviceOk = true;
+  try {   // service officiel des communes (IGN) : s'il ne répond pas, l'inscription n'est pas bloquée
+    const r = await fetch(`https://data.geopf.fr/geocodage/search?q=${encodeURIComponent(ville)}&postcode=${cp}&type=municipality&limit=1`);
+    if (!r.ok) throw new Error(String(r.status));
+    const g = (await r.json()).features?.[0];
+    centre = g ? { lat: g.geometry.coordinates[1], lon: g.geometry.coordinates[0], nom: g.properties.city || g.properties.name || "" } : null;
+  } catch { serviceOk = false; }
+  if (serviceOk && !centre) return erreur("Ville introuvable pour ce code postal : vérifiez l'orthographe.");
+  if (centre?.nom) ville = centre.nom;
   if (soc && !f.engagement.checked) return erreur("Cochez l'engagement de formation de vos salariés pour continuer.");
   if (f.mdp.value.length < 10) return erreur("Le mot de passe doit contenir au moins 10 caractères.");
   if (!f.cgu.checked) return erreur("Cochez la case : vous avez lu le contrat de prestataire, les conditions d'utilisation et la politique de confidentialité.");
@@ -488,12 +504,14 @@ async function inscrireCleaneur(f, email, erreur, vue, type) {
     demanderGeoloc();   // autorisation de géolocalisation dès l'inscription
     const r = await creerCompte({ email, mdp: f.mdp.value, statuts: ["cleaneur"], prenom: f.prenom.value.trim(), nom: f.nom.value.trim(),
       societe: soc ? f.societe.value.trim() : "", siretSociete: soc ? f.siretSociete.value : "", codeParrain: f.code_parrain.value,
-      civilite, telephone: tel, qualite: soc ? f.qualite.value : "", typeCleaneur: type, engagement: soc && f.engagement.checked });
+      civilite, telephone: tel, qualite: soc ? f.qualite.value : "", typeCleaneur: type, engagement: soc && f.engagement.checked,
+      codePostal: cp, ville, zoneLat: centre?.lat ?? null, zoneLon: centre?.lon ?? null });
     oublierCodeParrain();
     try { localStorage.setItem("cleaneroo-sous-onglet-cleaneur", "profil"); } catch { /* rien */ }
     typeCleaneur = null;
     if (r === "connecte") { majLienCompte(); return pageCompte(vue); }
     garderInscription({ email, statuts: ["cleaneur"], prenom: f.prenom.value.trim(), nom: f.nom.value.trim(), telephone: tel, civilite,
+      code_postal: cp, ville, zone_lat: centre?.lat ?? null, zone_lon: centre?.lon ?? null,
       societe: soc ? f.societe.value.trim() : "", siretSociete: soc ? f.siretSociete.value.replace(/\D/g, "") : "", qualite: soc ? f.qualite.value : "" });
     if (r === "existe") return ecranCompteExistant(vue, email, "cleaneur", ["cleaneur"]);
     ecranConfirmerEmail(vue, email, "cleaneur");

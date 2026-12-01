@@ -63,6 +63,32 @@ export function boutonMode() {
     <span class="interrupteur" aria-hidden="true"><i></i></span><span>${tr(NOMS_CLIENT[espaceClientDe(p)])} | ${tr("Cleaneur")}</span></button>`;
 }
 
+/** Visiteur (01/12/2026, Vincent) : interrupteur « Cleaner » dans l'en-tête, à côté de « Être rappelé », à toutes les largeurs.
+ *  Éteint : site client ; allumé : pages Cleaner (#/mode-cleaneur). Les comptes connectés gardent boutonMode(). */
+export function basculeVisiteur() {
+  const c = modeCleaneur();
+  return `<button type="button" class="bascule-visiteur${c ? " actif" : ""}" data-bascule-mode aria-pressed="${c}" aria-label="${tr("Mode Cleaner")}"
+    title="${tr(c ? "Revenir au site client" : "Passer en mode Cleaner")}"><span class="cote-client">${tr("Client")}</span><span class="interrupteur" aria-hidden="true"><i></i></span><span class="cote-cleaner">${tr("Cleaner")}</span></button>`;
+}
+
+/** Petite transition de l'interrupteur des visiteurs (01/12/2026, environ 0,7 s) : le curseur glisse, un voile aux couleurs de
+ *  l'espace d'arrivée (vert Cleaner, bleu client) s'ouvre en cercle depuis l'interrupteur, la page change dessous, puis il s'efface. */
+function transitionCourte(versCleaneur, origine, puis) {
+  document.querySelectorAll(".bascule-visiteur").forEach(b => { b.classList.toggle("actif", versCleaneur); b.setAttribute("aria-pressed", String(versCleaneur)); });
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { puis(); return; }
+  const r = origine?.getBoundingClientRect(), x = r ? r.left + r.width / 2 : innerWidth - 60, y = r ? r.top + r.height / 2 : 30;
+  const v = document.createElement("div");
+  v.className = `transition-mode ${versCleaneur ? "vers-cleaneur" : "vers-client"}`;
+  v.setAttribute("aria-hidden", "true");
+  v.style.setProperty("--x", `${x}px`); v.style.setProperty("--y", `${y}px`);
+  v.innerHTML = `<b>${tr(versCleaneur ? "Espace Cleaner" : "Espace client")}</b>`;
+  setTimeout(() => {
+    document.body.append(v);
+    setTimeout(() => { puis(); scrollTo(0, 0); setTimeout(() => v.classList.add("sort"), 120); }, 380);
+    setTimeout(() => v.remove(), 1200);
+  }, 180);   // le curseur a glissé avant que le voile s'ouvre
+}
+
 /** Transition « mousse et raclette » (18 novembre 2026) : des bulles de savon gonflent et couvrent l'écran,
  * l'interface change sous la mousse, puis une raclette de laveur de vitres (lame + poignée en T) nettoie l'écran
  * en 4 passages horizontaux, en zigzag de haut en bas, en laissant des gouttes ; des étincelles de propreté brillent à la fin.
@@ -121,7 +147,16 @@ function animer(versCleaneur, puis) {
 /** Bascule (double profil) : vers son espace Cleaneur ou son tableau de bord client. */
 export function basculer() {
   const p0 = moi();
-  if (!p0 || p0.role === "admin") return;
+  if (!p0) {   // visiteur : site client ⇄ pages Cleaner (01/12/2026)
+    const vers = !modeCleaneur(), dansAppli = /^\/(index\.html)?$/.test(location.pathname);
+    transitionCourte(vers, document.activeElement?.closest?.(".bascule-visiteur") || document.querySelector(".bascule-visiteur"), () => {
+      fixerMode(vers);
+      const cible = vers ? "#/mode-cleaneur" : "#/";
+      if (dansAppli) { location.hash = cible; window.dispatchEvent(new Event("cleaneroo-mode")); } else location.href = "/" + cible;
+    });
+    return;
+  }
+  if (p0.role === "admin") return;
   // Compte à un seul profil (27/11/2026, Michael : interrupteur pour tous) : l'autre espace s'ajoute en un geste
   // (page « Ajouter cet espace à mon compte » de compte.js) ; il devient ensuite un double profil.
   if (!estDoubleProfil(p0)) { location.hash = profilsDe(p0).cleaneur ? "#/espace/particulier" : "#/espace/cleaneur"; return; }

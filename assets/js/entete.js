@@ -4,7 +4,7 @@
 import { tr, traduire } from "./langue.js";
 import { majCloche } from "./notifications.js";
 import { icone } from "./icones.js";
-import { modeCleaneur, boutonMode, profilsDe, ESPACES_CLIENT } from "./mode.js";
+import { modeCleaneur, boutonMode, basculeVisiteur, brancherBascule, profilsDe, ESPACES_CLIENT } from "./mode.js";
 import { rendreMenuLateral } from "./menu-lateral.js";
 
 const CLE = "cleaneroo-moi";
@@ -74,6 +74,14 @@ export function rendreEntete(p) {
        <a class="cloche" href="${b}#/notifications" title="${tr("Notifications")}" aria-label="${tr("Notifications")}">${icone("cloche")}<span class="pastille-cloche pastille-cloche-notifs" hidden></span></a>
        <a class="puce-compte" href="${b}#/compte" title="${tr("Mon espace")}"><span class="avatar">${initiale}</span><span class="qui"><b>${p.prenom || tr("Mon espace")}</b><small>${NOM_ESPACE[type]}</small></span></a>`;
   actions.innerHTML = html;
+  // Visiteur : interrupteur « Cleaner » à côté de « Être rappelé », visible même quand le menu est replié (01/12/2026).
+  const ae = document.querySelector(".entete .actions-entete");
+  if (ae) {
+    let s = ae.querySelector(".place-bascule");
+    if (!s) { s = document.createElement("div"); s.className = "place-bascule"; ae.prepend(s); }
+    s.innerHTML = type === "visiteur" ? basculeVisiteur() : "";
+    traduire(s);
+  }
   // Téléphone : le panneau du menu reprend les liens puis le compte.
   // Plusieurs statuts (ex. Cleaneur et Particulier) : un lien direct vers chaque autre espace.
   const autres = type === "admin" || type === "visiteur" ? [] : (p.statuts || []).filter(x => x !== type && NOM_ESPACE[x]).map(x => [`#/compte/${x}`, NOM_ESPACE[x]]);
@@ -105,19 +113,27 @@ export function brancherBurger() {
   const burger = document.querySelector(".entete .burger"), entete = document.querySelector(".entete");
   if (!burger || burger.dataset.branche) return;
   burger.dataset.branche = "1";
+  // Panneau latéral (01/12/2026, Vincent) : le menu glisse depuis la gauche ; le reste de la page reste visible, assombri.
+  const voile = document.createElement("div");
+  voile.className = "voile-menu"; voile.setAttribute("aria-hidden", "true");
+  entete.after(voile);
+  const fermer = () => { entete.classList.remove("menu-ouvert"); burger.setAttribute("aria-expanded", "false"); document.body.classList.remove("sans-defilement"); };
   burger.addEventListener("click", () => {
     const ouvert = entete.classList.toggle("menu-ouvert");
     burger.setAttribute("aria-expanded", String(ouvert));
     document.body.classList.toggle("sans-defilement", ouvert);
   });
+  voile.addEventListener("click", fermer);
+  addEventListener("keydown", e => { if (e.key === "Escape" && entete.classList.contains("menu-ouvert")) { fermer(); burger.focus(); } });
   entete.addEventListener("click", e => {
-    if (e.target.closest(".nav a, .actions-compte a")) { entete.classList.remove("menu-ouvert"); burger.setAttribute("aria-expanded", "false"); document.body.classList.remove("sans-defilement"); }
+    if (e.target.closest(".nav a, .actions-compte a")) fermer();
   });
 }
 
 // Premier affichage : le dernier profil connu (corrigé dès que le compte est relu).
 rendreEntete(profilMemorise());
 brancherBurger();
+brancherBascule();   // aussi sur les pages statiques (villes, /cleaneur/), qui n'ont pas app.js
 addEventListener("hashchange", marquerActif);
 
 /** Menu replié quand les liens ne tiennent pas dans la largeur (au-dessus de 1280 px, la règle CSS ne suffit pas :

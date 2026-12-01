@@ -1122,7 +1122,7 @@ body.sans-defilement { overflow: hidden; }
   /* Menu ☰ à gauche du logo, comme l'appli (13 novembre 2026). */
   .entete .burger { display: grid; order: -1; margin: 0 -6px 0 -10px; }
   .entete .nav, .actions-compte, .rappel-entete { display: none; }
-  .entete.menu-ouvert .nav { display: flex; position: fixed; top: 68px; left: 0; right: 0; bottom: 0; margin: 0; flex-direction: column; align-items: stretch; gap: 4px;
+  .entete.menu-ouvert .nav { display: flex; position: fixed; top: 68px; left: 0; right: auto; width: min(360px, 86vw); bottom: 0; margin: 0; flex-direction: column; align-items: stretch; gap: 4px;
     padding: 14px 16px 24px; background: var(--surface); overflow-y: auto; z-index: 40; }
   .entete.menu-ouvert .nav a { font-size: 18px; padding: 14px 12px; color: var(--texte); }
   .entete.menu-ouvert .nav .nav-compte { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--separateur); }
@@ -1141,7 +1141,7 @@ body.sans-defilement { overflow: hidden; }
 .entete.compacte .burger { display: grid; order: -1; margin: 0 -6px 0 -10px; }
 .entete.compacte .nav, .entete.compacte .actions-compte { display: none; }
 .entete.compacte .rappel-entete { display: inline-flex; }
-.entete.compacte.menu-ouvert .nav { display: flex; position: fixed; top: 68px; left: 0; right: 0; bottom: 0; margin: 0; flex-direction: column; align-items: stretch; gap: 4px;
+.entete.compacte.menu-ouvert .nav { display: flex; position: fixed; top: 68px; left: 0; right: auto; width: min(360px, 86vw); bottom: 0; margin: 0; flex-direction: column; align-items: stretch; gap: 4px;
   padding: 14px 16px 24px; background: var(--surface); overflow-y: auto; z-index: 40; }
 .entete.compacte.menu-ouvert .nav a { font-size: 18px; padding: 14px 12px; color: var(--texte); }
 .entete.compacte.menu-ouvert .nav .nav-compte { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--separateur); }
@@ -3687,3 +3687,52 @@ body.avec-menu .resa-centre { width: min(1180px, 100% - 64px); }
 .item-pret { display: flex; gap: 10px; align-items: flex-start; }
 .item-pret div { display: grid; }
 .item-pret.ok svg { color: var(--succes); }
+
+/* Menu en panneau latéral (01/12/2026, Vincent) : largeur limitée, ombre, page assombrie derrière, glissé depuis la gauche. */
+.entete.menu-ouvert .nav { box-shadow: 8px 0 32px rgba(0, 0, 0, .18); border-right: 1px solid var(--separateur); animation: menu-glisse .22s ease-out; }
+@keyframes menu-glisse { from { transform: translateX(-100%); } to { transform: none; } }
+.voile-menu { display: none; position: fixed; inset: 68px 0 0 0; background: rgba(10, 20, 30, .38); z-index: 29; animation: voile-apparait .2s ease-out; }
+.entete.menu-ouvert + .voile-menu { display: block; }
+@keyframes voile-apparait { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .entete.menu-ouvert .nav, .voile-menu { animation: none; } }
+
+/* Interrupteur « Cleaner » des visiteurs, dans l'en-tête à côté de « Être rappelé » (01/12/2026). Classe à part : l'ancien
+   interrupteur .bascule-mode reste masqué (règle du 19/11/2026). */
+.place-bascule { display: contents; }
+.bascule-visiteur { order: -2; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 13px 4px 5px; border-radius: 999px;
+  border: 1px solid var(--separateur); background: var(--surface); color: var(--texte); font: inherit; font-weight: 700; font-size: 13.5px; cursor: pointer; white-space: nowrap; }
+.bascule-visiteur:hover { background: var(--creux); }
+.bascule-visiteur .cote-client, .bascule-visiteur .cote-cleaner { opacity: .5; transition: opacity .2s, color .2s; }
+.bascule-visiteur:not(.actif) .cote-client, .bascule-visiteur.actif .cote-cleaner { opacity: 1; }
+.bascule-visiteur.actif .cote-cleaner { color: #0A9E5C; }
+body.mode-cleaneur .bascule-visiteur.actif .cote-cleaner { color: #3FE07A; }
+.bascule-visiteur { padding-left: 12px !important; }
+.bascule-visiteur .interrupteur { width: 36px; height: 22px; border-radius: 999px; background: var(--creux); box-shadow: inset 0 0 0 1px var(--separateur); position: relative; transition: background .25s; flex: none; }
+.bascule-visiteur .interrupteur i { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); transition: transform .25s; }
+.bascule-visiteur.actif .interrupteur { background: linear-gradient(90deg, #0DC88D, #1AD934); box-shadow: none; }
+.bascule-visiteur.actif .interrupteur i { transform: translateX(14px); }
+.actions-entete .rappel-entete { order: -1; }
+body.mode-cleaneur .bascule-visiteur { background: rgba(255,255,255,.08); color: #fff; border-color: rgba(255,255,255,.22); }
+@media (max-width: 520px) { .bascule-visiteur { padding: 4px 9px 4px 4px; gap: 6px; font-size: 12.5px; min-height: 38px; } .bascule-visiteur .interrupteur { width: 32px; height: 20px; }
+  .bascule-visiteur .interrupteur i { width: 14px; height: 14px; } .bascule-visiteur.actif .interrupteur i { transform: translateX(12px); } }
+@media (prefers-reduced-motion: reduce) { .bascule-visiteur .interrupteur, .bascule-visiteur .interrupteur i { transition: none; } }
+
+/* Gestion : messagerie avec le Cleaner dans son dossier (01/12/2026) */
+.actions-ligne-dossier { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.messagerie-dossier summary { cursor: pointer; }
+.fil-dossier { max-height: 340px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding: 4px; }
+.bulle-dossier { max-width: 78%; align-self: flex-start; background: var(--creux); border-radius: 14px 14px 14px 4px; padding: 8px 12px; }
+.bulle-dossier.de-moi { align-self: flex-end; background: color-mix(in srgb, var(--marque) 14%, var(--surface)); border-radius: 14px 14px 4px 14px; }
+.bulle-dossier p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Petite transition de l'interrupteur des visiteurs (01/12/2026) : cercle qui s'ouvre depuis l'interrupteur, puis fondu. */
+.transition-mode { position: fixed; inset: 0; z-index: 200; pointer-events: none; display: grid; place-items: center;
+  clip-path: circle(0 at var(--x) var(--y)); animation: transition-ouvre .4s cubic-bezier(.4, 0, .2, 1) forwards; transition: opacity .35s ease; }
+.transition-mode.vers-cleaneur { background: linear-gradient(135deg, #0B1517, #0E3B2A 55%, #0DC88D); }
+.transition-mode.vers-client { background: linear-gradient(135deg, #04BEE5, #5CCCF0 55%, #EAF8FC); }
+.transition-mode b { font-size: clamp(22px, 4vw, 34px); letter-spacing: .02em; color: #fff; opacity: 0; animation: transition-titre .5s .15s ease forwards; }
+.transition-mode.vers-client b { color: #062430; }
+.transition-mode.sort { opacity: 0; }
+@keyframes transition-ouvre { to { clip-path: circle(150vmax at var(--x) var(--y)); } }
+@keyframes transition-titre { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (max-width: 520px) { .bascule-visiteur { padding-left: 9px !important; } .bascule-visiteur .cote-client { display: none; } }

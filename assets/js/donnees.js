@@ -249,10 +249,11 @@ export async function session() {
  * Chaque statut n'ouvre que son espace ; la base vérifie tout (outils/base-statuts.sql).
  */
 export async function creerCompte({ email, mdp, statuts, prenom, nom, societe = "", siretSociete = "", codeParrain = "", secteur = "",
-  civilite = "", telephone = "", qualite = "", typeCleaneur = "", engagement = false }) {
+  civilite = "", telephone = "", qualite = "", typeCleaneur = "", engagement = false, codePostal = "", ville = "", zoneLat = null, zoneLon = null }) {
   const st = ["particulier", "entreprise", "pro", "hotellerie", "cleaneur"].filter(x => statuts.includes(x));
   const { data, error } = await supabase.auth.signUp({ email, password: mdp,
     options: { data: { canal: (() => { try { return localStorage.getItem("cleaneroo-canal") || ""; } catch { return ""; } })(), statuts: st, prenom, nom, societe, secteur, civilite, telephone, qualite, type_cleaneur: typeCleaneur, engagement_formation: engagement ? "true" : "", siret_societe: siretSociete.replace(/\D/g, ""), code_parrain: codeParrain.trim().toUpperCase().slice(0, 20),
+      code_postal: codePostal, ville, zone_lat: zoneLat, zone_lon: zoneLon,
       role: st.includes("cleaneur") ? "cleaneur" : "client", espace: st.includes("pro") ? "pro" : st.includes("entreprise") ? "entreprise" : "particulier" }, emailRedirectTo: retour("compte") } });
   if (error) throw new Error(error.message);
   // Adresse déjà inscrite (par e-mail ou avec Google) : Supabase ne renvoie pas d'erreur et n'envoie AUCUN e-mail (protection
