@@ -999,6 +999,11 @@ majLienCompte().then(() => { if (connecte() && document.querySelector("#vue .app
 supabase.auth.onAuthStateChange((evt, sess) => { sessionActive = !!sess; });
 
 // Cleaneroo AI (26/11/2026) : tout bouton « Décrire mon besoin » ouvre l'assistant, chargé à la demande.
+// Logo du site pour un administrateur connecté (02/12/2026, Vincent) : retour à l'accueil du back-office.
+document.addEventListener("click", e => {
+  const logo = e.target.closest?.("a.marque");
+  if (logo && profilMemorise()?.role === "admin") { e.preventDefault(); location.href = "gestion.html"; }
+}, true);
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-assistant-ia]");
   if (!b) return;

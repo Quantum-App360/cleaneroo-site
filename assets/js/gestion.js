@@ -42,6 +42,9 @@ async function demarrer() {
   document.getElementById("bo-messages").innerHTML = icone("message");
   const cloche = document.getElementById("bo-cloche"); cloche.innerHTML = icone("cloche") + `<b class="bo-rond-pastille" id="bo-cloche-nb" hidden></b>`;
   document.getElementById("bo-messages").onclick = () => aller("support");
+  // Logo (02/12/2026, Vincent) : pour un administrateur connecté, il ramène à l'accueil « Aujourd'hui » du back-office.
+  const logo = document.querySelector(".bo-logo");
+  if (logo) { logo.href = "gestion.html"; logo.setAttribute("aria-label", "Accueil du back-office"); logo.onclick = e => { e.preventDefault(); aller("accueil"); }; }
   cloche.onclick = () => aller("accueil");
   const { data: moi } = await supabase.from("profils").select("prenom").eq("id", data.session.user.id).maybeSingle();
   document.getElementById("bo-avatar").textContent = (moi?.prenom || data.session.user.email || "A").trim().charAt(0).toUpperCase();
