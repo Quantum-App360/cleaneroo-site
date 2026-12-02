@@ -4,6 +4,7 @@ import { RUBRIQUES, RACCOURCIS_VITRINE, rubrique, TYPES_LIEU, pastille } from ".
 import { traduire, traduireCatalogue, selecteurLangue, tr, langue, LOCALE } from "./langue.js";
 import { barreOnglets } from "./espaces.js";
 import { activerSuggestionsEntreprise } from "./suggestions-entreprise.js";
+import { activerSuggestionsAdresse } from "./suggestions-adresse.js";
 import { modeCleaneur, fixerMode, boutonMode, brancherBascule, blocChoixCleaneur } from "./mode.js";
 import { euros, duree, dateLongue, dateHeure, heure, reservationsFermees, MESSAGE_LANCEMENT, REGLES, offreConciergerieOuverte, dateCourte } from "./regles.js";
 
@@ -987,6 +988,7 @@ surveillerConnexion();
 memoriserCodeParrain();
 import("./a-faire.js").then(m => m.brancherAFaire()).catch(() => null);
 window.addEventListener("hashchange", afficher);
+activerSuggestionsAdresse();       // adresse tapée : adresses proposées par la Base Adresse Nationale (02/12/2026)
 activerSuggestionsEntreprise();   // SIRET ou nom tapé : entreprises proposées depuis le registre officiel (02/12/2026)
 // En-tête du compte affiché tout de suite (profil gardé sur l'appareil) : plus d'en-tête « visiteur » le temps de relire le compte.
 if (profilMemorise()) rendreEnteteMemorise();

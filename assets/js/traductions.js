@@ -1669,6 +1669,7 @@ export const T = [
   ["Fermée", "Closed", "Chiusa", "Cerrada"],
   ["Source : registre officiel des entreprises (INSEE)", "Source: official French business register (INSEE)", "Fonte: registro ufficiale delle imprese (INSEE)", "Fuente: registro oficial de empresas (INSEE)"],
   ["Le registre officiel ne répond pas : remplissez les champs vous-même.", "The official register is not responding: please fill in the fields yourself.", "Il registro ufficiale non risponde: compila i campi tu stesso.", "El registro oficial no responde: rellene los campos usted mismo."],
+  ["Source : Base Adresse Nationale", "Source: French national address database", "Fonte: base nazionale degli indirizzi (Francia)", "Fuente: base nacional de direcciones (Francia)"],
   ["Continuer avec Apple", "Continue with Apple", "Continua con Apple", "Continuar con Apple"],
   ["Missions incompatibles", "Incompatible jobs", "Missioni incompatibili", "Servicios incompatibles"],
   ["Ces missions ne vous sont pas notifiées : vous ne pourriez pas les assurer.", "These jobs are not notified to you: you could not carry them out.", "Queste missioni non ti vengono notificate: non potresti svolgerle.", "Estos servicios no se te notifican: no podrías realizarlos."],
