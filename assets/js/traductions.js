@@ -1665,6 +1665,7 @@ export const T = [
   ["Guide d'accès", "Access guide", "Guida all'accesso", "Guía de acceso"],
   // Missions incompatibles (12 novembre 2026)
   ["Continuer avec Google", "Continue with Google", "Continua con Google", "Continuar con Google"],
+  ["Continuer avec Apple", "Continue with Apple", "Continua con Apple", "Continuar con Apple"],
   ["Missions incompatibles", "Incompatible jobs", "Missioni incompatibili", "Servicios incompatibles"],
   ["Ces missions ne vous sont pas notifiées : vous ne pourriez pas les assurer.", "These jobs are not notified to you: you could not carry them out.", "Queste missioni non ti vengono notificate: non potresti svolgerle.", "Estos servicios no se te notifican: no podrías realizarlos."],
   ["Formation à valider (Mes formations)", "Training to pass (My training)", "Formazione da convalidare (La mia formazione)", "Formación por validar (Mis formaciones)"],

@@ -250,6 +250,7 @@ export const REGLES = {
   // client). Passer actif à true une fois l'adhésion faite (après la création de la SAS, avant l'ouverture).
   MEDIATEUR: { actif: false, nom: "CM2C (Centre de la Médiation de la Consommation de Conciliateurs de Justice)", adresse: "49 rue de Ponthieu, 75008 Paris", site: "www.cm2c.net" },
   CONNEXION_GOOGLE: true,    // fournisseur Google activé dans Supabase le 12 novembre 2026 (comme Regles.CONNEXION_GOOGLE)
+  CONNEXION_APPLE: false,    // « Continuer avec Apple » : passer à true une fois le fournisseur Apple activé dans Supabase
   // Propositions des Cleaneurs (base-propositions.sql) : remise et hausse maximales, note minimale d'une hausse, propositions par demande.
   PROPOSITION_REMISE_MAX_PCT: 10,
   PROPOSITION_HAUSSE_MAX_PCT: 50,

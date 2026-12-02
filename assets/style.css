@@ -4241,5 +4241,12 @@ body.mode-cleaneur .titre-niveau { color: var(--texte); }
 .reseaux-pied a:hover { color: #7CE3C1; }
 .reseaux-pied img { width: 28px; height: 28px; border-radius: 7px; }
 .bouton-google { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.bouton-apple { display: inline-flex; align-items: center; justify-content: center; gap: 10px; background: #000 !important; color: #fff !important; border-color: #000 !important; }
+.bouton-apple:hover { background: #222 !important; }
+.bouton-apple img { width: 18px; height: 18px; flex: none; object-fit: contain; }
 .bouton-google img { width: 20px; height: 20px; flex: none; background: #fff; border-radius: 50%; padding: 2px; box-sizing: content-box; }
 .badge-store img { display: block; height: 26px; width: auto; }
+
+/* Étape 1 CESU : les deux choix de statut au même niveau (2/12/2026) */
+.cesu-choix-statut { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0 4px; }
+.cesu-choix-statut .bouton { flex: 1 1 240px; text-align: center; justify-content: center; }

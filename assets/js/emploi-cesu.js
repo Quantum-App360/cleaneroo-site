@@ -176,8 +176,10 @@ function ecranInscription(vue, d) {
   const retour = e > 1 && e < 5 ? `<button type="button" class="lien-bouton" data-precedent>‹ ${tr("Retour")}</button>` : "";
   let corps = "";
   if (e === 1) corps = `<h2>${tr("Deux façons de travailler avec Cleaneroo")}</h2>${tableauDeuxFacons()}
-    <p><button type="button" class="bouton" data-suivant>${tr("Continuer en salarié(e) CESU")}</button></p>
-    <p class="petit"><a href="#/compte/cleaneur/independant">${tr("Je préfère travailler en indépendant")} ›</a></p>`;
+    <div class="cesu-choix-statut">
+      <button type="button" class="bouton" data-suivant>${tr("Continuer en salarié(e) CESU")}</button>
+      <a class="bouton secondaire" href="#/compte/cleaneur/independant">${tr("Je préfère travailler en indépendant")} ›</a>
+    </div>`;
   else if (e === 2) {
     const etatPiece = { ACCEPTE: "Pièce d'identité vérifiée.", A_VERIFIER: "Pièce d'identité reçue : vérification en cours.", REFUSE: "Pièce d'identité refusée : envoyez-en une nouvelle." }[d.identite];
     corps = `<h2>${tr("Identité")}</h2>
