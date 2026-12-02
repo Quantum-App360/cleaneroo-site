@@ -31,7 +31,7 @@ const GROUPES = {
 // calculateur de rotation vont dans Rotation, les rapports dans Qualité).
 GROUPES.hotellerie = { onglets: [["aujourdhui", "Pilotage"], ["menages", "Rotation"], ["biens", "Hébergements"], ["qualite", "Qualité"], ["gestion", "Gestion"]],
   alias: { planning: "menages", rapports: "qualite", equipe: "gestion", compte: "gestion" }, defaut: "aujourdhui", details: null,
-  regles: [[".calculateur-rotation", "menages"], [".entete-pro, .grille-raccourcis, #chiffres-pro, #pro-aujourdhui, #a-programmer", "aujourdhui"], ["#semaine-pro, #agenda-pro", "menages"],
+  regles: [["#hotellerie-hub", "aujourdhui"], [".calculateur-rotation", "menages"], [".entete-pro, .grille-raccourcis, #chiffres-pro, #pro-aujourdhui, #a-programmer", "aujourdhui"], ["#semaine-pro, #agenda-pro", "menages"],
     ["#carte-biens, #liste-biens, #aucun-bien, .aide-ical, .outils-biens", "biens"], ["#pro-menages, #titre-menages", "menages"], ["#pro-rapports, #titre-rapports", "qualite"],
     ["#liste-invitations, #equipe", "gestion"], ["#abonnement-pro, [data-factures], .parrainage, .bloc-parrainage, #vitrine-pro", "gestion"], ["details:has(#form-profil)", "gestion"]] };
 // Professionnel (ex-Entreprise) : Accueil (prochaine prestation, chiffres, réserver) · Mon compte (société, informations, factures).

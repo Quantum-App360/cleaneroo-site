@@ -18,6 +18,7 @@ import { RUBRIQUES, rubrique, TYPES_LOGEMENT, CATEGORIES_BIEN, categorieBien, ty
 import { euros, dateLongue, heure, REGLES, sirenSiretValide } from "./regles.js";
 import { icone } from "./icones.js";
 import { VITRINES, vitrineEspace } from "./vitrine-espaces.js";
+import { vitrineHotellerie, brancherVitrineHotellerie, hubHotellerie, brancherHubHotellerie } from "./hotellerie.js";
 import { blocMesEspaces } from "./mes-espaces.js";
 import { blocVitrine, brancherVitrine } from "./vitrine.js";
 import { brancherBadges } from "./badge.js";
@@ -145,7 +146,7 @@ export async function pageCompte(vue, param) {
   if (location.hash !== ici) return;
   const demande = !admin && voulu && !statuts.includes(voulu) ? voulu : null;
   const contenu = demande ? vitrineEspace(demande) + `<button type="button" class="bouton plein" data-ajouter-statut="${demande}" style="margin-top:14px">Ajouter cet espace à mon compte</button>`
-    : onglet === "hotellerie" ? ongletHotellerie(p, biens.filter(l => categorieBien(l) === "logement")) + blocVitrine(p) + `<details class="carte" style="margin-top:14px"><summary>Mes informations</summary>${formulaireProfil(p, false)}</details>`
+    : onglet === "hotellerie" ? hubHotellerie(p) + ongletHotellerie(p, biens.filter(l => categorieBien(l) === "logement")) + blocVitrine(p) + `<details class="carte" style="margin-top:14px"><summary>Mes informations</summary>${formulaireProfil(p, false)}</details>`
     : onglet === "entreprise" ? ongletEntreprise(p, biens, demandes) + blocVitrine(p) + `<details class="carte" style="margin-top:14px"><summary>Mes informations</summary>${formulaireProfil(p, false)}</details>`
     : onglet === "pro" ? ongletPro(p, biens.filter(l => categorieBien(l) === "logement")) + `<h2 class="titre-section">${icone("paiement", { tuile: true })}${tr("Mon abonnement")}</h2>${blocAbonnementPro(p, biens)}` + blocInvitationsPro() + blocVitrine(p)
       + `<details class="carte" style="margin-top:14px"><summary>Mes informations</summary>${formulaireProfil(p, false)}</details>`
@@ -198,7 +199,7 @@ export async function pageCompte(vue, param) {
   if (onglet === "entreprise") brancherSociete(vue, majProfil, () => pageCompte(vue, "entreprise"));
   brancherVitrine(vue, p, () => pageCompte(vue, onglet));   // vitrine des professionnels (23/11/2026)
   if (vue.querySelector("[data-espace-cesu]")) import("./emploi-cesu.js").then(m => m.brancherEspaceCesu(vue)).catch(() => {});   // Emploi CESU (01/12/2026), aperçu
-  if (onglet === "hotellerie") { brancherPro(vue, p, biens.filter(l => categorieBien(l) === "logement"), demandes, { majProfil, recharger: () => pageCompte(vue, "hotellerie") }); brancherRotation(vue); }
+  if (onglet === "hotellerie") { brancherPro(vue, p, biens.filter(l => categorieBien(l) === "logement"), demandes, { majProfil, recharger: () => pageCompte(vue, "hotellerie") }); brancherRotation(vue); brancherHubHotellerie(vue, p); }
   if (onglet === "pro") { brancherPro(vue, p, biens.filter(l => categorieBien(l) === "logement"), demandes, { majProfil, recharger: () => pageCompte(vue) }); brancherInvitationsPro(vue); brancherAbonnementPro(vue, () => { majLienCompte(); pageCompte(vue, "pro"); }); }
   // Onglets à l'intérieur des espaces Cleaneur et Pro (la page ne défile plus sur des dizaines d'écrans).
   if ((onglet === "cleaneur" && cleaneur) || ["pro", "hotellerie", "entreprise", "particulier"].includes(onglet)) installerSousOnglets(vue, onglet);
@@ -302,7 +303,7 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
   const choixEspace = creer && !inscriptionCleaneur && !espaceForm;
   const idVitrine = roleDefaut === "cleaneur" && type === "societe" ? "societe" : roleDefaut;
   vue.innerHTML = `<section class="bloc"><div class="etroit">
-    ${VITRINES[idVitrine] ? vitrineEspace(idVitrine) + `<p class="petit" style="margin:4px 0 12px">${OUVERTURE}</p>` : titre("Mon espace", "Préparez dès maintenant votre espace : profil, biens, demandes ou dossier Cleaneur. " + OUVERTURE)}
+    ${VITRINES[idVitrine] ? (idVitrine === "hotellerie" ? vitrineHotellerie() : vitrineEspace(idVitrine)) + `<p class="petit" style="margin:4px 0 12px">${OUVERTURE}</p>` : titre("Mon espace", "Préparez dès maintenant votre espace : profil, biens, demandes ou dossier Cleaneur. " + OUVERTURE)}
     <div class="segments" style="margin:6px 0 14px"><button type="button" data-mode="connexion" class="${creer ? "" : "choisi"}">Se connecter</button>
       <button type="button" data-mode="creer" class="${creer ? "choisi" : ""}">Créer un compte</button></div>
     ${choixEspace ? `<p style="margin:0 0 4px;font-weight:700">${tr("Vous êtes :")}</p><p class="petit" style="margin:0 0 10px">${tr("Choisissez votre profil : le bon formulaire s'ouvre. Vous pourrez ajouter un autre espace plus tard, depuis votre compte.")}</p>
@@ -339,6 +340,7 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
       ${REGLES.CONNEXION_APPLE ? `<button class="bouton plein bouton-apple" type="button" id="connexion-apple" style="margin-top:10px"><img src="/assets/img/logos/apple-blanc.png" alt="" width="18" height="18">Continuer avec Apple</button>` : ""}
     </form>`}</div></section>`;
   traduire(vue);
+  brancherVitrineHotellerie(vue);
   vue.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => ecranConnexion(vue, b.dataset.mode, "", false, roleDefaut));
   vue.querySelector("[data-mode-client]")?.addEventListener("click", () => { fixerMode(false); rendreEntete(profilMemorise()); ecranConnexion(vue, "creer", "", false, roleDefaut); });
 

@@ -494,6 +494,7 @@ function carteMission(m) {
       <button type="button" class="bouton secondaire petit-bouton" data-signaler="devant" data-ref="${esc(m.reference)}">${icone("position")} ${tr(m.rubrique_id === "car" ? "Je suis devant le véhicule" : "Je suis devant le logement")}</button>
       <button type="button" class="bouton secondaire petit-bouton" data-signaler="acces" data-ref="${esc(m.reference)}">${icone("cle")} ${tr(m.rubrique_id === "car" ? "Je ne trouve pas le véhicule" : "Je ne trouve pas l'accès")}</button></div>
       <p class="petit muet" style="margin:4px 0 0">${icone("message")} ${tr("Le client est prévenu tout de suite ; échangez avec lui dans la messagerie de la prestation.")}</p>` : ""}
+    ${m.rubrique_id === "hospitality" && ["CONFIRMEE", "EN_ROUTE", "SUR_PLACE", "EN_COURS"].includes(m.statut) ? `<a class="bouton plein" style="margin-top:8px" href="#/tournee-etablissement/m/${esc(m.reference)}">${icone("logement")} ${tr("Ma tournée dans l'établissement")}</a>` : ""}
     ${m.remarque ? `<p class="petit" style="margin:4px 0 0">« ${esc(m.remarque)} »</p>` : ""}
     ${blocBriefIA(m)}
     ${m.urgence ? `<p class="petit" style="margin:6px 0 0;color:var(--succes);font-weight:700">${icone("alerte")} ${tr("Mission de renfort : 0 % de commission, vous touchez 100 % du prix")}</p>` : ""}

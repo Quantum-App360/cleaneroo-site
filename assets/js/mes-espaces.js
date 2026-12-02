@@ -9,6 +9,7 @@ import { REGLES, euros, duree, gainCleaneur, sirenSiretValide } from "./regles.j
 import { calculer, entreeEstimation } from "./estimation.js";
 import { brouillonExemple } from "./reserver.js";
 import { vitrineEspace } from "./vitrine-espaces.js";
+import { vitrineHotellerie, brancherVitrineHotellerie } from "./hotellerie.js";
 import { rubrique } from "./catalogue.js";
 import { icone } from "./icones.js";
 import { tr, traduire } from "./langue.js";
@@ -236,12 +237,13 @@ export async function pageEspace(vue, id) {
   window.scrollTo(0, 0);
   vue.innerHTML = `<section class="bloc page-espace"><div class="etroit">
     <span class="surtitre">${tr("Ajouter un espace")}</span>
-    ${vitrineEspace(id)}
+    ${id === "hotellerie" ? vitrineHotellerie() : vitrineEspace(id)}
     ${id === "cleaneur" ? blocSimulateur() + blocDemandeLocale() + blocNiveaux() + blocCeQuIlFaut(p) + etapesCleaneur() + faqCleaneur() : id === "particulier" ? blocExempleClient() : ""}
     ${id === "entreprise" ? `<p class="note">${tr("Pour l'espace Entreprise, votre secteur d'activité vous sera demandé dans « Mon compte ».")}</p><a class="bouton plein" href="#/compte/entreprise">${tr("Continuer dans Mon compte")}</a>` : formulaireAdhesion(id, p)}
     <p style="margin-top:16px"><a href="#/compte" class="lien-bouton">‹ ${tr("Mes espaces")}</a></p>
   </div></section>`;
   traduire(vue);
+  brancherVitrineHotellerie(vue);
   const sim = vue.querySelector("#simulateur-ca");
   if (sim) brancherSimulateur(sim);
   const f = vue.querySelector("[data-adhesion]");
