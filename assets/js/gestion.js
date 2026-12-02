@@ -94,6 +94,8 @@ const RUBRIQUES_BO = [["prelancement", "Pré-lancement", "equipe"], ["ouverture"
 const GROUPES = [["accueil", "Aujourd'hui", ["accueil"]], ["operations", "Demandes", ["demandes", "litiges", "support"]],
   ["cleaners", "Cleaners", ["dossiers", "carte", "controle", "secteurs", "cesu"]], ["clients", "Clients", ["inscriptions", "zones", "connexions", "visites"]],
   ["reglages", "Réglages", ["prelancement", "ouverture", "tarifs", "ia", "risques"]]];
+/** Rubriques déjà passées au style sombre (les autres suivront). */
+const RUBRIQUES_SOMBRES = ["dossiers"];
 const groupeDe = id => GROUPES.find(g => g[2].includes(id)) || GROUPES[0];
 let compteurs = {};
 /** Chiffres clés (en tête et pastilles du menu), relus à chaque changement de rubrique. */
@@ -126,6 +128,7 @@ function dessinerNav() {
   const [, nomGroupe, rubs] = groupeDe(onglet);
   document.querySelector(".bo")?.classList.toggle("bo-mode-accueil", onglet === "accueil");
   document.body.classList.toggle("bo-fond-photo", onglet === "accueil");
+  document.querySelector(".bo")?.classList.toggle("bo-sombre", RUBRIQUES_SOMBRES.includes(onglet));
   const badge = { demandes: compteurs.aVerifier, inscriptions: compteurs.inscrits7, dossiers: compteurs.dossiers, litiges: compteurs.litiges };
   nav.innerHTML = `<div class="bo-marque">${nomGroupe}</div>` + RUBRIQUES_BO.filter(([id]) => rubs.includes(id)).map(([id, nom, ico]) => `<button type="button" data-onglet="${id}" class="${onglet === id ? "choisi" : ""}">
     ${icone(ico)}<span>${nom}</span>${badge[id] ? `<span class="badge ${id === "inscriptions" ? "calme" : ""}">${badge[id]}</span>` : ""}</button>`).join("");
@@ -218,37 +221,61 @@ async function listeControle() {
   blocAvertissementsAdmin(vue.querySelector("#avertissements-admin"));
 }
 
+/* Dossiers Cleaners (02/12/2026, retour de Vincent : « trop gros, si on a 100 demandes ça ne va pas ») : liste dense en lignes,
+ * filtres par état avec leur nombre, recherche, tri, 50 lignes à la fois. Les « À vérifier » d'abord. Ligne = ouvrir le dossier. */
+let filtreDossiers = null, rechercheDossiers = "", triDossiers = "envoi", affichesDossiers = 50;
+const ORDRE_DOSSIER = { A_VERIFIER: 0, REFUSE: 1, BROUILLON: 2, VALIDE: 3 };
 async function listeDossiers() {
   let data;
   try { data = await dossiersCleaneurs(); } catch (e) { vue.innerHTML = `${titreBO()}<p class="erreur">${esc(e.message)}</p>`; brancherOnglets(); return; }
+  const micro = new Map(((await supabase.rpc("micro_en_cours").then(r => r.data, () => null)) || []).map(m => [m.id, m.micro_demande_le]));
   const n = e => data.filter(d => d.dossier === e).length;
+  if (!filtreDossiers) filtreDossiers = n("A_VERIFIER") ? "A_VERIFIER" : "TOUS";
+  const FILTRES = [["A_VERIFIER", "À vérifier"], ["REFUSE", "À corriger"], ["BROUILLON", "À compléter"], ["VALIDE", "Validés"], ["TOUS", "Tous"]];
+  const q = rechercheDossiers.trim().toLowerCase();
+  const date = x => x ? new Date(x).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "–";
+  const tri = { envoi: (a, b) => (ORDRE_DOSSIER[a.dossier] - ORDRE_DOSSIER[b.dossier]) || (new Date(b.dossier_soumis_le || b.cree_le) - new Date(a.dossier_soumis_le || a.cree_le)),
+    inscription: (a, b) => new Date(b.cree_le) - new Date(a.cree_le), nom: (a, b) => `${a.nom} ${a.prenom}`.localeCompare(`${b.nom} ${b.prenom}`, "fr"),
+    ville: (a, b) => (a.ville || "~").localeCompare(b.ville || "~", "fr") }[triDossiers];
+  const liste = data.filter(d => filtreDossiers === "TOUS" || d.dossier === filtreDossiers)
+    .filter(d => !q || `${d.prenom} ${d.nom} ${d.email} ${d.ville} ${d.code_postal} ${d.telephone} ${d.siret}`.toLowerCase().includes(q)).sort(tri);
+  const ligne = d => `<tr data-dossier="${d.id}" tabindex="0">
+      <td><span class="bo-etat ${d.dossier}">${ETAT_DOSSIER[d.dossier]}</span></td>
+      <td><b>${esc(`${d.prenom || ""} ${d.nom || ""}`.trim() || "Sans nom")}</b><span class="bo-sous">${esc(d.email)}</span>${micro.has(d.id) ? `<span class="bo-micro">Micro-entreprise en création</span>` : ""}</td>
+      <td>${d.ville || d.code_postal ? `${esc(d.ville)} <span class="bo-sous">${esc(d.code_postal)} · ${d.zone_km || "?"} km</span>` : `<span class="bo-manque">non renseignée</span>`}</td>
+      <td>${d.telephone ? `<a href="tel:${esc(d.telephone)}" data-stop>${esc(d.telephone)}</a>` : `<span class="bo-manque">–</span>`}</td>
+      <td>${(d.siret || "").length === 14 ? `<span class="bo-ok" title="${esc(d.siret)}">✓</span>` : `<span class="bo-manque">–</span>`}</td>
+      <td>${(d.prestations || []).length || `<span class="bo-manque">0</span>`}</td>
+      <td>${date(d.dossier_soumis_le)}<span class="bo-sous">inscrit ${date(d.cree_le)}</span></td>
+      <td class="bo-actions"><button type="button" class="bo-icone" data-ecrire="${d.id}" aria-label="Écrire à ${esc(d.prenom || "ce Cleaner")}" title="Écrire">${icone("message")}</button><span class="bo-chevron" aria-hidden="true">›</span></td></tr>`;
   vue.innerHTML = `${titreBO()}
-    <p class="muet">${data.length} compte(s) Cleaneur · ${n("A_VERIFIER")} à vérifier · ${n("VALIDE")} validé(s) · ${n("BROUILLON")} en préparation · ${n("REFUSE")} à corriger</p>
-    ${data.map(d => `<div class="carte ligne-demande" data-dossier="${d.id}"><div><b>${esc(d.prenom)} ${esc(d.nom)}</b>
-      <div class="petit">${esc(d.email)} · ${d.ville || d.code_postal ? `${esc(d.code_postal)} ${esc(d.ville)}` : `<span style="color:var(--corail-texte)">ville non renseignée</span>`}${d.dossier_soumis_le ? ` · envoyé le ${dateLongue(new Date(d.dossier_soumis_le))}` : ""}</div>
-      <div class="petit" data-micro="${d.id}" hidden></div></div>
-      <div class="actions-ligne-dossier"><button type="button" class="bouton secondaire petit-bouton" data-ecrire="${d.id}">${icone("message")} Écrire</button>
-        <span class="tampon">${ETAT_DOSSIER[d.dossier]}</span></div></div>`).join("") || `<p class="muet">Aucun compte Cleaneur pour l'instant.</p>`}
-    <div id="stats-supplements"></div>`;
+    <div class="bo-barre">
+      <div class="bo-filtres" role="tablist">${FILTRES.map(([id, nom]) => `<button type="button" data-filtre-dossier="${id}" class="${filtreDossiers === id ? "choisi" : ""}">${nom}<b>${id === "TOUS" ? data.length : n(id)}</b></button>`).join("")}</div>
+      <label class="bo-recherche">${icone("recherche")}<input type="search" id="recherche-dossiers" placeholder="Nom, e-mail, ville, téléphone, SIRET" value="${esc(rechercheDossiers)}" aria-label="Rechercher un Cleaner"></label>
+      <label class="bo-tri">Trier<select id="tri-dossiers">${[["envoi", "Priorité"], ["inscription", "Inscription récente"], ["nom", "Nom"], ["ville", "Ville"]].map(([v, l]) => `<option value="${v}" ${triDossiers === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+    </div>
+    ${liste.length ? `<div class="bo-tableau-boite"><table class="bo-tableau">
+      <thead><tr><th>État</th><th>Cleaner</th><th>Secteur</th><th>Téléphone</th><th>SIRET</th><th>Prest.</th><th>Envoyé</th><th></th></tr></thead>
+      <tbody>${liste.slice(0, affichesDossiers).map(ligne).join("")}</tbody></table></div>
+      ${liste.length > affichesDossiers ? `<button type="button" class="bo-plus" id="plus-dossiers">Afficher ${Math.min(50, liste.length - affichesDossiers)} de plus · ${liste.length} au total</button>` : `<p class="bo-pied">${liste.length} ${liste.length > 1 ? "dossiers" : "dossier"}</p>`}`
+      : `<p class="bo-vide-liste">${q ? "Aucun Cleaner ne correspond à cette recherche." : "Aucun dossier dans cette liste."}</p>`}
+    <details class="bo-replie" id="stats-supplements" hidden><summary>Suppléments pour imprévu (90 jours)</summary><div></div></details>`;
   brancherOnglets();
-  // Guide micro-entreprise (01/12/2026) : demande déposée sur le site officiel, SIRET pas encore reçu (outils/base-micro-entreprise.sql).
-  supabase.rpc("micro_en_cours").then(({ data: micro }) => (micro || []).forEach(m => {
-    const z = vue.querySelector(`[data-micro="${m.id}"]`);
-    if (z) { z.hidden = false; z.innerHTML = `<b style="color:var(--primaire)">Micro-entreprise en cours de création depuis le ${dateLongue(new Date(m.micro_demande_le + "T12:00:00"))}</b>`; }
-  })).catch(() => null);
-  vue.querySelectorAll("[data-dossier]").forEach(c => c.onclick = e => {
-    const d = data.find(x => x.id === c.dataset.dossier);
-    if (e.target.closest("[data-ecrire]")) detailDossier(d, { messagerie: true }); else detailDossier(d);
-  });
-  // Suppléments pour imprévu (90 jours) : repérer les Cleaneurs qui en demandent trop souvent (plus d'un sur cinq missions = à surveiller).
-  const { data: sup } = await supabase.rpc("stats_supplements");
+  vue.querySelectorAll("[data-filtre-dossier]").forEach(b => b.onclick = () => { filtreDossiers = b.dataset.filtreDossier; affichesDossiers = 50; listeDossiers(); });
+  const champ = vue.querySelector("#recherche-dossiers");
+  let attente = null;
+  champ.oninput = () => { clearTimeout(attente); attente = setTimeout(() => { rechercheDossiers = champ.value; const pos = champ.selectionStart; listeDossiers().then(() => { const c = vue.querySelector("#recherche-dossiers"); c?.focus(); c?.setSelectionRange(pos, pos); }); }, 250); };
+  vue.querySelector("#tri-dossiers").onchange = e => { triDossiers = e.target.value; listeDossiers(); };
+  vue.querySelector("#plus-dossiers")?.addEventListener("click", () => { affichesDossiers += 50; listeDossiers(); });
+  const ouvrir = (tr, e) => { if (e.target.closest("[data-stop]")) return; const d = data.find(x => x.id === tr.dataset.dossier); detailDossier(d, { messagerie: !!e.target.closest("[data-ecrire]") }); };
+  vue.querySelectorAll("tr[data-dossier]").forEach(tr => { tr.onclick = e => ouvrir(tr, e); tr.onkeydown = e => { if (e.key === "Enter") ouvrir(tr, e); }; });
+  // Suppléments pour imprévu (90 jours) : repérer les Cleaners qui en demandent trop souvent (plus d'un sur cinq missions = à surveiller).
+  const { data: sup } = await supabase.rpc("stats_supplements").then(r => r, () => ({ data: null }));
   const z = vue.querySelector("#stats-supplements");
-  if (z && sup?.length) z.innerHTML = `<h2 style="margin-top:26px">Suppléments pour imprévu (90 jours)</h2>
-    <p class="petit">Plus d'un supplément pour cinq missions : à surveiller (en rouge).</p>
+  if (z && sup?.length) { z.hidden = false; z.querySelector("div").innerHTML = `<p class="petit">Plus d'un supplément pour cinq missions : à surveiller.</p>
+    <table class="bo-tableau"><thead><tr><th>Cleaner</th><th>Demandés</th><th>Acceptés</th><th>Missions</th><th>Taux</th></tr></thead><tbody>
     ${sup.map(s => { const taux = s.missions ? s.demandes / s.missions : 1;
-      return `<div class="carte ligne-demande"><div><b>${esc(s.prenom || "")} ${esc(s.nom || "")}</b>
-        <div class="petit">${s.demandes} demandé(s) · ${s.acceptes} accepté(s) · ${s.missions} mission(s)</div></div>
-        <div style="text-align:right"><span class="tampon" style="${taux > 0.2 ? "background:var(--erreur);color:#fff" : ""}">${Math.round(taux * 100)} %</span></div></div>`; }).join("")}`;
+      return `<tr><td>${esc(s.prenom || "")} ${esc(s.nom || "")}</td><td>${s.demandes}</td><td>${s.acceptes}</td><td>${s.missions}</td><td><span class="bo-etat ${taux > 0.2 ? "REFUSE" : "VALIDE"}">${Math.round(taux * 100)} %</span></td></tr>`; }).join("")}</tbody></table>`; }
 }
 
 /* Messagerie avec le Cleaner (01/12/2026, Vincent) : la conversation « Cleaneroo · Support » de son compte (fil support:<id>,
