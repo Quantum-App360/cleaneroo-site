@@ -296,22 +296,6 @@ const PROFILS_ACCUEIL = [
   ["pro", "Conciergerie", "cle", "#0FA396", "Locations saisonnières, agences immobilières", "Tous vos logements au même endroit"],
   ["hotellerie", "Hôtel ou camping", "location", "#DE8200", "Chambres, mobil-homes, chalets, gîtes", "Rotation du jour, unité par unité"],
 ];
-/* Lancement côté client (02/12/2026, Vincent : « c'est trop petit ») : grand encart juste sous l'accueil, téléphone et ordinateur. */
-function blocLancementClient() {
-  if (!reservationsFermees() || connecte()) return "";
-  const espaces = [["logement", "Particulier", "Votre logement, prêt à réserver.", "#/compte/creer"],
-    ["bureaux", "Professionnel", "Vos bureaux, commerces et sites.", "#/compte/entreprise"],
-    ["location", "Conciergerie", "Tous vos logements, agenda relié.", "#/compte/pro"]];
-  return `<section class="lancement-client-bloc"><div class="conteneur">
-    <span class="lcb-surtitre"><i></i>${tr("Lancement prévu début 2027")}</span>
-    <h2>${tr("Préparez votre espace dès maintenant")}</h2>
-    <p>${tr("Créez votre compte gratuit et ajoutez vos logements et vos adresses : le jour de l'ouverture, vous réservez en deux clics. Vos avantages de lancement sont gardés.")}</p>
-    <div class="lcb-espaces">${espaces.map(([ic, nom, txt, lien]) => `<a href="${lien}">${icone(ic, { tuile: true })}<span><b>${tr(nom)}</b><small>${tr(txt)}</small></span><i aria-hidden="true">›</i></a>`).join("")}</div>
-    <a class="bouton lcb-bouton" href="#/compte/creer">${icone("ajouter")}<span>${tr("Créer mon espace gratuit")}</span></a>
-    <p class="lcb-note">${tr("Gratuit · sans engagement · 1 minute")}</p>
-  </div></section>`;
-}
-
 function accueilApp() {
   /* 01/12/2026 (Vincent, « Vendu ») : première page qui accroche — photo du salon, logo Cleaneroo sur le mur, promesse en gros,
    * 3 choix en un geste et « Voir mon prix ». Les profils, le bloc Cleaner et les étapes restent dessous. */
@@ -328,11 +312,11 @@ function accueilApp() {
         <div class="aa-choix">${[["home", "logement", "Logement"], ["textiles", "canape", "Canapé"], ["car", "vehicule", "Voiture"]]
           .map(([id, ic, nom]) => `<a href="#/reserver/${id}">${icone(ic)}<span>${tr(nom)}</span></a>`).join("")}</div>
         <a class="bouton aa-prix" href="#/reserver">${tr("Voir mon prix en 30 secondes")}</a>
+        ${reservationsFermees() ? `<a class="aa-creer" href="#/compte/creer">${icone("ajouter")}<span>${tr("Créer mon espace gratuit et préparer mes logements")}</span></a>` : ""}
         <p class="aa-confiance"><span>${tr("Crédit d'impôt de 50 %*")}</span><span aria-hidden="true">·</span><span>${tr("Cleaners vérifiés")}</span></p>
         <p class="aa-note">${tr("* selon éligibilité")}</p>
       </div>
     </div>
-    ${blocLancementClient()}
     <h2 class="aa-titre">${tr("Pour qui ?")}</h2>
     <div class="aa-profils">${PROFILS_ACCUEIL.map(([id, nom, ic, c, sous, tag]) => `<a class="aa-profil" href="#/compte/${id}" style="--c:${c}">
         <span class="aa-tuile">${icone(ic)}</span><span class="aa-corps"><b>${tr(nom)}</b><span>${tr(sous)}</span><em>${tr(tag)}</em></span><span class="aa-aller" aria-hidden="true">›</span></a>`).join("")}</div>
@@ -377,7 +361,6 @@ function pageAccueil() {
       </div>
     </div>
   </section>
-  <div class="lcb-ordinateur">${blocLancementClient()}</div>
   <section class="bandeau-chiffres"><div class="conteneur">${CHIFFRES.map(([n, l], i) => `<div data-teinte="${["turquoise", "corail", "soleil", "lilas"][i]}"><b>${n}</b><span>${l}</span></div>`).join("")}</div></section>
   ${blocVideoPub()}
   ${connecte() ? `<section class="bloc"><div class="conteneur">
