@@ -235,7 +235,7 @@ function blocInscriptionInspirante() {
     <div class="tete-inspirante revele">
       <span class="pastille-lancement sombre"><i></i>${tr("Gratuit · sans engagement · 1 minute")}</span>
       <h2>${tr("Votre espace Cleaneroo vous attend.")}</h2>
-      <p>${tr("Lancement prévu début 2027. Créez votre espace dès maintenant, particulier, pro ou conciergerie : ajoutez vos logements et vos adresses, tout sera prêt pour l'ouverture des réservations, et vos avantages de lancement sont gardés.")}</p>
+      <p>${tr("Créez-le dès maintenant : tout sera prêt pour l'ouverture des réservations, et vos avantages de lancement sont gardés.")}</p>
     </div>
     <div class="cartes-inspirantes">${INSCRIPTION_ESPACES().map(([ico, titre, accroche, points, cadeau, lien], i) => `
       <a class="carte-inspirante revele" href="${lien}" style="--retard:${i * 90}ms">
@@ -306,13 +306,11 @@ function accueilApp() {
       <img class="aa-logo" src="assets/img/logo-complet.webp" alt="Cleaneroo" width="460" height="375">
       <a class="aa-se-connecter" href="#/compte">${tr("Se connecter")}</a>
       <div class="aa-texte">
-        ${reservationsFermees() ? `<span class="aa-lancement"><i></i>${tr("Lancement prévu début 2027")}</span>` : ""}
         <h1><span>${tr("Rentrez.")}</span> <span>${tr("Tout est propre.")}</span></h1>
         <p>${tr("Un Cleaner vérifié s'occupe de tout. Vous réservez en 2 minutes, vous payez seulement quand c'est validé.")}</p>
         <div class="aa-choix">${[["home", "logement", "Logement"], ["textiles", "canape", "Canapé"], ["car", "vehicule", "Voiture"]]
           .map(([id, ic, nom]) => `<a href="#/reserver/${id}">${icone(ic)}<span>${tr(nom)}</span></a>`).join("")}</div>
         <a class="bouton aa-prix" href="#/reserver">${tr("Voir mon prix en 30 secondes")}</a>
-        ${reservationsFermees() ? `<a class="aa-creer" href="#/compte/creer">${icone("ajouter")}<span>${tr("Créer mon espace gratuit et préparer mes logements")}</span></a>` : ""}
         <p class="aa-confiance"><span>${tr("Crédit d'impôt de 50 %*")}</span><span aria-hidden="true">·</span><span>${tr("Cleaners vérifiés")}</span></p>
         <p class="aa-note">${tr("* selon éligibilité")}</p>
       </div>
@@ -338,7 +336,7 @@ function pageAccueil() {
     <img class="heros-logo-mur" src="assets/img/logo-complet.webp" alt="" width="460" height="375" aria-hidden="true">
     <div class="conteneur heros-grille">
       <div class="heros-texte">
-        ${reservationsFermees() ? `<span class="pastille-lancement"><i></i>${tr("Lancement prévu début 2027")}</span>` : ""}
+        ${reservationsFermees() ? `<span class="pastille-lancement"><i></i>Réservations bientôt ouvertes</span>` : ""}
         <h1><span>Le ménage</span><span class="ponct">,</span> <span class="degrade-texte"><span>100 % digitalisé et sécurisé</span><span class="ponct">.</span></span></h1>
         <p class="heros-sous">Réservez en deux minutes, suivez votre Cleaneur en direct et recevez un compte rendu photo. Paiement sécurisé à la réservation, versé au Cleaneur après votre validation.</p>
         <form class="recherche-heros" id="express">
