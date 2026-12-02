@@ -43,6 +43,35 @@ const LIENS = {
 };
 const NOM_ESPACE = { particulier: "Espace Particulier", entreprise: "Espace Pro", pro: "Espace Conciergerie", hotellerie: "Espace Hôtel ou camping", cleaneur: "Espace Cleaner", admin: "Administration" };
 
+/** Raccourcis du menu du compte (clic sur le prénom, 02/12/2026, Vincent) : [lien, nom, icône]. */
+function raccourcisCompte(type) {
+  if (type === "admin") return [["gestion.html", "Back-office", "equipe"]];
+  if (type === "cleaneur") return [["#/compte/cleaneur", "Mes missions", "calendrier"], ["#/messages", "Messages", "message"], ["#/compte", "Mon compte", "equipe"]];
+  return [["#/mes-demandes", "Réservations", "calendrier"], ["#/messages", "Messages", "message"], [type === "particulier" ? "#/compte/particulier" : "#/compte", "Mon compte", "equipe"]];
+}
+/** Ouvre / ferme le menu du compte ; dans le menu des téléphones, le prénom reste un simple lien vers le compte. */
+function brancherMenuCompte(actions) {
+  const puce = actions.querySelector(".compte-deroulant .puce-compte"), menu = actions.querySelector(".menu-compte");
+  if (!puce || !menu) return;
+  const fermer = () => { menu.hidden = true; puce.setAttribute("aria-expanded", "false"); };
+  puce.addEventListener("click", e => {
+    if (puce.closest(".nav-compte")) return;
+    e.preventDefault();
+    const ouvrir = menu.hidden;
+    menu.hidden = !ouvrir; puce.setAttribute("aria-expanded", String(ouvrir));
+  });
+  menu.addEventListener("click", e => { if (e.target.closest("a")) fermer(); });
+  document.addEventListener("click", e => { if (!e.target.closest(".compte-deroulant")) fermer(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !menu.hidden) { fermer(); puce.focus(); } });
+  menu.querySelector(".deconnexion-entete")?.addEventListener("click", async () => {
+    fermer();
+    const { deconnecter } = await import("./donnees.js");
+    await deconnecter().catch(() => null);
+    memoriserProfil(null);
+    location.assign("/#/");
+  });
+}
+
 /** Page d'accueil de chaque espace : son tableau de bord (logo, arrivée après connexion, cleaneroo.fr ouvert par un compte connecté). */
 const ACCUEIL_ESPACE = { visiteur: "#/", particulier: "#/tableau", entreprise: "#/compte/entreprise", pro: "#/compte/pro", hotellerie: "#/compte/hotellerie", cleaneur: "#/compte/cleaneur", admin: "#/tableau" };
 /** Espace affiché pour ce profil, selon le mode Cleaneur / client. */
@@ -73,8 +102,11 @@ export function rendreEntete(p) {
     : `${["particulier", "entreprise", "pro", "hotellerie"].includes(type) ? `<a class="bouton bouton-entete" href="${b}#/reserver${type === "pro" ? "/rental" : type === "entreprise" ? "/office" : type === "hotellerie" ? "/hospitality" : ""}">Réserver</a>` : ""}
        ${type !== "admin" ? boutonModeEntete() : ""}<a class="cloche" href="${b}#/messages" title="${tr("Messages")}" aria-label="${tr("Messages")}">${icone("message")}</a>
        <a class="cloche" href="${b}#/notifications" title="${tr("Notifications")}" aria-label="${tr("Notifications")}">${icone("cloche")}<span class="pastille-cloche pastille-cloche-notifs" hidden></span></a>
-       <a class="puce-compte" href="${b}#/compte" title="${tr("Mon espace")}"><span class="avatar">${initiale}</span><span class="qui"><b>${p.prenom || tr("Mon espace")}</b><small>${NOM_ESPACE[type]}</small></span></a>`;
+       <span class="compte-deroulant"><a class="puce-compte" href="${b}#/compte" title="${tr("Mon espace")}" aria-haspopup="menu" aria-expanded="false"><span class="avatar">${initiale}</span><span class="qui"><b>${p.prenom || tr("Mon espace")}</b><small>${NOM_ESPACE[type]}</small></span><span class="fleche-compte" aria-hidden="true">▾</span></a>
+       <span class="menu-compte" role="menu" hidden>${raccourcisCompte(type).map(([h, nom, ico]) => `<a role="menuitem" href="${h.startsWith("#") ? b + h : (b ? "/" : "") + h}">${icone(ico)}<span>${nom}</span></a>`).join("")}
+         <button type="button" role="menuitem" class="deconnexion-entete">${icone("cadenas")}<span>Se déconnecter</span></button></span></span>`;
   actions.innerHTML = html;
+  brancherMenuCompte(actions);
   // Visiteur : interrupteur « Cleaner » à côté de « Être rappelé », visible même quand le menu est replié (01/12/2026).
   const ae = document.querySelector(".entete .actions-entete");
   if (ae) {

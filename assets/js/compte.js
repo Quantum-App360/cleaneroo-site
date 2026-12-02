@@ -32,7 +32,8 @@ import {
 } from "./donnees.js";
 import { oublierMesInformations, reserverPourLogement, nomLogement, iconeBien } from "./reserver.js";
 import { tableauDemandes, brancherTableauDemandes } from "./demandes-bureau.js";
-import { rendreEntete, memoriserProfil, accueilDuCompte } from "./entete.js";
+import { rendreEntete, memoriserProfil, accueilDuCompte, profilMemorise } from "./entete.js";
+import { modeCleaneur, fixerMode } from "./mode.js";
 import { ONGLETS, ongletParDefaut, espaceDu, statutsDu, NOMS_ESPACES, barreOnglets, ongletParticulier, ongletPro, ongletEntreprise, ongletHotellerie, brancherRotation, brancherSociete, brancherPro, ongletCleaneur, brancherMissions, demanderGeoloc } from "./espaces.js";
 import { brancherEspaceSociete, brancherActiverSociete, brancherSalarie, utiliserCodeEquipeGarde } from "./societe.js";
 
@@ -290,6 +291,9 @@ function blocInscriptionCleaneur(type) {
     ${soc ? `<label class="case"><input type="checkbox" name="engagement"> <span>${tr("En tant qu'employeur, je forme mes salariés (hygiène, sécurité, gestes et produits, équipements de protection) et je réponds de leur formation. Une prestation réglementée n'est confiée qu'à un salarié qui a l'attestation exigée par la loi.")}</span></label>` : ""}`;
 }
 
+/** Mode Cleaner (02/12/2026, Vincent) : « Créer un compte » ne propose que les façons de travailler comme Cleaner. */
+const CHOIX_CLEANER = [["#/devenir-cleaneur/inscription/independant", "Cleaner indépendant", "cleaneurs", "Je travaille à mon compte, en auto-entrepreneur (SIRET)."],
+  ["#/devenir-cleaneur/inscription/societe", "Société de nettoyage", "bureaux", "J'ai une entreprise avec des salariés."]];
 function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "client", emailDefaut = "") {
   const creer = mode === "creer";
   const inscriptionCleaneur = creer && roleDefaut === "cleaneur", type = typeCleaneurVoulu();
@@ -302,8 +306,10 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
     <div class="segments" style="margin:6px 0 14px"><button type="button" data-mode="connexion" class="${creer ? "" : "choisi"}">Se connecter</button>
       <button type="button" data-mode="creer" class="${creer ? "choisi" : ""}">Créer un compte</button></div>
     ${choixEspace ? `<p style="margin:0 0 4px;font-weight:700">${tr("Vous êtes :")}</p><p class="petit" style="margin:0 0 10px">${tr("Choisissez votre profil : le bon formulaire s'ouvre. Vous pourrez ajouter un autre espace plus tard, depuis votre compte.")}</p>
-      <div class="statuts-inscription">${Object.entries(NOMS_STATUTS).map(([v, [, t, ico, d]]) => `<a class="carte statut-choix" href="#/compte/${v === "cleaneur" ? "cleaneur/independant" : v}">${icone(ico, { tuile: true })}
-        <span><b>${tr(t)}</b><small>${tr(d)}</small></span><i class="aller" aria-hidden="true">›</i></a>`).join("")}</div>` : `
+      <div class="statuts-inscription">${(modeCleaneur() ? CHOIX_CLEANER : Object.entries(NOMS_STATUTS).map(([v, [, t, ico, d]]) => [`#/compte/${v === "cleaneur" ? "cleaneur/independant" : v}`, t, ico, d]))
+        .map(([href, t, ico, d]) => `<a class="carte statut-choix" href="${href}">${icone(ico, { tuile: true })}
+        <span><b>${tr(t)}</b><small>${tr(d)}</small></span><i class="aller" aria-hidden="true">›</i></a>`).join("")}</div>
+      ${modeCleaneur() ? `<p class="petit" style="margin:10px 0 0">${tr("Vous cherchez plutôt un ménage ?")} <button type="button" class="lien-bouton" data-mode-client>${tr("Passer en mode Client")}</button></p>` : ""}` : `
     <form class="carte" id="form-compte" novalidate>
       ${inscriptionCleaneur ? blocInscriptionCleaneur(type) : ""}
       ${creer && espaceForm ? `<input type="hidden" name="statut" value="${espaceForm}">
@@ -334,6 +340,7 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
     </form>`}</div></section>`;
   traduire(vue);
   vue.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => ecranConnexion(vue, b.dataset.mode, "", false, roleDefaut));
+  vue.querySelector("[data-mode-client]")?.addEventListener("click", () => { fixerMode(false); rendreEntete(profilMemorise()); ecranConnexion(vue, "creer", "", false, roleDefaut); });
 
   vue.querySelector("#connexion-apple")?.addEventListener("click", () =>
     supabase.auth.signInWithOAuth({ provider: "apple", options: { redirectTo: location.origin + location.pathname + "?vers=compte" } }));
