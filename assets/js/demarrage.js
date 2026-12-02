@@ -6,7 +6,8 @@
 import { icone } from "./icones.js";
 import { tr } from "./langue.js";
 import { TYPES_LOGEMENT } from "./catalogue.js";
-import { enregistrerBien, majProfil } from "./donnees.js";
+import { enregistrerBien, majProfil, supabase } from "./donnees.js";
+import { chercherAdresse } from "./cartes.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ESPACES_CLIENT = ["particulier", "entreprise", "pro", "hotellerie"];
@@ -53,6 +54,9 @@ export function brancherAdresseManquante(vue, p, espace, apres) {
     f.querySelector("[type=submit]").disabled = true;
     try {
       await majProfil({ adresse: rue, code_postal: cp, ville });
+      // Même contrôle qu'à l'inscription : sans Cleaner dans ce secteur, l'équipe est prévenue (outils/base-secteur-client-apres-coup.sql).
+      const pos = await chercherAdresse(`${rue} ${cp} ${ville}`, cp).catch(() => null);
+      await supabase.rpc("verifier_secteur_client", { p_lat: pos?.lat ?? null, p_lon: pos?.lon ?? null }).then(() => null, () => null);
       const q = { ...p, adresse: rue, code_postal: cp, ville };
       await assurerPremierBien(q, [], espace);
       apres?.();
