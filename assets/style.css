@@ -4250,3 +4250,15 @@ body.mode-cleaneur .titre-niveau { color: var(--texte); }
 /* Étape 1 CESU : les deux choix de statut au même niveau (2/12/2026) */
 .cesu-choix-statut { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0 4px; }
 .cesu-choix-statut .bouton { flex: 1 1 240px; text-align: center; justify-content: center; }
+
+/* Suggestions d'entreprises sous les champs SIRET et raison sociale (2/12/2026) */
+.sugg-hote { position: relative; }
+.sugg-entreprises { position: absolute; left: 0; right: 0; top: 100%; z-index: 60; margin-top: 4px; background: var(--surface, #fff); border: 1px solid rgba(4,32,42,.14); border-radius: 14px; box-shadow: 0 14px 34px rgba(4,32,42,.16); overflow: hidden; max-height: 340px; overflow-y: auto; }
+.sugg-ligne { display: block; width: 100%; text-align: left; padding: 10px 14px; border: 0; border-bottom: 1px solid rgba(4,32,42,.07); background: none; font: inherit; color: inherit; cursor: pointer; line-height: 1.35; }
+.sugg-ligne b { font-size: 15px; }
+.sugg-ligne small { display: block; font-size: 12.5px; opacity: .72; font-weight: 400; margin-top: 2px; }
+.sugg-ligne:hover, .sugg-ligne.actif { background: rgba(13,200,141,.10); }
+.sugg-fermee { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: rgba(240,106,74,.15); color: #C2452A; vertical-align: 2px; }
+.sugg-info, .sugg-source { margin: 0; padding: 10px 14px; font-size: 13px; opacity: .75; font-weight: 400; }
+.sugg-source { padding: 7px 14px; font-size: 11.5px; opacity: .55; background: rgba(4,32,42,.03); }
+@media (prefers-color-scheme: dark) { .sugg-entreprises { border-color: rgba(255,255,255,.14); } .sugg-ligne { border-bottom-color: rgba(255,255,255,.07); } .sugg-fermee { color: #FFB39E; } }

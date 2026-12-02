@@ -1665,6 +1665,10 @@ export const T = [
   ["Guide d'accès", "Access guide", "Guida all'accesso", "Guía de acceso"],
   // Missions incompatibles (12 novembre 2026)
   ["Continuer avec Google", "Continue with Google", "Continua con Google", "Continuar con Google"],
+  ["Aucune entreprise trouvée. Vérifiez le numéro ou le nom.", "No company found. Check the number or the name.", "Nessuna impresa trovata. Verifica il numero o il nome.", "No se ha encontrado ninguna empresa. Compruebe el número o el nombre."],
+  ["Fermée", "Closed", "Chiusa", "Cerrada"],
+  ["Source : registre officiel des entreprises (INSEE)", "Source: official French business register (INSEE)", "Fonte: registro ufficiale delle imprese (INSEE)", "Fuente: registro oficial de empresas (INSEE)"],
+  ["Le registre officiel ne répond pas : remplissez les champs vous-même.", "The official register is not responding: please fill in the fields yourself.", "Il registro ufficiale non risponde: compila i campi tu stesso.", "El registro oficial no responde: rellene los campos usted mismo."],
   ["Continuer avec Apple", "Continue with Apple", "Continua con Apple", "Continuar con Apple"],
   ["Missions incompatibles", "Incompatible jobs", "Missioni incompatibili", "Servicios incompatibles"],
   ["Ces missions ne vous sont pas notifiées : vous ne pourriez pas les assurer.", "These jobs are not notified to you: you could not carry them out.", "Queste missioni non ti vengono notificate: non potresti svolgerle.", "Estos servicios no se te notifican: no podrías realizarlos."],
