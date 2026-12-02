@@ -345,7 +345,7 @@ function pageAccueil() {
         </form>
         <div class="besoin-ia-heros"><button type="button" class="bouton secondaire" data-assistant-ia>${icone("instantane")}<span>Décrire mon besoin</span></button>
           <p class="petit">Vous ne savez pas quelle prestation choisir ? Décrivez-nous votre besoin, notre assistant intelligent trouvera la solution adaptée.</p></div>
-        ${connecte() ? "" : `<div class="compte-heros"><span class="petit">${tr("Particulier, entreprise, conciergerie ou hôtel :")}</span>
+        ${connecte() ? "" : `<div class="compte-heros"><span class="petit compte-heros-titre">${tr("Inscriptions ouvertes : particulier, entreprise, conciergerie ou hôtel, créez votre espace et configurez vos biens dès maintenant.")}</span>
           <a class="bouton plein" href="#/compte/creer">${icone("ajouter")} ${tr("Créer mon espace")}</a><a class="bouton secondaire" href="#/compte">${tr("Me connecter")}</a></div>`}
         <button type="button" class="lien-rappel-heros" data-rappel>${icone("telephone")}<span>Une question ? <b>Être rappelé gratuitement</b></span></button>
         ${blocRecommander()}

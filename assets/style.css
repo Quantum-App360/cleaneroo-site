@@ -4189,3 +4189,7 @@ body.mode-cleaneur .lancement .lancement-cleaner { display: inline; }
     border: 1.5px solid rgba(255,255,255,.55); color: #fff; font-size: 15px; font-weight: 700; text-decoration: none; text-align: center; padding: 0 12px; }
   .aa-accroche .aa-creer .ico { width: 18px; height: 18px; flex: none; }
 }
+
+/* Inscriptions client ouvertes (2 décembre 2026) : la phrase au-dessus de « Créer mon espace » ressort un peu plus. */
+.compte-heros .compte-heros-titre { font-size: 15px; font-weight: 600; }
+@media (min-width: 861px) { body:not(.mode-cleaneur) .heros-2026 .compte-heros .compte-heros-titre { color: #fff; } }

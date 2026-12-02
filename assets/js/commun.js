@@ -23,9 +23,9 @@ export const envoiRobot = f => !!f.querySelector("[name=site_web]")?.value || Da
 /* ------------------------------------------------------------------ Avant l'ouverture des réservations (interrupteur, 24/11/2026) */
 export function bandeauLancement() {
   if (!reservationsFermees()) return "";
-  // 02/12/2026 (Vincent) : côté client, message d'origine ; côté Cleaner, inscriptions ouvertes, gratuites et sans engagement. Le bon message s'affiche selon le mode (CSS).
+  // 02/12/2026 (Vincent) : côté client, inscriptions ouvertes et configuration des biens dès maintenant ; côté Cleaner, inscriptions ouvertes, gratuites et sans engagement. Le bon message s'affiche selon le mode (CSS).
   return `<div class="lancement"><div class="conteneur">
-    <span class="lancement-client"><b>Les réservations ouvrent très bientôt</b><span class="message-lancement"> · ${MESSAGE_LANCEMENT}</span></span>
+    <span class="lancement-client"><b>Inscriptions ouvertes</b><span class="message-lancement"> · Créez votre espace et configurez vos biens et logements dès maintenant.</span> <a href="#/compte/creer">Créer mon espace</a></span>
     <span class="lancement-cleaner"><b>Inscriptions Cleaner ouvertes</b><span class="message-lancement"> · Gratuites et sans engagement.</span> <a href="#/devenir-cleaneur/inscription">Je m'inscris</a></span></div></div>`;
 }
 
