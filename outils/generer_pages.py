@@ -8,7 +8,7 @@
 #   - les traductions des textes locaux des villes dans assets/js/traductions.js (bloc <villes-textes>).
 import io, json, os, re, html
 
-VERSION = "2026120220"
+VERSION = "2026120221"
 DATE_PLAN = "2026-11-06"        # date des pages dans sitemap.xml
 SITE = "https://cleaneroo.fr"
 
@@ -160,6 +160,9 @@ def gabarit(chemin, titre, description, corps, attrs="", indexer=True, og_type="
       <div class="trait-corail"></div>
       <p style="margin:0 0 6px">Vos interventions de ménage, 100 % digitalisées.</p>
       <div data-logos-paiement></div>
+      <div class="reseaux-pied"><span>Suivez-nous</span>
+        <a href="https://www.instagram.com/cleaneroo_/" target="_blank" rel="noopener" aria-label="Cleaneroo sur Instagram"><img src="/assets/img/logos/instagram.png" alt="" width="28" height="28">Instagram</a>
+        <a href="https://www.facebook.com/profile.php?id=61597027553648" target="_blank" rel="noopener" aria-label="Cleaneroo sur Facebook"><img src="/assets/img/logos/facebook.png" alt="" width="28" height="28">Facebook</a></div>
       <p class="titre-villes">Cleaneroo dans d'autres villes</p>
       <div class="liens autres-villes">{autres}</div>
       <div class="liens">

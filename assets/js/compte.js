@@ -329,7 +329,7 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
       <p class="erreur" id="erreur-compte" style="margin:10px 0 0"></p>
       <button class="bouton plein" type="submit" style="margin-top:12px">${inscriptionCleaneur ? tr(type === "societe" ? "Pré-inscrire ma société" : "Valider ma pré-inscription") : creer ? (roleDefaut === "salarie" ? tr("Créer mon accès") : VITRINES[roleDefaut] ? `${tr("Créer mon espace")} ${tr(NOMS_STATUTS[roleDefaut][0])}` : "Créer mon compte") : "Se connecter"}</button>
       ${creer ? "" : `<button class="lien-bouton" type="button" id="mdp-oublie">Mot de passe oublié ?</button>`}
-      ${REGLES.CONNEXION_GOOGLE ? `<button class="bouton secondaire plein" type="button" id="connexion-google" style="margin-top:10px">Continuer avec Google</button>` : ""}
+      ${REGLES.CONNEXION_GOOGLE ? `<button class="bouton secondaire plein bouton-google" type="button" id="connexion-google" style="margin-top:10px"><img src="/assets/img/logos/google.png" alt="" width="20" height="20">Continuer avec Google</button>` : ""}
     </form>`}</div></section>`;
   traduire(vue);
   vue.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => ecranConnexion(vue, b.dataset.mode, "", false, roleDefaut));
@@ -415,7 +415,7 @@ export function ecranCompteExistant(vue, email, roleDefaut, statuts) {
       <p style="margin:0"><b>${esc(email)}</b> ${tr("a déjà un compte Cleaneroo.")}</p>
       <p class="petit" style="margin:6px 0 0">${tr("Connectez-vous avec la méthode utilisée à sa création. Les informations que vous venez de saisir sont gardées : l'espace")} <b>${esc(espaces)}</b> ${tr("sera ajouté à votre compte.")}</p>
       <div class="boutons-inscription">
-        ${REGLES.CONNEXION_GOOGLE ? `<button type="button" class="bouton plein" data-google>${tr("Continuer avec Google")}</button>` : ""}
+        ${REGLES.CONNEXION_GOOGLE ? `<button type="button" class="bouton plein bouton-google" data-google><img src="/assets/img/logos/google.png" alt="" width="20" height="20">${tr("Continuer avec Google")}</button>` : ""}
         <button type="button" class="bouton ${REGLES.CONNEXION_GOOGLE ? "secondaire" : ""} plein" data-connexion>${tr("Me connecter avec mon mot de passe")}</button>
         <button type="button" class="lien-bouton" data-oubli>${tr("Mot de passe oublié ou jamais créé ?")}</button>
       </div><p class="note" data-message hidden></p>

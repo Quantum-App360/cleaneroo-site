@@ -653,7 +653,7 @@ export const PORTEFEUILLES_ACTIFS = false;
 // Logos officiels (fichiers fournis par chaque marque, jamais redessinés) : à déposer dans assets/img/paiement/
 // (visa.svg, mastercard.svg, cb.svg, stripe.svg, apple-pay.svg, google-pay.svg), puis passer cette constante à true.
 // Tant qu'elle vaut false, les noms des moyens de paiement s'affichent en texte.
-export const LOGOS_PAIEMENT_OFFICIELS = false;
+export const LOGOS_PAIEMENT_OFFICIELS = true;   // 02/12/2026 : logos fournis par Vincent (assets/img/logos)
 
 /** Photos avant obligatoires pour cette rubrique (au moins une photo avant et une photo après par pièce ou par zone contrôlée). */
 export const photosAvantObligatoires = rubriqueId => !!rubriqueId && !REGLES.PHOTOS_AVANT_SAUF.includes(rubriqueId);

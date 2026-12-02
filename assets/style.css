@@ -4232,3 +4232,14 @@ body.mode-cleaneur .lancement .lancement-cleaner { display: inline; }
 /* Espace Cleaner : « Rechercher une mission » lisible (texte blanc sur le dégradé, le vert du thème sombre ne s'y applique plus). */
 a.recherche-mission, a.recherche-mission b, a.recherche-mission span, a.recherche-mission .ico { color: #fff !important; }
 body.mode-cleaneur .titre-niveau { color: var(--texte); }
+/* Logos de marque (02/12/2026, fournis par Vincent) : moyens de paiement, réseaux sociaux, Google, App Store. */
+.logos-paiement .moyen-logo { display: inline-flex; align-items: center; justify-content: center; height: 30px; min-width: 48px; padding: 0 8px; border-radius: 7px; background: #fff; border: 1px solid rgba(0,0,0,.08); }
+.logos-paiement .moyen-logo img { height: 20px; width: auto; display: block; }
+.reseaux-pied { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 14px 0 4px; }
+.reseaux-pied > span { font-weight: 700; color: rgba(255,255,255,.85); }
+.reseaux-pied a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #fff; font-weight: 700; text-decoration: none; }
+.reseaux-pied a:hover { color: #7CE3C1; }
+.reseaux-pied img { width: 28px; height: 28px; border-radius: 7px; }
+.bouton-google { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.bouton-google img { width: 20px; height: 20px; flex: none; background: #fff; border-radius: 50%; padding: 2px; box-sizing: content-box; }
+.badge-store img { display: block; height: 26px; width: auto; }

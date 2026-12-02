@@ -146,9 +146,9 @@ export const moyensPaiement = () => [["visa", "Visa"], ["mastercard", "Mastercar
 /** Rangée des moyens de paiement et mention Stripe (étape 5, pied de page, bande « Vos garanties »). */
 export const logosPaiement = ({ classe = "" } = {}) => {
   const logo = ([f, nom]) => LOGOS_PAIEMENT_OFFICIELS
-    ? `<img src="/assets/img/paiement/${f}.svg" alt="${nom}" height="24" loading="lazy">` : `<span class="moyen">${nom}</span>`;
+    ? `<span class="moyen-logo"><img src="/assets/img/logos/${f}.png" alt="${nom}" height="20" loading="lazy"></span>` : `<span class="moyen">${nom}</span>`;
   return `<div class="logos-paiement${classe ? " " + classe : ""}"><span class="moyens">${moyensPaiement().map(logo).join("")}</span>
-    <span class="stripe">${icone("cadenas")}${LOGOS_PAIEMENT_OFFICIELS ? `<img src="/assets/img/paiement/stripe.svg" alt="Paiement sécurisé par Stripe" height="24" loading="lazy">` : "<span>Paiement sécurisé par Stripe</span>"}</span></div>`;
+    <span class="stripe">${icone("cadenas")}<span>Paiement sécurisé par Stripe</span></span></div>`;
 };
 /** Règle d'annulation, générée depuis REGLES (même texte que les conditions générales). */
 export const texteAnnulation = () => `Annulation gratuite jusqu'à ${REGLES.ANNULATION_GRATUITE_H} h avant l'intervention ; ensuite, ${REGLES.ANNULATION_TARDIVE_PCT} % du prix accepté restent dus.`;
