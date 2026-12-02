@@ -47,8 +47,16 @@ async function demarrer() {
   const logo = document.querySelector(".bo-logo");
   if (logo) { logo.href = "gestion.html"; logo.setAttribute("aria-label", "Accueil du back-office"); logo.onclick = e => { e.preventDefault(); aller("accueil"); }; }
   cloche.onclick = () => aller("notifications");
-  const { data: moi } = await supabase.from("profils").select("prenom").eq("id", data.session.user.id).maybeSingle();
+  const { data: moi } = await supabase.from("profils").select("prenom, nom").eq("id", data.session.user.id).maybeSingle();
   document.getElementById("bo-avatar").textContent = (moi?.prenom || data.session.user.email || "A").trim().charAt(0).toUpperCase();
+  // Nom de l'administrateur (02/12/2026, Vincent) : « Prénom NOM », menu Mon compte / Se déconnecter.
+  document.getElementById("bo-moi-nom").textContent = [moi?.prenom, (moi?.nom || "").toUpperCase()].filter(Boolean).join(" ") || data.session.user.email;
+  const bMoi = document.getElementById("bo-moi"), menuMoi = document.getElementById("bo-moi-menu");
+  const fermerMoi = () => { menuMoi.hidden = true; bMoi.setAttribute("aria-expanded", "false"); };
+  bMoi.onclick = e => { e.stopPropagation(); const ouvrir = menuMoi.hidden; menuMoi.hidden = !ouvrir; bMoi.setAttribute("aria-expanded", String(ouvrir)); };
+  document.addEventListener("click", e => { if (!e.target.closest(".bo-moi")) fermerMoi(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") fermerMoi(); });
+  document.getElementById("bo-mon-compte").onclick = () => { fermerMoi(); aller("moncompte"); };
   liste();
 }
 /** Va à une rubrique (ou à l'accueil) depuis l'accueil, le menu ou une notification. */
@@ -99,9 +107,9 @@ let onglet = "accueil";
 
 /** Rubriques du back-office : identifiant, nom, icône. */
 const RUBRIQUES_BO = [["prelancement", "Préparation du lancement", "equipe"], ["ouverture", "Ouverture des réservations", "cle"], ["demandes", "Demandes", "calendrier"], ["inscriptions", "Formulaires et rappels", "avis"], ["dossiers", "Dossiers Cleaners", "cleaneurs"], ["carte", "Carte des Cleaners", "position"], ["cesu", "Salariés CESU (pré-inscriptions)", "document"],
-  ["litiges", "Litiges", "garantie"], ["controle", "Contrôle : selfies et avertissements", "photo"], ["support", "Support", "telephone"], ["secteurs", "Villes où recruter", "position"], ["zones", "Zones et partenaires", "position"], ["risques", "Risques de contournement", "garantie"], ["visites", "Visites", "instantane"], ["ia", "Cleaneroo AI", "instantane"], ["tarifs", "Tarifs", "paiement"], ["connexions", "Connexions logiciels", "logement"], ["notifications", "Notifications", "cloche"]];
+  ["litiges", "Litiges", "garantie"], ["controle", "Contrôle : selfies et avertissements", "photo"], ["support", "Support", "telephone"], ["secteurs", "Villes où recruter", "position"], ["zones", "Zones et partenaires", "position"], ["risques", "Risques de contournement", "garantie"], ["visites", "Visites", "instantane"], ["ia", "Cleaneroo AI", "instantane"], ["tarifs", "Tarifs", "paiement"], ["connexions", "Connexions logiciels", "logement"], ["notifications", "Notifications", "cloche"], ["moncompte", "Mon compte", "equipe"]];
 /** Menu du haut (2 décembre 2026) : 5 groupes ; le menu de gauche liste les rubriques du groupe ouvert. */
-const GROUPES = [["accueil", "Aujourd'hui", ["accueil", "notifications"]], ["operations", "Demandes", ["demandes", "litiges", "support"]],
+const GROUPES = [["accueil", "Aujourd'hui", ["accueil", "notifications", "moncompte"]], ["operations", "Demandes", ["demandes", "litiges", "support"]],
   ["cleaners", "Cleaners", ["dossiers", "carte", "controle", "secteurs", "cesu"]], ["clients", "Clients", ["inscriptions", "zones", "connexions", "visites"]],
   ["reglages", "Réglages", ["prelancement", "ouverture", "tarifs", "ia", "risques"]]];
 /** Rubriques déjà passées au style sombre (les autres suivront). */
@@ -578,6 +586,7 @@ async function liste() {
   // Retour immédiat au clic (02/12/2026) : le titre de la rubrique s'affiche pendant le chargement.
   vue.innerHTML = `${titreBO()}<p class="bo-pied">Chargement…</p>`;
   if (onglet === "notifications") return ecranNotifications();
+  if (onglet === "moncompte") return ecranMonCompte();
   if (onglet === "prelancement") { const { ecranPrelancement } = await import("./gestion-prelancement.js"); return ecranPrelancement(vue, titreBO(), brancherOnglets); }
   if (onglet === "ouverture") return ecranOuverture();
   if (onglet === "inscriptions") return listeInscriptions();
@@ -742,6 +751,53 @@ async function ecranNotifications() {
     };
     tr.onclick = ouvrir; tr.onkeydown = e => { if (e.key === "Enter") ouvrir(e); };
   });
+}
+
+/** Mon compte administrateur (02/12/2026) : nom, téléphone, e-mail de connexion, mot de passe. */
+async function ecranMonCompte() {
+  const { data: sess } = await supabase.auth.getSession();
+  const u = sess?.session?.user;
+  const { data: p } = await supabase.from("profils").select("prenom, nom, telephone").eq("id", u?.id).maybeSingle();
+  if (onglet !== "moncompte") return;
+  const derniere = u?.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "–";
+  vue.innerHTML = `${titreBO()}
+    <div class="bo-compte-grille">
+      <form class="carte" id="form-moi"><h2 style="margin:0 0 10px;font-size:18px">Mes informations</h2>
+        <div class="grille-2"><label class="champ">Prénom<input name="prenom" maxlength="80" value="${esc(p?.prenom || "")}" autocomplete="given-name"></label>
+          <label class="champ">Nom<input name="nom" maxlength="80" value="${esc(p?.nom || "")}" autocomplete="family-name"></label></div>
+        <label class="champ">Téléphone<input name="telephone" type="tel" maxlength="20" value="${esc(p?.telephone || "")}" autocomplete="tel"></label>
+        <label class="champ">E-mail de connexion<input value="${esc(u?.email || "")}" disabled></label>
+        <p class="petit">Rôle : administrateur · dernière connexion : ${esc(derniere)}</p>
+        <p class="erreur" id="err-moi"></p><button class="bouton plein" type="submit">Enregistrer</button></form>
+      <form class="carte" id="form-mdp"><h2 style="margin:0 0 10px;font-size:18px">Mot de passe</h2>
+        <label class="champ">Nouveau mot de passe (10 caractères minimum)<input name="mdp" type="password" minlength="10" autocomplete="new-password" required></label>
+        <label class="champ">Confirmer<input name="mdp2" type="password" minlength="10" autocomplete="new-password" required></label>
+        <p class="erreur" id="err-mdp"></p><button class="bouton plein" type="submit">Changer le mot de passe</button></form>
+    </div>
+    <button type="button" class="bo-plus" id="deco-compte" style="margin:18px 0 0">Se déconnecter</button>`;
+  brancherOnglets();
+  const fm = vue.querySelector("#form-moi");
+  fm.onsubmit = async e => {
+    e.preventDefault();
+    const err = vue.querySelector("#err-moi"), tel = fm.telephone.value.replace(/\D/g, "");
+    if (tel && !/^0[1-9][0-9]{8}$/.test(tel)) { err.textContent = "Indiquez un numéro à 10 chiffres."; return; }
+    const { error } = await supabase.from("profils").update({ prenom: fm.prenom.value.trim(), nom: fm.nom.value.trim(), telephone: tel }).eq("id", u.id);
+    if (error) { err.textContent = error.message; return; }
+    err.style.color = "#7CE3C1"; err.textContent = "Enregistré.";
+    document.getElementById("bo-moi-nom").textContent = [fm.prenom.value.trim(), fm.nom.value.trim().toUpperCase()].filter(Boolean).join(" ");
+    document.getElementById("bo-avatar").textContent = (fm.prenom.value.trim() || "A").charAt(0).toUpperCase();
+  };
+  const fp = vue.querySelector("#form-mdp");
+  fp.onsubmit = async e => {
+    e.preventDefault();
+    const err = vue.querySelector("#err-mdp");
+    if (fp.mdp.value.length < 10) { err.textContent = "10 caractères minimum."; return; }
+    if (fp.mdp.value !== fp.mdp2.value) { err.textContent = "Les deux mots de passe ne correspondent pas."; return; }
+    const { error } = await supabase.auth.updateUser({ password: fp.mdp.value });
+    if (error) { err.textContent = error.message; return; }
+    fp.reset(); err.style.color = "#7CE3C1"; err.textContent = "Mot de passe changé.";
+  };
+  vue.querySelector("#deco-compte").onclick = () => document.getElementById("deconnexion").click();
 }
 
 /** Pastille de la cloche : alertes non lues des administrateurs. */
