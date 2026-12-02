@@ -107,10 +107,10 @@ let onglet = "accueil";
 
 /** Rubriques du back-office : identifiant, nom, icône. */
 const RUBRIQUES_BO = [["prelancement", "Préparation du lancement", "equipe"], ["ouverture", "Ouverture des réservations", "cle"], ["demandes", "Demandes", "calendrier"], ["inscriptions", "Formulaires et rappels", "avis"], ["dossiers", "Dossiers Cleaners", "cleaneurs"], ["carte", "Carte des Cleaners", "position"], ["cesu", "Salariés CESU (pré-inscriptions)", "document"],
-  ["litiges", "Litiges", "garantie"], ["controle", "Contrôle : selfies et avertissements", "photo"], ["support", "Support", "telephone"], ["secteurs", "Villes où recruter", "position"], ["zones", "Zones et partenaires", "position"], ["risques", "Risques de contournement", "garantie"], ["visites", "Visites", "instantane"], ["ia", "Cleaneroo AI", "instantane"], ["tarifs", "Tarifs", "paiement"], ["connexions", "Connexions logiciels", "logement"], ["notifications", "Notifications", "cloche"], ["moncompte", "Mon compte", "equipe"]];
+  ["litiges", "Litiges", "garantie"], ["controle", "Contrôle : selfies et avertissements", "photo"], ["support", "Support", "telephone"], ["secteurs", "Villes où recruter", "position"], ["zones", "Zones et partenaires", "position"], ["risques", "Risques de contournement", "garantie"], ["visites", "Visites", "instantane"], ["ia", "Cleaneroo AI", "instantane"], ["tarifs", "Tarifs", "paiement"], ["connexions", "Connexions logiciels", "logement"], ["comptes", "Tous les comptes", "equipe"], ["notifications", "Notifications", "cloche"], ["moncompte", "Mon compte", "equipe"]];
 /** Menu du haut (2 décembre 2026) : 5 groupes ; le menu de gauche liste les rubriques du groupe ouvert. */
 const GROUPES = [["accueil", "Aujourd'hui", ["accueil", "notifications", "moncompte"]], ["operations", "Demandes", ["demandes", "litiges", "support"]],
-  ["cleaners", "Cleaners", ["dossiers", "carte", "controle", "secteurs", "cesu"]], ["clients", "Clients", ["inscriptions", "zones", "connexions", "visites"]],
+  ["cleaners", "Cleaners", ["dossiers", "carte", "controle", "secteurs", "cesu"]], ["clients", "Clients", ["comptes", "inscriptions", "zones", "connexions", "visites"]],
   ["reglages", "Réglages", ["prelancement", "ouverture", "tarifs", "ia", "risques"]]];
 /** Rubriques déjà passées au style sombre (les autres suivront). */
 const RUBRIQUES_SOMBRES = RUBRIQUES_BO.map(x => x[0]);   // toutes les rubriques (harmonisation du 02/12/2026)
@@ -606,8 +606,57 @@ async function liste() {
   if (onglet === "controle") return listeControle();
   if (onglet === "tarifs") { const { ecranTarifs } = await import("./gestion-tarifs.js"); return ecranTarifs(vue, titreBO()); }
   if (onglet === "connexions") return listeConnexions();
+  if (onglet === "comptes") return listeComptes();
   if (onglet === "ia") { const { ecranIA } = await import("./gestion-ia.js"); return ecranIA(vue, titreBO(), brancherOnglets); }
   return listeDemandes();
+}
+
+/* Tous les comptes (02/12/2026) : liste des comptes (e-mail, rôle, inscription, dernière connexion) et suppression
+ * des comptes de test pour réutiliser la même adresse e-mail. Fonctions SQL : outils/base-admin-comptes.sql. */
+let rechercheComptes = "", filtreComptes = "TOUS";
+const ROLE_COMPTE = { client: "Client", cleaneur: "Cleaner", admin: "Administrateur" };
+async function listeComptes() {
+  const { data, error } = await supabase.rpc("admin_liste_comptes");
+  if (onglet !== "comptes") return;
+  if (error) { vue.innerHTML = `${titreBO()}<p class="erreur">${esc(error.message)}</p>`; return; }
+  const comptes = data || [];
+  const n = r => comptes.filter(c => (c.role || "aucun") === r).length;
+  const FILTRES_C = [["TOUS", "Tous", comptes.length], ["client", "Clients", n("client")], ["cleaneur", "Cleaners", n("cleaneur")], ["admin", "Admins", n("admin")], ["NON_CONFIRME", "E-mail non confirmé", comptes.filter(c => !c.email_confirme).length]];
+  const q = rechercheComptes.trim().toLowerCase();
+  const visibles = comptes.filter(c => (filtreComptes === "TOUS" || (filtreComptes === "NON_CONFIRME" ? !c.email_confirme : (c.role || "aucun") === filtreComptes))
+    && (!q || `${c.email} ${c.prenom || ""} ${c.nom || ""}`.toLowerCase().includes(q)));
+  const date = d => d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "–";
+  vue.innerHTML = `${titreBO()}
+    <p class="bo-explication">Tous les comptes créés sur le site. <b>Supprimer</b> efface le compte et ses données personnelles : l'adresse e-mail peut ensuite être réutilisée pour une nouvelle inscription. Les demandes et messages passés sont conservés, sans nom. Les comptes administrateurs ne peuvent pas être supprimés ici.</p>
+    <div class="bo-barre">
+      <div class="bo-filtres">${FILTRES_C.map(([id, nom, nb]) => `<button type="button" data-filtre-compte="${id}" class="${filtreComptes === id ? "choisi" : ""}">${nom}<b>${nb}</b></button>`).join("")}</div>
+      <label class="bo-recherche">${icone("recherche")}<input type="search" id="recherche-comptes" placeholder="E-mail ou nom" value="${esc(rechercheComptes)}" aria-label="Rechercher un compte"></label>
+    </div>
+    ${visibles.length ? `<div class="bo-tableau-boite"><table class="bo-tableau">
+      <thead><tr><th>Compte</th><th>Rôle</th><th>Connexion</th><th>Créé le</th><th>Dernière visite</th><th>Demandes</th><th></th></tr></thead><tbody>
+      ${visibles.map(c => `<tr>
+        <td><b>${esc(c.email || "–")}</b>${(c.prenom || c.nom) ? `<span class="bo-sous">${esc(`${c.prenom || ""} ${c.nom || ""}`.trim())}</span>` : ""}</td>
+        <td>${ROLE_COMPTE[c.role] || "Sans profil"}</td>
+        <td>${c.fournisseur === "google" ? "Google" : c.fournisseur === "apple" ? "Apple" : "E-mail"}${c.email_confirme ? "" : ` <span class="bo-etat A_VERIFIER">Non confirmé</span>`}</td>
+        <td>${date(c.cree_le)}</td><td>${date(c.derniere_connexion)}</td><td>${c.nb_demandes || 0}</td>
+        <td class="bo-actions">${c.role === "admin" ? `<span class="bo-sous">Protégé</span>` : `<button type="button" class="bo-mini danger" data-supprimer-compte="${c.id}" data-email="${esc(c.email || "")}" data-demandes="${c.nb_demandes || 0}">Supprimer</button>`}</td></tr>`).join("")}</tbody></table></div>
+      <p class="bo-pied">${visibles.length} ${visibles.length > 1 ? "comptes" : "compte"} affiché${visibles.length > 1 ? "s" : ""} sur ${comptes.length}</p>`
+      : `<div class="bo-vide-bloc"><p><b>Aucun compte ne correspond.</b></p><p>${comptes.length} comptes en tout.</p></div>`}`;
+  brancherOnglets();
+  vue.querySelectorAll("[data-filtre-compte]").forEach(b => b.onclick = () => { filtreComptes = b.dataset.filtreCompte; listeComptes(); });
+  const champ = document.getElementById("recherche-comptes");
+  let minuteur;
+  champ.oninput = () => { clearTimeout(minuteur); minuteur = setTimeout(() => { rechercheComptes = champ.value; listeComptes().then(() => { const c = document.getElementById("recherche-comptes"); c?.focus(); c?.setSelectionRange(c.value.length, c.value.length); }); }, 250); };
+  vue.querySelectorAll("[data-supprimer-compte]").forEach(bt => bt.onclick = async () => {
+    const email = bt.dataset.email, nb = +bt.dataset.demandes;
+    const saisie = prompt(`Supprimer définitivement le compte ${email} ?\n\nSon profil, ses documents et ses logements seront effacés. Cette action est irréversible.${nb ? `\nSes ${nb} demande(s) resteront dans l'historique, sans nom.` : ""}\n\nPour confirmer, tapez l'adresse e-mail du compte :`);
+    if (saisie === null) return;
+    if (saisie.trim().toLowerCase() !== email.toLowerCase()) { alert("L'adresse saisie ne correspond pas : rien n'a été supprimé."); return; }
+    bt.disabled = true; bt.textContent = "Suppression…";
+    const { error } = await supabase.rpc("admin_supprimer_compte", { p_id: bt.dataset.supprimerCompte });
+    if (error) { alert(error.message); bt.disabled = false; bt.textContent = "Supprimer"; return; }
+    listeComptes();
+  });
 }
 
 /* Demandes (02/12/2026) : chaque statut est dans un seul filtre et « Toutes » = la somme ; une ligne par demande avec la date
