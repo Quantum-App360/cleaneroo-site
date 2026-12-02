@@ -3,7 +3,8 @@
 import { TYPES_LOGEMENT, rubrique, ELEMENTS_TEXTILES, minutesLigne, prixLigne , secteurEntreprise, bienCompatible } from "./catalogue.js";
 import { blocPrixBien, brancherPrixBiens } from "./prix-libre.js";
 import { calculer, entreeEstimation } from "./estimation.js";
-import { REGLES, euros, dateLongue, dateCourte, sirenSiretValide, cleaneursRotation, duree } from "./regles.js";
+import { REGLES, euros, dateLongue, dateCourte, sirenSiretValide, cleaneursRotation, duree, reservationsFermees } from "./regles.js";
+import { carteDemarragePro } from "./demarrage.js";
 import { icone } from "./icones.js";
 import { traduire, tr, LOCALE } from "./langue.js";
 import { supabase, DOCUMENTS_CLEANEUR, enregistrerBien, lireCalendrier, URL_CALENDRIER_DEMO, secteurCouvert, rejoindreAttente } from "./donnees.js";
@@ -217,6 +218,7 @@ export function ongletPro(p, biens, hotellerie = false) {
           : "Vos biens, les séjours de vos voyageurs et chaque ménage entre deux départs, pilotés d'un seul écran."}</p></div>
       ${formulaireSociete(p)}
     </div>
+    ${reservationsFermees() ? carteDemarragePro(biens, hotellerie) : ""}
     <div class="tuiles-chiffres tuiles-conciergerie" id="chiffres-pro">
       <div class="tuile-chiffre"><b>${biens.length}</b><span>Biens gérés</span></div>
       <div class="tuile-chiffre"><b>${relies}/${biens.length}</b><span>Calendriers reliés</span></div>

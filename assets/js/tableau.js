@@ -14,6 +14,7 @@ import { supabase, session, monProfil, demandesDuCompte, synchroniserBiens, ecou
 import { champPrestation, lancerRecherche } from "./carte-client.js";
 import { chercherAdresse, coordonnees } from "./cartes.js";
 import { afficherToast } from "./commun.js";
+import { assurerPremierBien, carteAdresseManquante, brancherAdresseManquante, carteMonLogement } from "./demarrage.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -177,8 +178,12 @@ export async function pageTableau(vue) {
   const ici = location.hash;
   const s = await session();
   if (!s) return false;
-  const [profil, demandes, biens, cleaneurs] = await Promise.all([monProfil().catch(() => null), demandesDuCompte().catch(() => []),
+  const [profil, demandes, biensLus, cleaneurs] = await Promise.all([monProfil().catch(() => null), demandesDuCompte().catch(() => []),
     synchroniserBiens().catch(() => []), supabase.rpc("cleaneurs_de_mes_demandes").then(r => r.data || []).catch(() => [])]);
+  if (location.hash !== ici) return true;
+  const estPro = (profil?.statuts || []).includes("pro") && profil?.espace === "pro";
+  // Démarrage (02/12/2026) : l'adresse de l'inscription devient le premier logement.
+  const biens = estPro ? biensLus : await assurerPremierBien(profil, biensLus, "particulier");
   if (location.hash !== ici) return true;
   const prenoms = Object.fromEntries(cleaneurs.map(c => [c.reference, c.societe ? `${c.prenom} (${c.societe})` : c.prenom]));
   const niveaux = Object.fromEntries(cleaneurs.map(c => [c.reference, c.niveau || 0]));
@@ -205,6 +210,7 @@ export async function pageTableau(vue) {
         <p class="question-accueil">${tr("Que souhaitez-vous faire aujourd'hui ?")}</p></div>
       <a class="bouton" href="#/reserver" data-choisir-prestation>${icone("ajouter")} ${tr("Réserver")}</a>
     </div>
+    ${carteAdresseManquante(profil, pro ? "pro" : "particulier")}
     <form class="carte besoin-tableau" data-besoin-tableau novalidate>
       <span class="tuile-ia">${icone("instantane")}</span>
       <label class="besoin-tableau-champ"><b>${tr("De quoi avez-vous besoin ?")}</b>
@@ -227,7 +233,7 @@ export async function pageTableau(vue) {
     ${demandes.length ? "" : guideVideo("client", "particulier")}
     ${refaire.length ? `<div class="refaire"><span class="petit muet">${tr("En un geste")} :</span>${refaire.map(x => `<button type="button" class="puce-refaire" data-refaire="${esc(x.reference)}">${icone(rubrique(x.rubrique_id).icone)} ${tr("Refaire")} · ${esc(rubrique(x.rubrique_id).nom)}${x.ville ? ` · ${esc(x.ville)}` : ""}</button>`).join("")}</div>` : ""}
     <div class="tableau-grille">
-      <article class="carte vivant${enDirect ? " en-direct" : ""}${d ? "" : " vide"}" data-teinte="${d ? (enDirect ? "corail" : "turquoise") : "lilas"}">
+      <article class="carte vivant${enDirect ? " en-direct" : ""}${d ? "" : " vide"}${!d && !pro ? " mon-logement" : ""}" data-teinte="${d ? (enDirect ? "corail" : "turquoise") : "lilas"}">
         ${d ? `<div class="vivant-haut"><span class="pastille-etat">${enDirect ? `<i></i>${tr("En direct")}` : esc(tr("Ma prochaine prestation"))}</span>
             <span class="rebours" data-rebours="${esc(d.creneau || "")}">${compteARebours(d.creneau)}</span></div>
           <div class="vivant-corps">${icone(r.icone, { tuile: true })}
@@ -236,6 +242,7 @@ export async function pageTableau(vue) {
           <ol class="frise">${ETAPES_VIVANT.map(([, nom], i) => `<li class="${i < rang ? "fait" : i === rang ? "actif" : ""}"><span></span><b>${tr(nom)}</b></li>`).join("")}</ol>
           <div class="boutons"><a class="bouton" href="#/demande/${esc(d.reference)}/${esc(d.jeton)}">${enDirect ? tr("Suivre en direct") : tr("Voir ma prestation")}</a>
             ${autres ? `<a class="bouton secondaire" href="#/mes-demandes/a-venir">+${autres} ${tr(autres > 1 ? "autres prestations" : "autre prestation")}</a>` : ""}</div>`
+        : !pro ? carteMonLogement(biens, nomLogement)
         : `<div class="vivant-corps">${icone("instantane", { tuile: true })}<div><h2>${tr("Aucune prestation prévue")}</h2>
             <p class="muet">${tr("Décrivez votre besoin : le prix s'affiche tout de suite.")}</p></div></div>
           <div class="boutons"><a class="bouton" href="#/reserver" data-choisir-prestation>${tr("Réserver une prestation")}</a></div>`}
@@ -253,7 +260,7 @@ export async function pageTableau(vue) {
       <a class="carte raccourci" href="#/mes-biens">${icone("logement", { tuile: true })}<b>${tr("Mes biens")}</b><span class="petit">${biens.length} ${tr(biens.length > 1 ? "adresses" : "adresse")}</span></a>
       <a class="carte raccourci" href="${pro ? "#/compte/pro" : "#mon-agenda"}">${icone(pro ? "location" : "calendrier", { tuile: true })}<b>${tr(pro ? "Agenda" : "Mon agenda")}</b><span class="petit">${tr(pro ? "Séjours et ménages à programmer" : "Mes prestations jour par jour")}</span></a>
     </div>` : ""}
-    ${biens.length && !pro ? `<h2 class="titre-section">${icone("logement", { tuile: true })}${tr("Mes biens")}</h2>
+    ${biens.length && !pro && (d || biens.length > 1) ? `<h2 class="titre-section">${icone("logement", { tuile: true })}${tr("Mes biens")}</h2>
       <div class="logements-suivi">${biens.slice(0, 6).map(l => `<div class="carte logement-suivi">${icone(iconeBien(l), { tuile: true })}
         <div class="corps"><b>${esc(nomLogement(l))}</b><span class="petit">${esc(l.rue)}, ${esc(l.ville)}</span></div>
         <button type="button" class="bouton petit" data-reserver-ici="${esc(l.id)}">${tr("Réserver")}</button></div>`).join("")}</div>` : ""}
@@ -274,6 +281,7 @@ export async function pageTableau(vue) {
   carnetFavoris(vue.querySelector("#carnet-favoris"));
   cartePassEntretien(vue.querySelector("#pass-entretien"), demandes).catch(() => null);
   brancherRechercheAccueil(vue, lieux);
+  brancherAdresseManquante(vue, profil, pro ? "pro" : "particulier", () => pageTableau(vue));
   vue.querySelectorAll("[data-reserver-ici]").forEach(b => b.onclick = () => reserverPourLogement(b.dataset.reserverIci));
   // Cleaneroo AI depuis le tableau de bord (26/11/2026) : le besoin écrit ici part tout de suite à l'analyse.
   vue.querySelector("[data-besoin-tableau]")?.addEventListener("submit", e => {

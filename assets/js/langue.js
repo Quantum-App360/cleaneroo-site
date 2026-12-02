@@ -133,7 +133,14 @@ function traduireDuree(d) {
 }
 
 /** Traduit une chaîne isolée (sans balise). */
+/** Nom affiché (02/12/2026, décision de Vincent) : « Cleaner » partout, y compris dans les textes venus de la base (alertes, notifications). */
+const ANCIEN_NOM = /(?<![\p{L}\-_./#@])Cleaneu(rs|ses|r|se)(?!\p{L})/gu;
+export const nomCleaner = s => typeof s === "string" && s.includes("Cleaneu") ? s.replace(ANCIEN_NOM, (m, f) => f.endsWith("s") ? "Cleaners" : "Cleaner") : s;
 export function traduireTexte(s) {
+  const r = traduireTexteBrut(s);
+  return nomCleaner(r);
+}
+function traduireTexteBrut(s) {
   if (IDX === undefined) return s;
   const t = s.trim();
   if (!t) return s;
@@ -158,7 +165,6 @@ export function traduire(racine = document.body) {
   const w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentNode && !["SCRIPT", "STYLE", "TEXTAREA"].includes(n.parentNode.nodeName) ? 1 : 2 });
   const noeuds = []; while (w.nextNode()) noeuds.push(w.currentNode);
   for (const n of noeuds) { const t = insecables(traduireTexte(n.nodeValue)); if (t !== n.nodeValue) n.nodeValue = t; }
-  if (IDX === undefined) return;
   racine.querySelectorAll?.("[placeholder],[title],[aria-label],[alt]").forEach(el => {
     for (const a of ["placeholder", "title", "aria-label", "alt"]) if (el.hasAttribute(a)) { const v = el.getAttribute(a); const t = traduireTexte(v); if (t !== v) el.setAttribute(a, t); }
   });

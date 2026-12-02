@@ -4193,3 +4193,42 @@ body.mode-cleaneur .lancement .lancement-cleaner { display: inline; }
 /* Inscriptions client ouvertes (2 décembre 2026) : la phrase au-dessus de « Créer mon espace » ressort un peu plus. */
 .compte-heros .compte-heros-titre { font-size: 15px; font-weight: 600; }
 @media (min-width: 861px) { body:not(.mode-cleaneur) .heros-2026 .compte-heros .compte-heros-titre { color: #fff; } }
+
+/* ---- Démarrage de l'espace connecté (02/12/2026) : adresse manquante, Mon logement, Pour bien démarrer, lancement Cleaner. */
+.adresse-manquante { border: 2px solid color-mix(in srgb, var(--primaire) 45%, transparent); margin: 0 0 16px; }
+.adresse-manquante-haut { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 10px; }
+.adresse-manquante-haut > .tuile-ico, .lancement-cleaner-haut > .tuile-ico { flex: none; }
+.adresse-manquante-haut p { margin: 4px 0 0; }
+.demarrage-jauge { display: flex; align-items: center; gap: 10px; margin: 12px 0 8px; }
+.demarrage-jauge .jauge { flex: 1; height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--texte) 10%, transparent); overflow: hidden; }
+.demarrage-jauge .jauge span { display: block; height: 100%; border-radius: inherit; background: var(--degrade); }
+.demarrage-jauge b { font-size: 14px; }
+.carte.vivant.mon-logement .liste-preparation, .lancement-cleaner .liste-preparation { margin: 4px 0 12px; }
+.carte.vivant.mon-logement .boutons { display: flex; flex-wrap: wrap; gap: 8px; }
+.demarrage-pro { margin: 14px 0; }
+.demarrage-pro-haut { display: flex; flex-direction: column; gap: 2px; }
+.demarrage-pro-haut b { font-size: 18px; }
+.etapes-demarrage { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.etapes-demarrage li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--primaire) 6%, transparent); }
+.etapes-demarrage .num { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; font-weight: 700; font-size: 13px; background: var(--primaire); color: #fff; }
+.etapes-demarrage li.fait .num { background: var(--succes, #0FA396); }
+.etapes-demarrage li.fait .texte-etape { text-decoration: line-through; opacity: .6; }
+.etapes-demarrage .texte-etape { flex: 1; min-width: 180px; font-weight: 600; }
+.etapes-demarrage .liens-etape { display: flex; gap: 14px; }
+.lancement-cleaner { margin: 0 0 16px; }
+.lancement-cleaner-haut { display: flex; gap: 12px; align-items: flex-start; }
+.lancement-cleaner-haut h2 { margin: 0; font-size: 20px; }
+.lancement-cleaner-haut p { margin: 4px 0 0; }
+.lancement-cleaner .boutons { display: flex; flex-wrap: wrap; gap: 8px; }
+.lancement-secteur { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; }
+/* Une seule sortie quand la liste « Mon compte » est affichée (elle déclenche le bouton du bas). */
+.large-compte:has(#liste-compte-app) p:has(> #deconnexion-compte) { display: none; }
+/* Téléphone : « Réserver » ne déborde plus à droite de l'accueil. */
+@media (max-width: 600px) {
+  .tableau-entete { flex-wrap: wrap; align-items: flex-start; }
+  .tableau-entete > div { min-width: 0; flex: 1 1 200px; }
+  .tableau-entete .bouton { flex: none; max-width: 100%; }
+}
+/* Espace Cleaner : « Rechercher une mission » lisible (texte blanc sur le dégradé, le vert du thème sombre ne s'y applique plus). */
+a.recherche-mission, a.recherche-mission b, a.recherche-mission span, a.recherche-mission .ico { color: #fff !important; }
+body.mode-cleaneur .titre-niveau { color: var(--texte); }

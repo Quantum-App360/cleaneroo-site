@@ -3,7 +3,8 @@
 // Mêmes écrans que l'application (EspacesCompte.kt / ServiceTrajet.kt).
 import { blocBriefIA } from "./equipements.js";
 import { rubrique } from "./catalogue.js";
-import { REGLES, euros, dateLongue, dateCourte, heure, duree, finOffreLancement, indemniteAccesC, dateVersement, conseilSecteur, lienWhatsAppSupport, gainCleaneur } from "./regles.js";
+import { REGLES, euros, dateLongue, dateCourte, heure, duree, finOffreLancement, indemniteAccesC, dateVersement, conseilSecteur, lienWhatsAppSupport, gainCleaneur, reservationsFermees } from "./regles.js";
+import { preparationCleaneur } from "./espaces.js";
 import { monParrainage, lienInviterClient } from "./parrainage.js";
 import { supabase, reduirePhoto, majProfil, mesDemandesPersonnelles, libererFavori, proposerProchainPassage, mesPropositionsPassage, inviterFavori, mesInvitationsFavori, alerteSecurite, plagesMissions } from "./donnees.js";
 import { positionAdresse, distanceKm } from "./suivi-live.js";
@@ -19,7 +20,6 @@ import { blocCeQuiMeManque } from "./dossier.js";
 import { blocGuideMission, brancherGuidesMissions } from "./guides.js";
 import { boutonBon, brancherBons } from "./demande-actions.js";
 import { blocCreneaux, scoresMissions, distances } from "./creneaux.js";
-import { preparationCleaneur } from "./espaces.js";
 import { icone } from "./icones.js";
 import { remplirChezQui } from "./vitrine.js";
 import { traduire, tr, LOCALE } from "./langue.js";
@@ -185,6 +185,21 @@ export function chiffresDuJour(p, duJour, dispo, t) {
     ${p.employeur_id ? "" : tuile("position", "Missions disponibles", String(dispo.length), tr("autour de votre secteur"), "#missions-disponibles", 'data-aller="missions-disponibles"')}
     ${tuile("avis", "Ma note", t?.nb_avis ? String(t.note_moyenne).replace(".", ",") : "–", t?.nb_avis ? `${t.nb_avis} ${tr("avis")}` : tr("Pas encore d'avis"), "#avis-recus", 'data-sous-aller="gains"')}
   </div>`;
+}
+
+/** Accueil du Cleaner avant l'ouverture des réservations : profil et dossier à compléter, secteur, ce qui se passe ensuite. */
+function blocLancementCleaneur(p, docs) {
+  const etapes = preparationCleaneur(p, docs || []), faites = etapes.filter(e => e[1]).length, prochaine = etapes.find(e => !e[1]);
+  const secteur = p.ville ? `${esc(p.ville)}${p.code_postal ? ` (${esc(p.code_postal)})` : ""} · ${p.zone_km || REGLES.ZONE_KM_DEFAUT} km` : "";
+  return `<section class="carte lancement-cleaner"><div class="lancement-cleaner-haut">${icone("cadeau", { tuile: true })}
+      <div><h2>${tr(faites === etapes.length ? "Vous êtes prêt pour le lancement" : "Préparez votre lancement")}</h2>
+      <p class="petit">${tr("Les réservations ouvrent très bientôt. Profil complet et dossier validé : vous recevez en priorité les premières missions de votre secteur.")}</p></div></div>
+    <div class="demarrage-jauge"><div class="jauge"><span style="width:${Math.round(faites / etapes.length * 100)}%"></span></div><b>${faites}/${etapes.length}</b></div>
+    ${prochaine ? `<p class="petit" style="margin:2px 0 8px">${tr("Prochaine étape :")} <b>${tr(prochaine[0])}</b></p>` : ""}
+    <ul class="liste-preparation">${etapes.map(([e, ok]) => `<li class="${ok ? "fait" : ""}"><span class="coche" aria-hidden="true">${ok ? "✓" : ""}</span><span>${tr(e)}</span></li>`).join("")}</ul>
+    ${secteur ? `<p class="petit lancement-secteur">${icone("position")} ${tr("Votre secteur :")} <b>${secteur}</b></p>` : ""}
+    <div class="boutons">${p.dossier === "VALIDE" ? "" : `<a class="bouton" href="#dossier" data-aller="dossier">${tr("Compléter mon dossier")}</a>`}
+      <a class="bouton secondaire" href="#cleaneur-compte" data-sous-aller="compte">${tr("Mon profil et mes prestations")}</a></div></section>`;
 }
 
 export function tableauDeBord(p, docs, miennes, dispo, t, vue = "aujourdhui", recherche = true) {
@@ -697,7 +712,7 @@ export async function brancherMissions(vue, p) {
   const boite = vue.querySelector("#missions-cleaneur");
   if (!boite) return;
   styles();
-  const [miennes, dispo, geo, selfie, avert] = await Promise.all([mesMissions().catch(() => []), missionsDisponibles().catch(() => []), etatGeoloc(),
+  const [miennes, dispo, geo, selfie, avert] = await Promise.all([mesMissions().then(x => x || []).catch(() => []), missionsDisponibles().then(x => x || []).catch(() => []), etatGeoloc(),
     selfieDuJour().catch(() => "aucun"), p.role === "admin" ? null : mesAvertissements().catch(() => null)]);
   mesPropositions = await supabase.rpc("mes_propositions").then(r => r.data || []).catch(() => []);
   personnelles = new Map((await mesDemandesPersonnelles().catch(() => [])).map(x => [x.reference, x.jusqu]));
@@ -719,7 +734,10 @@ export async function brancherMissions(vue, p) {
   const combler = p.employeur_id ? [] : comblerJournee(miennes, dispo);
   // Prompt 4, lot 6 : hiérarchie Urgent · Aujourd'hui · À venir · Performance dans l'onglet « Aujourd'hui ».
   const urgent = [];
-  if (geo !== "granted") urgent.push(`<div class="carte teintee geoloc"><b>${icone("position")} Géolocalisation</b>
+  // Avant l'ouverture des réservations (02/12/2026) : pas d'urgence, de géolocalisation ni de disponibilité du jour ;
+  // l'accueil guide vers ce qui se prépare dès maintenant (profil, dossier, secteur).
+  const avantLancement = reservationsFermees() && p.role !== "admin" && !p.employeur_id && !miennes.length;
+  if (geo !== "granted" && !avantLancement) urgent.push(`<div class="carte teintee geoloc"><b>${icone("position")} Géolocalisation</b>
       <p class="petit" style="margin:4px 0 10px">${geo === "denied" ? "La géolocalisation est bloquée dans votre navigateur : autorisez-la dans les réglages du site (cadenas à gauche de l'adresse)."
         : "Elle sert à prévenir le client pendant votre trajet et à confirmer votre arrivée. Votre position n'est partagée que pendant le trajet."}</p>
       ${geo === "prompt" ? `<button type="button" class="bouton" id="autoriser-geoloc">Autoriser la géolocalisation</button>` : ""}</div>`);
@@ -738,7 +756,7 @@ export async function brancherMissions(vue, p) {
     urgent.push(`<a class="carte ligne-compte urgent-ligne" href="#mes-missions-a-venir" data-segment-aller="a_venir">${icone("alerte", { tuile: true })}
       <div class="corps"><b>${tr("Conflit horaire")}</b><p class="petit" style="margin:2px 0 0">${esc(rubrique(m.rubrique_id)?.nom || "")} · ${esc(dateCourte(new Date(m.creneau)))} ${heure(new Date(m.creneau).getHours(), new Date(m.creneau).getMinutes())} · ${tr("commence avant la fin de la mission précédente")}</p></div><span aria-hidden="true">›</span></a>`);
   }
-  if (p.role !== "admin" && !p.employeur_id && p.dossier !== "VALIDE") urgent.push(`<a class="carte ligne-compte urgent-ligne" href="#dossier" data-aller="dossier">${icone("garantie", { tuile: true })}
+  if (p.role !== "admin" && !p.employeur_id && p.dossier !== "VALIDE" && !avantLancement) urgent.push(`<a class="carte ligne-compte urgent-ligne" href="#dossier" data-aller="dossier">${icone("garantie", { tuile: true })}
       <div class="corps"><b>${tr("Complétez votre dossier Cleaneur")}</b><p class="petit" style="margin:2px 0 0">${tr("Pièce d'identité, SIRET, assurance et URSSAF.")}</p></div><span aria-hidden="true">›</span></a>`);
   // Refonte du 22/11/2026 : quatre parties rangées dans les onglets Aujourd'hui · Missions (Disponibles, À venir, Terminées) · Gains · Profil.
   // Plein écran en cours : la carte posée sur la page est remplacée par la nouvelle (rouverte en plein écran après l'affichage).
@@ -747,13 +765,13 @@ export async function brancherMissions(vue, p) {
   boite.innerHTML = `
   <div id="cleaneur-aujourdhui" class="cleaneur-partie pilotage">
     ${urgent.length ? `<section class="niveau-tdb urgent" aria-labelledby="titre-urgent"><h2 class="titre-niveau" id="titre-urgent"><i class="pastille-niveau"></i>${tr("Urgent")}</h2>${urgent.join("")}</section>` : ""}
-    ${chiffresDuJour(p, duJour, dispo, tableau)}
+    ${avantLancement ? blocLancementCleaneur(p, docs) : chiffresDuJour(p, duJour, dispo, tableau)}
     <div class="pilotage-colonnes"><div class="pilotage-principal">
-    <section class="niveau-tdb" aria-labelledby="titre-aujourdhui"><h2 class="titre-niveau" id="titre-aujourdhui">${tr("Ma journée")} <span class="date-niveau">${esc(dateLongue(new Date()))}</span></h2>
+    ${avantLancement ? "" : `<section class="niveau-tdb" aria-labelledby="titre-aujourdhui"><h2 class="titre-niveau" id="titre-aujourdhui">${tr("Ma journée")} <span class="date-niveau">${esc(dateLongue(new Date()))}</span></h2>
     ${p.employeur_id ? "" : tableauDeBord(p, docs, miennes, dispo, tableau, "aujourdhui", !duJour.length)}
     ${duJour.map((m, i) => (i === 0 ? `<h3 class="sous-niveau">${tr("Prochaine action")}</h3>` : i === 1 ? `<h3 class="sous-niveau">${tr("Plus tard aujourd'hui")}</h3>` : "") + carteMission(m)).join("")}
     ${!duJour.length ? `<div class="carte vide-jour"><b>${tr("Aucune mission aujourd'hui")}</b><p class="petit" style="margin:4px 0 0">${tr(plusTard.length ? "Votre prochaine mission est dans « À venir »." : "Les missions commencent dès l'ouverture des réservations. Elles s'afficheront ici, dans l'ordre de la journée.")}</p></div>` : ""}
-    </section></div><div class="pilotage-cote">
+    </section>`}</div><div class="pilotage-cote">
     ${duJour.length ? `<div id="tournee-jour" class="carte pilotage-bloc">${blocTournee(etapesJour)}</div>` : ""}
     <section class="niveau-tdb carte pilotage-bloc" aria-labelledby="titre-a-venir"><h2 class="titre-niveau" id="titre-a-venir">${tr("À venir")}</h2>
     ${combler.length ? `<div class="combler-journee"><b>${icone("calendrier")} ${tr("Combler votre journée")}</b>

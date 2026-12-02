@@ -22,6 +22,7 @@ import { blocMesEspaces } from "./mes-espaces.js";
 import { blocVitrine, brancherVitrine } from "./vitrine.js";
 import { brancherBadges } from "./badge.js";
 import { editeurTemoins, brancherTemoins } from "./temoins.js";
+import { assurerPremierBien, carteAdresseManquante, brancherAdresseManquante } from "./demarrage.js";
 import { traduire, tr } from "./langue.js";
 import {
   supabase, session, creerCompte, connecter, deconnecter, mdpOublie, nouveauMdp, monProfil, majProfil, ajouterStatut, ecouterDemandes,
@@ -115,7 +116,7 @@ export async function pageCompte(vue, param) {
     return ecranConnexion(vue, ["creer", "particulier", "entreprise", "cleaneur", "pro", "hotellerie", "salarie"].includes(param) ? "creer" : "connexion", "", false,
       VITRINES[param] || param === "salarie" ? param : "client");
   }
-  const [p, biens, demandes, parrain] = await Promise.all([monProfil().catch(() => null), synchroniserBiens().catch(() => []), demandesDuCompte().catch(() => []), monParrainage().catch(() => null)]);
+  let [p, biens, demandes, parrain] = await Promise.all([monProfil().catch(() => null), synchroniserBiens().catch(() => []), demandesDuCompte().catch(() => []), monParrainage().catch(() => null)]);
   if (location.hash !== ici) return;
   // Inscription commencée avec une adresse déjà inscrite, ou e-mail tout juste confirmé : l'espace demandé est ajouté maintenant.
   const ajoute = await appliquerInscriptionEnAttente(p).catch(() => null);
@@ -132,6 +133,8 @@ export async function pageCompte(vue, param) {
   const voulu = ONGLETS.some(o => o[0] === param) ? param : null;
   const onglet = voulu && statuts.includes(voulu) ? voulu : admin ? ongletParDefaut(p, biens) : espaceDu(p);
   // L'espace ouvert est mémorisé (menu du haut, ouverture suivante)
+  if (admin || !voulu || statuts.includes(voulu)) biens = await assurerPremierBien(p, biens, onglet);   // démarrage : l'adresse de l'inscription devient le premier bien
+  if (location.hash !== ici) return;
   if (!admin && onglet !== p.espace) { p.espace = onglet; majProfil({ espace: onglet }).then(() => majLienCompte()).catch(() => null); }
   const docs = cleaneur && onglet === "cleaneur" ? await mesDocuments().catch(() => []) : [];
   // Offre « Conciergerie fondatrice » : Cleaneurs comptés pour le mois bonus et fin de période (tant que la fonction n'est pas en base : rien).
@@ -153,7 +156,7 @@ export async function pageCompte(vue, param) {
     <span class="surtitre">${NOMS_ESPACES[onglet]}</span>
     ${titre(`Bonjour ${esc(p.prenom || "")}`.trim())}
     <p><span class="tampon">${etiquette}</span> <span class="petit">${esc(p.email)}</span></p>
-    <div class="note" style="margin:14px 0"><span>${tr("Les réservations ouvrent très bientôt : votre espace est prêt.")}</span></div>
+    ${demande ? "" : carteAdresseManquante(p, onglet)}
     ${admin ? `<div class="carte teintee" style="margin-bottom:14px"><b>Espace administrateur</b>
       <p class="petit" style="margin:4px 0 10px">Demandes, inscriptions et dossiers des Cleaneurs (documents, validation).</p>
       <a class="bouton secondaire" href="gestion.html">Ouvrir le tableau de bord</a></div>` : ""}
@@ -181,6 +184,7 @@ export async function pageCompte(vue, param) {
   traduire(vue);
   if (voulu && !statuts.includes(voulu)) { const aj = vue.querySelector("#ajout-espace"); if (aj) { aj.open = true; aj.scrollIntoView({ block: "center" }); } }
   if (vue.querySelector("#form-profil")) brancherProfil(vue, p, onglet === "cleaneur" && cleaneur);
+  brancherAdresseManquante(vue, p, onglet, () => pageCompte(vue, onglet));
   // Prestations du Cleaneur : bloquées sans formation obligatoire ou hors RC Pro, quiz de compétence en cochant.
   if (onglet === "cleaneur" && cleaneur) verrouillerPrestations(vue.querySelector("#form-profil"), p);
   brancherParrainage(vue, parrain, () => pageCompte(vue, onglet));
@@ -554,6 +558,8 @@ function formulaireProfil(p, cleaneur) {
   return `<form class="carte" id="form-profil" novalidate style="margin-top:14px"><b>${cleaneur ? "Mon profil de Cleaneur" : "Mes informations"}</b>
     <div class="grille-2" style="margin-top:12px"><label class="champ">Prénom<input name="prenom" maxlength="80" value="${esc(p.prenom)}" autocomplete="given-name"></label>
       <label class="champ">Nom<input name="nom" maxlength="80" value="${esc(p.nom)}" autocomplete="family-name"></label></div>
+    ${cleaneur ? "" : `<label class="champ">${tr("Adresse e-mail")}<input value="${esc(p.email || "")}" disabled></label>
+    <label class="champ">${tr((p.statuts || []).includes("particulier") && p.espace === "particulier" ? "Adresse (numéro et rue)" : "Adresse du siège ou du premier site")}<input name="adresse" maxlength="200" value="${esc(p.adresse || "")}" autocomplete="street-address"></label>`}
     <div class="grille-2"><label class="champ">Téléphone<input name="telephone" type="tel" maxlength="20" value="${esc(p.telephone)}" autocomplete="tel"></label>
       <label class="champ">Code postal<input name="code_postal" inputmode="numeric" maxlength="5" value="${esc(p.code_postal)}" autocomplete="postal-code"></label></div>
     <label class="champ">Ville<input name="ville" maxlength="100" value="${esc(p.ville)}" autocomplete="address-level2"></label>
@@ -639,6 +645,7 @@ function brancherProfil(vue, p, cleaneur) {
     if (tel && !/^0[1-9][0-9]{8}$/.test(tel)) { err.textContent = tr("Indiquez un numéro de téléphone à 10 chiffres."); return; }
     if (cp && !/^[0-9]{5}$/.test(cp)) { err.textContent = tr("Indiquez un code postal à 5 chiffres."); return; }
     const champs = { prenom: f.prenom.value.trim(), nom: f.nom.value.trim(), telephone: tel, code_postal: cp, ville: f.ville.value.trim() };
+    if (!cleaneur && f.adresse) champs.adresse = f.adresse.value.trim();
     if (f.secteur && f.secteur.value) { champs.secteur = f.secteur.value; memoriserProfil({ ...p, secteur: f.secteur.value }); }
     if (cleaneur) {
       const siret = f.siret.value.replace(/\D/g, "");
@@ -870,7 +877,7 @@ export async function pageMesPrestations(vue, mode = "demandes", sous = null) {
     if (f.rue.value.trim().length < 3 || !/^[0-9]{5}$/.test(f.codePostal.value.trim()) || !f.ville.value.trim()) { err.textContent = tr("Indiquez l'adresse, le code postal et la ville."); return; }
     const ancien = biens.find(x => x.id === f.dataset.modifier) || {};
     const commun = { ...ancien, id: ancien.id || "l" + Date.now(), nom: f.nom.value.trim(), rue: f.rue.value.trim(), codePostal: f.codePostal.value.trim(), ville: f.ville.value.trim(),
-      accueil: ancien.accueil || "PRESENT", tiersNom: ancien.tiersNom || "", tiersTel: ancien.tiersTel || "", boiteEmplacement: ancien.boiteEmplacement || "" };
+      accueil: ancien.accueil || "PRESENT", tiersNom: ancien.tiersNom || "", tiersTel: ancien.tiersTel || "", boiteEmplacement: ancien.boiteEmplacement || "", aCompleter: undefined };
     let bien;
     ongletBiens = categorie;
     if (categorie === "local") bien = { ...commun, categorie: "local", typeLocal: f.type.value };
