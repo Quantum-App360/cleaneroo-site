@@ -4242,3 +4242,16 @@ body.mode-cleaneur .lancement .lancement-cleaner { display: inline; }
     linear-gradient(180deg, rgba(240,249,251,.7) 0%, rgba(242,250,249,.85) 30%, rgba(244,251,248,.94) 65%, #F4FBF8 100%),
     url("img/client-accueil-780.webp") center 80% / cover no-repeat, #F4FBF8; }
 }
+/* Passage en douceur du héros sombre vers l'encart clair (2 décembre 2026, Vincent : pas de coupure noir / blanc). */
+.lancement-client-bloc { position: relative; padding-top: 150px; }
+.lancement-client-bloc::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 190px; pointer-events: none;
+  background: linear-gradient(180deg, #04202A 0%, rgba(4,32,42,.82) 18%, rgba(4,32,42,.5) 42%, rgba(4,32,42,.18) 70%, rgba(4,32,42,0) 100%); }
+.lancement-client-bloc > .conteneur { position: relative; }
+@media (min-width: 861px) {
+  body:not(.mode-cleaneur) .heros-2026 {
+    background: linear-gradient(90deg, #04202A 0%, #04202A 38%, rgba(4,32,42,.82) 50%, rgba(4,32,42,.35) 64%, rgba(4,32,42,.08) 80%, rgba(4,32,42,0) 100%),
+      linear-gradient(180deg, rgba(4,32,42,.25) 0%, rgba(4,32,42,0) 22%, rgba(4,32,42,0) 62%, rgba(4,32,42,.75) 88%, #04202A 100%),
+      url("img/client-accueil-grand.webp") right 72% / 62% auto no-repeat, #04202A !important; }
+}
+@media (max-width: 859px) { .lancement-client-bloc { padding-top: 120px; } .lancement-client-bloc::before { height: 160px; } }
+.lancement-client-bloc { border-top: 0; }
