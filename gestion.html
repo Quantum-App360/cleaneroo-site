@@ -181,18 +181,87 @@
     .bo-replie .petit { color: #A9C3C9; }
     @media (max-width: 720px) {
       .bo-tableau thead { display: none; }
-      .bo-tableau tr { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,.06); }
+      .bo-tableau tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px; border-bottom: 1px solid rgba(255,255,255,.06); }
       .bo-tableau td { padding: 0; border: 0; }
-      .bo-tableau td:nth-child(1) { grid-column: 2; grid-row: 1; } .bo-tableau td:nth-child(2) { grid-column: 1; grid-row: 1 / span 2; }
-      .bo-tableau td:nth-child(3) { grid-column: 1; } .bo-tableau td:nth-child(4), .bo-tableau td:nth-child(5), .bo-tableau td:nth-child(6), .bo-tableau td:nth-child(7) { display: none; }
-      .bo-tableau td.bo-actions { grid-column: 2; grid-row: 2; }
+      .bo-tableau td.bo-m-cache { display: none; } .bo-tableau td.bo-m-plein { flex-basis: 100%; }
+      .bo-tableau td.bo-actions { text-align: left; }
       .bo-tri { margin-left: 0; }
+      .bo-nav { align-items: center; } .bo-nav button span { white-space: nowrap; }
     }
     .bo.bo-sombre #vue > h1, .bo.bo-sombre #vue > h2 { color: #fff; }
     .bo.bo-sombre #vue > p, .bo.bo-sombre #vue > .muet, .bo.bo-sombre #vue > p.muet { color: #A9C3C9; }
     .bo.bo-sombre #vue > .lien-bouton, .bo.bo-sombre #vue > button.lien-bouton { color: #7CE3C1; }
     .bo-rond-pastille[hidden] { display: none; }
-    .bo.bo-sombre .carte { color: #04202A; } .bo.bo-sombre .carte dt { color: #04202A; } .bo.bo-sombre .carte dd { color: #3B4B52; }
+    /* Harmonisation (02/12/2026) : toutes les rubriques en sombre, mêmes cartes, titres, boutons, filtres et messages. */
+    .bo.bo-sombre { --texte: #E3F1F0; --texte2: #A9C3C9; --texte3: #8FAAB0; --encre: #E3F1F0; --surface: rgba(255,255,255,.05); --carte-fond: rgba(255,255,255,.05);
+      --creux: rgba(255,255,255,.06); --separateur: rgba(255,255,255,.12); --fond: #04202A; --primaire: #5CCCF0; --turquoise: #0FA396; --succes: #2FD39A;
+      --erreur: #FF8E7A; --corail-texte: #FFB39E; --alerte: #FFD18A; --pastel-1: rgba(15,163,150,.14); --pastel-2: rgba(240,106,74,.14); --pastel-3: rgba(10,155,214,.14);
+      --ombre: none; --ombre-forte: 0 20px 50px -20px rgba(0,0,0,.6); --ico-tuile: rgba(255,255,255,.08); --ico-trait: #8FD3F2; --ico-aplat: rgba(10,155,214,.2); color: var(--texte); }
+    .bo.bo-sombre .bo-corps .carte { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.10); box-shadow: none; color: var(--texte); border-radius: 16px; }
+    .bo.bo-sombre .bo-corps h1, .bo.bo-sombre .bo-corps h2, .bo.bo-sombre .bo-corps h3, .bo.bo-sombre .bo-corps b, .bo.bo-sombre .bo-corps dt, .bo.bo-sombre .bo-corps strong { color: #fff; }
+    .bo.bo-sombre .bo-corps dd, .bo.bo-sombre .bo-corps .muet, .bo.bo-sombre .bo-corps .petit { color: var(--texte2); }
+    .bo.bo-sombre .bo-corps a { color: #8FD3F2; }
+    .bo.bo-sombre .bo-corps .note { background: rgba(10,155,214,.12); border: 1px solid rgba(10,155,214,.3); color: #D6E9E8; }
+    .bo.bo-sombre .bo-corps .tampon { background: rgba(255,255,255,.10); color: #D6E9E8; }
+    .bo.bo-sombre .bo-corps .tampon.spam { background: rgba(240,106,74,.2); color: #FFB39E; }
+    .bo.bo-sombre .bo-corps .erreur { color: #FFB39E; }
+    .bo.bo-sombre .bo-corps input:not([type=checkbox]):not([type=radio]), .bo.bo-sombre .bo-corps select, .bo.bo-sombre .bo-corps textarea {
+      background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.18); color: #fff; }
+    .bo.bo-sombre .bo-corps select option { color: #04202A; }
+    .bo.bo-sombre .bo-corps .champ { color: #D6E9E8; }
+    .bo.bo-sombre .bo-corps .bouton.secondaire { background: transparent; border-color: rgba(255,255,255,.3); color: #fff; }
+    .bo.bo-sombre .bo-corps .lien-bouton { color: #7CE3C1; }
+    .bo.bo-sombre .bo-corps .tableau-simple th { color: #7FA6AC; border-color: rgba(255,255,255,.12); }
+    .bo.bo-sombre .bo-corps .tableau-simple td { color: #E3F1F0; border-color: rgba(255,255,255,.06); }
+    .bo.bo-sombre .bo-corps .bo-kpi .kpi { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.12); }
+    .bo.bo-sombre .bo-corps .bo-kpi .kpi b { color: #fff; } .bo.bo-sombre .bo-corps .bo-kpi .kpi.alerte b { color: #FFB39E; }
+    .bo.bo-sombre .bo-corps .bo-kpi .kpi span { color: #A9C3C9; }
+    .bo.bo-sombre .bo-corps .filtres button { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.16); color: #D6E9E8; }
+    .bo.bo-sombre .bo-corps .filtres button.choisi { background: linear-gradient(120deg, #0A9BD6, #0FA396); border-color: transparent; color: #fff; }
+    .bo.bo-sombre .bo-corps .trait-corail { margin-bottom: 6px; }
+    .bo.bo-sombre .bo-kpi:empty { display: none; }
+    .bo-explication { margin: 10px 0 0; color: #A9C3C9; font-size: 14px; max-width: 820px; }
+    .bo-plus-droite { margin: 0 0 0 auto; display: inline-flex; align-items: center; gap: 8px; }
+    .bo-plus .ico { width: 16px; height: 16px; }
+    .bo-mini { min-height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08); color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; margin-right: 6px; vertical-align: middle; white-space: nowrap; }
+    .bo-mini:hover { background: rgba(10,155,214,.3); } .bo-mini.danger { color: #FFB39E; border-color: rgba(240,106,74,.35); background: transparent; }
+    .bo-action-ligne { font-size: 13px; color: #A9C3C9; } .bo-action-ligne.urgent { color: #FFB39E; font-weight: 700; } .bo-action-ligne.important { color: #FFD18A; font-weight: 700; }
+    .bo-etat.D-VERIFICATION { background: rgba(240,106,74,.18); color: #FFB39E; } .bo-etat.D-PUBLIEE { background: rgba(10,155,214,.18); color: #8FD3F2; }
+    .bo-etat.D-CONFIRMEE, .bo-etat.D-EN_COURS { background: rgba(15,163,150,.2); color: #7CE3C1; } .bo-etat.D-A_VALIDER { background: rgba(233,162,59,.18); color: #FFD18A; }
+    .bo-etat.D-TERMINEE { background: rgba(47,211,154,.16); color: #7CE3C1; } .bo-etat.D-ANNULEE { background: rgba(255,255,255,.08); color: #A9C3C9; }
+    .bo-tableau-demandes td:first-child { white-space: nowrap; }
+    .bo-tableau .ico { width: 16px; height: 16px; vertical-align: -3px; }
+    .bo-vide-bloc { padding: 28px; border-radius: 16px; border: 1px dashed rgba(255,255,255,.2); text-align: center; color: #A9C3C9; }
+    .bo-vide-bloc p { margin: 4px 0; } .bo-vide-bloc b { color: #fff; }
+    .bo-badge.bleu { background: #0A9BD6; color: #fff; }
+    /* Accueil : À faire, points de lancement. */
+    .bo-accueil-grille { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+    .bo-accueil-grille .bo-accueil-centre { flex: 3 1 520px; }
+    .bo-afaire { flex: 2 1 340px; max-width: 460px; border-radius: 20px; padding: 18px; background: rgba(4,32,42,.6); }
+    .bo-afaire h2 { margin: 0 0 10px; font-size: 18px; color: #fff; display: flex; align-items: center; gap: 10px; }
+    .bo-afaire ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .bo-action { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: #fff; font: inherit; text-align: left; cursor: pointer; min-height: 52px; }
+    .bo-action:hover { background: rgba(255,255,255,.12); }
+    .bo-action-point { width: 10px; height: 10px; border-radius: 50%; flex: none; background: #8FD3F2; }
+    .bo-action.urgent .bo-action-point { background: #F06A4A; } .bo-action.important .bo-action-point { background: #E9A23B; }
+    .bo-action-texte { flex: 1; display: flex; flex-direction: column; gap: 2px; } .bo-action-texte b { font-size: 14px; } .bo-action-texte span { font-size: 12px; color: #C9DDDC; }
+    .bo-afaire-vide { display: flex; gap: 8px; align-items: center; color: #C9DDDC; margin: 0; } .bo-afaire-vide .ico { width: 20px; height: 20px; color: #2FD39A; }
+    details.bo-lancement { display: block; padding: 0; cursor: default; }
+    details.bo-lancement summary { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 16px 20px; cursor: pointer; list-style: none; }
+    details.bo-lancement summary::-webkit-details-marker { display: none; }
+    details.bo-lancement summary::after { content: "▾"; color: #7CE3C1; } details.bo-lancement[open] summary::after { content: "▴"; }
+    .bo-points { list-style: none; margin: 0; padding: 0 20px 6px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+    .bo-points li { display: flex; align-items: center; gap: 10px; } .bo-points li .bo-lien { margin-left: auto; }
+    .bo-point-ico { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; flex: none; }
+    .bo-points li.fait .bo-point-ico { background: #0FA396; color: #fff; } .bo-points li.manque .bo-point-ico { background: rgba(240,106,74,.3); color: #FFB39E; }
+    details.bo-lancement > .bo-lien { margin: 6px 20px 16px; display: inline-block; }
+    /* Courbe des inscriptions : axes et valeurs. */
+    .histo-cadre { display: grid; grid-template-columns: 28px 1fr; gap: 6px; }
+    .histo-axe-y { display: flex; flex-direction: column; justify-content: space-between; height: 120px; font-size: 11px; color: var(--texte2); text-align: right; }
+    .histo-zone { min-width: 0; } .histo-val { display: block; text-align: center; font-size: 10px; line-height: 14px; color: var(--texte); font-weight: 800; }
+    .histo-col { justify-content: flex-start; }
+    .histo-axe-x { display: flex; gap: 3px; margin-top: 4px; } .histo-axe-x span { flex: 1; font-size: 10px; color: var(--texte2); white-space: nowrap; overflow: visible; }
+    .histo-inscriptions { padding-top: 16px; border-bottom: 1px solid var(--separateur); }
   </style>
   <!-- chargement : généré par outils/generer_pages.py, ne pas modifier à la main -->
   <script type="importmap">{"imports":{"/assets/js/a-faire.js":"/assets/js/a-faire.js?v=2026120217","/assets/js/abonnement-pro.js":"/assets/js/abonnement-pro.js?v=2026120217","/assets/js/activite-societe.js":"/assets/js/activite-societe.js?v=2026120217","/assets/js/activite.js":"/assets/js/activite.js?v=2026120217","/assets/js/agenda-particulier.js":"/assets/js/agenda-particulier.js?v=2026120217","/assets/js/agenda.js":"/assets/js/agenda.js?v=2026120217","/assets/js/app.js":"/assets/js/app.js?v=2026120217","/assets/js/assistant-ia-reservation.js":"/assets/js/assistant-ia-reservation.js?v=2026120217","/assets/js/assistant-ia.js":"/assets/js/assistant-ia.js?v=2026120217","/assets/js/assistant.js":"/assets/js/assistant.js?v=2026120217","/assets/js/attente.js":"/assets/js/attente.js?v=2026120217","/assets/js/attestations.js":"/assets/js/attestations.js?v=2026120217","/assets/js/avis-clients.js":"/assets/js/avis-clients.js?v=2026120217","/assets/js/avis.js":"/assets/js/avis.js?v=2026120217","/assets/js/badge.js":"/assets/js/badge.js?v=2026120217","/assets/js/carte-client.js":"/assets/js/carte-client.js?v=2026120217","/assets/js/cartes.js":"/assets/js/cartes.js?v=2026120217","/assets/js/catalogue.js":"/assets/js/catalogue.js?v=2026120217","/assets/js/cesu.js":"/assets/js/cesu.js?v=2026120217","/assets/js/choix-prestation.js":"/assets/js/choix-prestation.js?v=2026120217","/assets/js/commun.js":"/assets/js/commun.js?v=2026120217","/assets/js/compte.js":"/assets/js/compte.js?v=2026120217","/assets/js/compteur.js":"/assets/js/compteur.js?v=2026120217","/assets/js/conciergerie.js":"/assets/js/conciergerie.js?v=2026120217","/assets/js/consommables.js":"/assets/js/consommables.js?v=2026120217","/assets/js/controle-cleaneurs.js":"/assets/js/controle-cleaneurs.js?v=2026120217","/assets/js/controle-ecran.js":"/assets/js/controle-ecran.js?v=2026120217","/assets/js/controle.js":"/assets/js/controle.js?v=2026120217","/assets/js/creneaux.js":"/assets/js/creneaux.js?v=2026120217","/assets/js/demande-actions.js":"/assets/js/demande-actions.js?v=2026120217","/assets/js/demandes-bureau.js":"/assets/js/demandes-bureau.js?v=2026120217","/assets/js/demarrage.js":"/assets/js/demarrage.js?v=2026120217","/assets/js/design-system.js":"/assets/js/design-system.js?v=2026120217","/assets/js/devenir-cleaneur.js":"/assets/js/devenir-cleaneur.js?v=2026120217","/assets/js/donnees.js":"/assets/js/donnees.js?v=2026120217","/assets/js/dossier.js":"/assets/js/dossier.js?v=2026120217","/assets/js/emploi-cesu.js":"/assets/js/emploi-cesu.js?v=2026120217","/assets/js/entete.js":"/assets/js/entete.js?v=2026120217","/assets/js/equipe.js":"/assets/js/equipe.js?v=2026120217","/assets/js/equipements.js":"/assets/js/equipements.js?v=2026120217","/assets/js/espaces.js":"/assets/js/espaces.js?v=2026120217","/assets/js/estimation.js":"/assets/js/estimation.js?v=2026120217","/assets/js/etapes-bien.js":"/assets/js/etapes-bien.js?v=2026120217","/assets/js/factures.js":"/assets/js/factures.js?v=2026120217","/assets/js/favoris.js":"/assets/js/favoris.js?v=2026120217","/assets/js/file-attente.js":"/assets/js/file-attente.js?v=2026120217","/assets/js/fond-anime.js":"/assets/js/fond-anime.js?v=2026120217","/assets/js/formations.js":"/assets/js/formations.js?v=2026120217","/assets/js/formules-cleaneur.js":"/assets/js/formules-cleaneur.js?v=2026120217","/assets/js/garantie.js":"/assets/js/garantie.js?v=2026120217","/assets/js/gestion-accueil.js":"/assets/js/gestion-accueil.js?v=2026120217","/assets/js/gestion-carte.js":"/assets/js/gestion-carte.js?v=2026120217","/assets/js/gestion-cesu.js":"/assets/js/gestion-cesu.js?v=2026120217","/assets/js/gestion-ia.js":"/assets/js/gestion-ia.js?v=2026120217","/assets/js/gestion-prelancement.js":"/assets/js/gestion-prelancement.js?v=2026120217","/assets/js/gestion-risques.js":"/assets/js/gestion-risques.js?v=2026120217","/assets/js/gestion-tarifs.js":"/assets/js/gestion-tarifs.js?v=2026120217","/assets/js/gestion-zones.js":"/assets/js/gestion-zones.js?v=2026120217","/assets/js/gestion.js":"/assets/js/gestion.js?v=2026120217","/assets/js/guidage.js":"/assets/js/guidage.js?v=2026120217","/assets/js/guide-video.js":"/assets/js/guide-video.js?v=2026120217","/assets/js/guides.js":"/assets/js/guides.js?v=2026120217","/assets/js/icones.js":"/assets/js/icones.js?v=2026120217","/assets/js/import-biens.js":"/assets/js/import-biens.js?v=2026120217","/assets/js/inscription-cleaner.js":"/assets/js/inscription-cleaner.js?v=2026120217","/assets/js/installation.js":"/assets/js/installation.js?v=2026120217","/assets/js/invitations.js":"/assets/js/invitations.js?v=2026120217","/assets/js/langue.js":"/assets/js/langue.js?v=2026120217","/assets/js/legal.js":"/assets/js/legal.js?v=2026120217","/assets/js/litiges.js":"/assets/js/litiges.js?v=2026120217","/assets/js/menu-lateral.js":"/assets/js/menu-lateral.js?v=2026120217","/assets/js/mes-espaces.js":"/assets/js/mes-espaces.js?v=2026120217","/assets/js/messages.js":"/assets/js/messages.js?v=2026120217","/assets/js/micro-entreprise.js":"/assets/js/micro-entreprise.js?v=2026120217","/assets/js/missions.js":"/assets/js/missions.js?v=2026120217","/assets/js/mode.js":"/assets/js/mode.js?v=2026120217","/assets/js/niveaux.js":"/assets/js/niveaux.js?v=2026120217","/assets/js/notifications.js":"/assets/js/notifications.js?v=2026120217","/assets/js/oeil.js":"/assets/js/oeil.js?v=2026120217","/assets/js/page.js":"/assets/js/page.js?v=2026120217","/assets/js/paiement.js":"/assets/js/paiement.js?v=2026120217","/assets/js/parrainage.js":"/assets/js/parrainage.js?v=2026120217","/assets/js/pass-entretien.js":"/assets/js/pass-entretien.js?v=2026120217","/assets/js/pdf.js":"/assets/js/pdf.js?v=2026120217","/assets/js/periodes.js":"/assets/js/periodes.js?v=2026120217","/assets/js/prestations-cleaneur.js":"/assets/js/prestations-cleaneur.js?v=2026120217","/assets/js/prix-libre.js":"/assets/js/prix-libre.js?v=2026120217","/assets/js/prix-serveur.js":"/assets/js/prix-serveur.js?v=2026120217","/assets/js/propositions.js":"/assets/js/propositions.js?v=2026120217","/assets/js/qui-sommes-nous.js":"/assets/js/qui-sommes-nous.js?v=2026120217","/assets/js/regles.js":"/assets/js/regles.js?v=2026120217","/assets/js/reputation.js":"/assets/js/reputation.js?v=2026120217","/assets/js/reserver.js":"/assets/js/reserver.js?v=2026120217","/assets/js/retards.js":"/assets/js/retards.js?v=2026120217","/assets/js/signature.js":"/assets/js/signature.js?v=2026120217","/assets/js/siret-officiel.js":"/assets/js/siret-officiel.js?v=2026120217","/assets/js/societe.js":"/assets/js/societe.js?v=2026120217","/assets/js/sons.js":"/assets/js/sons.js?v=2026120217","/assets/js/sous-onglets.js":"/assets/js/sous-onglets.js?v=2026120217","/assets/js/suivi-live.js":"/assets/js/suivi-live.js?v=2026120217","/assets/js/supplement.js":"/assets/js/supplement.js?v=2026120217","/assets/js/tableau.js":"/assets/js/tableau.js?v=2026120217","/assets/js/tarifs.js":"/assets/js/tarifs.js?v=2026120217","/assets/js/temoins.js":"/assets/js/temoins.js?v=2026120217","/assets/js/tournee.js":"/assets/js/tournee.js?v=2026120217","/assets/js/traductions.js":"/assets/js/traductions.js?v=2026120217","/assets/js/villes.js":"/assets/js/villes.js?v=2026120217","/assets/js/vitre.js":"/assets/js/vitre.js?v=2026120217","/assets/js/vitrine-espaces.js":"/assets/js/vitrine-espaces.js?v=2026120217","/assets/js/vitrine.js":"/assets/js/vitrine.js?v=2026120217"}}</script>

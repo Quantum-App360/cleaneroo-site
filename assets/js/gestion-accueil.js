@@ -1,7 +1,8 @@
 // Back-office : écran d'accueil « Aujourd'hui » (2 décembre 2026, choisi par Vincent sur le canevas « Back-office admin »).
 // Photo de fond (poste de pilotage au crépuscule), « Bonjour », chiffres sur verre fumé, lancement, notifications en cartes en bas.
 // Aucune zone blanche. Les chiffres viennent de la base ; les notifications sont les alertes envoyées aux administrateurs.
-import { supabase, dossiersCleaneurs, secteursARecruter, monProfil } from "./donnees.js";
+import { supabase, monProfil } from "./donnees.js";
+import { chargerPilotage, chiffres, actionsPrioritaires, POINTS_OUVERTURE } from "./gestion-pilotage.js";
 import { icone } from "./icones.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -27,45 +28,53 @@ export async function alertesAdmin() {
   return (data || []).slice().sort((a, b) => (a.lu - b.lu) || (new Date(b.cree_le) - new Date(a.cree_le)));
 }
 
-export async function ecranAccueil(vue, { compteurs = {}, aller, totalOuverture = 4 }) {
-  const nb = async q => { const { count } = await q; return count ?? null; };
-  const [profil, alertes, dossiers, secteurs, inscrits, inscrits7, ouvertes, manques] = await Promise.all([
-    monProfil().catch(() => null), alertesAdmin().catch(() => []), dossiersCleaneurs().catch(() => []), secteursARecruter().catch(() => []),
-    nb(supabase.from("inscriptions").select("id", { count: "exact", head: true })).catch(() => null),
-    nb(supabase.from("inscriptions").select("id", { count: "exact", head: true }).gte("cree_le", new Date(Date.now() - 7 * 864e5).toISOString())).catch(() => null),
-    supabase.rpc("reservations_ouvertes").then(r => r.data === true, () => false),
-    supabase.rpc("manques_ouverture").then(r => r.data, () => null),
-  ]);
+export async function ecranAccueil(vue, { aller, actif = () => true }) {
+  vue.innerHTML = `<div class="bo-accueil"><div class="bo-accueil-centre"><span class="bo-accueil-date">Chargement…</span></div></div>`;
+  const [profil, alertes, p] = await Promise.all([monProfil().catch(() => null), alertesAdmin().catch(() => []), chargerPilotage()]);
+  if (!actif()) return null;
+  const c = chiffres(p), actions = actionsPrioritaires(p, c);
   const nonLues = alertes.filter(n => !n.lu);
-  const valides = dossiers.filter(d => d.dossier === "VALIDE").length;
-  const villes = new Set(secteurs.map(l => (l.ville || "").trim().toLowerCase()).filter(Boolean)).size;
-  const aTraiter = (compteurs.aVerifier || 0) + (compteurs.dossiers || 0) + (compteurs.litiges || 0);
-  const listeManques = Array.isArray(manques) ? manques : [];
   const v = x => x ?? "–";
-  const date = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, c => c.toUpperCase());
+  const date = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, x => x.toUpperCase());
+  const urgentes = actions.filter(a => a.niveau === "urgent").length;
+  const phrase = !actions.length ? "Rien d'urgent pour l'instant : aucune action prioritaire." : urgentes
+    ? `${urgentes} ${urgentes > 1 ? "actions urgentes" : "action urgente"}${actions.length > urgentes ? ` et ${actions.length - urgentes} autre${actions.length - urgentes > 1 ? "s" : ""} à suivre` : ""}.`
+    : `${actions.length} ${actions.length > 1 ? "actions à suivre" : "action à suivre"}, rien d'urgent.`;
+  const manques = p.manques || [];
+  const total = Object.keys(POINTS_OUVERTURE).length;
   const cartes = (nonLues.length ? nonLues : alertes).slice(0, 5);
   const carte = n => { const [rub, teinte, ico] = rubriqueAlerte(n);
     return `<a class="bo-notif ${teinte}${n.lu ? "" : " non-lue"}${n.niveau === "urgent" && !n.lu ? " urgente" : ""}" href="#" data-notif="${esc(n.id)}" data-rubrique="${rub}">
       <span class="bo-notif-haut"><span class="bo-notif-ico">${icone(ico)}</span><span class="bo-notif-quand">${quand(n.cree_le)}</span></span>
       <b>${esc(n.titre)}</b>${n.texte ? `<span class="bo-notif-texte">${esc(n.texte)}</span>` : ""}</a>`; };
+  const chiffre = (val, lib, onglet, filtre, teinte = "") => `<button type="button" class="bo-verre bo-chiffre" data-aller="${onglet}" data-filtre="${filtre || ""}"><b class="${teinte}">${v(val)}</b><span>${lib}</span></button>`;
   vue.innerHTML = `<div class="bo-accueil">
-    <div class="bo-accueil-centre">
-      <span class="bo-accueil-date">${esc(date)}</span>
-      <h1>Bonjour ${esc(profil?.prenom || "")}</h1>
-      <p class="bo-accueil-phrase">${aTraiter ? `${aTraiter} ${aTraiter > 1 ? "choses vous attendent" : "chose vous attend"}. Le reste tourne tout seul.` : "Rien d'urgent pour l'instant. Tout tourne."}</p>
-      <div class="bo-accueil-boutons">
-        <button type="button" class="bo-bouton-plein" data-aller="${compteurs.aVerifier ? "demandes" : compteurs.dossiers ? "dossiers" : "demandes"}">${aTraiter ? `Traiter ${aTraiter > 1 ? `les ${aTraiter} alertes` : "l'alerte"}` : "Voir les demandes"}</button>
-        <button type="button" class="bo-bouton-verre" data-aller="carte">Voir la carte des Cleaners</button>
+    <div class="bo-accueil-grille">
+      <div class="bo-accueil-centre">
+        <span class="bo-accueil-date">${esc(date)}</span>
+        <h1>Bonjour ${esc(profil?.prenom || "")}</h1>
+        <p class="bo-accueil-phrase">${phrase}</p>
+        <div class="bo-chiffres">
+          ${chiffre(c.clients, `client${c.clients > 1 ? "s" : ""} inscrit${c.clients > 1 ? "s" : ""}`, "prelancement")}
+          ${chiffre(c.cleaners, `Cleaner${c.cleaners > 1 ? "s" : ""} inscrit${c.cleaners > 1 ? "s" : ""}`, "dossiers", "TOUS")}
+          ${chiffre(c.valides, `Cleaner${c.valides > 1 ? "s" : ""} validé${c.valides > 1 ? "s" : ""}`, "dossiers", "VALIDE", "vert")}
+          ${chiffre(c.secteursPrets, `secteur${c.secteursPrets > 1 ? "s" : ""} prêt${c.secteursPrets > 1 ? "s" : ""} à ouvrir`, "prelancement", "", c.secteursPrets ? "vert" : "corail")}
+        </div>
+        <details class="bo-verre bo-lancement"${manques.length ? "" : ""}>
+          <summary><b>Lancement</b><span class="bo-jauge"><span style="width:${p.ouvertes ? 100 : p.manques ? Math.max(6, Math.round((total - manques.length) / total * 100)) : 0}%"></span></span>
+            <span class="bo-lancement-texte">${p.ouvertes ? "Réservations ouvertes" : !p.manques ? "État de l'ouverture indisponible" : manques.length ? `Réservations fermées · ${manques.length} point${manques.length > 1 ? "s" : ""} à régler` : "Réservations fermées · prêtes à ouvrir"}</span></summary>
+          <ul class="bo-points">${Object.entries(POINTS_OUVERTURE).map(([k, lib]) => { const manque = manques.includes(k);
+            return `<li class="${manque ? "manque" : "fait"}"><span class="bo-point-ico">${manque ? "!" : "✓"}</span><span>${lib}</span>${manque ? `<button type="button" class="bo-lien" data-aller="ouverture">Régler ›</button>` : ""}</li>`; }).join("")}
+            <li class="${c.secteursPrets ? "fait" : "manque"}"><span class="bo-point-ico">${c.secteursPrets ? "✓" : "!"}</span><span>Au moins un secteur prêt (Cleaner validé et client qui attend)</span>${c.secteursPrets ? "" : `<button type="button" class="bo-lien" data-aller="prelancement">Voir ›</button>`}</li></ul>
+          <button type="button" class="bo-lien" data-aller="ouverture">Ouvrir la page « Ouverture des réservations » ›</button>
+        </details>
       </div>
-      <div class="bo-chiffres">
-        <button type="button" class="bo-verre bo-chiffre" data-aller="inscriptions"><b>${v(inscrits)}</b><span>inscrits</span></button>
-        <button type="button" class="bo-verre bo-chiffre" data-aller="inscriptions"><b class="vert">${inscrits7 == null ? "–" : `+${inscrits7}`}</b><span>cette semaine</span></button>
-        <button type="button" class="bo-verre bo-chiffre" data-aller="dossiers"><b>${valides}</b><span>Cleaners validés</span></button>
-        <button type="button" class="bo-verre bo-chiffre" data-aller="secteurs"><b class="${villes ? "corail" : ""}">${villes}</b><span>${villes > 1 ? "secteurs sans Cleaner" : "secteur sans Cleaner"}</span></button>
-      </div>
-      <button type="button" class="bo-verre bo-lancement" data-aller="ouverture">
-        <b>Lancement</b><span class="bo-jauge"><span style="width:${ouvertes ? 100 : Math.max(6, Math.round((totalOuverture - listeManques.length) / totalOuverture * 100))}%"></span></span>
-        <span class="bo-lancement-texte">${ouvertes ? "Réservations ouvertes" : listeManques.length ? `Réservations fermées · ${listeManques.length} point${listeManques.length > 1 ? "s" : ""} à régler` : "Réservations fermées · prêtes à ouvrir"}</span><span aria-hidden="true">›</span></button>
+      <section class="bo-verre bo-afaire" aria-labelledby="titre-afaire">
+        <h2 id="titre-afaire">À faire${actions.length ? `<span class="bo-pastille-corail">${actions.length}</span>` : ""}</h2>
+        ${actions.length ? `<ul>${actions.map((a, i) => `<li><button type="button" class="bo-action ${a.niveau}" data-action="${i}">
+            <span class="bo-action-point" aria-hidden="true"></span><span class="bo-action-texte"><b>${esc(a.titre)}</b><span>${esc(a.detail)}</span></span><span aria-hidden="true">›</span></button></li>`).join("")}</ul>`
+          : `<p class="bo-afaire-vide">${icone("valide")} Tout est à jour. Les nouvelles demandes, dossiers et rappels apparaîtront ici.</p>`}
+      </section>
     </div>
     <section class="bo-notifs" aria-label="Notifications">
       <div class="bo-notifs-titre"><b>Notifications</b>${nonLues.length ? `<span class="bo-pastille-corail">${nonLues.length} ${nonLues.length > 1 ? "nouvelles" : "nouvelle"}</span>` : ""}
@@ -73,16 +82,17 @@ export async function ecranAccueil(vue, { compteurs = {}, aller, totalOuverture 
       ${cartes.length ? `<div class="bo-notifs-liste">${cartes.map(carte).join("")}</div>` : `<p class="bo-vide">Aucune notification pour l'instant.</p>`}
     </section>
   </div>`;
-  vue.querySelectorAll("[data-aller]").forEach(b => b.onclick = () => aller(b.dataset.aller));
+  vue.querySelectorAll("[data-aller]").forEach(b => b.onclick = e => { e.preventDefault(); aller(b.dataset.aller, b.dataset.filtre || null); });
+  vue.querySelectorAll("[data-action]").forEach(b => b.onclick = () => { const a = actions[Number(b.dataset.action)]; aller(a.onglet, a.filtre || null); });
   vue.querySelectorAll("[data-notif]").forEach(a => a.onclick = async e => {
     e.preventDefault();
     await supabase.from("notifications").update({ lu: true }).eq("id", a.dataset.notif).then(() => null, () => null);
-    if (a.dataset.rubrique) aller(a.dataset.rubrique); else ecranAccueil(vue, { compteurs, aller, totalOuverture });
+    if (a.dataset.rubrique) aller(a.dataset.rubrique); else ecranAccueil(vue, { aller, actif });
   });
   vue.querySelector("[data-tout-lu]")?.addEventListener("click", async () => {
     const ids = nonLues.map(n => n.id);
     if (ids.length) await supabase.from("notifications").update({ lu: true }).in("id", ids).then(() => null, () => null);
-    ecranAccueil(vue, { compteurs, aller, totalOuverture });
+    ecranAccueil(vue, { aller, actif });
   });
-  return { nonLues: nonLues.length };
+  return { nonLues: nonLues.length, actions: actions.length };
 }

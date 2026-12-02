@@ -24,23 +24,30 @@ export async function ecranPrelancement(vue, titre, brancherOnglets) {
         <button type="button" class="lien-bouton" data-incident="${esc(i.id)}">Marquer comme traité</button></div>`).join("")}</div>` : ""}
     <div class="bo-kpi" style="margin:12px 0">
       <div class="kpi"><b>${clients}</b><span>Clients inscrits</span></div>
-      <div class="kpi"><b>${totaux.cleaneur || 0}</b><span>Cleaneurs inscrits</span></div>
-      <div class="kpi"><b>${(t.dossiers || {}).VALIDE || 0}</b><span>Cleaneurs validés</span></div>
+      <div class="kpi"><b>${totaux.cleaneur || 0}</b><span>Cleaners inscrits</span></div>
+      <div class="kpi"><b>${(t.dossiers || {}).VALIDE || 0}</b><span>Cleaners validés</span></div>
       <div class="kpi ${prets.length ? "" : "alerte"}"><b>${prets.length}</b><span>Secteurs prêts à ouvrir</span></div>
     </div>
     <div class="grille-2">
       <div class="carte"><h2 style="margin:0 0 8px;font-size:17px">Clients par type</h2>
         ${["particulier", "entreprise", "pro", "hotellerie"].map(k => `<p class="petit" style="margin:4px 0">${NOMS[k]} : <b>${totaux[k] || 0}</b></p>`).join("")}</div>
-      <div class="carte"><h2 style="margin:0 0 8px;font-size:17px">Dossiers des Cleaneurs</h2>
+      <div class="carte"><h2 style="margin:0 0 8px;font-size:17px">Dossiers des Cleaners</h2>
         ${DOSSIERS.map(([k, n]) => `<p class="petit" style="margin:4px 0">${n} : <b>${(t.dossiers || {})[k] || 0}</b></p>`).join("")}</div>
     </div>
-    <div class="carte" style="margin-top:12px"><h2 style="margin:0 0 4px;font-size:17px">Inscriptions des 30 derniers jours</h2>
-      <p class="petit muet" style="margin:0 0 8px"><span class="leg leg-clients"></span> Clients <span class="leg leg-cleaneurs"></span> Cleaneurs</p>
-      <div class="histo-inscriptions">${jours.map(j => `<div class="histo-col" title="${new Date(j.jour).toLocaleDateString("fr-FR")} : ${j.clients} client(s), ${j.cleaneurs} Cleaneur(s)">
-        <span class="h-cleaneurs" style="height:${(j.cleaneurs / max) * 100}%"></span><span class="h-clients" style="height:${(j.clients / max) * 100}%"></span></div>`).join("")}</div></div>
+    ${(() => {   // Courbe lisible (02/12/2026) : axe des jours, valeurs au-dessus des barres, total de la période, message si vide.
+      const totC = jours.reduce((x, j) => x + j.clients, 0), totN = jours.reduce((x, j) => x + j.cleaneurs, 0);
+      const court = d => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+      const graduations = [max, Math.ceil(max / 2), 0].filter((x, i, a) => a.indexOf(x) === i);
+      return `<div class="carte" style="margin-top:12px"><h2 style="margin:0 0 4px;font-size:17px">Inscriptions des 30 derniers jours</h2>
+      <p class="petit" style="margin:0 0 10px"><span class="leg leg-clients"></span> Clients : <b>${totC}</b> &nbsp; <span class="leg leg-cleaneurs"></span> Cleaners : <b>${totN}</b> &nbsp;·&nbsp; comptes créés, administrateurs exclus</p>
+      ${totC + totN ? `<div class="histo-cadre"><div class="histo-axe-y">${graduations.map(g => `<span>${g}</span>`).join("")}</div>
+        <div class="histo-zone"><div class="histo-inscriptions">${jours.map(j => `<div class="histo-col" title="${court(j.jour)} : ${j.clients} client(s), ${j.cleaneurs} Cleaner(s)">
+          <span class="h-clients" style="height:${(j.clients / max) * 100}%"></span><span class="h-cleaneurs" style="height:${(j.cleaneurs / max) * 100}%"></span>${j.clients + j.cleaneurs ? `<b class="histo-val">${j.clients + j.cleaneurs}</b>` : ""}</div>`).join("")}</div>
+        <div class="histo-axe-x">${jours.map((j, i) => `<span>${i % 5 === 0 || i === jours.length - 1 ? court(j.jour) : ""}</span>`).join("")}</div></div></div>`
+        : `<p class="muet" style="margin:6px 0">Aucune inscription sur les 30 derniers jours. La courbe s'affichera dès le premier compte créé.</p>`}</div>`; })()}
     <div class="carte" style="margin-top:12px"><h2 style="margin:0 0 4px;font-size:17px">Secteurs</h2>
-      <p class="petit muet" style="margin:0 0 8px">Prêt à ouvrir : au moins un Cleaneur validé et une demande qui attend. Les demandes en attente sont prévenues automatiquement à l'ouverture.</p>
-      ${secteurs.length ? `<table class="tableau-simple"><tr><th>Ville</th><th>Clients</th><th>Demandes en attente</th><th>Cleaneurs validés</th><th>Cleaneurs en cours</th><th></th></tr>
+      <p class="petit muet" style="margin:0 0 8px">Prêt à ouvrir : au moins un Cleaner validé et une demande qui attend. Les demandes en attente sont prévenues automatiquement à l'ouverture.</p>
+      ${secteurs.length ? `<table class="tableau-simple"><tr><th>Ville</th><th>Clients</th><th>Demandes en attente</th><th>Cleaners validés</th><th>Cleaners en cours</th><th></th></tr>
       ${secteurs.map(x => `<tr><td>${esc(x.ville || "—")}</td><td>${x.clients}</td><td>${x.attente}</td><td>${x.valides ?? "—"}</td><td>${x.en_cours ?? "—"}</td>
         <td>${x.valides > 0 && x.attente > 0 ? `<b style="color:var(--succes)">Prêt à ouvrir</b>` : x.attente > 0 ? "Recruter ici" : ""}</td></tr>`).join("")}</table>`
       : `<p class="muet">Aucun secteur pour l'instant.</p>`}</div>`;

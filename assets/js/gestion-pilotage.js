@@ -1,0 +1,91 @@
+// Back-office : une seule source pour les chiffres et les « actions prioritaires » (2 décembre 2026, demande de Vincent :
+// « les compteurs, les filtres et les listes doivent utiliser les mêmes données et les mêmes règles »).
+//   · Comptes (clients, Cleaners, dossiers, secteurs, courbe 30 jours) : tableau_prelancement(), qui exclut les administrateurs.
+//   · Demandes : table demandes, statuts regroupés comme dans la page « Demandes » (GROUPES_DEMANDES).
+//   · Dossiers Cleaners : dossiers_cleaneurs() (comptes Cleaner, administrateurs exclus) + pièces déposées.
+//   · Formulaires du site (avant compte) : table inscriptions ; demandes de rappel = type « rappel ».
+import { supabase, dossiersCleaneurs, DOCUMENTS_CLEANEUR } from "./donnees.js";
+
+/** Statuts des demandes regroupés en filtres : chaque statut est dans exactement un groupe, « Toutes » = la somme. */
+export const GROUPES_DEMANDES = [
+  ["VERIFICATION", "À vérifier", ["VERIFICATION"]], ["PUBLIEE", "En ligne", ["PUBLIEE"]], ["CONFIRMEE", "Confirmées", ["CONFIRMEE"]],
+  ["EN_COURS", "En cours", ["EN_ROUTE", "SUR_PLACE", "EN_COURS"]], ["A_VALIDER", "À valider", ["A_VALIDER"]],
+  ["TERMINEE", "Terminées", ["TERMINEE"]], ["ANNULEE", "Annulées", ["ANNULEE"]]];
+export const groupeDemande = statut => (GROUPES_DEMANDES.find(g => g[2].includes(statut)) || GROUPES_DEMANDES[0])[0];
+
+/** Pièces obligatoires d'un dossier Cleaner (liste de l'espace Cleaner). */
+export const PIECES_OBLIGATOIRES = DOCUMENTS_CLEANEUR.filter(d => d.obligatoire).map(d => [d.type, d.nom]);
+
+/** Ce qui manque à un dossier : pièces obligatoires non déposées (ou refusées) et informations du profil. */
+export function manquesDossier(d, docs) {
+  const siens = docs.filter(x => x.cleaneur_id === d.id);
+  const pieces = PIECES_OBLIGATOIRES.filter(([t]) => !siens.some(x => x.type === t && x.statut !== "REFUSE")).map(([, n]) => n);
+  const refusees = PIECES_OBLIGATOIRES.filter(([t]) => siens.some(x => x.type === t && x.statut === "REFUSE") && !siens.some(x => x.type === t && x.statut !== "REFUSE")).map(([, n]) => n);
+  const aVerifier = siens.filter(x => x.statut === "A_VERIFIER").length;
+  const infos = [!d.telephone && "téléphone", !(d.ville || d.code_postal) && "ville", (d.siret || "").length !== 14 && "SIRET", !(d.prestations || []).length && "prestations"].filter(Boolean);
+  return { pieces, refusees, aVerifier, infos, deposees: siens.length };
+}
+
+/** Prochaine action d'un dossier, dite simplement. */
+export function actionDossier(d, m) {
+  if (d.dossier === "A_VERIFIER") return ["verifier", m.aVerifier ? `Vérifier ${m.aVerifier} pièce${m.aVerifier > 1 ? "s" : ""}` : "Vérifier le dossier"];
+  if (d.dossier === "REFUSE") return ["relancer", "Attendre la correction ou relancer"];
+  if (d.dossier === "VALIDE") return ["", m.infos.length ? `Profil à compléter : ${m.infos.join(", ")}` : "Rien à faire"];
+  const reste = m.pieces.length + m.infos.length;
+  return ["relancer", reste ? `Relancer : ${reste} élément${reste > 1 ? "s" : ""} manquant${reste > 1 ? "s" : ""}` : "Relancer pour l'envoi du dossier"];
+}
+
+/** Toutes les données du pilotage, en une fois. Chaque morceau qui échoue vaut null (affiché « – »), jamais un faux zéro. */
+export async function chargerPilotage() {
+  const ok = p => p.then(r => (r && "error" in r ? (r.error ? null : r.data) : r), () => null);
+  const [tableau, demandes, dossiers, docs, inscriptions, litiges, ouvertes, manques] = await Promise.all([
+    ok(supabase.rpc("tableau_prelancement")),
+    ok(supabase.from("demandes").select("id, statut, creneau, cleaneur_id, cree_le").order("cree_le", { ascending: false }).limit(2000)),
+    dossiersCleaneurs().catch(() => null),
+    ok(supabase.from("documents_cleaneur").select("cleaneur_id, type, statut")),
+    ok(supabase.from("inscriptions").select("id, type, valide_le, cree_le").limit(2000)),
+    supabase.from("litiges").select("id", { count: "exact", head: true }).eq("statut", "OUVERT").then(r => r.error ? null : r.count, () => null),
+    ok(supabase.rpc("reservations_ouvertes")),
+    ok(supabase.rpc("manques_ouverture")),
+  ]);
+  return { tableau, demandes, dossiers, docs: docs || [], inscriptions, litiges, ouvertes: ouvertes === true, manques: Array.isArray(manques) ? manques : null };
+}
+
+/** Chiffres clés (mêmes règles partout). */
+export function chiffres(p) {
+  const t = p.tableau || {}, tot = t.totaux || {};
+  const clients = p.tableau ? Object.entries(tot).filter(([k]) => k !== "cleaneur").reduce((s, [, n]) => s + n, 0) : null;
+  const dem = p.demandes, nbDem = g => dem ? dem.filter(d => groupeDemande(d.statut) === g).length : null;
+  const dos = p.dossiers, nbDos = e => dos ? dos.filter(d => (d.dossier || "BROUILLON") === e).length : null;
+  const secteurs = t.secteurs || [];
+  const jours = t.jours || [];
+  const semaine = jours.slice(-7).reduce((s, j) => s + j.clients + j.cleaneurs, 0);
+  return {
+    clients, cleaners: dos ? dos.length : null, valides: nbDos("VALIDE"), aCompleter: nbDos("BROUILLON"), aVerifierDossiers: nbDos("A_VERIFIER"), aCorriger: nbDos("REFUSE"),
+    demandesAVerifier: nbDem("VERIFICATION"), demandesAValider: nbDem("A_VALIDER"), demandesEnLigne: nbDem("PUBLIEE"), demandesEnCours: nbDem("EN_COURS"),
+    litiges: p.litiges, nouveaux7j: p.tableau ? semaine : null,
+    secteursPrets: secteurs.filter(s => s.valides > 0 && s.attente > 0).length,
+    secteursARecruter: secteurs.filter(s => s.attente > 0 && !(s.valides > 0)),
+    rappels: p.inscriptions ? p.inscriptions.filter(i => i.type === "rappel").length : null,
+  };
+}
+
+/** Actions prioritaires : chaque ligne ouvre la bonne rubrique avec le bon filtre. Vide = vraiment rien à faire. */
+export function actionsPrioritaires(p, c = chiffres(p)) {
+  const a = [];
+  const ajout = (n, niveau, titre, detail, onglet, filtre) => { if (n) a.push({ n, niveau, titre, detail, onglet, filtre }); };
+  ajout(c.demandesAVerifier, "urgent", `${c.demandesAVerifier} demande${c.demandesAVerifier > 1 ? "s" : ""} à vérifier`, "À contrôler puis mettre en ligne", "demandes", "VERIFICATION");
+  ajout(c.litiges, "urgent", `${c.litiges} litige${c.litiges > 1 ? "s" : ""} ouvert${c.litiges > 1 ? "s" : ""}`, "Réponse attendue de Cleaneroo", "litiges");
+  ajout(c.aVerifierDossiers, "urgent", `${c.aVerifierDossiers} dossier${c.aVerifierDossiers > 1 ? "s" : ""} Cleaner à vérifier`, "Pièces envoyées, en attente de validation", "dossiers", "A_VERIFIER");
+  ajout(c.demandesAValider, "important", `${c.demandesAValider} prestation${c.demandesAValider > 1 ? "s" : ""} à valider par le client`, "Relancer le client si besoin", "demandes", "A_VALIDER");
+  ajout(c.aCorriger, "important", `${c.aCorriger} dossier${c.aCorriger > 1 ? "s" : ""} à corriger`, "Pièces refusées, le Cleaner doit les renvoyer", "dossiers", "REFUSE");
+  ajout(c.aCompleter, "important", `${c.aCompleter} dossier${c.aCompleter > 1 ? "s" : ""} Cleaner à compléter`, "Pièces ou informations manquantes : à relancer", "dossiers", "BROUILLON");
+  if (c.secteursARecruter.length) ajout(c.secteursARecruter.length, "important",
+    `${c.secteursARecruter.length} secteur${c.secteursARecruter.length > 1 ? "s" : ""} sans Cleaner validé`,
+    `${c.secteursARecruter.slice(0, 3).map(s => s.ville).filter(Boolean).join(", ")} : des clients attendent`, "prelancement");
+  ajout(c.rappels, "info", `${c.rappels} demande${c.rappels > 1 ? "s" : ""} de rappel`, "Formulaire « Être rappelé » du site", "inscriptions", "rappel");
+  return a;
+}
+
+/** Points qui bloquent l'ouverture des réservations (fonction manques_ouverture). */
+export const POINTS_OUVERTURE = { raison_sociale: "Raison sociale de la SAS", siret: "SIRET de la SAS", adresse: "Adresse du siège", stripe: "Stripe en mode réel" };

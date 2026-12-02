@@ -9,7 +9,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 
 /** Administration : avertir un Cleaneur, lever un bannissement. */
 export async function blocAvertissementsAdmin(boite) {
-  const liste = await avertissementsCleaneurs().catch(() => []);
+  const liste = (await avertissementsCleaneurs().catch(() => [])) || [];
   if (!boite.isConnected) return;
   boite.innerHTML = `<h2 class="titre-section">${icone("alerte")} ${tr("Avertissements des Cleaneurs")}</h2>
     <p class="petit" style="margin-top:0">${tr("2 avertissements autorisés : au 3e, le Cleaneur est banni et ne peut plus prendre de missions.")}</p>
@@ -34,7 +34,7 @@ export async function blocAvertissementsAdmin(boite) {
 
 /** Administration : selfies récents à côté de la pièce d'identité, pour confirmer que c'est la même personne. */
 export async function blocSelfiesAdmin(boite) {
-  const liste = await selfiesAVerifier().catch(() => []);
+  const liste = (await selfiesAVerifier().catch(() => [])) || [];
   if (!boite.isConnected) return;
   boite.innerHTML = `<h2 class="titre-section">${icone("appareil-photo")} ${tr("Photos de vérification des Cleaneurs (7 derniers jours)")}</h2>
     ${liste.length ? liste.map(s => `<div class="carte" data-selfie-admin="${esc(s.id)}"><div class="paire">
