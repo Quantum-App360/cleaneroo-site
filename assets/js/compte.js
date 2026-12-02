@@ -352,7 +352,7 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
     if (creer) f.querySelector("#erreur-compte").textContent = "";
     if (!creer) {
       const r = await connecter(email, f.mdp.value).catch(() => "erreur");
-      if (r === "ok") { marquerArrivee(); majLienCompte(); if (apres) { location.hash = `#/${apres}`; return; } return pageCompte(vue); }
+      if (r === "ok") { marquerArrivee(); majLienCompte(); return pageCompte(vue); }
       return ecranConnexion(vue, mode, tr(r === "confirmer" ? "Confirmez d'abord votre e-mail : ouvrez le lien reçu, puis connectez-vous." : r === "incorrect" ? "E-mail ou mot de passe incorrect." : "Le service est momentanément indisponible. Réessayez dans quelques minutes."));
     }
     if (inscriptionCleaneur) return inscrireCleaneur(f, email, erreur, vue, type);
