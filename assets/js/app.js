@@ -333,6 +333,7 @@ function pageAccueil() {
   const m = messagesNotif();
   return `${connecte() ? "" : accueilApp()}
   <section class="heros-2026">
+    <img class="heros-logo-mur" src="assets/img/logo-complet.webp" alt="" width="460" height="375" aria-hidden="true">
     <div class="conteneur heros-grille">
       <div class="heros-texte">
         ${reservationsFermees() ? `<span class="pastille-lancement"><i></i>Réservations bientôt ouvertes</span>` : ""}

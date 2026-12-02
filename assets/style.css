@@ -4131,3 +4131,27 @@ body.mode-cleaneur .cesu-apercu { background: #4A3500; color: #FFE2A0; }
    « Salarié(e) chez des particuliers (CESU) », qui est un lien, a le même titre que les deux autres (1er décembre 2026). */
 .ic-statut > .tuile-ico { flex: none; }
 a.ic-statut, a.ic-statut b { color: inherit !important; text-decoration: none; }
+
+/* Accueil client sur ordinateur, même fond que l'accueil du téléphone (2 décembre 2026, demande de Vincent) : salon et logo sur le mur
+   à droite, derrière le téléphone simulé ; fondu bleu nuit vers la gauche, où le texte passe en clair. */
+.heros-logo-mur { display: none; }
+@media (min-width: 861px) {
+  body:not(.mode-cleaneur) .heros-2026 {
+    background: linear-gradient(90deg, #04202A 0%, #04202A 38%, rgba(4,32,42,.82) 50%, rgba(4,32,42,.35) 64%, rgba(4,32,42,.08) 80%, rgba(4,32,42,0) 100%),
+      linear-gradient(180deg, rgba(4,32,42,.25) 0%, rgba(4,32,42,0) 22%, rgba(4,32,42,0) 70%, rgba(4,32,42,.6) 100%),
+      url("img/client-accueil-grand.webp") right 72% / 62% auto no-repeat, #04202A !important; }
+  body:not(.mode-cleaneur) .heros-2026 .heros-logo-mur { display: block; position: absolute; top: 34px; right: calc(31% - 105px); width: 210px; height: auto; opacity: .95; z-index: 0; }
+  body:not(.mode-cleaneur) .heros-2026 .heros-grille { position: relative; z-index: 1; }
+  body:not(.mode-cleaneur) .heros-2026 .heros-visuel { margin-top: 150px; }
+  body:not(.mode-cleaneur) .heros-2026 .forme { display: none; }
+  body:not(.mode-cleaneur) .heros-2026 h1 { color: #fff; }
+  body:not(.mode-cleaneur) .heros-2026 h1 .degrade-texte { background-image: linear-gradient(100deg, #3FE0B8, #4FD3F2 50%, #5BE3A6) !important; }
+  body:not(.mode-cleaneur) .heros-2026 .heros-sous { color: #DCEBEE; }
+  body:not(.mode-cleaneur) .heros-2026 .petit, body:not(.mode-cleaneur) .heros-2026 .compte-heros .petit { color: #BFD6DB; }
+  body:not(.mode-cleaneur) .heros-2026 .besoin-ia-heros .bouton.secondaire,
+  body:not(.mode-cleaneur) .heros-2026 .compte-heros .bouton.secondaire { color: #fff; border-color: rgba(255,255,255,.7); background: rgba(255,255,255,.06); }
+  body:not(.mode-cleaneur) .heros-2026 .lien-rappel-heros, body:not(.mode-cleaneur) .heros-2026 .lien-rappel-heros span { color: #04202A !important; }
+  body:not(.mode-cleaneur) .heros-2026 .lien-rappel-heros b { color: #A63F17 !important; }
+  body:not(.mode-cleaneur) .heros-2026 .preuves li { color: #DCEBEE; }
+  body:not(.mode-cleaneur) .heros-2026 .recommander { color: #DCEBEE; }
+}
