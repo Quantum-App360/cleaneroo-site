@@ -3,6 +3,7 @@
 // Mêmes écrans que l'application (EcranCompte.kt).
 import { blocParrainage, brancherParrainage, champCodeParrain, oublierCodeParrain, monParrainage } from "./parrainage.js";
 import { surveiller } from "./sons.js";
+import { chercherAdresse } from "./cartes.js";
 import { brancherFormulesCleaneur } from "./formules-cleaneur.js";
 import { afficherFactures } from "./factures.js";
 import { blocActivite } from "./activite.js";
@@ -308,7 +309,11 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
           <label class="champ">${tr("Raison sociale")}<input name="societe" maxlength="120" autocomplete="organization"></label></div><p class="petit" data-fiche-siret></p>` : ""}
         ${espaceForm === "entreprise" ? champSecteur() : ""}
         <div class="grille-2"><label class="champ">Prénom<input name="prenom" required maxlength="80" autocomplete="given-name"></label>
-          <label class="champ">Nom<input name="nom" required maxlength="80" autocomplete="family-name"></label></div>` : ""}
+          <label class="champ">Nom<input name="nom" required maxlength="80" autocomplete="family-name"></label></div>
+        ${roleDefaut === "salarie" ? "" : `<label class="champ">${tr(espaceForm === "particulier" ? "Adresse du logement" : "Adresse (siège ou premier site)")}<input name="adresse_rue" required maxlength="160" autocomplete="street-address" placeholder="${tr("Numéro et rue")}"></label>
+          <div class="grille-2"><label class="champ">${tr("Code postal")}<input name="adresse_cp" required inputmode="numeric" maxlength="5" autocomplete="postal-code"></label>
+            <label class="champ">${tr("Ville")}<input name="adresse_ville" required maxlength="100" autocomplete="address-level2"></label></div>
+          <p class="petit muet" style="margin:-4px 0 10px">${tr("Elle nous permet de vérifier que des Cleaners interviennent chez vous. Vous pourrez ajouter d'autres adresses ensuite.")}</p>`}` : ""}
       <label class="champ">E-mail<input type="email" name="email" required maxlength="200" autocomplete="username"></label>
       <label class="champ">Mot de passe${creer ? " (10 caractères minimum)" : ""}<input type="password" name="mdp" required minlength="${creer ? 10 : 1}" autocomplete="${creer ? "new-password" : "current-password"}"></label>
       ${creer ? champCodeParrain() : ""}
@@ -365,11 +370,16 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
     if (statuts.includes("entreprise") && !f.secteur.value) return erreur("Choisissez votre secteur d'activité.");
     if (avecSociete && (!f.societe.value.trim() || !sirenSiretValide(f.siretSociete.value)))
       return erreur("Indiquez la raison sociale et un SIRET (14 chiffres) ou un SIREN (9 chiffres) valable.");
+    // Adresse obligatoire (02/12/2026, Vincent) : elle sert à vérifier qu'un Cleaner couvre le secteur (alerte de gestion sinon).
+    const rue = f.adresse_rue ? f.adresse_rue.value.trim() : "", cp = f.adresse_cp ? f.adresse_cp.value.replace(/\D/g, "") : "", vil = f.adresse_ville ? f.adresse_ville.value.trim() : "";
+    if (f.adresse_rue && (!rue || !/^\d{5}$/.test(cp) || !vil)) return erreur("Indiquez votre adresse complète : numéro et rue, code postal et ville.");
+    const pos = f.adresse_rue ? await chercherAdresse(`${rue} ${cp} ${vil}`, cp).catch(() => null) : null;
     try {
       if (statuts.includes("cleaneur")) demanderGeoloc();   // autorisation de géolocalisation dès l'inscription
       const r = await creerCompte({ email, mdp: f.mdp.value, statuts, prenom: f.prenom.value.trim(), nom: f.nom.value.trim(),
         societe: avecSociete ? f.societe.value.trim() : "", siretSociete: avecSociete ? f.siretSociete.value : "", codeParrain: f.code_parrain.value,
-        secteur: statuts.includes("entreprise") ? f.secteur.value : "" });
+        secteur: statuts.includes("entreprise") ? f.secteur.value : "",
+        ...(f.adresse_rue ? { adresse: [rue, `${cp} ${pos?.ville || vil}`].join(", "), codePostal: cp, ville: pos?.ville || vil, adresseLat: pos?.lat ?? null, adresseLon: pos?.lon ?? null } : {}) });
       oublierCodeParrain();
       if (r === "connecte") { marquerArrivee(); majLienCompte(); return pageCompte(vue); }
       garderInscription({ email, statuts, prenom: f.prenom.value.trim(), nom: f.nom.value.trim(), societe: avecSociete ? f.societe.value.trim() : "",
