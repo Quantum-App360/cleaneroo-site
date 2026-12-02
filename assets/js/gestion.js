@@ -10,7 +10,7 @@ import { supabase, deconnecter, secteursARecruter, dossiersCleaneurs, documentsD
 import { rubrique } from "./catalogue.js";
 import { icone } from "./icones.js";
 import { euros, duree, heure, dateLongue } from "./regles.js";
-import { ecranAccueil, alertesAdmin } from "./gestion-accueil.js";
+import { ecranAccueil, alertesAdmin, rubriqueAlerte } from "./gestion-accueil.js";
 import { chargerPilotage, chiffres, GROUPES_DEMANDES, groupeDemande, manquesDossier, actionDossier } from "./gestion-pilotage.js";
 
 const vue = document.getElementById("vue");
@@ -46,7 +46,7 @@ async function demarrer() {
   // Logo (02/12/2026, Vincent) : pour un administrateur connecté, il ramène à l'accueil « Aujourd'hui » du back-office.
   const logo = document.querySelector(".bo-logo");
   if (logo) { logo.href = "gestion.html"; logo.setAttribute("aria-label", "Accueil du back-office"); logo.onclick = e => { e.preventDefault(); aller("accueil"); }; }
-  cloche.onclick = () => aller("accueil");
+  cloche.onclick = () => aller("notifications");
   const { data: moi } = await supabase.from("profils").select("prenom").eq("id", data.session.user.id).maybeSingle();
   document.getElementById("bo-avatar").textContent = (moi?.prenom || data.session.user.email || "A").trim().charAt(0).toUpperCase();
   liste();
@@ -99,9 +99,9 @@ let onglet = "accueil";
 
 /** Rubriques du back-office : identifiant, nom, icône. */
 const RUBRIQUES_BO = [["prelancement", "Préparation du lancement", "equipe"], ["ouverture", "Ouverture des réservations", "cle"], ["demandes", "Demandes", "calendrier"], ["inscriptions", "Formulaires et rappels", "avis"], ["dossiers", "Dossiers Cleaners", "cleaneurs"], ["carte", "Carte des Cleaners", "position"], ["cesu", "Salariés CESU (pré-inscriptions)", "document"],
-  ["litiges", "Litiges", "garantie"], ["controle", "Contrôle : selfies et avertissements", "photo"], ["support", "Support", "telephone"], ["secteurs", "Villes où recruter", "position"], ["zones", "Zones et partenaires", "position"], ["risques", "Risques de contournement", "garantie"], ["visites", "Visites", "instantane"], ["ia", "Cleaneroo AI", "instantane"], ["tarifs", "Tarifs", "paiement"], ["connexions", "Connexions logiciels", "logement"]];
+  ["litiges", "Litiges", "garantie"], ["controle", "Contrôle : selfies et avertissements", "photo"], ["support", "Support", "telephone"], ["secteurs", "Villes où recruter", "position"], ["zones", "Zones et partenaires", "position"], ["risques", "Risques de contournement", "garantie"], ["visites", "Visites", "instantane"], ["ia", "Cleaneroo AI", "instantane"], ["tarifs", "Tarifs", "paiement"], ["connexions", "Connexions logiciels", "logement"], ["notifications", "Notifications", "cloche"]];
 /** Menu du haut (2 décembre 2026) : 5 groupes ; le menu de gauche liste les rubriques du groupe ouvert. */
-const GROUPES = [["accueil", "Aujourd'hui", ["accueil"]], ["operations", "Demandes", ["demandes", "litiges", "support"]],
+const GROUPES = [["accueil", "Aujourd'hui", ["accueil", "notifications"]], ["operations", "Demandes", ["demandes", "litiges", "support"]],
   ["cleaners", "Cleaners", ["dossiers", "carte", "controle", "secteurs", "cesu"]], ["clients", "Clients", ["inscriptions", "zones", "connexions", "visites"]],
   ["reglages", "Réglages", ["prelancement", "ouverture", "tarifs", "ia", "risques"]]];
 /** Rubriques déjà passées au style sombre (les autres suivront). */
@@ -575,6 +575,9 @@ async function liste() {
     return;
   }
   majClocheBO();
+  // Retour immédiat au clic (02/12/2026) : le titre de la rubrique s'affiche pendant le chargement.
+  vue.innerHTML = `${titreBO()}<p class="bo-pied">Chargement…</p>`;
+  if (onglet === "notifications") return ecranNotifications();
   if (onglet === "prelancement") { const { ecranPrelancement } = await import("./gestion-prelancement.js"); return ecranPrelancement(vue, titreBO(), brancherOnglets); }
   if (onglet === "ouverture") return ecranOuverture();
   if (onglet === "inscriptions") return listeInscriptions();
@@ -702,6 +705,43 @@ async function detail(d) {
   document.getElementById("enregistrer").onclick = () => maj({ notes_admin: document.getElementById("notes").value });
   document.getElementById("avancer")?.addEventListener("click", () => maj({ statut: SUIVANT[d.statut], notes_admin: document.getElementById("notes").value }));
   document.getElementById("annuler")?.addEventListener("click", () => confirm("Annuler cette demande ?") && maj({ statut: "ANNULEE" }));
+}
+
+/** Notifications des administrateurs (02/12/2026) : toutes les alertes, non lues d'abord ; clic = lue + rubrique concernée. */
+let filtreNotifs = "nonlues";
+async function ecranNotifications() {
+  const toutes = await alertesAdmin().catch(() => null);
+  if (onglet !== "notifications") return;
+  if (!toutes) { vue.innerHTML = `${titreBO()}<p class="erreur">Les notifications n'ont pas pu se charger.</p><button type="button" class="bo-plus" id="reessayer">Réessayer</button>`; vue.querySelector("#reessayer").onclick = ecranNotifications; return; }
+  const nonLues = toutes.filter(n => !n.lu);
+  if (filtreNotifs === "nonlues" && !nonLues.length) filtreNotifs = "toutes";
+  const liste = filtreNotifs === "nonlues" ? nonLues : toutes;
+  const quand = iso => new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  vue.innerHTML = `${titreBO()}
+    <div class="bo-barre"><div class="bo-filtres">
+      <button type="button" data-filtre-notif="nonlues" class="${filtreNotifs === "nonlues" ? "choisi" : ""}">Non lues<b>${nonLues.length}</b></button>
+      <button type="button" data-filtre-notif="toutes" class="${filtreNotifs === "toutes" ? "choisi" : ""}">Toutes<b>${toutes.length}</b></button></div>
+      ${nonLues.length ? `<button type="button" class="bo-plus bo-plus-droite" id="tout-lu">Tout marquer comme lu</button>` : ""}</div>
+    ${liste.length ? `<div class="bo-tableau-boite"><table class="bo-tableau"><thead><tr><th>Reçue</th><th>Notification</th><th>Rubrique</th><th></th></tr></thead><tbody>
+      ${liste.map(n => { const [rub] = rubriqueAlerte(n); const nom = RUBRIQUES_BO.find(x => x[0] === rub)?.[1] || "";
+        return `<tr data-notif="${esc(n.id)}" data-rubrique="${rub}" tabindex="0"${n.lu ? ' class="bo-lue"' : ""}>
+        <td class="bo-m-plein">${n.lu ? "" : `<span class="bo-point-nonlu" aria-label="non lue"></span>`}${quand(n.cree_le)}</td>
+        <td class="bo-m-plein"><b>${esc(n.titre)}</b>${n.texte ? `<span class="bo-sous">${esc(n.texte)}</span>` : ""}</td>
+        <td>${nom ? `<span class="bo-action-ligne">${esc(nom)} ›</span>` : ""}</td>
+        <td class="bo-actions">${n.lu ? "" : `<button type="button" class="bo-mini" data-lu="${esc(n.id)}">Marquer lu</button>`}</td></tr>`; }).join("")}</tbody></table></div>`
+      : `<div class="bo-vide-bloc"><p><b>Aucune notification${filtreNotifs === "nonlues" ? " non lue" : ""}.</b></p><p>Les alertes (client sans Cleaner, dossier envoyé, pré-inscription CESU…) arrivent ici.</p></div>`}`;
+  brancherOnglets();
+  const marquer = ids => supabase.from("notifications").update({ lu: true }).in("id", ids).then(() => null, () => null);
+  vue.querySelectorAll("[data-filtre-notif]").forEach(b => b.onclick = () => { filtreNotifs = b.dataset.filtreNotif; ecranNotifications(); });
+  vue.querySelector("#tout-lu")?.addEventListener("click", async () => { await marquer(nonLues.map(n => n.id)); majClocheBO(0); ecranNotifications(); });
+  vue.querySelectorAll("tr[data-notif]").forEach(tr => {
+    const ouvrir = async e => {
+      if (e.target.closest("[data-lu]")) { await marquer([tr.dataset.notif]); majClocheBO(); return ecranNotifications(); }
+      await marquer([tr.dataset.notif]); majClocheBO();
+      if (tr.dataset.rubrique) aller(tr.dataset.rubrique);
+    };
+    tr.onclick = ouvrir; tr.onkeydown = e => { if (e.key === "Enter") ouvrir(e); };
+  });
 }
 
 /** Pastille de la cloche : alertes non lues des administrateurs. */
