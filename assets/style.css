@@ -4222,14 +4222,3 @@ body.mode-cleaneur .lancement .lancement-cleaner { display: inline; }
 .lcb-espaces a > .tuile-ico { flex: none; }
 .lancement-client-bloc > .conteneur > p.lcb-note { margin: 10px 0 0; font-size: 13px; color: #9FB9BF; }
 @media (min-width: 860px) { .lcb-ordinateur .lancement-client-bloc { padding-bottom: 84px; } }
-/* Encart de lancement client en clair (2 décembre 2026, Vincent : « qu'on dissocie bien client et Cleaner ») : le côté client reste clair. */
-.lancement-client-bloc { background: linear-gradient(135deg, #EAF7FB 0%, #F4FBF8 55%, #E6F6EF 100%); color: #04202A; border-top: 1px solid #DCECEF; border-bottom: 1px solid #DCECEF; }
-.lancement-client-bloc h2 { color: #04202A; }
-.lancement-client-bloc > .conteneur > p { color: #3A4E55; }
-.lancement-client-bloc > .conteneur > p.lcb-note { color: #5E7178; }
-.lcb-espaces a { background: #fff; border: 1px solid #DCE7EA; color: #04202A; box-shadow: 0 4px 14px rgba(4, 32, 42, .06); }
-.lcb-espaces a:hover { background: #fff; border-color: #0DC88D; }
-.lcb-espaces b { color: #04202A; }
-.lcb-espaces small { color: #5E7178; }
-.lcb-espaces a > i { color: #0A9B6E; }
-.lcb-surtitre { color: #3A1405; }
