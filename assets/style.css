@@ -4233,12 +4233,3 @@ body.mode-cleaneur .lancement .lancement-cleaner { display: inline; }
 .lcb-espaces small { color: #5E7178; }
 .lcb-espaces a > i { color: #0A9B6E; }
 .lcb-surtitre { color: #3A1405; }
-/* Encart de lancement client : la photo du salon reste visible en transparence sous un voile clair (2 décembre 2026, Vincent). */
-.lancement-client-bloc { background:
-    linear-gradient(180deg, rgba(240,249,251,.72) 0%, rgba(242,250,249,.86) 35%, rgba(244,251,248,.95) 70%, #F4FBF8 100%),
-    url("img/client-accueil-grand.webp") center 78% / cover no-repeat, #F4FBF8; }
-@media (max-width: 859px) {
-  .lancement-client-bloc { background:
-    linear-gradient(180deg, rgba(240,249,251,.7) 0%, rgba(242,250,249,.85) 30%, rgba(244,251,248,.94) 65%, #F4FBF8 100%),
-    url("img/client-accueil-780.webp") center 80% / cover no-repeat, #F4FBF8; }
-}
