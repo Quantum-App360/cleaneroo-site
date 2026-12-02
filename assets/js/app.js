@@ -767,8 +767,8 @@ async function afficherPage() {
   // Connecté : ouvre son espace (ou propose de l'ajouter) ; sinon : création du compte adéquat. Même barre dans l'appli (Vitrine.kt).
   const barre = document.getElementById("barre-espaces");
   if (barre) {
-    barre.innerHTML = route === "" ? `<div class="barre-espaces"><div class="conteneur">${barreOnglets(null, ["particulier", "entreprise", "pro", "hotellerie"])}${boutonMode()}</div></div>`
-      : route === "mode-cleaneur" || route === "devenir-cleaneur" ? `<div class="barre-espaces"><div class="conteneur">${boutonMode()}</div></div>` : "";
+    barre.innerHTML = route === "" ? `<div class="barre-espaces"><div class="conteneur">${barreOnglets(null, ["particulier", "entreprise", "pro", "hotellerie"])}${boutonMode().includes("pastille-espace") ? "" : boutonMode()}</div></div>`
+      : route === "mode-cleaneur" || route === "devenir-cleaneur" ? `<div class="barre-espaces"><div class="conteneur">${boutonMode().includes("pastille-espace") ? "" : boutonMode()}</div></div>` : "";
     traduire(barre);
   }
   try { document.body.classList.toggle("visiteur", !localStorage.getItem("cleaneroo-moi")); } catch { /* rien */ }   // barre du bas « Je m'inscris » (01/12/2026)

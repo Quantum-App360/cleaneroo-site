@@ -5362,4 +5362,6 @@ export const T = [
   ["Numéro et rue", "Number and street", "Numero e via", "Número y calle"],
   ["Elle nous permet de vérifier que des Cleaners interviennent chez vous. Vous pourrez ajouter d'autres adresses ensuite.", "It lets us check that Cleaners work in your area. You can add other addresses later.", "Ci permette di verificare che dei Cleaner intervengano da te. Potrai aggiungere altri indirizzi in seguito.", "Nos permite comprobar que hay Cleaners en tu zona. Podrás añadir otras direcciones después."],
   ["Indiquez votre adresse complète : numéro et rue, code postal et ville.", "Enter your full address: number and street, postcode and town.", "Indica l'indirizzo completo: numero e via, CAP e città.", "Indica tu dirección completa: número y calle, código postal y ciudad."],
+  ["Votre espace est prêt : ajoutez dès maintenant vos biens et logements.", "Your space is ready: add your properties and homes now.", "Il tuo spazio è pronto: aggiungi subito i tuoi immobili e alloggi.", "Tu espacio está listo: añade ya tus inmuebles y viviendas."],
+  ["· Votre espace est prêt : ajoutez dès maintenant vos biens et logements.", "· Your space is ready: add your properties and homes now.", "· Il tuo spazio è pronto: aggiungi subito i tuoi immobili e alloggi.", "· Tu espacio está listo: añade ya tus inmuebles y viviendas."],
 ];

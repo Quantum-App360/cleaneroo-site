@@ -71,7 +71,7 @@ export function rendreEntete(p) {
   const html = type === "visiteur"
     ? `${boutonMode()}<a class="lien-connexion" href="${b}#/compte">Se connecter</a><a class="bouton bouton-entete" href="${b}${cleaneur ? "#/compte/cleaneur" : "#/compte/creer"}">Créer mon espace</a>`
     : `${["particulier", "entreprise", "pro", "hotellerie"].includes(type) ? `<a class="bouton bouton-entete" href="${b}#/reserver${type === "pro" ? "/rental" : type === "entreprise" ? "/office" : type === "hotellerie" ? "/hospitality" : ""}">Réserver</a>` : ""}
-       ${type !== "admin" ? boutonMode() : ""}<a class="cloche" href="${b}#/messages" title="${tr("Messages")}" aria-label="${tr("Messages")}">${icone("message")}</a>
+       ${type !== "admin" ? boutonModeEntete() : ""}<a class="cloche" href="${b}#/messages" title="${tr("Messages")}" aria-label="${tr("Messages")}">${icone("message")}</a>
        <a class="cloche" href="${b}#/notifications" title="${tr("Notifications")}" aria-label="${tr("Notifications")}">${icone("cloche")}<span class="pastille-cloche pastille-cloche-notifs" hidden></span></a>
        <a class="puce-compte" href="${b}#/compte" title="${tr("Mon espace")}"><span class="avatar">${initiale}</span><span class="qui"><b>${p.prenom || tr("Mon espace")}</b><small>${NOM_ESPACE[type]}</small></span></a>`;
   actions.innerHTML = html;
@@ -161,3 +161,10 @@ addEventListener("resize", () => { cancelAnimationFrame(attenteEntete); attenteE
 document.fonts?.ready.then(ajusterEntete).catch(() => null);
 new MutationObserver(() => { cancelAnimationFrame(attenteEntete); attenteEntete = requestAnimationFrame(ajusterEntete); })
   .observe(document.querySelector(".entete") || document.body, { childList: true, subtree: true, characterData: true });
+
+/** Compte à un seul profil : la pastille « Devenir Cleaner » / « Réserver pour moi » est posée par majPastilleMode (mode.js) dans
+ *  la barre d'actions ; on ne la remet pas ici, sinon elle apparaît deux fois (02/12/2026, retour de Vincent). */
+function boutonModeEntete() {
+  const html = boutonMode();
+  return html.includes("pastille-espace") ? "" : html;
+}

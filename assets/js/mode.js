@@ -47,7 +47,7 @@ const espaceClientDe = p => ESPACES_CLIENT.includes(p?.espace) ? p.espace : (p?.
 /** Compte à un seul profil (27/11/2026) : pastille vers la présentation de l'autre espace, avec l'adhésion intégrée (mes-espaces.js). */
 function pastilleEspace(p) {
   const cl = profilsDe(p).cleaneur;
-  return `<a class="pastille-espace" href="#/espace/${cl ? "particulier" : "cleaneur"}">${icone(cl ? "logement" : "cleaneurs")}<span>${tr(cl ? "Réserver pour moi" : "Devenir Cleaneur")}</span></a>`;
+  return `<a class="pastille-espace" href="#/espace/${cl ? "particulier" : "cleaneur"}">${icone(cl ? "logement" : "cleaneurs")}<span>${tr(cl ? "Réserver pour moi" : "Devenir Cleaner")}</span></a>`;
 }
 
 /** Interrupteur : pour tout compte connecté (27/11/2026) ; double profil → bascule, un seul profil → ajout de l'autre espace.
@@ -199,7 +199,9 @@ export function majPastilleMode() {
   if (!zone) return;
   let b = zone.querySelector(".bascule-mini");
   const p = moi();
-  zone.querySelector(".pastille-espace")?.remove();
+  // Une seule pastille « Devenir Cleaner / Réserver pour moi » (02/12/2026 : elle apparaissait deux fois, celle de l'en-tête
+  // et celle ajoutée ici) : on les retire toutes avant d'en remettre une.
+  zone.querySelectorAll(".pastille-espace").forEach(x => x.remove());
   if (!p || p.role === "admin") { b?.remove(); return; }
   if (!estDoubleProfil(p)) { b?.remove(); zone.insertAdjacentHTML("afterbegin", pastilleEspace(p)); traduire(zone.querySelector(".pastille-espace")); return; }
   if (!b) {

@@ -24,6 +24,11 @@ export const envoiRobot = f => !!f.querySelector("[name=site_web]")?.value || Da
 export function bandeauLancement() {
   if (!reservationsFermees()) return "";
   // 02/12/2026 (Vincent) : côté client, inscriptions ouvertes et configuration des biens dès maintenant ; côté Cleaner, inscriptions ouvertes, gratuites et sans engagement. Le bon message s'affiche selon le mode (CSS).
+  // Compte connecté : il a déjà son espace, on ne lui propose pas d'en créer un (02/12/2026).
+  let connecte = false;
+  try { connecte = !!localStorage.getItem("cleaneroo-moi"); } catch { /* navigation privée */ }
+  if (connecte) return `<div class="lancement"><div class="conteneur">
+    <span><b>Les réservations ouvrent très bientôt</b><span class="message-lancement"> · Votre espace est prêt : ajoutez dès maintenant vos biens et logements.</span></span></div></div>`;
   return `<div class="lancement"><div class="conteneur">
     <span class="lancement-client"><b>Inscriptions ouvertes</b><span class="message-lancement"> · Créez votre espace et configurez vos biens et logements dès maintenant.</span> <a href="#/compte/creer">Créer mon espace</a></span>
     <span class="lancement-cleaner"><b>Inscriptions Cleaner ouvertes</b><span class="message-lancement"> · Gratuites et sans engagement.</span> <a href="#/devenir-cleaneur/inscription">Je m'inscris</a></span></div></div>`;
