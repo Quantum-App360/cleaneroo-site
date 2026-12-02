@@ -733,6 +733,9 @@ async function afficherPage() {
   const chemin = location.hash.replace(/^#\/?/, "");
   const [route, param] = chemin.split("/");
   if (route === "gestion") { location.href = "gestion.html"; return; }
+  // Compte administrateur (02/12/2026, décision de Vincent) : seulement le back-office. Les espaces client et Cleaner lui sont fermés ;
+  // pour essayer le site comme un client, Michael et Vincent utilisent un autre compte. Les pages publiques restent visibles.
+  if (profilMemorise()?.role === "admin" && ["tableau", "compte", "mes-demandes", "mes-biens", "favoris", "messages", "notifications", "reserver", "reprendre", "importer-biens", "demande", "aide", "formation"].includes(route)) { location.replace("gestion.html"); return; }
   // Changement d'espace (Particulier, Pro, Cleaneur) : transition « laveur de vitres », comme l'appli.
   const espace = route === "compte" && ["particulier", "entreprise", "pro", "cleaneur"].includes(param) ? param : null;
   if (espace && espacePrecedent && espace !== espacePrecedent) transitionVitre();

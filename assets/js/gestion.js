@@ -10,6 +10,7 @@ import { supabase, deconnecter, secteursARecruter, dossiersCleaneurs, documentsD
 import { rubrique } from "./catalogue.js";
 import { icone } from "./icones.js";
 import { euros, duree, heure, dateLongue } from "./regles.js";
+import { ecranAccueil, alertesAdmin } from "./gestion-accueil.js";
 
 const vue = document.getElementById("vue");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -26,7 +27,7 @@ let filtre = "VERIFICATION";
 async function demarrer() {
   const { data } = await supabase.auth.getSession();
   if (!data.session) return ecranConnexion();
-  document.getElementById("deconnexion").classList.remove("masque");
+  document.body.classList.remove("bo-page-connexion");
   const { data: estAdmin } = await supabase.rpc("est_admin");
   if (!estAdmin) {
     document.querySelector(".bo")?.classList.add("sans-menu");
@@ -35,31 +36,39 @@ async function demarrer() {
     return;
   }
   document.querySelector(".bo")?.classList.remove("sans-menu");
+  // En-tête de l'administrateur : menu, messages, cloche, initiale, déconnexion.
+  document.getElementById("deconnexion").classList.remove("masque");
+  document.getElementById("bo-haut-droite").classList.remove("masque");
+  document.getElementById("bo-messages").innerHTML = icone("message");
+  const cloche = document.getElementById("bo-cloche"); cloche.innerHTML = icone("cloche") + `<b class="bo-rond-pastille" id="bo-cloche-nb" hidden></b>`;
+  document.getElementById("bo-messages").onclick = () => aller("support");
+  cloche.onclick = () => aller("accueil");
+  const { data: moi } = await supabase.from("profils").select("prenom").eq("id", data.session.user.id).maybeSingle();
+  document.getElementById("bo-avatar").textContent = (moi?.prenom || data.session.user.email || "A").trim().charAt(0).toUpperCase();
   liste();
 }
+/** Va à une rubrique (ou à l'accueil) depuis l'accueil, le menu ou une notification. */
+function aller(id) { onglet = id; if (id === "demandes") filtre = "VERIFICATION"; liste(); window.scrollTo(0, 0); }
 
 function ecranConnexion(message = "") {
   document.querySelector(".bo")?.classList.add("sans-menu");
-  vue.innerHTML = `<h1>Tableau de bord</h1><div class="trait-corail"></div>
-    <p class="muet">Espace réservé à l'équipe Cleaneroo.</p>
-    <form class="carte" id="connexion">
+  document.body.classList.add("bo-page-connexion");
+  vue.innerHTML = `<form class="bo-connexion" id="connexion">
+      <h1>Connexion administrateur</h1>
+      <p class="muet">Accès réservé à l'équipe Cleaneroo.</p>
       <label class="champ">E-mail<input type="email" name="email" required autocomplete="username"></label>
       <label class="champ">Mot de passe<input type="password" name="mdp" required minlength="10" autocomplete="current-password"></label>
       ${message ? `<p class="erreur">${esc(message)}</p>` : ""}
       <button class="bouton plein" type="submit">Se connecter</button>
-      <button class="lien-bouton" type="button" id="creer">Première fois ? Créer le compte administrateur</button>
-    </form>`;
+      <p class="petit bo-connexion-note">${icone("cle")} Chaque connexion est enregistrée.</p>
+    </form>
+    <a class="bo-retour-site" href="./#/vitrine">‹ Retour au site</a>`;
   const f = document.getElementById("connexion");
   f.addEventListener("submit", async e => {
     e.preventDefault();
     const { error } = await supabase.auth.signInWithPassword({ email: f.email.value.trim(), password: f.mdp.value });
     if (error) return ecranConnexion(error.message.includes("Email not confirmed") ? "Confirmez d'abord votre e-mail (lien reçu par e-mail)." : "E-mail ou mot de passe incorrect.");
     demarrer();
-  });
-  document.getElementById("creer").addEventListener("click", async () => {
-    if (!f.reportValidity()) return;
-    const { error } = await supabase.auth.signUp({ email: f.email.value.trim(), password: f.mdp.value });
-    ecranConnexion(error ? error.message : "Compte créé. Ouvrez l'e-mail de confirmation reçu, cliquez sur le lien, puis revenez vous connecter.");
   });
 }
 
@@ -76,11 +85,16 @@ const suspect = i => /(https?:\/\/|www\.|\b[a-z0-9-]+\.(online|xyz|top|site|clic
   : i.telephone && !/^(\+33|0)[1-9]\d{8}$/.test(String(i.telephone).replace(/[\s.-]/g, "")) ? "Téléphone invalide" : "";
 const TYPES_INSCRIPTION = { client: "Client", cleaneur: "Cleaneur", conciergerie: "Conciergerie", rappel: "À rappeler" };
 const CRENEAUX_RAPPEL = { matin: "le matin", midi: "à midi", apres_midi: "l'après-midi", soir: "en soirée" };
-let onglet = "demandes";
+let onglet = "accueil";
 
 /** Rubriques du back-office : identifiant, nom, icône. */
-const RUBRIQUES_BO = [["prelancement", "Pré-lancement", "equipe"], ["ouverture", "Ouverture des réservations", "cle"], ["demandes", "Demandes", "calendrier"], ["inscriptions", "Inscriptions au lancement", "avis"], ["dossiers", "Dossiers Cleaneurs", "cleaneurs"], ["carte", "Carte des Cleaners", "position"], ["cesu", "Emploi CESU", "document"],
-  ["litiges", "Litiges", "garantie"], ["controle", "Contrôle des Cleaneurs", "photo"], ["support", "Support", "telephone"], ["secteurs", "Secteurs à recruter", "position"], ["zones", "Zones et partenaires", "position"], ["risques", "Risques de contournement", "garantie"], ["visites", "Visites", "instantane"], ["ia", "Cleaneroo AI", "instantane"], ["tarifs", "Tarifs", "paiement"], ["connexions", "Connexions logiciels", "logement"]];
+const RUBRIQUES_BO = [["prelancement", "Pré-lancement", "equipe"], ["ouverture", "Ouverture des réservations", "cle"], ["demandes", "Demandes", "calendrier"], ["inscriptions", "Inscriptions au lancement", "avis"], ["dossiers", "Dossiers Cleaners", "cleaneurs"], ["carte", "Carte des Cleaners", "position"], ["cesu", "Emploi CESU", "document"],
+  ["litiges", "Litiges", "garantie"], ["controle", "Contrôle des Cleaners", "photo"], ["support", "Support", "telephone"], ["secteurs", "Secteurs à recruter", "position"], ["zones", "Zones et partenaires", "position"], ["risques", "Risques de contournement", "garantie"], ["visites", "Visites", "instantane"], ["ia", "Cleaneroo AI", "instantane"], ["tarifs", "Tarifs", "paiement"], ["connexions", "Connexions logiciels", "logement"]];
+/** Menu du haut (2 décembre 2026) : 5 groupes ; le menu de gauche liste les rubriques du groupe ouvert. */
+const GROUPES = [["accueil", "Aujourd'hui", ["accueil"]], ["operations", "Demandes", ["demandes", "litiges", "support"]],
+  ["cleaners", "Cleaners", ["dossiers", "carte", "controle", "secteurs", "cesu"]], ["clients", "Clients", ["inscriptions", "zones", "connexions", "visites"]],
+  ["reglages", "Réglages", ["prelancement", "ouverture", "tarifs", "ia", "risques"]]];
+const groupeDe = id => GROUPES.find(g => g[2].includes(id)) || GROUPES[0];
 let compteurs = {};
 /** Chiffres clés (en tête et pastilles du menu), relus à chaque changement de rubrique. */
 async function chargerCompteurs() {
@@ -97,17 +111,31 @@ async function chargerCompteurs() {
   compteurs = { aVerifier, enLigne, inscrits, inscrits7, litiges, dossiers };
   dessinerNav(); dessinerKpi();
 }
+function dessinerMenuHaut() {
+  const menu = document.getElementById("bo-menu");
+  if (!menu) return;
+  const badges = { operations: [(compteurs.aVerifier || 0) + (compteurs.litiges || 0), "corail"], cleaners: [compteurs.dossiers || 0, "corail"], clients: [compteurs.inscrits7 || 0, "vert"] };
+  const actif = groupeDe(onglet)[0];
+  menu.innerHTML = GROUPES.map(([id, nom, rubs]) => `<button type="button" data-groupe="${id}" class="${id === actif ? "choisi" : ""}"${id === actif ? ' aria-current="page"' : ""}>${nom}${badges[id]?.[0] ? `<b class="bo-badge ${badges[id][1]}">${badges[id][0]}</b>` : ""}</button>`).join("");
+  menu.querySelectorAll("[data-groupe]").forEach(b => b.onclick = () => aller(GROUPES.find(g => g[0] === b.dataset.groupe)[2][0]));
+}
 function dessinerNav() {
+  dessinerMenuHaut();
   const nav = document.getElementById("bo-nav");
   if (!nav) return;
+  const [, nomGroupe, rubs] = groupeDe(onglet);
+  document.querySelector(".bo")?.classList.toggle("bo-mode-accueil", onglet === "accueil");
+  document.body.classList.toggle("bo-fond-photo", onglet === "accueil");
   const badge = { demandes: compteurs.aVerifier, inscriptions: compteurs.inscrits7, dossiers: compteurs.dossiers, litiges: compteurs.litiges };
-  nav.innerHTML = `<div class="bo-marque">Back-office</div>` + RUBRIQUES_BO.map(([id, nom, ico]) => `<button type="button" data-onglet="${id}" class="${onglet === id ? "choisi" : ""}">
+  nav.innerHTML = `<div class="bo-marque">${nomGroupe}</div>` + RUBRIQUES_BO.filter(([id]) => rubs.includes(id)).map(([id, nom, ico]) => `<button type="button" data-onglet="${id}" class="${onglet === id ? "choisi" : ""}">
     ${icone(ico)}<span>${nom}</span>${badge[id] ? `<span class="badge ${id === "inscriptions" ? "calme" : ""}">${badge[id]}</span>` : ""}</button>`).join("");
   nav.querySelectorAll("[data-onglet]").forEach(bt => bt.onclick = () => { onglet = bt.dataset.onglet; liste(); window.scrollTo(0, 0); });
 }
 function dessinerKpi() {
   const k = document.getElementById("bo-kpi");
   if (!k) return;
+  // Accueil (02/12/2026) : les chiffres sont sur l'écran « Aujourd'hui » ; plus de rangée de compteurs au-dessus des rubriques.
+  k.innerHTML = ""; return;
   const v = x => x ?? "…";
   k.innerHTML = [["demandes", v(compteurs.aVerifier), "Demandes à vérifier", compteurs.aVerifier > 0], ["demandes", v(compteurs.enLigne), "Prestations en cours", false],
     ["inscriptions", v(compteurs.inscrits), `Inscrits au lancement · +${v(compteurs.inscrits7)} en 7 j`, false], ["dossiers", v(compteurs.dossiers), "Dossiers à vérifier", compteurs.dossiers > 0],
@@ -472,7 +500,15 @@ async function listeSecteurs() {
 }
 
 async function liste() {
-  chargerCompteurs().catch(() => null);
+  const charge = chargerCompteurs().catch(() => null);
+  dessinerNav();
+  if (onglet === "accueil") {
+    await charge;
+    const r = await ecranAccueil(vue, { compteurs, aller, totalOuverture: Object.keys(MANQUES).length });
+    majClocheBO(r?.nonLues);
+    return;
+  }
+  majClocheBO();
   if (onglet === "prelancement") { const { ecranPrelancement } = await import("./gestion-prelancement.js"); return ecranPrelancement(vue, titreBO(), brancherOnglets); }
   if (onglet === "ouverture") return ecranOuverture();
   if (onglet === "inscriptions") return listeInscriptions();
@@ -555,8 +591,14 @@ async function detail(d) {
   document.getElementById("annuler")?.addEventListener("click", () => confirm("Annuler cette demande ?") && maj({ statut: "ANNULEE" }));
 }
 
+/** Pastille de la cloche : alertes non lues des administrateurs. */
+async function majClocheBO(n) {
+  if (n == null) n = (await alertesAdmin().catch(() => [])).filter(x => !x.lu).length;
+  const b = document.getElementById("bo-cloche-nb");
+  if (b) { b.textContent = n > 99 ? "99+" : String(n); b.hidden = !n; }
+}
+
 document.getElementById("deconnexion").addEventListener("click", async e => { e.preventDefault(); await deconnecter(); location.reload(); });
 demarrer();
 
-// Décor animé en fond (étoiles, bulles, éponge qui mousse), comme le tableau de bord du compte.
-decorTableau(true);
+// Décor animé retiré le 2 décembre 2026 : le back-office a sa photo de fond (accueil et connexion).

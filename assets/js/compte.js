@@ -121,6 +121,7 @@ export async function pageCompte(vue, param) {
   // Inscription commencée avec une adresse déjà inscrite, ou e-mail tout juste confirmé : l'espace demandé est ajouté maintenant.
   const ajoute = await appliquerInscriptionEnAttente(p).catch(() => null);
   if (ajoute) { majLienCompte(); location.hash = `#/compte/${ajoute}`; return; }
+  if (p?.role === "admin") { memoriserProfil(p); location.replace("gestion.html"); return; }   // compte administrateur : back-office seulement
   if (!p) { vue.innerHTML = `<section class="bloc"><div class="etroit">${titre("Mon espace")}<p class="erreur">${tr("Le service est momentanément indisponible. Réessayez dans quelques minutes.")}</p></div></section>`; traduire(vue); return; }
   memoriserCoordonnees(p);
   if (await utiliserCodeEquipeGarde()) { location.hash = "#/compte/cleaneur"; return; }

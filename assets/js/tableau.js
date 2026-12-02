@@ -181,6 +181,7 @@ export async function pageTableau(vue) {
   const [profil, demandes, biensLus, cleaneurs] = await Promise.all([monProfil().catch(() => null), demandesDuCompte().catch(() => []),
     synchroniserBiens().catch(() => []), supabase.rpc("cleaneurs_de_mes_demandes").then(r => r.data || []).catch(() => [])]);
   if (location.hash !== ici) return true;
+  if (profil?.role === "admin") { location.replace("gestion.html"); return true; }   // compte administrateur : back-office seulement
   const estPro = (profil?.statuts || []).includes("pro") && profil?.espace === "pro";
   // Démarrage (02/12/2026) : l'adresse de l'inscription devient le premier logement.
   const biens = estPro ? biensLus : await assurerPremierBien(profil, biensLus, "particulier");
