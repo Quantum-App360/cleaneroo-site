@@ -23,8 +23,11 @@ export const envoiRobot = f => !!f.querySelector("[name=site_web]")?.value || Da
 /* ------------------------------------------------------------------ Avant l'ouverture des réservations (interrupteur, 24/11/2026) */
 export function bandeauLancement() {
   if (!reservationsFermees()) return "";
+  // 02/12/2026 (Vincent) : côté client, lancement prévu début 2027 et invitation à créer son espace dès maintenant ;
+  // côté Cleaner, inscriptions ouvertes, gratuites et sans engagement. Le bon message s'affiche selon le mode (CSS).
   return `<div class="lancement"><div class="conteneur">
-    <span><b>Les réservations ouvrent très bientôt</b><span class="message-lancement"> · ${MESSAGE_LANCEMENT}</span></span></div></div>`;
+    <span class="lancement-client"><b>Lancement prévu début 2027</b><span class="message-lancement"> · Créez votre espace gratuit dès maintenant et préparez vos logements.</span> <a href="#/compte/creer">Créer mon espace</a></span>
+    <span class="lancement-cleaner"><b>Inscriptions Cleaner ouvertes</b><span class="message-lancement"> · Gratuites et sans engagement.</span> <a href="#/devenir-cleaneur/inscription">Je m'inscris</a></span></div></div>`;
 }
 
 /* ------------------------------------------------------------------ Chargement (8 novembre 2026) : logo Cleaneroo + silhouette de la page */

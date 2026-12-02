@@ -4170,3 +4170,22 @@ a.ic-statut, a.ic-statut b { color: inherit !important; text-decoration: none; }
 .cesu-preinscription-form .case { display: flex; gap: 10px; align-items: flex-start; }
 .cesu-preinscription-form .cesu-charte-courte { margin: -4px 0 0; padding-left: 22px; font-size: 14px; line-height: 1.45; display: flex; flex-direction: column; gap: 4px; }
 @media (max-width: 520px) { .cesu-preinscription-form .cesu-deux { grid-template-columns: 1fr; } }
+
+/* Bandeau de lancement selon le mode, accroches de lancement (2 décembre 2026, Vincent). */
+.lancement .lancement-cleaner, body.mode-cleaneur .lancement .lancement-client { display: none; }
+body.mode-cleaneur .lancement .lancement-cleaner { display: inline; }
+.lancement a { font-weight: 700; text-decoration: underline; color: inherit; white-space: nowrap; }
+.heros-cleaner .pastille-lancement { margin-bottom: 12px; }
+.ville-ouverte { display: flex; gap: 12px; align-items: flex-start; max-width: 620px; margin: 18px 0 4px; padding: 14px 16px; border-radius: 16px;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); color: #DCEBEE; }
+.ville-ouverte .ico { width: 24px; height: 24px; flex: none; color: #5BE3A6; margin-top: 2px; }
+.ville-ouverte b { display: block; color: #fff; font-size: 16px; margin-bottom: 3px; }
+.ville-ouverte span { font-size: 14.5px; line-height: 1.45; }
+@media (max-width: 859px) {
+  .aa-accroche .aa-lancement { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 9px; border-radius: 999px;
+    background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); color: #fff; font-size: 13px; font-weight: 700; }
+  .aa-accroche .aa-lancement i { width: 8px; height: 8px; border-radius: 50%; background: #FA8C66; box-shadow: 0 0 0 4px rgba(250,140,102,.3); }
+  .aa-accroche .aa-creer { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 14px;
+    border: 1.5px solid rgba(255,255,255,.55); color: #fff; font-size: 15px; font-weight: 700; text-decoration: none; text-align: center; padding: 0 12px; }
+  .aa-accroche .aa-creer .ico { width: 18px; height: 18px; flex: none; }
+}
