@@ -4155,3 +4155,18 @@ a.ic-statut, a.ic-statut b { color: inherit !important; text-decoration: none; }
   body:not(.mode-cleaneur) .heros-2026 .preuves li { color: #DCEBEE; }
   body:not(.mode-cleaneur) .heros-2026 .recommander { color: #DCEBEE; }
 }
+
+/* Pré-inscription Emploi CESU d'un visiteur (2 décembre 2026). */
+.cesu-preinscription-form { display: flex; flex-direction: column; gap: 12px; }
+.cesu-preinscription-form .cesu-deux { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cesu-preinscription-form .cesu-rayon { border: 0; padding: 0; margin: 0; }
+.cesu-preinscription-form .cesu-rayon legend { font-weight: 600; margin-bottom: 8px; }
+.cesu-preinscription-form .pastilles-km { display: flex; flex-wrap: wrap; gap: 8px; }
+.cesu-preinscription-form .pastilles-km label { position: relative; }
+.cesu-preinscription-form .pastilles-km input { position: absolute; opacity: 0; }
+.cesu-preinscription-form .pastilles-km span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--separateur, #E3E8EF); font-weight: 600; cursor: pointer; }
+.cesu-preinscription-form .pastilles-km input:checked + span { border-color: #0DC88D; background: color-mix(in srgb, #0DC88D 18%, transparent); }
+.cesu-preinscription-form .pastilles-km input:focus-visible + span { outline: 2px solid #0DC88D; outline-offset: 2px; }
+.cesu-preinscription-form .case { display: flex; gap: 10px; align-items: flex-start; }
+.cesu-preinscription-form .cesu-charte-courte { margin: -4px 0 0; padding-left: 22px; font-size: 14px; line-height: 1.45; display: flex; flex-direction: column; gap: 4px; }
+@media (max-width: 520px) { .cesu-preinscription-form .cesu-deux { grid-template-columns: 1fr; } }

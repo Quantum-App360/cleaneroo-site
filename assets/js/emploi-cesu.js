@@ -6,7 +6,8 @@
 // en « inscriptions », pré-inscription des salariés seulement, côté employeur fermé : outils/base-cesu-preinscriptions.sql).
 // Routes : #/devenir-cleaneur/cesu (présentation), #/emploi-cesu (inscription en 5 écrans, puis accueil), #/emploi-cesu/compte.
 // Offre, candidature, contrat, passages et récapitulatifs (parties C et D) : fonctions serveur à venir, l'espace les affiche déjà.
-import { supabase, session, deposerDocument } from "./donnees.js";
+import { supabase, session, deposerDocument, creerCompte } from "./donnees.js";
+import { chercherAdresse } from "./cartes.js";
 import { REGLES, euros } from "./regles.js";
 import { tr, traduire, LOCALE } from "./langue.js";
 import { icone } from "./icones.js";
@@ -131,7 +132,7 @@ export async function pageDevenirCesu(vue) {
     <h2 class="titre-section">${tr("Deux façons de travailler avec Cleaneroo")}</h2>${tableauDeuxFacons()}
     <h2 class="titre-section">${tr("Charte du salarié CESU")}</h2>${blocCharte()}
     <h2 class="titre-section">${tr("Mes droits")}</h2>${blocDroits()}
-    <p style="margin-top:18px"><a class="bouton" href="#/emploi-cesu">${tr(etatCesu === "inscriptions" ? "Je me pré-inscris gratuitement" : "Créer mon espace Emploi CESU")}</a></p>
+    <p style="margin-top:18px"><a class="bouton" href="#/emploi-cesu${etatCesu === "inscriptions" ? "/preinscription" : ""}">${tr(etatCesu === "inscriptions" ? "Je me pré-inscris gratuitement" : "Créer mon espace Emploi CESU")}</a></p>
   </div></section>`;
   traduire(vue);
 }
@@ -147,6 +148,8 @@ export async function pageEmploiCesu(vue, sous = "") {
   if (location.hash !== ici) return;
   if (!s) {
     await chargerParametres();
+    if (location.hash !== ici) return;
+    if (etatCesu === "inscriptions" || etatCesu === "public" || sous === "preinscription") return formulairePreinscription(vue);
     vue.innerHTML = `<section class="bloc"><div class="etroit">${bandeauApercu()}<h1>${tr("Mon espace Emploi CESU")}</h1><div class="trait-corail"></div>${blocEtat()}
       <p>${tr(etatCesu === "inscriptions" ? "Connectez-vous, ou créez votre compte, pour vous pré-inscrire." : "Connectez-vous pour créer votre espace Emploi CESU.")}</p><p><a class="bouton" href="#/compte">${tr(etatCesu === "inscriptions" ? "Se connecter ou créer un compte" : "Se connecter")}</a></p></div></section>`;
     traduire(vue); return;
@@ -370,5 +373,70 @@ function ecranCompte(vue, d) {
     await rpc("cesu_supprimer_profil").catch(() => null);
     assistant = { etape: 1 };
     location.hash = "#/devenir-cleaneur/cesu";
+  };
+}
+
+/* ------------------------------------------------------------------ pré-inscription d'un visiteur (02/12/2026, demande de Vincent) */
+// « Je me pré-inscris gratuitement » mène directement ici : prénom, nom, téléphone, e-mail, mot de passe, ville et zone de travail,
+// majorité et charte. Le compte est créé avec ces informations ; l'e-mail doit être confirmé (code à 6 chiffres ou lien), puis le salarié
+// arrive dans son espace Emploi CESU pour terminer son profil (pièce d'identité, tâches, créneaux). Le profil d'emploi est créé côté serveur
+// par le déclencheur apres_inscription_zcesu, qui refait les contrôles. Jamais de numéro de sécurité sociale, d'IBAN ni de nationalité.
+const RAYONS_CESU = [5, 10, 15, 20, 30, 50];
+const emailJetableCesu = e => /@(yopmail|mailinator|guerrillamail|10minutemail|trashmail|tempmail|temp-mail|jetable|maildrop|getnada|dispostable)\./i.test(e);
+function formulairePreinscription(vue) {
+  window.scrollTo(0, 0);
+  vue.innerHTML = `<section class="bloc"><div class="etroit">${bandeauApercu()}<h1>${tr("Pré-inscription Emploi CESU")}</h1><div class="trait-corail"></div>
+    <p>${tr("Gratuit pour vous, sans exception. 2 minutes : nous vous préviendrons dès qu'une offre près de chez vous correspond à votre profil.")}</p>
+    <form class="carte cesu-preinscription-form" data-preinscription novalidate>
+      <div class="cesu-deux"><label class="champ"><span>${tr("Prénom")}</span><input name="prenom" autocomplete="given-name" maxlength="80" required></label>
+        <label class="champ"><span>${tr("Nom")}</span><input name="nom" autocomplete="family-name" maxlength="80" required></label></div>
+      <label class="champ"><span>${tr("Téléphone mobile")}</span><input name="telephone" type="tel" autocomplete="tel" inputmode="tel" placeholder="06 12 34 56 78" required></label>
+      <label class="champ"><span>${tr("E-mail")}</span><input name="email" type="email" autocomplete="email" required></label>
+      <label class="champ"><span>${tr("Mot de passe (10 caractères minimum)")}</span><input name="mdp" type="password" autocomplete="new-password" minlength="10" required></label>
+      <div class="cesu-deux"><label class="champ"><span>${tr("Code postal")}</span><input name="cp" inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="[0-9]{5}" required></label>
+        <label class="champ"><span>${tr("Ville")}</span><input name="ville" autocomplete="address-level2" maxlength="100" required></label></div>
+      <fieldset class="cesu-rayon"><legend>${tr("Je peux travailler jusqu'à")}</legend>
+        <div class="pastilles-km">${RAYONS_CESU.map(k => `<label><input type="radio" name="rayon" value="${k}"${k === 15 ? " checked" : ""}><span>${k} km</span></label>`).join("")}</div>
+        <p class="petit">${tr("autour de chez moi.")}</p></fieldset>
+      <label class="case"><input type="checkbox" name="majeur" required> <span>${tr("J'ai 18 ans ou plus.")}</span></label>
+      <label class="case"><input type="checkbox" name="charte" required> <span>${tr("J'accepte la charte du salarié CESU :")}</span></label>
+      <ol class="cesu-charte-courte">${CESU_CHARTE.map(l => `<li>${tr(l)}</li>`).join("")}</ol>
+      <p class="erreur" data-erreur hidden></p>
+      <button type="submit" class="bouton plein">${tr("Valider ma pré-inscription")}</button>
+      <p class="petit">${tr("Vous recevrez un e-mail pour confirmer votre adresse.")} ${tr("Déjà un compte ?")} <a href="#/compte">${tr("Se connecter")}</a></p>
+    </form>
+    <p class="petit muet">${icone("cadenas")} ${tr("Cleaneroo ne vous demandera jamais votre numéro de sécurité sociale ni vos coordonnées bancaires.")}</p>
+  </div></section>`;
+  traduire(vue);
+  const f = vue.querySelector("[data-preinscription]"), err = vue.querySelector("[data-erreur]");
+  f.cp.oninput = () => { f.cp.value = f.cp.value.replace(/\D/g, "").slice(0, 5); };
+  const dire = t => { err.hidden = false; err.textContent = tr(t); err.scrollIntoView({ block: "center", behavior: "smooth" }); };
+  f.onsubmit = async e => {
+    e.preventDefault(); err.hidden = true;
+    const v = n => (f[n].value || "").trim();
+    const tel = v("telephone").replace(/[^0-9+]/g, "");
+    if (!v("prenom") || !v("nom")) return dire("Indiquez votre prénom et votre nom.");
+    if (!/^(\+33|0)[67]\d{8}$/.test(tel)) return dire("Indiquez un numéro de mobile valide (06 ou 07).");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("email"))) return dire("Indiquez une adresse e-mail valide.");
+    if (emailJetableCesu(v("email"))) return dire("Les adresses e-mail jetables ne sont pas acceptées.");
+    if (f.mdp.value.length < 10) return dire("Le mot de passe doit faire au moins 10 caractères.");
+    if (!/^\d{5}$/.test(v("cp")) || !v("ville")) return dire("Indiquez votre code postal et votre ville.");
+    if (!f.majeur.checked) return dire("Il faut avoir 18 ans ou plus.");
+    if (!f.charte.checked) return dire("Acceptez la charte du salarié CESU pour continuer.");
+    const b = f.querySelector("button[type=submit]"); b.disabled = true;
+    const pos = await chercherAdresse(`${v("cp")} ${v("ville")}`, v("cp")).catch(() => null);
+    const rayon = Number(f.rayon.value) || 15;
+    try {
+      const r = await creerCompte({ email: v("email"), mdp: f.mdp.value, statuts: ["particulier"], prenom: v("prenom"), nom: v("nom"), telephone: tel,
+        codePostal: v("cp"), ville: pos?.ville || v("ville"), redirection: "emploi-cesu",
+        cesu: { code_postal: v("cp"), ville: pos?.ville || v("ville"), lat: pos?.lat ?? null, lon: pos?.lon ?? null, rayon_km: rayon, majeur: true, charte: REGLES.CESU_VERSION_CHARTE } });
+      const { ecranConfirmerEmail } = await import("./compte.js");
+      if (r === "connecte") { location.hash = "#/emploi-cesu"; return; }
+      if (r === "existe") { b.disabled = false; return dire("Cette adresse e-mail a déjà un compte Cleaneroo : connectez-vous, puis ouvrez l'espace Emploi CESU."); }
+      ecranConfirmerEmail(vue, v("email"), "client", "emploi-cesu");
+    } catch (x) {
+      b.disabled = false;
+      dire(/password/i.test(x.message) ? "Ce mot de passe est trop simple : choisissez-en un autre." : /rate|limit/i.test(x.message) ? "Trop d'essais : réessayez dans quelques minutes." : "Le service est momentanément indisponible. Réessayez dans quelques minutes.");
+    }
   };
 }

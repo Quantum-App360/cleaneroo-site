@@ -769,7 +769,7 @@ async function afficherPage() {
     traduire(barre);
   }
   try { document.body.classList.toggle("visiteur", !localStorage.getItem("cleaneroo-moi")); } catch { /* rien */ }   // barre du bas « Je m'inscris » (01/12/2026)
-  document.body.classList.toggle("sans-rappel", route === "reserver" || route === "estimer" || route === "messages" || (route === "devenir-cleaneur" && param === "inscription"));
+  document.body.classList.toggle("sans-rappel", route === "reserver" || route === "estimer" || route === "messages" || (route === "devenir-cleaneur" && (param === "inscription" || param === "cesu")) || route === "emploi-cesu");
   // Pages qui attendent le serveur : animation de chargement pendant l'attente.
   if (route === "messages") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); await pageMessages(vue, chemin.split("/").slice(1).join("/")); return; }
   if (route === "notifications") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); await pageNotifications(vue, param); return; }

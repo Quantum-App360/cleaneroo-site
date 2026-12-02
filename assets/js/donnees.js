@@ -251,7 +251,7 @@ export async function session() {
 export async function creerCompte({ email, mdp, statuts, prenom, nom, societe = "", siretSociete = "", codeParrain = "", secteur = "",
   civilite = "", telephone = "", qualite = "", typeCleaneur = "", engagement = false, codePostal = "", ville = "", zoneLat = null, zoneLon = null,
   siret = "", raisonSociale = "", adresse = "", adresseRegistre = "", siretControle = null, enCreation = false, conditionsCleaner = "",
-  adresseLat = null, adresseLon = null, zoneKm = null }) {
+  adresseLat = null, adresseLon = null, zoneKm = null, cesu = null, redirection = "compte" }) {
   const st = ["particulier", "entreprise", "pro", "hotellerie", "cleaneur"].filter(x => statuts.includes(x));
   const { data, error } = await supabase.auth.signUp({ email, password: mdp,
     options: { data: { canal: (() => { try { return localStorage.getItem("cleaneroo-canal") || ""; } catch { return ""; } })(), statuts: st, prenom, nom, societe, secteur, civilite, telephone, qualite, type_cleaneur: typeCleaneur, engagement_formation: engagement ? "true" : "", siret_societe: siretSociete.replace(/\D/g, ""), code_parrain: codeParrain.trim().toUpperCase().slice(0, 20),
@@ -261,7 +261,9 @@ export async function creerCompte({ email, mdp, statuts, prenom, nom, societe = 
       siret: String(siret).replace(/\D/g, ""), raison_sociale: raisonSociale, adresse, adresse_registre: adresseRegistre,
       siret_controle: siretControle, entreprise_en_creation: enCreation ? "true" : "", conditions_cleaner: conditionsCleaner,
       adresse_lat: adresseLat, adresse_lon: adresseLon, zone_km: zoneKm,
-      role: st.includes("cleaneur") ? "cleaneur" : "client", espace: st.includes("pro") ? "pro" : st.includes("entreprise") ? "entreprise" : "particulier" }, emailRedirectTo: retour("compte") } });
+      // Pré-inscription Emploi CESU (02/12/2026) : lue par le déclencheur apres_inscription_zcesu (outils/base-cesu-preinscription-compte.sql).
+      ...(cesu ? { cesu_preinscription: cesu } : {}),
+      role: st.includes("cleaneur") ? "cleaneur" : "client", espace: st.includes("pro") ? "pro" : st.includes("entreprise") ? "entreprise" : "particulier" }, emailRedirectTo: retour(redirection) } });
   if (error) throw new Error(error.message);
   // Adresse déjà inscrite (par e-mail ou avec Google) : Supabase ne renvoie pas d'erreur et n'envoie AUCUN e-mail (protection
   // contre la recherche d'adresses) ; il le signale par un utilisateur sans identité. Le site ne doit pas annoncer d'e-mail (26/11/2026).
@@ -278,8 +280,8 @@ export async function confirmerCode(email, code) {
 }
 
 /** Renvoie l'e-mail de confirmation d'une inscription (écran « Plus qu'une étape »). */
-export async function renvoyerConfirmation(email) {
-  const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: retour("compte") } });
+export async function renvoyerConfirmation(email, redirection = "compte") {
+  const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: retour(redirection) } });
   if (error) throw new Error(error.message);
 }
 

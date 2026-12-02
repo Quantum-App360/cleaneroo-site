@@ -80,8 +80,8 @@ export async function retourEmail() {
   const vers = new URLSearchParams(location.search).get("vers");
   if (!vers) return;
   await session(); // lit la connexion contenue dans le lien
-  if (vers === "compte") marquerArrivee();
-  history.replaceState(null, "", `${location.pathname}#/compte${vers === "mdp" ? "/mdp" : ""}`);
+  if (vers === "compte" || vers === "emploi-cesu") marquerArrivee();
+  history.replaceState(null, "", `${location.pathname}#/${vers === "emploi-cesu" ? "emploi-cesu" : "compte"}${vers === "mdp" ? "/mdp" : ""}`);
 }
 
 /** En-tête selon le compte : liens de son espace et bouton de compte (prénom, type d'espace), ou liens du visiteur. */
@@ -352,7 +352,7 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
     if (creer) f.querySelector("#erreur-compte").textContent = "";
     if (!creer) {
       const r = await connecter(email, f.mdp.value).catch(() => "erreur");
-      if (r === "ok") { marquerArrivee(); majLienCompte(); return pageCompte(vue); }
+      if (r === "ok") { marquerArrivee(); majLienCompte(); if (apres) { location.hash = `#/${apres}`; return; } return pageCompte(vue); }
       return ecranConnexion(vue, mode, tr(r === "confirmer" ? "Confirmez d'abord votre e-mail : ouvrez le lien reçu, puis connectez-vous." : r === "incorrect" ? "E-mail ou mot de passe incorrect." : "Le service est momentanément indisponible. Réessayez dans quelques minutes."));
     }
     if (inscriptionCleaneur) return inscrireCleaneur(f, email, erreur, vue, type);
@@ -418,7 +418,8 @@ export function ecranCompteExistant(vue, email, roleDefaut, statuts) {
 }
 
 /** Nouvelle adresse : plus qu'une étape. Le lien de l'e-mail connecte directement (retourEmail) et ouvre l'espace créé. */
-export function ecranConfirmerEmail(vue, email, roleDefaut) {
+export function ecranConfirmerEmail(vue, email, roleDefaut, apres = "") {
+  // apres : page à ouvrir une fois l'e-mail confirmé (pré-inscription Emploi CESU : "emploi-cesu", 02/12/2026).
   const cleaneur = roleDefaut === "cleaneur";
   window.scrollTo(0, 0);
   vue.innerHTML = `<section class="bloc"><div class="etroit">${titre(tr("Plus qu'une étape : confirmez votre e-mail"))}
@@ -428,7 +429,7 @@ export function ecranConfirmerEmail(vue, email, roleDefaut) {
       <form data-code class="code-confirmation" novalidate><label class="champ"><span>${tr("Code de confirmation")}</span>
         <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="123456" required></label>
         <button type="submit" class="bouton plein">${tr("Confirmer mon compte")}</button></form>
-      <p class="petit" style="margin:6px 0 0">${tr(cleaneur ? "Vous serez connecté directement et arriverez sur « Mon dossier » pour envoyer vos documents." : "Vous serez connecté directement à votre espace.")}</p>
+      <p class="petit" style="margin:6px 0 0">${tr(apres === "emploi-cesu" ? "Vous serez connecté directement et arriverez dans votre espace Emploi CESU pour terminer votre profil." : cleaneur ? "Vous serez connecté directement et arriverez sur « Mon dossier » pour envoyer vos documents." : "Vous serez connecté directement à votre espace.")}</p>
       <p class="petit muet" style="margin:6px 0 0">${tr("Rien reçu après 2 minutes ? Regardez dans les courriers indésirables (expéditeur Cleaneroo), puis renvoyez l'e-mail.")}</p>
       <div class="boutons-inscription"><button type="button" class="bouton secondaire plein" data-renvoyer>${tr("Renvoyer l'e-mail")}</button>
         <button type="button" class="lien-bouton" data-changer>${tr("Modifier mon adresse e-mail")}</button>
@@ -440,7 +441,7 @@ export function ecranConfirmerEmail(vue, email, roleDefaut) {
     b.textContent = s > 0 ? `${tr("Renvoyer l'e-mail")} (${s--} s)` : (clearInterval(t), b.disabled = false, tr("Renvoyer l'e-mail")); }, 1000); };
   attendre(60);
   b.onclick = async () => {
-    try { await renvoyerConfirmation(email); m.hidden = false; m.className = "note"; m.textContent = tr("E-mail renvoyé."); }
+    try { await renvoyerConfirmation(email, apres || "compte"); m.hidden = false; m.className = "note"; m.textContent = tr("E-mail renvoyé."); }
     catch { m.hidden = false; m.className = "erreur"; m.textContent = tr("Envoi impossible pour le moment : réessayez dans une minute."); }
     attendre(60);
   };
@@ -453,7 +454,7 @@ export function ecranConfirmerEmail(vue, email, roleDefaut) {
     const bt = fc.querySelector("button"); bt.disabled = true;
     const r = await confirmerCode(email, code).catch(() => "erreur");
     bt.disabled = false;
-    if (r === "ok") { marquerArrivee(); majLienCompte(); return pageCompte(vue); }
+    if (r === "ok") { marquerArrivee(); majLienCompte(); if (apres) { location.hash = `#/${apres}`; return; } return pageCompte(vue); }
     m.hidden = false; m.className = "erreur";
     m.textContent = tr(r === "invalide" ? "Code incorrect ou expiré. Vérifiez-le, ou renvoyez l'e-mail pour en recevoir un nouveau." : "Le service est momentanément indisponible. Réessayez dans quelques minutes.");
   };
