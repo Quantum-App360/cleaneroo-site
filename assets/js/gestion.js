@@ -324,7 +324,7 @@ async function listeDossiers() {
 /* Messagerie avec le Cleaner (01/12/2026, Vincent) : la conversation « Cleaneroo · Support » de son compte (fil support:<id>,
  * outils/base-messagerie.sql), lue et écrite directement depuis son dossier. Il la retrouve dans « Messages » de son espace. */
 let minuterieMessagerie = null;
-async function blocMessagerieCleaneur(zone, d, ouvrir, brouillon = "") {
+export async function blocMessagerieCleaneur(zone, d, ouvrir, brouillon = "") {
   if (!zone) return;
   clearInterval(minuterieMessagerie);
   const fil = `support:${d.id}`, qui = esc(d.prenom || "le Cleaner");

@@ -92,8 +92,8 @@ export async function ecranCesu(vue, titre, rebrancher = () => {}) {
 }
 
 /* Fiche d'un salarié pré-inscrit (03/12/2026) : coordonnées, ce qui manque au dossier, relance prête à envoyer.
- * Fonction serveur : public.cesu_fiche_salarie (outils/base-alertes-equipe.sql). La relance part du téléphone ou de la messagerie
- * de l'administrateur (liens tel:, sms:, mailto:) : rien n'est envoyé automatiquement. */
+ * Fonction serveur : public.cesu_fiche_salarie (outils/base-alertes-equipe.sql). La relance part par la messagerie Cleaneroo
+ * (conversation « Cleaneroo · Support » de la personne, notifiée) ; SMS, appel et e-mail restent possibles. */
 export function messageRelanceCesu(f) {
   const POUR_LUI = { "Pièce d'identité": "votre pièce d'identité", "Tâches qu'elle ou il sait faire": "les tâches que vous savez faire",
     "Créneaux de disponibilité": "vos disponibilités (jours et moments)", "Présentation": "une courte présentation de vous",
@@ -123,23 +123,19 @@ async function ficheSalarie(boite, id) {
       ${(f.manques || []).length ? `Il manque : ${f.manques.map(esc).join(", ")}.` : "Rien ne manque : profil à vérifier."}
       <br><span class="petit">Expérience : ${f.experience_ans} an(s)${(f.taches || []).length ? ` · tâches : ${f.taches.map(esc).join(", ")}` : ""}${creneaux ? ` · disponibilités : ${esc(creneaux)}` : ""}${f.salaire_souhaite_c ? ` · salaire souhaité : ${euros(f.salaire_souhaite_c)} net/h` : ""}</span>
       ${f.presentation ? `<br><span class="petit">« ${esc(f.presentation)} »</span>` : ""}</p>
-    <p style="margin:12px 0 4px"><b>Relance</b> <span class="petit">(message prêt, modifiable)</span></p>
-    <textarea data-message-relance rows="7" style="width:100%">${esc(msg)}</textarea>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-      ${tel ? `<a class="bouton petit-bouton" data-envoi="sms" href="#">Envoyer par SMS</a><a class="bouton petit-bouton secondaire" href="tel:${esc(tel)}">Appeler</a>` : ""}
-      <a class="bouton petit-bouton secondaire" data-envoi="mail" href="#">Envoyer par e-mail</a>
-      <button type="button" class="bouton petit-bouton secondaire" data-copier-relance>Copier le message</button></div>
-    <p class="petit muet" style="margin:8px 0 0">Le message part de votre téléphone ou de votre messagerie : rien n'est envoyé automatiquement.</p></div>`;
-  const zone = boite.querySelector("[data-message-relance]");
+    <div data-messagerie-cesu></div>
+    <p class="petit" style="margin:10px 0 0">Autres moyens : ${tel ? `<a href="#" data-autre-envoi="sms">SMS</a> · <a href="tel:${esc(tel)}">appeler</a> · ` : ""}<a href="#" data-autre-envoi="mail">e-mail</a> (avec le même message).</p></div>`;
   boite.querySelector("[data-fermer-fiche]").onclick = () => { boite.innerHTML = ""; };
-  boite.querySelectorAll("[data-envoi]").forEach(a => a.onclick = e => {
+  // Messagerie Cleaneroo (03/12/2026, Vincent) : la conversation « Cleaneroo · Support » du compte, message de relance pré-rempli.
+  const { blocMessagerieCleaneur } = await import("./gestion.js");
+  const zoneMsg = boite.querySelector("[data-messagerie-cesu]");
+  await blocMessagerieCleaneur(zoneMsg, { id: f.id, prenom: f.prenom }, true, msg);
+  const texteActuel = () => zoneMsg.querySelector("textarea")?.value || msg;
+  boite.querySelectorAll("[data-autre-envoi]").forEach(a => a.onclick = e => {
     e.preventDefault();
-    const texte = encodeURIComponent(zone.value);
-    location.href = a.dataset.envoi === "sms" ? `sms:${tel}?&body=${texte}`
+    const texte = encodeURIComponent(texteActuel());
+    location.href = a.dataset.autreEnvoi === "sms" ? `sms:${tel}?&body=${texte}`
       : `mailto:${encodeURIComponent(f.email)}?subject=${encodeURIComponent("Votre pré-inscription Emploi CESU · Cleaneroo")}&body=${texte}`;
   });
-  boite.querySelector("[data-copier-relance]").onclick = async e => {
-    try { await navigator.clipboard.writeText(zone.value); e.target.textContent = "Copié"; } catch { zone.select(); }
-  };
   boite.scrollIntoView({ behavior: "smooth", block: "start" });
 }

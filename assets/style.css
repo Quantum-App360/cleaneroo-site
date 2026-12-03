@@ -3718,6 +3718,9 @@ body.mode-cleaneur .bascule-visiteur { background: rgba(255,255,255,.08); color:
 .bulle-dossier { max-width: 78%; align-self: flex-start; background: var(--creux); border-radius: 14px 14px 14px 4px; padding: 8px 12px; }
 .bulle-dossier.de-moi { align-self: flex-end; background: color-mix(in srgb, var(--marque) 14%, var(--surface)); border-radius: 14px 14px 4px 14px; }
 .bulle-dossier p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.messagerie-dossier .saisie-message { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
+.messagerie-dossier .saisie-message textarea { width: 100%; box-sizing: border-box; resize: vertical; min-height: 64px; border-radius: 14px; border: 1px solid var(--separateur); background: var(--fond); color: var(--texte); padding: 10px 12px; font: inherit; line-height: 1.45; }
+@media (max-width: 620px) { .messagerie-dossier .saisie-message { grid-template-columns: 1fr; } }
 
 /* Transition de l'interrupteur des visiteurs (01/12/2026, version 2) : rideau en cercle, halos, bulles, tuile du logo. */
 .transition-mode { position: fixed; inset: 0; z-index: 200; pointer-events: none; overflow: hidden; display: grid; place-items: center;
