@@ -1,4 +1,5 @@
 // Navigation du site et pages simples. Le parcours de réservation est dans reserver.js.
+import "./demo.js";   // en premier : mode démo du back-office (stockage isolé, base fictive), sans effet hors démo
 import { champCodeParrain, memoriserCodeParrain } from "./parrainage.js";
 import { RUBRIQUES, RACCOURCIS_VITRINE, rubrique, TYPES_LIEU, pastille } from "./catalogue.js";
 import { traduire, traduireCatalogue, selecteurLangue, tr, langue, LOCALE } from "./langue.js";

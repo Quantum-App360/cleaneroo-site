@@ -2,12 +2,14 @@
 // la sécurité est assurée par les règles de la base (dépôt libre, lecture réservée au client concerné et à l'administration).
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/+esm";
 import { REGLES, fixerOuverture } from "./regles.js";
+import { DEMO, clientDemo } from "./demo.js";
 
 export const CONFIG = {
   supabaseUrl: "https://wmxrmnujuqkdgvdtlnai.supabase.co",
   supabaseCle: "sb_publishable_6hnw_AhmOT7nOnqYJOVaSQ_XQSMSZ_H",
 };
-export const supabase = createClient(CONFIG.supabaseUrl, CONFIG.supabaseCle);
+// Mode démo du back-office : base fictive en mémoire, aucune requête vers la vraie base (demo.js).
+export const supabase = DEMO ? clientDemo() : createClient(CONFIG.supabaseUrl, CONFIG.supabaseCle);
 
 // Demandes faites depuis ce navigateur : référence + jeton secret du lien de suivi.
 const CLE_LOCALE = "cleaneroo-mes-demandes";

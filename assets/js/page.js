@@ -1,6 +1,7 @@
 // Pages statiques (référencement) : /menage/<ville>/, /calculateur/, /comparatif/<concurrent>/.
 // Le contenu principal est écrit dans le HTML (généré par outils/generer_pages.py) ; ce script ajoute
 // les prix calculés en direct (même moteur que la réservation), les étapes, la réassurance, le rappel et la langue.
+import "./demo.js";   // en premier : le mode démo suit aussi les pages statiques (même onglet)
 import { RUBRIQUES, TYPES_LIEU, rubrique, formulesPour, ELEMENTS_TEXTILES, TAILLES_CANAPE } from "./catalogue.js";
 import { traduire, traduireCatalogue, selecteurLangue, tr } from "./langue.js";
 import { calculer, entreeEstimation } from "./estimation.js";
