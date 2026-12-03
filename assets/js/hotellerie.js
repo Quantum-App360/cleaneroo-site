@@ -1227,7 +1227,7 @@ export async function pageTourneeEtablissement(vue, chemin) {
   // Hors connexion : bandeau, envoi automatique au retour du réseau.
   const majAttente = () => { const n = enAttente(), b = vue.querySelector("[data-ht-attente]"); if (!b) return;
     b.hidden = !n && !horsLigne();
-    b.textContent = (horsLigne() ? tr("Hors connexion : la tournée continue, tout partira au retour du réseau.") + " " : "") + (n ? `${n} ${tr(n > 1 ? "actions en attente d'envoi" : "action en attente d'envoi")}` : ""); };
+    b.textContent = (horsLigne() ? tr("Hors connexion : la tournée continue, tout partira au retour du réseau. Gardez cette page ouverte.") + " " : "") + (n ? `${n} ${tr(n > 1 ? "actions en attente d'envoi" : "action en attente d'envoi")}` : ""); };
   window.addEventListener("online", async () => { await viderFileTournee(); majAttente(); });
   window.addEventListener("offline", majAttente);
   viderFileTournee().then(majAttente).catch(() => null);
@@ -1235,6 +1235,7 @@ export async function pageTourneeEtablissement(vue, chemin) {
     const ec = courante ? etatDe(courante.id) : null;
     vue.innerHTML = `<section class="bloc"><div class="etroit ht-tournee">
       <span class="surtitre">${tr("Ma tournée")}</span><p class="ht-hors-ligne" data-ht-attente hidden></p><h1>${courante ? `${tr("Logement")} ${esc(courante.code)}` : `${tournee.length} ${tr("logements à faire")}`}</h1>
+      ${!courante ? `<p class="petit ht-info-reseau"><b>${tr("Pas de réseau dans les allées ?")}</b> ${tr("Ouvrez votre tournée avant de partir, quand vous avez du réseau (à l'accueil par exemple), et gardez cette page ouverte : elle continue de marcher sans réseau. Si la page se ferme, rien n'est perdu : tout part à la prochaine ouverture avec du réseau.")}</p>` : ""}
       ${!courante ? `${"BarcodeDetector" in window ? `<button type="button" class="bouton plein" data-ht-scan>${icone("recherche")} ${tr("Scanner le code de la porte")}</button><video data-ht-video playsinline muted hidden></video>` : ""}
         ${tournee.map(x => `<button type="button" class="carte ht-ligne ht-ligne-tournee" data-ht-choisir="${x.id}"><b>${esc(x.code)}</b><span>${tr((NATURES[x.nature] || NATURES.chambre)[0])}</span>
           ${etatDe(x.id).cleaneur_id === moi ? `<span class="ht-pastille" style="background:#0596C4;color:#fff">${tr("Pour moi")}</span>` : ""}
