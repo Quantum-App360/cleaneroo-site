@@ -369,9 +369,9 @@ const VITRINE = {
       ["Qui sont les Cleaners ?", "Des indépendants et des sociétés de nettoyage dont Cleaneroo vérifie le dossier : pièce d'identité, SIRET, assurance RC Pro et attestation URSSAF."],
       ["Et si une chambre n'est pas bien faite ?", "La réception contrôle la chambre et peut demander une reprise. Rien n'est versé au Cleaner tant qu'un signalement est examiné."],
       ["Et en cas de casse ?", "Cleaneroo n'est pas assureur : l'assurance RC Pro du Cleaner ou la vôtre prend en charge. Cleaneroo réunit les preuves et prépare le dossier pour l'assureur."],
-      ["Quand puis-je commencer ?", "Les réservations ouvrent très bientôt. Pré-inscrivez-vous dès maintenant : vous préparez vos chambres, vos étages et vos réservations, et vous êtes prévenu en priorité."]],
+      ["Quand puis-je commencer ?", "Les réservations ouvrent très bientôt. Inscrivez-vous dès maintenant : vous préparez vos chambres, vos étages et vos réservations, et vous êtes prévenu en priorité."]],
     sous: "Une nuit ou deux semaines, en semaine comme le week-end : un prix fixe par chambre, et les Cleaners qu'il faut, chaque jour.",
-    creer: "Pré-inscrire mon hôtel", elements: ["ch_depart", "ch_recouche", "suite"], prix: [["Chambres", ["ch_depart", "ch_recouche", "suite"]], ["Espaces communs", ["salle_commune", "piscine"]]],
+    creer: "Inscrire mon hôtel", elements: ["ch_depart", "ch_recouche", "suite"], prix: [["Chambres", ["ch_depart", "ch_recouche", "suite"]], ["Espaces communs", ["salle_commune", "piscine"]]],
     aPreparer: "Chambres à préparer", outilsTitre: "Des outils pensés pour la réception",
     photos: [["chambre", "Plan des étages", "Chaque chambre avec son état : départ, recouche, en cours, à contrôler, prête."],
       ["lit", "Photo contrôlée par l'IA", "Le Cleaner prend la photo de la chambre terminée : lit fait, salle de bain, serviettes vérifiés."],
@@ -389,9 +389,9 @@ const VITRINE = {
       ["Qui sont les Cleaners ?", "Des indépendants et des sociétés de nettoyage dont Cleaneroo vérifie le dossier : pièce d'identité, SIRET, assurance RC Pro et attestation URSSAF."],
       ["Comment se passe l'état des lieux ?", "Le Cleaner le remplit pièce par pièce, avec l'inventaire, les compteurs et des photos. L'IA compare les photos d'arrivée et de départ, sans jamais fixer de montant."],
       ["Et sans réseau dans les allées ?", "La tournée ouverte à l'accueil continue de marcher sans réseau. Tout part dès que le réseau revient."],
-      ["Quand puis-je commencer ?", "Les réservations ouvrent très bientôt. Pré-inscrivez-vous dès maintenant : vous préparez vos hébergements, vos allées et votre plan, et vous êtes prévenu en priorité."]],
+      ["Quand puis-je commencer ?", "Les réservations ouvrent très bientôt. Inscrivez-vous dès maintenant : vous préparez vos hébergements, vos allées et votre plan, et vous êtes prévenu en priorité."]],
     sous: "Une nuit ou deux semaines, en semaine comme le week-end : un prix fixe par mobil-home, chalet ou lodge, et les Cleaners qu'il faut, chaque jour.",
-    creer: "Pré-inscrire mon camping", elements: ["mh_2", "mh_3", "chalet", "lodge"], prix: [["Hébergements", ["mh_2", "mh_3", "chalet", "lodge"]], ["Espaces communs", ["sanitaires", "salle_commune", "piscine"]]],
+    creer: "Inscrire mon camping", elements: ["mh_2", "mh_3", "chalet", "lodge"], prix: [["Hébergements", ["mh_2", "mh_3", "chalet", "lodge"]], ["Espaces communs", ["sanitaires", "salle_commune", "piscine"]]],
     aPreparer: "Hébergements à préparer", outilsTitre: "Des outils pensés pour l'accueil du camping",
     photos: [["alleeNuit", "Le plan de votre camping", "Importez votre plan : chaque mobil-home, chalet ou lodge s'affiche à sa place, avec la couleur de son état."],
       ["interieurNuit", "États des lieux et photos", "Pièce par pièce, inventaire et compteurs ; l'IA compare les photos d'arrivée et de départ."],
@@ -466,7 +466,7 @@ export function vitrineHotellerie(type = typeVitrine()) {
         <h1 data-ht-titre>${tr(V.titre)}</h1>
         <p data-ht-sous>${tr(V.sous)}</p>
         <div class="ht-boutons"><a class="bouton" href="#ht-calcul">${tr("Calculer ma rotation")}</a><a class="bouton secondaire" href="#/compte/hotellerie" data-ht-creer>${tr(V.creer)}</a></div>
-        ${reservationsFermees() ? `<p class="ht-lancement"><b>${tr("Les réservations ouvrent très bientôt.")}</b> ${tr(MESSAGE_LANCEMENT)} ${tr("Pré-inscrivez-vous : vous êtes prévenu en priorité.")}</p>` : ""}
+        ${reservationsFermees() ? `<p class="ht-lancement"><b>${tr("Les réservations ouvrent très bientôt.")}</b> ${tr(MESSAGE_LANCEMENT)} ${tr("Inscrivez-vous : vous êtes prévenu en priorité.")}</p>` : ""}
       </div></div>
     <div data-ht-corps>${corpsVitrine(type)}</div>
   </div>`;

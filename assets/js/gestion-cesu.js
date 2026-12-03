@@ -9,7 +9,7 @@ import { CESU_AVANT_ACTIVER, ecartsReglages } from "./cesu.js";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const date = d => (d ? new Date(d).toLocaleDateString("fr-FR") : "");
 const ETATS = { off: "Coupé : rien de CESU n'existe sur le site", apercu: "Aperçu : visible seulement des comptes de gestion et des testeurs",
-  inscriptions: "Pré-inscriptions : côté salarié ouvert à tous (présentation, inscription, profil) ; côté employeur fermé (offres, contrats, frais)",
+  inscriptions: "Inscriptions ouvertes : côté salarié ouvert à tous (inscription, profil, dossier) ; côté employeur fermé (offres, contrats, frais) jusqu'au feu vert",
   public: "Public : ouvert à tous" };
 const STATUTS = { INCOMPLET: "Incomplet", EN_VERIFICATION: "À vérifier", VALIDE: "Validé", RETIRE: "Retiré" };
 const SIGNALEMENTS = { salaire_non_recu: "Salaire non reçu", desaccord_heures: "Désaccord sur les heures", declaration_retard: "Déclaration en retard", autre: "Autre" };
@@ -24,7 +24,7 @@ export async function ecranCesu(vue, titre, rebrancher = () => {}) {
   const ecarts = ecartsReglages(r);
   vue.innerHTML = `${titre}
     <p class="muet">Le particulier est l'employeur ; Cleaneroo met en relation et ne verse aucun salaire. Gratuit pour le salarié.</p>
-    <h2 class="titre-section" style="margin-top:6px">Salariés pré-inscrits (${(g.profils || []).length})</h2>
+    <h2 class="titre-section" style="margin-top:6px">Salariés inscrits (${(g.profils || []).length})</h2>
     <p class="petit">Cliquez sur une personne pour voir ses coordonnées, ce qui manque à son dossier, et la relancer.</p>
     <div data-fiche></div>
     ${(g.profils || []).length ? `<table class="tableau-simple"><tr><th>Inscrit le</th><th>Nom</th><th>Secteur</th><th>Expérience</th><th>Salaire souhaité</th><th>Majeur</th><th>Pièce d'identité</th><th>Statut</th><th></th></tr>
@@ -99,7 +99,7 @@ export function messageRelanceCesu(f) {
     "Créneaux de disponibilité": "vos disponibilités (jours et moments)", "Présentation": "une courte présentation de vous",
     "Confirmation de l'adresse e-mail": "la confirmation de votre adresse e-mail (lien reçu par e-mail)" };
   const manques = (f.manques || []).map(m => POUR_LUI[m] || m);
-  return `Bonjour ${f.prenom || ""},\n\nMerci pour votre pré-inscription à l'emploi CESU sur Cleaneroo.`
+  return `Bonjour ${f.prenom || ""},\n\nMerci pour votre inscription à l'emploi CESU sur Cleaneroo.`
     + (manques.length ? ` Pour que des particuliers puissent vous proposer un emploi, il reste à compléter dans votre espace :\n${manques.map(m => `- ${m}`).join("\n")}\n\nConnectez-vous sur cleaneroo.fr, rubrique Emploi CESU : cela prend quelques minutes.`
       : " Votre profil est complet : nous le vérifions et revenons vers vous rapidement.")
     + `\n\nL'équipe Cleaneroo`;
@@ -135,7 +135,7 @@ async function ficheSalarie(boite, id) {
     e.preventDefault();
     const texte = encodeURIComponent(texteActuel());
     location.href = a.dataset.autreEnvoi === "sms" ? `sms:${tel}?&body=${texte}`
-      : `mailto:${encodeURIComponent(f.email)}?subject=${encodeURIComponent("Votre pré-inscription Emploi CESU · Cleaneroo")}&body=${texte}`;
+      : `mailto:${encodeURIComponent(f.email)}?subject=${encodeURIComponent("Votre inscription Emploi CESU · Cleaneroo")}&body=${texte}`;
   });
   boite.scrollIntoView({ behavior: "smooth", block: "start" });
 }

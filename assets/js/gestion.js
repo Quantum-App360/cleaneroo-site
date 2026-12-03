@@ -106,7 +106,7 @@ const CRENEAUX_RAPPEL = { matin: "le matin", midi: "à midi", apres_midi: "l'apr
 let onglet = "accueil";
 
 /** Rubriques du back-office : identifiant, nom, icône. */
-const RUBRIQUES_BO = [["prelancement", "Préparation du lancement", "equipe"], ["ouverture", "Ouverture des réservations", "cle"], ["demandes", "Demandes", "calendrier"], ["inscriptions", "Formulaires et rappels", "avis"], ["dossiers", "Dossiers Cleaners", "cleaneurs"], ["carte", "Carte des Cleaners", "position"], ["cesu", "Salariés CESU (pré-inscriptions)", "document"],
+const RUBRIQUES_BO = [["prelancement", "Préparation du lancement", "equipe"], ["ouverture", "Ouverture des réservations", "cle"], ["demandes", "Demandes", "calendrier"], ["inscriptions", "Formulaires et rappels", "avis"], ["dossiers", "Dossiers Cleaners", "cleaneurs"], ["carte", "Carte des Cleaners", "position"], ["cesu", "Salariés CESU", "document"],
   ["litiges", "Litiges", "garantie"], ["controle", "Contrôle : selfies et avertissements", "photo"], ["support", "Support", "telephone"], ["secteurs", "Villes où recruter", "position"], ["zones", "Zones et partenaires", "position"], ["risques", "Risques de contournement", "garantie"], ["visites", "Visites", "instantane"], ["ia", "Cleaneroo AI", "instantane"], ["tarifs", "Tarifs", "paiement"], ["connexions", "Connexions logiciels", "logement"], ["comptes", "Tous les comptes", "equipe"], ["notifications", "Notifications", "cloche"], ["moncompte", "Mon compte", "equipe"]];
 /** Menu du haut (2 décembre 2026) : 5 groupes ; le menu de gauche liste les rubriques du groupe ouvert. */
 const GROUPES = [["accueil", "Aujourd'hui", ["accueil", "notifications", "moncompte"]], ["operations", "Demandes", ["demandes", "litiges", "support"]],

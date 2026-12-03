@@ -94,7 +94,7 @@ export function blocContrat(boite, profil, apres = () => {}) {
   // Société Cleaneroo pas encore immatriculée (REGLES.SOCIETE.siret vide) : le contrat se lit, mais ne se signe pas encore.
   if (!REGLES.SOCIETE?.siret) {
     const z = boite.querySelector("[data-zone-contrat]");
-    z.innerHTML = `<p class="note" style="margin-top:12px">${icone("horloge")} ${tr("Signature disponible dès l'immatriculation de la société Cleaneroo. Vous pouvez déjà lire le contrat et poursuivre votre pré-inscription.")}</p>`;
+    z.innerHTML = `<p class="note" style="margin-top:12px">${icone("horloge")} ${tr("Le contrat se signera dès l'immatriculation de la société Cleaneroo, avant votre première mission. En attendant, vous pouvez le lire et envoyer votre dossier complet : il sera vérifié et validé sans attendre.")}</p>`;
     traduire(z); return;
   }
   zoneSignature(boite.querySelector("[data-zone-contrat]"), null, { titre: "Signer le contrat",
@@ -109,7 +109,8 @@ export async function blocCeQuiMeManque(boite) {
   if (!boite.isConnected || !m) return;
   const lignes = [
     [m.dossier === "VALIDE", "Dossier administratif validé"],
-    [m.contrat_signe, "Contrat de prestataire signé"],
+    // Société pas encore immatriculée : le contrat ne se signe pas encore, il ne bloque rien (03/12/2026).
+    REGLES.SOCIETE?.siret ? [m.contrat_signe, "Contrat de prestataire signé"] : [true, "Contrat de prestataire : à signer dès l'immatriculation de Cleaneroo, avant votre première mission"],
     [m.mission_test === "REUSSIE", m.mission_test === "A_REFAIRE" ? `${tr("Première mission accompagnée à refaire")}${m.mission_test_motif ? " : " + m.mission_test_motif : ""}` : "Première mission accompagnée réussie"],
     // Seule la loi bloque une mission (Certibiocide « nuisibles » et « désinfection ») ; les autres modules sont conseillés, jamais bloquants.
     ...(() => { const l = m.formations_manquantes || [], loi = l.filter(x => ["nuisibles", "biocides"].includes(x)), autres = l.length - loi.length;

@@ -49,12 +49,12 @@ const lienExt = (url, texte) => `<a href="${esc(url)}" target="_blank" rel="noop
 /* État « inscriptions » (1er décembre 2026, décision de Vincent) : côté salarié ouvert à tous, côté employeur fermé.
  * On explique au salarié que la mise en relation est gratuite pour lui et on prend sa pré-inscription. */
 const blocPreinscription = () => `<div class="carte cesu-preinscription">
-  <p class="cesu-preinscription-titre">${icone("bouclier-coche")} <b>${tr("Pré-inscription : la mise en relation est gratuite pour vous")}</b></p>
+  <p class="cesu-preinscription-titre">${icone("bouclier-coche")} <b>${tr("Inscription : la mise en relation est gratuite pour vous")}</b></p>
   <ul>
     <li>${tr("Cleaneroo vous présente des particuliers qui cherchent un(e) salarié(e) pour l'entretien régulier de leur domicile, près de chez vous.")}</li>
     <li>${tr("C'est gratuit pour vous, sans exception : la loi interdit de faire payer un service de placement à une personne qui cherche un emploi.")}</li>
     <li>${tr("Votre employeur sera le particulier : il vous déclare et vous paie par le Cesu. Cleaneroo ne prend rien sur votre salaire.")}</li>
-    <li>${tr("Les premières offres arrivent bientôt. Pré-inscrivez-vous dès maintenant : nous vous préviendrons dès qu'une offre près de chez vous correspond à votre profil.")}</li>
+    <li>${tr("Les premières offres arrivent bientôt. Inscrivez-vous dès maintenant : nous vous préviendrons dès qu'une offre près de chez vous correspond à votre profil.")}</li>
   </ul></div>`;
 const bandeauApercu = () => etatCesu === "apercu" ? `<p class="cesu-apercu">${icone("cadenas")} ${tr("Aperçu, non visible du public")}</p>`
   : "";
@@ -132,7 +132,7 @@ export async function pageDevenirCesu(vue) {
     <h2 class="titre-section">${tr("Deux façons de travailler avec Cleaneroo")}</h2>${tableauDeuxFacons()}
     <h2 class="titre-section">${tr("Charte du salarié CESU")}</h2>${blocCharte()}
     <h2 class="titre-section">${tr("Mes droits")}</h2>${blocDroits()}
-    <p style="margin-top:18px"><a class="bouton" href="#/emploi-cesu${etatCesu === "inscriptions" ? "/preinscription" : ""}">${tr(etatCesu === "inscriptions" ? "Je me pré-inscris gratuitement" : "Créer mon espace Emploi CESU")}</a></p>
+    <p style="margin-top:18px"><a class="bouton" href="#/emploi-cesu${etatCesu === "inscriptions" ? "/preinscription" : ""}">${tr(etatCesu === "inscriptions" ? "Je m'inscris gratuitement" : "Créer mon espace Emploi CESU")}</a></p>
   </div></section>`;
   traduire(vue);
 }
@@ -151,7 +151,7 @@ export async function pageEmploiCesu(vue, sous = "") {
     if (location.hash !== ici) return;
     if (etatCesu === "inscriptions" || etatCesu === "public" || sous === "preinscription") return formulairePreinscription(vue);
     vue.innerHTML = `<section class="bloc"><div class="etroit">${bandeauApercu()}<h1>${tr("Mon espace Emploi CESU")}</h1><div class="trait-corail"></div>${blocEtat()}
-      <p>${tr(etatCesu === "inscriptions" ? "Connectez-vous, ou créez votre compte, pour vous pré-inscrire." : "Connectez-vous pour créer votre espace Emploi CESU.")}</p><p><a class="bouton" href="#/compte">${tr(etatCesu === "inscriptions" ? "Se connecter ou créer un compte" : "Se connecter")}</a></p></div></section>`;
+      <p>${tr(etatCesu === "inscriptions" ? "Connectez-vous, ou créez votre compte, pour vous inscrire." : "Connectez-vous pour créer votre espace Emploi CESU.")}</p><p><a class="bouton" href="#/compte">${tr(etatCesu === "inscriptions" ? "Se connecter ou créer un compte" : "Se connecter")}</a></p></div></section>`;
     traduire(vue); return;
   }
   const [donnees] = await Promise.all([rpc("cesu_mon_espace").catch(() => null), chargerParametres()]);
@@ -194,7 +194,7 @@ function ecranInscription(vue, d) {
     <label class="case"><input type="checkbox" name="charte" ${d.charte ? "checked" : ""}> <span>${tr("J'ai lu et j'accepte la charte du salarié CESU.")}</span></label>
     <p class="erreur" data-erreur></p><p><button type="button" class="bouton" data-suivant>${tr("Terminer")}</button></p>`;
   else corps = `<h2>${tr("Votre profil est prêt")}</h2>
-    <p>${tr(etatCesu === "inscriptions" ? "Votre pré-inscription est enregistrée. Cleaneroo vérifie votre dossier et vous préviendra dès que les premières offres près de chez vous seront publiées." : "Cleaneroo vérifie votre dossier. Vous verrez ensuite les offres d'emploi près de chez vous.")}</p>
+    <p>${tr(etatCesu === "inscriptions" ? "Votre inscription est enregistrée. Cleaneroo vérifie votre dossier et vous préviendra dès que les premières offres près de chez vous seront publiées." : "Cleaneroo vérifie votre dossier. Vous verrez ensuite les offres d'emploi près de chez vous.")}</p>
     <p><a class="bouton" href="#/emploi-cesu">${tr("Ouvrir mon espace")}</a></p>`;
   vue.innerHTML = `<section class="bloc"><div class="etroit">${bandeauApercu()}<h1>${tr("Mon espace Emploi CESU")}</h1><div class="trait-corail"></div>${blocEtat()}
     ${p.motif && e < 5 ? `<p class="carte erreur">${tr("Votre profil doit être complété :")} ${esc(p.motif)}</p>` : ""}${pas}<form class="carte cesu-etape" novalidate>${corps}</form>${retour}${bandeauGratuit()}</div></section>`;
@@ -379,7 +379,7 @@ function ecranCompte(vue, d) {
 }
 
 /* ------------------------------------------------------------------ pré-inscription d'un visiteur (02/12/2026, demande de Vincent) */
-// « Je me pré-inscris gratuitement » mène directement ici : prénom, nom, téléphone, e-mail, mot de passe, ville et zone de travail,
+// « Je m'inscris gratuitement » mène directement ici : prénom, nom, téléphone, e-mail, mot de passe, ville et zone de travail,
 // majorité et charte. Le compte est créé avec ces informations ; l'e-mail doit être confirmé (code à 6 chiffres ou lien), puis le salarié
 // arrive dans son espace Emploi CESU pour terminer son profil (pièce d'identité, tâches, créneaux). Le profil d'emploi est créé côté serveur
 // par le déclencheur apres_inscription_zcesu, qui refait les contrôles. Jamais de numéro de sécurité sociale, d'IBAN ni de nationalité.
@@ -387,7 +387,7 @@ const RAYONS_CESU = [5, 10, 15, 20, 30, 50];
 const emailJetableCesu = e => /@(yopmail|mailinator|guerrillamail|10minutemail|trashmail|tempmail|temp-mail|jetable|maildrop|getnada|dispostable)\./i.test(e);
 function formulairePreinscription(vue) {
   window.scrollTo(0, 0);
-  vue.innerHTML = `<section class="bloc"><div class="etroit">${bandeauApercu()}<h1>${tr("Pré-inscription Emploi CESU")}</h1><div class="trait-corail"></div>
+  vue.innerHTML = `<section class="bloc"><div class="etroit">${bandeauApercu()}<h1>${tr("Inscription Emploi CESU")}</h1><div class="trait-corail"></div>
     <p>${tr("Gratuit pour vous, sans exception. 2 minutes : nous vous préviendrons dès qu'une offre près de chez vous correspond à votre profil.")}</p>
     <form class="carte cesu-preinscription-form" data-preinscription novalidate>
       <div class="cesu-deux"><label class="champ"><span>${tr("Prénom")}</span><input name="prenom" autocomplete="given-name" maxlength="80" required></label>
@@ -404,7 +404,7 @@ function formulairePreinscription(vue) {
       <label class="case"><input type="checkbox" name="charte" required> <span>${tr("J'accepte la charte du salarié CESU :")}</span></label>
       <ol class="cesu-charte-courte">${CESU_CHARTE.map(l => `<li>${tr(l)}</li>`).join("")}</ol>
       <p class="erreur" data-erreur hidden></p>
-      <button type="submit" class="bouton plein">${tr("Valider ma pré-inscription")}</button>
+      <button type="submit" class="bouton plein">${tr("Valider mon inscription")}</button>
       <p class="petit">${tr("Vous recevrez un e-mail pour confirmer votre adresse.")} ${tr("Déjà un compte ?")} <a href="#/compte">${tr("Se connecter")}</a></p>
     </form>
     <p class="petit muet">${icone("cadenas")} ${tr("Cleaneroo ne vous demandera jamais votre numéro de sécurité sociale ni vos coordonnées bancaires.")}</p>

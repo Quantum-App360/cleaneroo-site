@@ -104,7 +104,7 @@ function etapeEntreprise() {
   const fiche = etat.controle?.etat === "ok" ? etat.controle.fiche : null;
   return `<h2>${tr("Votre entreprise")}</h2>
     ${soc ? "" : `<label class="case ic-creation"><input type="checkbox" name="enCreation" ${etat.enCreation ? "checked" : ""}>
-      <span><b>${tr("Mon entreprise est en cours de création")}</b><small>${tr("Pas encore de SIRET : vous vous pré-inscrivez maintenant, et vous pourrez recevoir des missions dès que votre SIRET sera actif.")}</small></span></label>`}
+      <span><b>${tr("Mon entreprise est en cours de création")}</b><small>${tr("Pas encore de SIRET : vous vous inscrivez maintenant, et vous pourrez recevoir des missions dès que votre SIRET sera actif.")}</small></span></label>`}
     ${etat.enCreation && !soc ? `<div class="note ic-guide">${icone("document")} ${tr("La micro-entreprise se crée gratuitement en ligne. Notre guide vous indique quoi préparer et quoi faire ensuite.")}
         <a href="#/creer-micro-entreprise" target="_blank" rel="noopener">${tr("Créer ma micro-entreprise")} ›</a></div>`
       : `<label class="champ">${tr("Numéro SIRET (14 chiffres)")}<input name="siret" inputmode="numeric" autocomplete="off" maxlength="17" value="${esc(etat.siret)}" aria-describedby="ic-siret-etat" required></label>
@@ -328,7 +328,7 @@ export function friseSuite(enCreation = false) {
     ["Premières missions", "Signature du contrat, puis votre première mission accompagnée.", false],
   ];
   return `<div class="ic-suite"><h2>${tr("Inscription reçue")}</h2>
-    ${enCreation ? `<p class="note">${tr("Vous êtes pré-inscrit : vous pourrez recevoir des missions dès que votre SIRET sera actif.")}</p>` : ""}
+    ${enCreation ? `<p class="note">${tr("Vous êtes inscrit : vous pourrez recevoir des missions dès que votre SIRET sera actif.")}</p>` : ""}
     <ol class="ic-frise">${etapes.map(([t, d, ok]) => `<li class="${ok ? "faite" : ""}"><span>${ok ? "✓" : ""}</span><div><b>${tr(t)}</b><small>${tr(d)}</small></div></li>`).join("")}</ol></div>`;
 }
 

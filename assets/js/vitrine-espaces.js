@@ -30,7 +30,7 @@ export const VITRINES = {
     ["cleaneurs", "Renforts pour vos pics d'activité", "Des Cleaneurs vérifiés, dans la limite légale chez un même établissement."],
     ["photo", "Compte rendu photo", "Chaque logement est contrôlé, pièce par pièce."]] },
   cleaneur: { nom: "Espace Cleaneur", accroche: "Trouvez des missions près de chez vous, en auto-entrepreneur.", ico: "cleaneurs", video: "cleaneur",
-    documents: "Pièce d'identité, SIRET, assurance RC Pro et attestation URSSAF : vous les envoyez après la pré-inscription, depuis « Mon dossier ».", points: [
+    documents: "Pièce d'identité, SIRET, assurance RC Pro et attestation URSSAF : vous les envoyez après l'inscription, depuis « Mon dossier ».", points: [
     ["position", "Missions près de chez vous", "Choisissez votre secteur, vos prestations et vos disponibilités."],
     ["valide", "Déroulé guidé", "Tâches et photos guidées, signature et compte rendu."],
     ["paiement", "Paiement après validation", "Versé chaque vendredi pour les missions validées jusqu'au mercredi, pourboires compris."],
@@ -38,7 +38,7 @@ export const VITRINES = {
     ["garantie", "Formations conseillées", "Modules et vidéos pour progresser, gratuits et facultatifs. Seuls les certificats exigés par la loi (Certibiocide pour les nuisibles et la désinfection) sont obligatoires."]] },
   // Société de nettoyage (23/11/2026, retour de Vincent) : sa propre page, jamais la présentation de l'auto-entrepreneur.
   societe: { nom: "Espace Société de nettoyage", accroche: "Référencez votre société de nettoyage : des missions près de chez vous pour vos équipes.", ico: "bureaux", video: "cleaneur",
-    documents: "Kbis ou SIRET, assurance RC Pro et attestation URSSAF de la société : vous les envoyez après la pré-inscription, depuis « Mon dossier ».", points: [
+    documents: "Kbis ou SIRET, assurance RC Pro et attestation URSSAF de la société : vous les envoyez après l'inscription, depuis « Mon dossier ».", points: [
     ["cleaneurs", "Vos équipes sur les missions", "Vous attribuez chaque mission à un salarié : photo de vérification du jour, trajet et compte rendu depuis son téléphone."],
     ["calendrier", "Planning de vos salariés", "Toutes les missions de la société et leurs intervenants au même endroit."],
     ["paiement", "Paiement sécurisé", "Versé à la société chaque vendredi, pour les missions validées jusqu'au mercredi."],

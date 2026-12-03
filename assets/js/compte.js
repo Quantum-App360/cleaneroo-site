@@ -274,8 +274,8 @@ function blocInscriptionCleaneur(type) {
   const soc = type === "societe";
   return `<div class="segments" style="margin:0 0 12px"><a href="#/compte/cleaneur/independant" class="${soc ? "" : "choisi"}">${tr("Cleaneur indépendant")}</a>
       <a href="#/compte/cleaneur/societe" class="${soc ? "choisi" : ""}">${tr("Société de nettoyage")}</a></div>
-    <p class="petit" style="margin:0 0 10px">${tr(soc ? "Pré-inscription de votre société : vous enverrez ensuite ses documents (Kbis ou SIRET, RC Pro, attestation URSSAF) depuis « Mon dossier »."
-      : "Pré-inscription en auto-entrepreneur : vous enverrez ensuite vos documents (pièce d'identité, SIRET, RC Pro, attestation URSSAF) depuis « Mon dossier ».")}</p>
+    <p class="petit" style="margin:0 0 10px">${tr(soc ? "Inscription de votre société : vous enverrez ensuite ses documents (Kbis ou SIRET, RC Pro, attestation URSSAF) depuis « Mon dossier »."
+      : "Inscription en auto-entrepreneur : vous enverrez ensuite vos documents (pièce d'identité, SIRET, RC Pro, attestation URSSAF) depuis « Mon dossier ».")}</p>
     ${soc ? "" : `<p class="petit note-micro">${icone("document")} ${tr("Pas encore de SIRET ? Créez votre compte maintenant et suivez notre guide.")} <a href="#/creer-micro-entreprise">${tr("Créer ma micro-entreprise")} ›</a></p>`}
     ${soc ? `<div class="grille-2"><label class="champ">${tr("Raison sociale")}<input name="societe" maxlength="120" autocomplete="organization"></label>
       <label class="champ">${tr("SIRET ou SIREN")}<input name="siretSociete" inputmode="numeric" maxlength="17"></label></div><p class="petit" data-fiche-siret></p>
@@ -337,7 +337,7 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
         : creer ? `<label class="case"><input type="checkbox" name="cgu"> <span>J'accepte les <a href="#/conditions">conditions d'utilisation</a> et la <a href="#/confidentialite">politique de confidentialité</a>.</span></label>` : ""}
       ${message ? `<p class="${ok ? "note" : "erreur"}" style="margin:10px 0 0">${message}</p>` : ""}
       <p class="erreur" id="erreur-compte" style="margin:10px 0 0"></p>
-      <button class="bouton plein" type="submit" style="margin-top:12px">${inscriptionCleaneur ? tr(type === "societe" ? "Pré-inscrire ma société" : "Valider ma pré-inscription") : creer ? (roleDefaut === "salarie" ? tr("Créer mon accès") : roleDefaut === "hotellerie" ? tr("Valider ma pré-inscription") : VITRINES[roleDefaut] ? `${tr("Créer mon espace")} ${tr(NOMS_STATUTS[roleDefaut][0])}` : "Créer mon compte") : "Se connecter"}</button>
+      <button class="bouton plein" type="submit" style="margin-top:12px">${inscriptionCleaneur ? tr(type === "societe" ? "Inscrire ma société" : "Valider mon inscription") : creer ? (roleDefaut === "salarie" ? tr("Créer mon accès") : roleDefaut === "hotellerie" ? tr("Valider mon inscription") : VITRINES[roleDefaut] ? `${tr("Créer mon espace")} ${tr(NOMS_STATUTS[roleDefaut][0])}` : "Créer mon compte") : "Se connecter"}</button>
       ${creer ? "" : `<button class="lien-bouton" type="button" id="mdp-oublie">Mot de passe oublié ?</button>`}
       ${REGLES.CONNEXION_GOOGLE ? `<button class="bouton secondaire plein bouton-google" type="button" id="connexion-google" style="margin-top:10px"><img src="/assets/img/logos/google.png" alt="" width="20" height="20">Continuer avec Google</button>` : ""}
       ${REGLES.CONNEXION_APPLE ? `<button class="bouton plein bouton-apple" type="button" id="connexion-apple" style="margin-top:10px"><img src="/assets/img/logos/apple-blanc.png" alt="" width="18" height="18">Continuer avec Apple</button>` : ""}

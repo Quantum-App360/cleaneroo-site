@@ -86,7 +86,7 @@ export function blocLancementCleaneur() {
 /** Fin de page : un seul parcours, celui de la création du compte Cleaneur. */
 export function pretACommencer() {
   return `<div class="carte pret-commencer"><div><b>${tr("Prêt à commencer ?")}</b>
-    <p class="petit" style="margin:4px 0 0">${tr("Pré-inscription en quelques minutes ; vous envoyez ensuite vos documents depuis votre dossier.")}</p></div>
+    <p class="petit" style="margin:4px 0 0">${tr("Inscription en quelques minutes ; vous envoyez ensuite vos documents depuis votre dossier.")}</p></div>
     <div class="boutons"><a class="bouton" href="#/compte/cleaneur/independant">${tr("Créer mon compte Cleaneur")}</a>
       <a class="bouton secondaire" href="#/compte">${tr("J'ai déjà un compte")}</a></div></div>`;
 }
@@ -110,7 +110,7 @@ export function pageConditionsCleaneurs() {
   return `<section class="bloc"><div class="etroit">
     <h1>${tr("Contrat de prestataire")}</h1><div class="trait-corail"></div>
     <p class="muet">${tr("Contrat de prestataire Cleaneroo")} · ${tr("version")} ${CONTRAT_VERSION}</p>
-    <p class="note">${tr("Lecture seule. Vous signerez le contrat plus tard, depuis votre dossier, après votre pré-inscription.")}</p>
+    <p class="note">${tr("Lecture seule. Vous signerez le contrat plus tard, depuis votre dossier, après votre inscription.")}</p>
     ${CONTRAT.map(([t, x], i) => `<h3 style="margin:22px 0 6px">${i + 1}. ${esc(tr(t))}</h3><p style="margin:0">${esc(texteContrat(x))}</p>`).join("")}
     ${annexeContrat()}
     <div style="margin-top:26px">${pretACommencer()}</div>

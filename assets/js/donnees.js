@@ -261,7 +261,7 @@ export async function creerCompte({ email, mdp, statuts, prenom, nom, societe = 
       siret: String(siret).replace(/\D/g, ""), raison_sociale: raisonSociale, adresse, adresse_registre: adresseRegistre,
       siret_controle: siretControle, entreprise_en_creation: enCreation ? "true" : "", conditions_cleaner: conditionsCleaner,
       adresse_lat: adresseLat, adresse_lon: adresseLon, zone_km: zoneKm,
-      // Pré-inscription Emploi CESU (02/12/2026) : lue par le déclencheur apres_inscription_zcesu (outils/base-cesu-preinscription-compte.sql).
+      // Inscription Emploi CESU (02/12/2026) : lue par le déclencheur apres_inscription_zcesu (outils/base-cesu-preinscription-compte.sql).
       ...(cesu ? { cesu_preinscription: cesu } : {}),
       // Pré-inscription hôtel ou camping (03/12/2026) : lue par le déclencheur apres_inscription_zhotellerie (outils/base-preinscription-hotellerie.sql).
       ...(hotellerieType ? { hotellerie_type: hotellerieType, hotellerie_unites: hotellerieUnites } : {}),
