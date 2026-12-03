@@ -4433,3 +4433,9 @@ body.mode-cleaneur .titre-niveau { color: var(--texte); }
 .ht-plan-reel.placer { cursor: crosshair; outline: 3px dashed #04BEE5; }
 .ht-plan-point { position: absolute; transform: translate(-50%, -50%); min-width: 34px; padding: 3px 6px; border-radius: 9px; font-size: .72rem; font-weight: 800; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(11,47,51,.25); cursor: pointer; }
 .ht-plan-point.choisi { outline: 3px solid #0B2F33; }
+/* Vitrine hôtels et campings (03/12/2026) : prix sur une ligne, bandeau de lancement, exemple d'écran, questions fréquentes. */
+.ht-prix b { white-space: nowrap; padding-left: 12px; }
+.ht-lancement { margin: 16px 0 0 !important; padding: 12px 14px; border-radius: 14px; background: rgba(255,179,92,.16); border: 1px solid rgba(255,179,92,.55); font-size: 15px !important; color: #fff !important; }
+.ht-exemple { margin: 18px 0; } .ht-exemple .ht-ligne h2 { margin: 0; } .ht-exemple .ht-tuile { cursor: default; }
+.ht-faq { display: grid; gap: 10px; margin-bottom: 18px; } .ht-faq details summary { cursor: pointer; } .ht-faq details p { margin: 8px 0 0; }
+.ht-exemple .ht-etiquette { flex: none; }

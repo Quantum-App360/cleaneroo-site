@@ -18,7 +18,7 @@ import { RUBRIQUES, rubrique, TYPES_LOGEMENT, CATEGORIES_BIEN, categorieBien, ty
 import { euros, dateLongue, heure, REGLES, sirenSiretValide } from "./regles.js";
 import { icone } from "./icones.js";
 import { VITRINES, vitrineEspace } from "./vitrine-espaces.js";
-import { vitrineHotellerie, brancherVitrineHotellerie, hubHotellerie, brancherHubHotellerie } from "./hotellerie.js";
+import { vitrineHotellerie, brancherVitrineHotellerie, typeVitrine, hubHotellerie, brancherHubHotellerie } from "./hotellerie.js";
 import { blocMesEspaces } from "./mes-espaces.js";
 import { blocVitrine, brancherVitrine } from "./vitrine.js";
 import { brancherBadges } from "./badge.js";
@@ -320,6 +320,9 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
           <label class="champ">${tr("SIRET ou SIREN")}<input name="siretSociete" inputmode="numeric" maxlength="17"></label>
           <label class="champ">${tr("Raison sociale")}<input name="societe" maxlength="120" autocomplete="organization"></label></div><p class="petit" data-fiche-siret></p>` : ""}
         ${espaceForm === "entreprise" ? champSecteur() : ""}
+        ${espaceForm === "hotellerie" ? `<div class="grille-2"><label class="champ">${tr("Votre établissement")}<select name="hotellerieType">
+            <option value="hotel"${typeVitrine() === "hotel" ? " selected" : ""}>${tr("Hôtel")}</option><option value="camping"${typeVitrine() === "camping" ? " selected" : ""}>${tr("Camping")}</option></select></label>
+          <label class="champ">${tr("Nombre de chambres ou d'hébergements")}<input name="hotellerieUnites" type="number" inputmode="numeric" min="1" max="5000" required></label></div>` : ""}
         <div class="grille-2"><label class="champ">Prénom<input name="prenom" required maxlength="80" autocomplete="given-name"></label>
           <label class="champ">Nom<input name="nom" required maxlength="80" autocomplete="family-name"></label></div>
         ${roleDefaut === "salarie" ? "" : `<label class="champ">${tr(espaceForm === "particulier" ? "Adresse du logement" : "Adresse (siège ou premier site)")}<input name="adresse_rue" required maxlength="160" autocomplete="street-address" placeholder="${tr("Numéro et rue")}"></label>
@@ -334,7 +337,7 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
         : creer ? `<label class="case"><input type="checkbox" name="cgu"> <span>J'accepte les <a href="#/conditions">conditions d'utilisation</a> et la <a href="#/confidentialite">politique de confidentialité</a>.</span></label>` : ""}
       ${message ? `<p class="${ok ? "note" : "erreur"}" style="margin:10px 0 0">${message}</p>` : ""}
       <p class="erreur" id="erreur-compte" style="margin:10px 0 0"></p>
-      <button class="bouton plein" type="submit" style="margin-top:12px">${inscriptionCleaneur ? tr(type === "societe" ? "Pré-inscrire ma société" : "Valider ma pré-inscription") : creer ? (roleDefaut === "salarie" ? tr("Créer mon accès") : VITRINES[roleDefaut] ? `${tr("Créer mon espace")} ${tr(NOMS_STATUTS[roleDefaut][0])}` : "Créer mon compte") : "Se connecter"}</button>
+      <button class="bouton plein" type="submit" style="margin-top:12px">${inscriptionCleaneur ? tr(type === "societe" ? "Pré-inscrire ma société" : "Valider ma pré-inscription") : creer ? (roleDefaut === "salarie" ? tr("Créer mon accès") : roleDefaut === "hotellerie" ? tr("Valider ma pré-inscription") : VITRINES[roleDefaut] ? `${tr("Créer mon espace")} ${tr(NOMS_STATUTS[roleDefaut][0])}` : "Créer mon compte") : "Se connecter"}</button>
       ${creer ? "" : `<button class="lien-bouton" type="button" id="mdp-oublie">Mot de passe oublié ?</button>`}
       ${REGLES.CONNEXION_GOOGLE ? `<button class="bouton secondaire plein bouton-google" type="button" id="connexion-google" style="margin-top:10px"><img src="/assets/img/logos/google.png" alt="" width="20" height="20">Continuer avec Google</button>` : ""}
       ${REGLES.CONNEXION_APPLE ? `<button class="bouton plein bouton-apple" type="button" id="connexion-apple" style="margin-top:10px"><img src="/assets/img/logos/apple-blanc.png" alt="" width="18" height="18">Continuer avec Apple</button>` : ""}
@@ -385,6 +388,7 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
     if (!statuts.length) return erreur("Cochez au moins un statut : Particulier, Entreprise, Conciergerie ou Cleaneur.");
     const avecSociete = statuts.includes("pro") || statuts.includes("entreprise") || statuts.includes("hotellerie");
     if (statuts.includes("entreprise") && !f.secteur.value) return erreur("Choisissez votre secteur d'activité.");
+    if (statuts.includes("hotellerie") && !(Number(f.hotellerieUnites?.value) >= 1)) return erreur("Indiquez le nombre de chambres ou d'hébergements de votre établissement.");
     if (avecSociete && (!f.societe.value.trim() || !sirenSiretValide(f.siretSociete.value)))
       return erreur("Indiquez la raison sociale et un SIRET (14 chiffres) ou un SIREN (9 chiffres) valable.");
     // Adresse obligatoire (02/12/2026, Vincent) : elle sert à vérifier qu'un Cleaner couvre le secteur (alerte de gestion sinon).
@@ -396,6 +400,7 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
       const r = await creerCompte({ email, mdp: f.mdp.value, statuts, prenom: f.prenom.value.trim(), nom: f.nom.value.trim(),
         societe: avecSociete ? f.societe.value.trim() : "", siretSociete: avecSociete ? f.siretSociete.value : "", codeParrain: f.code_parrain.value,
         secteur: statuts.includes("entreprise") ? f.secteur.value : "",
+        ...(statuts.includes("hotellerie") ? { hotellerieType: f.hotellerieType.value, hotellerieUnites: Number(f.hotellerieUnites.value) } : {}),
         ...(f.adresse_rue ? { adresse: [rue, `${cp} ${pos?.ville || vil}`].join(", "), codePostal: cp, ville: pos?.ville || vil, adresseLat: pos?.lat ?? null, adresseLon: pos?.lon ?? null } : {}) });
       oublierCodeParrain();
       if (r === "connecte") { marquerArrivee(); majLienCompte(); return pageCompte(vue); }

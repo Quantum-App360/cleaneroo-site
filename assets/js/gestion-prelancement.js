@@ -31,6 +31,11 @@ export async function ecranPrelancement(vue, titre, brancherOnglets) {
     <div class="grille-2">
       <div class="carte"><h2 style="margin:0 0 8px;font-size:17px">Clients par type</h2>
         ${["particulier", "entreprise", "pro", "hotellerie"].map(k => `<p class="petit" style="margin:4px 0">${NOMS[k]} : <b>${totaux[k] || 0}</b></p>`).join("")}</div>
+      ${(() => { const h = t.hotellerie || {};   // Pré-inscriptions hôtels et campings (03/12/2026)
+        return `<div class="carte"><h2 style="margin:0 0 8px;font-size:17px">Hôtels et campings pré-inscrits</h2>
+          <p class="petit" style="margin:4px 0">Hôtels : <b>${h.hotel || 0}</b> · ${h.hotel_unites || 0} chambres</p>
+          <p class="petit" style="margin:4px 0">Campings : <b>${h.camping || 0}</b> · ${h.camping_unites || 0} hébergements</p>
+          ${(h.liste || []).slice(0, 15).map(x => `<p class="petit muet" style="margin:4px 0">${esc(x.societe || "?")} · ${esc(x.ville || "")} · ${x.type === "hotel" ? "hôtel" : "camping"}${x.unites ? ` · ${x.unites}` : ""} · ${dateHeure(x.le)}</p>`).join("")}</div>`; })()}
       <div class="carte"><h2 style="margin:0 0 8px;font-size:17px">Dossiers des Cleaners</h2>
         ${DOSSIERS.map(([k, n]) => `<p class="petit" style="margin:4px 0">${n} : <b>${(t.dossiers || {})[k] || 0}</b></p>`).join("")}</div>
     </div>

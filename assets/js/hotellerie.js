@@ -5,7 +5,7 @@
 // fonction hotellerie-ia (traduction des signalements, contrôle photo). Les prix viennent du catalogue (jamais calculés par l'IA).
 // Même contenu dans l'appli (Hotellerie.kt).
 import { supabase, reduirePhoto } from "./donnees.js";
-import { REGLES, euros, cleaneursRotation } from "./regles.js";
+import { REGLES, euros, cleaneursRotation, reservationsFermees, MESSAGE_LANCEMENT } from "./regles.js";
 import { ELEMENTS_TEXTILES } from "./catalogue.js";
 import { icone } from "./icones.js";
 import { tr, traduire, langue, LOCALE, LANGUES, choisirLangue } from "./langue.js";
@@ -359,8 +359,14 @@ export const DEMANDES_CLIENT = { menage: "Ménage demandé", pas_menage: "Pas de
    allées ; jamais de chambre ni de suite. */
 const VITRINE = {
   hotel: {
-    photo: "hotel", sous: "Une nuit ou deux semaines, en semaine comme le week-end : un prix fixe par chambre, et les Cleaners qu'il faut, chaque jour.",
-    creer: "Créer mon espace Hôtel", elements: ["ch_depart", "ch_recouche", "suite"], prix: [["Chambres", ["ch_depart", "ch_recouche", "suite"]], ["Espaces communs", ["salle_commune", "piscine"]]],
+    photo: "hotel", titre: "Chaque chambre prête avant l'arrivée du client.", defauts: { ch_depart: 12, ch_recouche: 8, suite: 0 },
+    faq: [["Le linge est-il fourni ?", "Le Cleaner utilise votre linge. Cleaneroo calcule chaque jour le linge à commander à votre blanchisserie, d'après les départs et les recouches."],
+      ["Qui sont les Cleaners ?", "Des indépendants et des sociétés de nettoyage dont Cleaneroo vérifie le dossier : pièce d'identité, SIRET, assurance RC Pro et attestation URSSAF."],
+      ["Et si une chambre n'est pas bien faite ?", "La réception contrôle la chambre et peut demander une reprise. Rien n'est versé au Cleaner tant qu'un signalement est examiné."],
+      ["Et en cas de casse ?", "Cleaneroo n'est pas assureur : l'assurance RC Pro du Cleaner ou la vôtre prend en charge. Cleaneroo réunit les preuves et prépare le dossier pour l'assureur."],
+      ["Quand puis-je commencer ?", "Les réservations ouvrent très bientôt. Pré-inscrivez-vous dès maintenant : vous préparez vos chambres, vos étages et vos réservations, et vous êtes prévenu en priorité."]],
+    sous: "Une nuit ou deux semaines, en semaine comme le week-end : un prix fixe par chambre, et les Cleaners qu'il faut, chaque jour.",
+    creer: "Pré-inscrire mon hôtel", elements: ["ch_depart", "ch_recouche", "suite"], prix: [["Chambres", ["ch_depart", "ch_recouche", "suite"]], ["Espaces communs", ["salle_commune", "piscine"]]],
     aPreparer: "Chambres à préparer", outilsTitre: "Des outils pensés pour la réception",
     photos: [["chambre", "Plan des étages", "Chaque chambre avec son état : départ, recouche, en cours, à contrôler, prête."],
       ["lit", "Photo contrôlée par l'IA", "Le Cleaner prend la photo de la chambre terminée : lit fait, salle de bain, serviettes vérifiés."],
@@ -373,8 +379,14 @@ const VITRINE = {
       ["valide", "Bilan écologique", "Recouches évitées et linge non lavé, comptés sur 30 jours, pour un dossier de label."]],
   },
   camping: {
-    photo: "camping", sous: "Une nuit ou deux semaines, en semaine comme le week-end : un prix fixe par mobil-home, chalet ou lodge, et les Cleaners qu'il faut, chaque jour.",
-    creer: "Créer mon espace Camping", elements: ["mh_2", "mh_3", "chalet", "lodge"], prix: [["Hébergements", ["mh_2", "mh_3", "chalet", "lodge"]], ["Espaces communs", ["sanitaires", "salle_commune", "piscine"]]],
+    photo: "camping", titre: "Chaque hébergement prêt avant l'arrivée des campeurs.", defauts: { mh_2: 10, mh_3: 6, chalet: 0, lodge: 0 },
+    faq: [["Le linge est-il fourni ?", "Le Cleaner utilise votre linge, quand le séjour en comporte. Les campeurs qui apportent le leur n'ont rien à prévoir."],
+      ["Qui sont les Cleaners ?", "Des indépendants et des sociétés de nettoyage dont Cleaneroo vérifie le dossier : pièce d'identité, SIRET, assurance RC Pro et attestation URSSAF."],
+      ["Comment se passe l'état des lieux ?", "Le Cleaner le remplit pièce par pièce, avec l'inventaire, les compteurs et des photos. L'IA compare les photos d'arrivée et de départ, sans jamais fixer de montant."],
+      ["Et sans réseau dans les allées ?", "La tournée ouverte à l'accueil continue de marcher sans réseau. Tout part dès que le réseau revient."],
+      ["Quand puis-je commencer ?", "Les réservations ouvrent très bientôt. Pré-inscrivez-vous dès maintenant : vous préparez vos hébergements, vos allées et votre plan, et vous êtes prévenu en priorité."]],
+    sous: "Une nuit ou deux semaines, en semaine comme le week-end : un prix fixe par mobil-home, chalet ou lodge, et les Cleaners qu'il faut, chaque jour.",
+    creer: "Pré-inscrire mon camping", elements: ["mh_2", "mh_3", "chalet", "lodge"], prix: [["Hébergements", ["mh_2", "mh_3", "chalet", "lodge"]], ["Espaces communs", ["sanitaires", "salle_commune", "piscine"]]],
     aPreparer: "Hébergements à préparer", outilsTitre: "Des outils pensés pour l'accueil du camping",
     photos: [["allee", "Le plan de votre camping", "Importez votre plan : chaque mobil-home, chalet ou lodge s'affiche à sa place, avec la couleur de son état."],
       ["vue", "États des lieux et photos", "Pièce par pièce, inventaire et compteurs ; l'IA compare les photos d'arrivée et de départ."],
@@ -388,13 +400,29 @@ const VITRINE = {
   },
 };
 const ICONES_VITRINE = { qr: "cle", feuille: "repeter", linge: "stock", meteo: "cloche", goutte: "outil" };
+const EXEMPLE_VITRINE = {
+  hotel: [["Étage 2", [["201", "controle"], ["202", "en_cours", "11:40"], ["203", "depart", null, "15:00"], ["204", "recouche"], ["205", "a_controler"], ["206", "occupe"], ["207", "npd"], ["208", "depart", null, "14:00", true]]]],
+  camping: [["A", [["A1", "controle"], ["A2", "en_cours", "11:20"], ["A3", "depart", null, "16:00"], ["A4", "a_controler"], ["A5", "occupe"]]],
+    ["B", [["B1", "depart", null, "15:00"], ["B2", "controle"], ["B3", "libere"], ["B4", "occupe"], ["B5", "hors_service"]]]],
+};
+function exempleVitrine(type) {
+  const tuile = ([code, st, pret, arrivee, vip]) => { const [l, bg, c] = ETATS[st];
+    return `<div class="ht-tuile" style="background:${bg};color:${c}"><b>${code}${vip ? ' <i class="ht-vip">VIP</i>' : ""}</b><small>${tr(l)}</small>${pret ? `<small>${tr("Prêt vers")} ${heureCourte(pret)}</small>` : ""}${arrivee ? `<small>${tr("Arrivée")} ${heureCourte(arrivee)}</small>` : ""}</div>`; };
+  const ex = EXEMPLE_VITRINE[type];
+  const plan = type === "hotel"
+    ? ex.map(([n, us]) => `<div class="ht-etage"><div class="ht-rangee">${us.filter((u, i) => i % 2 === 0).map(tuile).join("")}</div><div class="ht-couloir">${tr("Couloir")} · ${tr(n)}</div><div class="ht-rangee">${us.filter((u, i) => i % 2 === 1).map(tuile).join("")}</div></div>`).join("")
+    : ex.map(([n, us]) => `<div class="ht-allee"><small>${tr("Allée")} ${n}</small><div class="ht-rangee">${us.map(tuile).join("")}</div></div>`).join("");
+  return `<div class="carte ht-exemple"><div class="ht-ligne"><h2>${tr(type === "hotel" ? "Votre réception, chaque matin" : "Votre accueil, chaque matin")}</h2><span class="ht-etiquette">${tr("Exemple")}</span></div>
+    <p class="petit">${tr(type === "hotel" ? "Données inventées, pour vous montrer l'écran de la réception : l'état de chaque chambre et l'heure où elle sera prête." : "Données inventées, pour vous montrer l'écran de l'accueil : l'état de chaque hébergement et l'heure où il sera prêt.")}</p>
+    ${plan}</div>`;
+}
 function corpsVitrine(type) {
   const V = VITRINE[type];
   const prixLigne = id => `<div class="ht-prix"><span>${tr(elt(id).nom)}</span><b>${euros(elt(id).prixC)}</b></div>`;
   return `<div class="ht-grille-2">
       <div class="carte ht-sombre" id="ht-calcul"><span class="surtitre">${tr("Calculateur")}</span><h2>${tr("Votre rotation du jour en 10 secondes")}</h2>
-        <div class="ht-puces" data-ht-elements>${V.elements.map((id, i) => `<button type="button" data-ht-element="${id}" class="${i ? "" : "choisi"}">${tr(elt(id).nom)}</button>`).join("")}</div>
-        <label class="ht-curseur"><span>${tr(V.aPreparer)} <b data-ht-n>20</b></span><input type="range" min="1" max="150" value="20" data-ht-nombre></label>
+        <p class="petit">${tr(V.aPreparer)} : <b data-ht-n>0</b></p>
+        ${V.elements.map(id => `<label class="ht-curseur"><span>${tr(elt(id).nom)} <b data-ht-n-el="${id}">${V.defauts[id]}</b></span><input type="range" min="0" max="150" value="${V.defauts[id]}" data-ht-nombre="${id}"></label>`).join("")}
         <div class="ht-resultats"><div><small>${tr("Prix")}</small><b data-ht-prix>—</b></div><div><small>${tr("Travail")}</small><b data-ht-temps>—</b></div><div><small>${tr("Cleaners")}</small><b data-ht-cleaners>—</b></div></div>
         <p class="petit">${tr("Pour finir en 6 heures, de 10 h à 16 h.")} ${tr("Minimum de commande :")} ${euros(REGLES.MINIMUM_COMMANDE_HEBERGEMENT_C)}.</p></div>
       <div class="carte"><h2>${tr(type === "hotel" ? "Un prix fixe par chambre" : "Un prix fixe par hébergement")}</h2><p class="petit">${tr("Pas de devis, pas d'embauche saisonnière.")}</p>
@@ -407,22 +435,33 @@ function corpsVitrine(type) {
     <div class="ht-grille-3">
       ${V.outils.map(([ic, t, d]) => `<div class="carte">${icone(ICONES_VITRINE[ic] || ic, { tuile: true })}<b>${tr(t)}</b><p class="petit">${tr(d)}</p></div>`).join("")}
     </div>
+    ${exempleVitrine(type)}
+    <h2 class="titre-section">${icone("message", { tuile: true })}${tr("Questions fréquentes")}</h2>
+    <div class="ht-faq">${V.faq.map(([q, r]) => `<details class="carte"><summary><b>${tr(q)}</b></summary><p class="petit">${tr(r)}</p></details>`).join("")}</div>
     <div class="ht-grille-4">
       ${[["cleaneurs", "Renforts", "Plus de Cleaners les jours de grands départs."], ["garantie", "Dans les règles", "Un même Cleaner au plus 4 jours sur 7 chez vous."],
          ["calendrier", "Agenda iCal", "Vos réservations créent les rotations."], ["document", "Une facture", "Au nom de votre établissement."]]
         .map(([ic, t, d]) => `<div class="carte">${icone(ic, { tuile: true })}<b>${tr(t)}</b><p class="petit">${tr(d)}</p></div>`).join("")}
     </div>`;
 }
-export function vitrineHotellerie(type = "camping") {
-  const V = VITRINE[type];
+const CLE_VITRINE = "cleaneroo-vitrine-hotellerie";
+export function typeVitrine() {
+  const m = /hotellerie\/(hotel|camping)\b/.exec(typeof location === "undefined" ? "" : location.hash);
+  if (m) return m[1];
+  try { const t = localStorage.getItem(CLE_VITRINE); if (VITRINE[t]) return t; } catch { /* rien */ }
+  return "camping";
+}
+export function vitrineHotellerie(type = typeVitrine()) {
+  const V = VITRINE[type] ? VITRINE[type] : VITRINE.camping; type = VITRINE[type] ? type : "camping";
   return `<div class="ht-vitrine" id="ht-vitrine">
     <div class="ht-heros"><img data-ht-photo src="${PHOTOS[V.photo][0]}" alt="${tr(PHOTOS[V.photo][1])}">
       <div class="ht-heros-texte"><div class="ht-onglets" role="tablist" aria-label="${tr("Type d'établissement")}">
         <button type="button" role="tab" data-ht-type="camping" aria-selected="${type === "camping"}">${tr("Camping")}</button><button type="button" role="tab" data-ht-type="hotel" aria-selected="${type === "hotel"}">${tr("Hôtel")}</button></div>
         <span class="ht-etiquette">${tr("Hôtels et campings")}</span>
-        <h1>${tr("Chaque départ, prêt pour la prochaine arrivée.")}</h1>
+        <h1 data-ht-titre>${tr(V.titre)}</h1>
         <p data-ht-sous>${tr(V.sous)}</p>
-        <div class="ht-boutons"><a class="bouton" href="#ht-calcul">${tr("Calculer ma rotation")}</a><a class="bouton secondaire" href="#/compte/creer" data-ht-creer>${tr(V.creer)}</a></div>
+        <div class="ht-boutons"><a class="bouton" href="#ht-calcul">${tr("Calculer ma rotation")}</a><a class="bouton secondaire" href="#/compte/hotellerie" data-ht-creer>${tr(V.creer)}</a></div>
+        ${reservationsFermees() ? `<p class="ht-lancement"><b>${tr("Les réservations ouvrent très bientôt.")}</b> ${tr(MESSAGE_LANCEMENT)} ${tr("Pré-inscrivez-vous : vous êtes prévenu en priorité.")}</p>` : ""}
       </div></div>
     <div data-ht-corps>${corpsVitrine(type)}</div>
   </div>`;
@@ -433,25 +472,29 @@ export function brancherVitrineHotellerie(racine) {
     const t = b.dataset.htType, V = VITRINE[t], img = v.querySelector("[data-ht-photo]");
     img.src = PHOTOS[V.photo][0]; img.alt = tr(PHOTOS[V.photo][1]);
     v.querySelector("[data-ht-sous]").textContent = tr(V.sous);
+    v.querySelector("[data-ht-titre]").textContent = tr(V.titre);
+    try { localStorage.setItem(CLE_VITRINE, t); } catch { /* rien */ }
+    const sel = document.querySelector("#form-compte [name=hotellerieType]"); if (sel) sel.value = t;
     v.querySelector("[data-ht-creer]").textContent = tr(V.creer);
-    v.querySelector("[data-ht-corps]").innerHTML = corpsVitrine(t);
+    v.querySelector("[data-ht-corps]").innerHTML = corpsVitrine(t); traduire(v.querySelector("[data-ht-corps]"));
     v.querySelectorAll("[data-ht-type]").forEach(x => x.setAttribute("aria-selected", String(x === b)));
     brancherCalcul(t);
   });
-  let id = "mh_2";
+  // Calculateur (03/12/2026) : un curseur par type de logement, prix et temps additionnés.
   const maj = () => {
-    const n = Number(v.querySelector("[data-ht-nombre]").value) || 1, e = elt(id), minutes = e.minutes * n;
+    let n = 0, minutes = 0, prixC = 0;
+    v.querySelectorAll("[data-ht-nombre]").forEach(c => { const k = Number(c.value) || 0, e = elt(c.dataset.htNombre);
+      n += k; minutes += e.minutes * k; prixC += e.prixC * k; v.querySelector(`[data-ht-n-el="${c.dataset.htNombre}"]`).textContent = k; });
     v.querySelector("[data-ht-n]").textContent = n;
-    v.querySelector("[data-ht-prix]").textContent = euros(Math.max(REGLES.MINIMUM_COMMANDE_HEBERGEMENT_C, e.prixC * n));
+    v.querySelector("[data-ht-prix]").textContent = n ? euros(Math.max(REGLES.MINIMUM_COMMANDE_HEBERGEMENT_C, prixC)) : "—";
     v.querySelector("[data-ht-temps]").textContent = hm(minutes);
-    v.querySelector("[data-ht-cleaners]").textContent = cleaneursRotation(minutes);
+    v.querySelector("[data-ht-cleaners]").textContent = minutes ? cleaneursRotation(minutes) : 0;
   };
-  const brancherCalcul = t => {
-    id = VITRINE[t].elements[0];
-    v.querySelectorAll("[data-ht-element]").forEach(b => b.onclick = () => { id = b.dataset.htElement; v.querySelectorAll("[data-ht-element]").forEach(x => x.classList.toggle("choisi", x === b)); maj(); });
-    v.querySelector("[data-ht-nombre]").oninput = maj;
-    maj();
-  };
+  const brancherCalcul = () => { v.querySelectorAll("[data-ht-nombre]").forEach(c => c.oninput = maj); maj(); };
+  // « Pré-inscrire » : sur la page d'inscription, on descend au formulaire (avec le bon type d'établissement).
+  v.querySelector("[data-ht-creer]").onclick = ev => { const f = document.querySelector("#form-compte"); if (!f) return;
+    ev.preventDefault(); const sel = f.querySelector("[name=hotellerieType]"), t = v.querySelector('[data-ht-type][aria-selected="true"]')?.dataset.htType;
+    if (sel && t) sel.value = t; f.scrollIntoView({ behavior: "smooth", block: "start" }); };
   brancherCalcul(v.querySelector('[data-ht-type][aria-selected="true"]')?.dataset.htType || "camping");
 }
 
