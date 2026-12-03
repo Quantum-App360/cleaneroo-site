@@ -18,6 +18,7 @@ import { RUBRIQUES, rubrique, TYPES_LOGEMENT, CATEGORIES_BIEN, categorieBien, ty
 import { euros, dateLongue, heure, REGLES, sirenSiretValide } from "./regles.js";
 import { icone } from "./icones.js";
 import { VITRINES, vitrineEspace } from "./vitrine-espaces.js";
+import { vitrinePro, brancherVitrinePro, typeVitrinePro } from "./vitrine-pro.js";
 import { vitrineHotellerie, brancherVitrineHotellerie, typeVitrine, hubHotellerie, brancherHubHotellerie } from "./hotellerie.js";
 import { blocMesEspaces } from "./mes-espaces.js";
 import { blocVitrine, brancherVitrine } from "./vitrine.js";
@@ -303,7 +304,7 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
   const choixEspace = creer && !inscriptionCleaneur && !espaceForm;
   const idVitrine = roleDefaut === "cleaneur" && type === "societe" ? "societe" : roleDefaut;
   vue.innerHTML = `<section class="bloc"><div class="etroit">
-    ${VITRINES[idVitrine] ? (idVitrine === "hotellerie" ? vitrineHotellerie() : vitrineEspace(idVitrine)) + `<p class="petit" style="margin:4px 0 12px">${OUVERTURE}</p>` : titre("Mon espace", "Préparez dès maintenant votre espace : profil, biens, demandes ou dossier Cleaneur. " + OUVERTURE)}
+    ${VITRINES[idVitrine] ? (idVitrine === "hotellerie" ? vitrineHotellerie() : idVitrine === "pro" ? vitrinePro() : vitrineEspace(idVitrine)) + `<p class="petit" style="margin:4px 0 12px">${OUVERTURE}</p>` : titre("Mon espace", "Préparez dès maintenant votre espace : profil, biens, demandes ou dossier Cleaneur. " + OUVERTURE)}
     <div class="segments" style="margin:6px 0 14px"><button type="button" data-mode="connexion" class="${creer ? "" : "choisi"}">Se connecter</button>
       <button type="button" data-mode="creer" class="${creer ? "choisi" : ""}">Créer un compte</button></div>
     ${choixEspace ? `<p style="margin:0 0 4px;font-weight:700">${tr("Vous êtes :")}</p><p class="petit" style="margin:0 0 10px">${tr("Choisissez votre profil : le bon formulaire s'ouvre. Vous pourrez ajouter un autre espace plus tard, depuis votre compte.")}</p>
@@ -320,6 +321,9 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
           <label class="champ">${tr("SIRET ou SIREN")}<input name="siretSociete" inputmode="numeric" maxlength="17"></label>
           <label class="champ">${tr("Raison sociale")}<input name="societe" maxlength="120" autocomplete="organization"></label></div><p class="petit" data-fiche-siret></p>` : ""}
         ${espaceForm === "entreprise" ? champSecteur() : ""}
+        ${espaceForm === "pro" ? `<div class="grille-2"><label class="champ">${tr("Votre activité")}<select name="proType">
+            <option value="conciergerie"${typeVitrinePro() === "conciergerie" ? " selected" : ""}>${tr("Conciergerie")}</option><option value="sci"${typeVitrinePro() === "sci" ? " selected" : ""}>${tr("SCI")}</option></select></label>
+          <label class="champ">${tr("Nombre de biens")}<input name="proBiens" type="number" inputmode="numeric" min="1" max="5000" required></label></div>` : ""}
         ${espaceForm === "hotellerie" ? `<div class="grille-2"><label class="champ">${tr("Votre établissement")}<select name="hotellerieType">
             <option value="hotel"${typeVitrine() === "hotel" ? " selected" : ""}>${tr("Hôtel")}</option><option value="camping"${typeVitrine() === "camping" ? " selected" : ""}>${tr("Camping")}</option></select></label>
           <label class="champ">${tr("Nombre de chambres ou d'hébergements")}<input name="hotellerieUnites" type="number" inputmode="numeric" min="1" max="5000" required></label></div>` : ""}
@@ -343,7 +347,7 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
       ${REGLES.CONNEXION_APPLE ? `<button class="bouton plein bouton-apple" type="button" id="connexion-apple" style="margin-top:10px"><img src="/assets/img/logos/apple-blanc.png" alt="" width="18" height="18">Continuer avec Apple</button>` : ""}
     </form>`}</div></section>`;
   traduire(vue);
-  brancherVitrineHotellerie(vue);
+  brancherVitrineHotellerie(vue); brancherVitrinePro(vue);
   vue.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => ecranConnexion(vue, b.dataset.mode, "", false, roleDefaut));
   vue.querySelector("[data-mode-client]")?.addEventListener("click", () => { fixerMode(false); rendreEntete(profilMemorise()); ecranConnexion(vue, "creer", "", false, roleDefaut); });
 
@@ -388,6 +392,7 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
     if (!statuts.length) return erreur("Cochez au moins un statut : Particulier, Entreprise, Conciergerie ou Cleaneur.");
     const avecSociete = statuts.includes("pro") || statuts.includes("entreprise") || statuts.includes("hotellerie");
     if (statuts.includes("entreprise") && !f.secteur.value) return erreur("Choisissez votre secteur d'activité.");
+    if (f.proBiens && !(Number(f.proBiens.value) >= 1)) return erreur("Indiquez le nombre de biens que vous gérez.");
     if (statuts.includes("hotellerie") && !(Number(f.hotellerieUnites?.value) >= 1)) return erreur("Indiquez le nombre de chambres ou d'hébergements de votre établissement.");
     if (avecSociete && (!f.societe.value.trim() || !sirenSiretValide(f.siretSociete.value)))
       return erreur("Indiquez la raison sociale et un SIRET (14 chiffres) ou un SIREN (9 chiffres) valable.");
@@ -400,6 +405,7 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
       const r = await creerCompte({ email, mdp: f.mdp.value, statuts, prenom: f.prenom.value.trim(), nom: f.nom.value.trim(),
         societe: avecSociete ? f.societe.value.trim() : "", siretSociete: avecSociete ? f.siretSociete.value : "", codeParrain: f.code_parrain.value,
         secteur: statuts.includes("entreprise") ? f.secteur.value : "",
+        ...(f.proType ? { proType: f.proType.value, proBiens: Number(f.proBiens.value) } : {}),
         ...(statuts.includes("hotellerie") ? { hotellerieType: f.hotellerieType.value, hotellerieUnites: Number(f.hotellerieUnites.value) } : {}),
         ...(f.adresse_rue ? { adresse: [rue, `${cp} ${pos?.ville || vil}`].join(", "), codePostal: cp, ville: pos?.ville || vil, adresseLat: pos?.lat ?? null, adresseLon: pos?.lon ?? null } : {}) });
       oublierCodeParrain();

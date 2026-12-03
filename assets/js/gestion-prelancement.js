@@ -31,6 +31,11 @@ export async function ecranPrelancement(vue, titre, brancherOnglets) {
     <div class="grille-2">
       <div class="carte"><h2 style="margin:0 0 8px;font-size:17px">Clients par type</h2>
         ${["particulier", "entreprise", "pro", "hotellerie"].map(k => `<p class="petit" style="margin:4px 0">${NOMS[k]} : <b>${totaux[k] || 0}</b></p>`).join("")}</div>
+      ${(() => { const c = t.conciergeries || {};   // Inscriptions conciergeries et SCI (03/12/2026)
+        return `<div class="carte"><h2 style="margin:0 0 8px;font-size:17px">Conciergeries et SCI inscrites</h2>
+          <p class="petit" style="margin:4px 0">Conciergeries : <b>${c.conciergerie || 0}</b> · ${c.conciergerie_biens || 0} biens</p>
+          <p class="petit" style="margin:4px 0">SCI : <b>${c.sci || 0}</b> · ${c.sci_biens || 0} biens</p>
+          ${(c.liste || []).slice(0, 15).map(x => `<p class="petit muet" style="margin:4px 0">${esc(x.societe || "?")} · ${esc(x.ville || "")} · ${x.type === "sci" ? "SCI" : "conciergerie"}${x.biens ? ` · ${x.biens}` : ""} · ${dateHeure(x.le)}</p>`).join("")}</div>`; })()}
       ${(() => { const h = t.hotellerie || {};   // Pré-inscriptions hôtels et campings (03/12/2026)
         return `<div class="carte"><h2 style="margin:0 0 8px;font-size:17px">Hôtels et campings pré-inscrits</h2>
           <p class="petit" style="margin:4px 0">Hôtels : <b>${h.hotel || 0}</b> · ${h.hotel_unites || 0} chambres</p>

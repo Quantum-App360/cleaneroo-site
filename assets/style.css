@@ -4447,3 +4447,9 @@ body.mode-cleaneur .titre-niveau { color: var(--texte); }
   --ico-aplat: rgba(242,194,123,.16); --ico-accent: #F2C27B; }
 .ht-vitrine .carte > .tuile-ico { margin-bottom: 14px; }
 .ht-vitrine .ht-photo-carte img { filter: saturate(.92) contrast(1.04); }
+/* Vitrine Conciergeries et SCI (03/12/2026) : exemple d'écran en liste. */
+.pro-liste { display: grid; gap: 8px; margin-top: 10px; }
+.pro-ligne { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--fond, #F4F8F8); }
+.pro-ligne .petit { grid-column: 1; margin: 0; } .pro-ligne .pro-etat { grid-column: 2; grid-row: 1 / span 2; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+.pro-serre { color: #A23B2C; }
+.ht-prix small.muet { font-weight: 400; }
