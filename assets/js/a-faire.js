@@ -49,6 +49,8 @@ export function aFaireCleaneur(missions, proposees = [], maintenant = Date.now()
 
 /** Calcul pour le compte connecté (mis en cache 90 s). */
 let cache = { le: 0, cle: "", val: null };
+// Démo, mur d'écrans (03/12/2026) : un autre espace vient d'écrire dans la base fictive commune → recalcul immédiat.
+addEventListener("cleaneroo-demo-maj", () => { cache.val = null; });
 export async function calculerAFaire(p) {
   const x = profilsDe(p), cle = `${p?.id}|${x.client}|${x.cleaneur}`;
   if (cache.val && cache.cle === cle && Date.now() - cache.le < 90e3) return cache.val;

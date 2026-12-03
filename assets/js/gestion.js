@@ -44,7 +44,7 @@ async function demarrer() {
   const cloche = document.getElementById("bo-cloche"); cloche.innerHTML = icone("cloche") + `<b class="bo-rond-pastille" id="bo-cloche-nb" hidden></b>`;
   document.getElementById("bo-messages").onclick = () => aller("support");
   // Interrupteur Admin / Démo (03/12/2026, Vincent) : tout le site en démo, compte fictif, rien n'est enregistré (demo.js).
-  document.getElementById("bo-demo-interrupteur").onchange = e => { if (e.target.checked) location.href = "/?demo=tout#/"; };
+  document.getElementById("bo-demo-interrupteur").onchange = e => { if (e.target.checked) location.href = "/demo.html"; };   // sommaire de la démo (pilote), 03/12/2026
   window.addEventListener("pageshow", () => { const c = document.getElementById("bo-demo-interrupteur"); if (c) c.checked = false; });
   // Logo (02/12/2026, Vincent) : pour un administrateur connecté, il ramène à l'accueil « Aujourd'hui » du back-office.
   const logo = document.querySelector(".bo-logo");

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Démo · Cleaneroo</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="favicon.png?v=3">
+  <style>
+    /* Pilote de démo (3 décembre 2026) : réservé aux administrateurs, aucune donnée réelle (les cadres sont en ?demo=). */
+    body { margin: 0; background: #EEF3F3; min-height: 100vh; }
+    .pd-barre { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 18px; color: #fff;
+      background: #04202A; border-bottom: 3px solid #C2452A; font-size: 14px; }
+    .pd-marque { display: flex; align-items: center; gap: 8px; color: #fff; text-decoration: none; font-weight: 800; letter-spacing: .18em; font-size: 13px; }
+    .pd-marque img { width: 28px; height: 28px; }
+    .pd-pastille { padding: 4px 10px; border-radius: 99px; background: #C2452A; font-weight: 800; letter-spacing: 0; font-size: 12px; }
+    .pd-champ { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: #9CC9C2; font-weight: 700; }
+    .pd-champ select { min-height: 36px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); color: #fff; font: inherit; font-size: 14px; padding: 0 8px; }
+    .pd-champ select option { color: #04202A; }
+    .pd-groupe { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); }
+    .pd-groupe button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 0; border-radius: 9px; background: none; color: #CFE3E1; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .pd-groupe button svg { width: 18px; height: 18px; }
+    .pd-groupe button.choisi { background: linear-gradient(120deg, #0A9BD6, #0FA396); color: #fff; }
+    .pd-groupe .drapeau svg { width: 20px; height: 14px; border-radius: 2px; display: block; }
+    .pd-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+    .pd-bouton { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2);
+      background: rgba(255,255,255,.08); color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none; }
+    .pd-bouton.choisi { background: #fff; color: #04202A; }
+    .pd-bouton.sortie { border-color: #C2452A; background: #C2452A; }
+    .pd-bouton svg { width: 18px; height: 18px; }
+    .pd-corps { padding: 22px 22px 60px; }
+    .pd-intro { max-width: 860px; margin: 0 0 18px; }
+    .pd-intro h1 { margin: 0 0 6px; }
+    .pd-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; }
+    .pd-espace { overflow: hidden; border-radius: 22px; background: #fff; box-shadow: 0 18px 40px -24px rgba(4,32,42,.55); display: flex; flex-direction: column; }
+    .pd-photo { position: relative; aspect-ratio: 16 / 7; display: flex; align-items: flex-end; padding: 16px 18px; color: #fff; text-decoration: none;
+      background: linear-gradient(90deg, rgba(4,32,42,.86) 0%, rgba(4,32,42,.45) 50%, rgba(4,32,42,.05) 100%), var(--photo) center / cover #04202A; }
+    .pd-photo h2 { margin: 0; color: #fff; font-size: 21px; display: flex; align-items: center; gap: 10px; }
+    .pd-photo h2 .tuile { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--couleur); }
+    .pd-photo h2 .tuile svg { width: 20px; height: 20px; stroke: #fff; }
+    .pd-texte { padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .pd-texte p { margin: 0; color: var(--texte2); }
+    .pd-ecrans { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pd-ecrans button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 11px; border-radius: 99px; border: 1px solid var(--separateur);
+      background: #F5F9F9; color: var(--texte); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .pd-ecrans button:hover { border-color: #0FA396; color: #0B6E66; }
+    .pd-ecrans button svg { width: 16px; height: 16px; }
+    .pd-ouvrir { margin-top: auto; align-self: flex-start; }
+    .pd-scene { display: flex; justify-content: center; align-items: flex-start; }
+    .pd-cadre { position: relative; overflow: hidden; border-radius: 18px; background: #fff; box-shadow: 0 24px 60px -30px rgba(4,32,42,.7); border: 8px solid #04202A; flex: none; }
+    .pd-cadre.pd-app-ordinateur { border-width: 0; border-radius: 12px; }
+    .pd-cadre iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; background: #fff; }
+    .pd-ecran-titre { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 12px; }
+    .pd-ecran-titre h1 { margin: 0; font-size: 22px; }
+    .pd-mur-choix { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+    .pd-mur-choix label { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 99px; background: #fff; border: 1px solid var(--separateur); font-size: 14px; font-weight: 600; cursor: pointer; }
+    .pd-mur { display: grid; gap: 16px; }
+    .pd-tuile-mur { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .pd-tuile-mur header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .pd-tuile-mur header b { display: flex; align-items: center; gap: 8px; }
+    .pd-tuile-mur header i { width: 12px; height: 12px; border-radius: 50%; background: var(--couleur); }
+    .pd-tuile-mur .pd-bouton { background: #04202A; border-color: #04202A; }
+    .pd-message { max-width: 560px; margin: 60px auto; text-align: center; }
+    .pd-champ select { max-width: 260px; }
+    @media (max-width: 1700px) { .pd-groupe button[data-appareil] span { display: none; } }
+    @media (max-width: 760px) { .pd-barre { padding: 8px 10px; } .pd-actions { margin-left: 0; } .pd-corps { padding: 14px 10px 40px; } }
+  </style>
+  <!-- chargement : généré par outils/generer_pages.py, ne pas modifier à la main -->
+  <script type="importmap">{"imports":{"/assets/js/a-faire.js":"/assets/js/a-faire.js?v=2026120321","/assets/js/abonnement-pro.js":"/assets/js/abonnement-pro.js?v=2026120321","/assets/js/activite-societe.js":"/assets/js/activite-societe.js?v=2026120321","/assets/js/activite.js":"/assets/js/activite.js?v=2026120321","/assets/js/agenda-particulier.js":"/assets/js/agenda-particulier.js?v=2026120321","/assets/js/agenda.js":"/assets/js/agenda.js?v=2026120321","/assets/js/app.js":"/assets/js/app.js?v=2026120321","/assets/js/assistant-ia-reservation.js":"/assets/js/assistant-ia-reservation.js?v=2026120321","/assets/js/assistant-ia.js":"/assets/js/assistant-ia.js?v=2026120321","/assets/js/assistant.js":"/assets/js/assistant.js?v=2026120321","/assets/js/attente.js":"/assets/js/attente.js?v=2026120321","/assets/js/attestations.js":"/assets/js/attestations.js?v=2026120321","/assets/js/avis-clients.js":"/assets/js/avis-clients.js?v=2026120321","/assets/js/avis.js":"/assets/js/avis.js?v=2026120321","/assets/js/badge.js":"/assets/js/badge.js?v=2026120321","/assets/js/carte-client.js":"/assets/js/carte-client.js?v=2026120321","/assets/js/cartes.js":"/assets/js/cartes.js?v=2026120321","/assets/js/catalogue.js":"/assets/js/catalogue.js?v=2026120321","/assets/js/cesu.js":"/assets/js/cesu.js?v=2026120321","/assets/js/choix-prestation.js":"/assets/js/choix-prestation.js?v=2026120321","/assets/js/commun.js":"/assets/js/commun.js?v=2026120321","/assets/js/compte.js":"/assets/js/compte.js?v=2026120321","/assets/js/compteur.js":"/assets/js/compteur.js?v=2026120321","/assets/js/conciergerie.js":"/assets/js/conciergerie.js?v=2026120321","/assets/js/consommables.js":"/assets/js/consommables.js?v=2026120321","/assets/js/controle-cleaneurs.js":"/assets/js/controle-cleaneurs.js?v=2026120321","/assets/js/controle-ecran.js":"/assets/js/controle-ecran.js?v=2026120321","/assets/js/controle.js":"/assets/js/controle.js?v=2026120321","/assets/js/creneaux.js":"/assets/js/creneaux.js?v=2026120321","/assets/js/demande-actions.js":"/assets/js/demande-actions.js?v=2026120321","/assets/js/demandes-bureau.js":"/assets/js/demandes-bureau.js?v=2026120321","/assets/js/demarrage.js":"/assets/js/demarrage.js?v=2026120321","/assets/js/demo-ecrans.js":"/assets/js/demo-ecrans.js?v=2026120321","/assets/js/demo-pilote.js":"/assets/js/demo-pilote.js?v=2026120321","/assets/js/demo.js":"/assets/js/demo.js?v=2026120321","/assets/js/design-system.js":"/assets/js/design-system.js?v=2026120321","/assets/js/devenir-cleaneur.js":"/assets/js/devenir-cleaneur.js?v=2026120321","/assets/js/donnees.js":"/assets/js/donnees.js?v=2026120321","/assets/js/dossier.js":"/assets/js/dossier.js?v=2026120321","/assets/js/emploi-cesu.js":"/assets/js/emploi-cesu.js?v=2026120321","/assets/js/entete.js":"/assets/js/entete.js?v=2026120321","/assets/js/equipe.js":"/assets/js/equipe.js?v=2026120321","/assets/js/equipements.js":"/assets/js/equipements.js?v=2026120321","/assets/js/espaces.js":"/assets/js/espaces.js?v=2026120321","/assets/js/estimation.js":"/assets/js/estimation.js?v=2026120321","/assets/js/etapes-bien.js":"/assets/js/etapes-bien.js?v=2026120321","/assets/js/factures.js":"/assets/js/factures.js?v=2026120321","/assets/js/favoris.js":"/assets/js/favoris.js?v=2026120321","/assets/js/file-attente.js":"/assets/js/file-attente.js?v=2026120321","/assets/js/fond-anime.js":"/assets/js/fond-anime.js?v=2026120321","/assets/js/formations.js":"/assets/js/formations.js?v=2026120321","/assets/js/formules-cleaneur.js":"/assets/js/formules-cleaneur.js?v=2026120321","/assets/js/garantie.js":"/assets/js/garantie.js?v=2026120321","/assets/js/gestion-accueil.js":"/assets/js/gestion-accueil.js?v=2026120321","/assets/js/gestion-carte.js":"/assets/js/gestion-carte.js?v=2026120321","/assets/js/gestion-cesu.js":"/assets/js/gestion-cesu.js?v=2026120321","/assets/js/gestion-ia.js":"/assets/js/gestion-ia.js?v=2026120321","/assets/js/gestion-pilotage.js":"/assets/js/gestion-pilotage.js?v=2026120321","/assets/js/gestion-prelancement.js":"/assets/js/gestion-prelancement.js?v=2026120321","/assets/js/gestion-risques.js":"/assets/js/gestion-risques.js?v=2026120321","/assets/js/gestion-tarifs.js":"/assets/js/gestion-tarifs.js?v=2026120321","/assets/js/gestion-zones.js":"/assets/js/gestion-zones.js?v=2026120321","/assets/js/gestion.js":"/assets/js/gestion.js?v=2026120321","/assets/js/guidage.js":"/assets/js/guidage.js?v=2026120321","/assets/js/guide-video.js":"/assets/js/guide-video.js?v=2026120321","/assets/js/guides.js":"/assets/js/guides.js?v=2026120321","/assets/js/hotellerie.js":"/assets/js/hotellerie.js?v=2026120321","/assets/js/icones.js":"/assets/js/icones.js?v=2026120321","/assets/js/import-biens.js":"/assets/js/import-biens.js?v=2026120321","/assets/js/inscription-cleaner.js":"/assets/js/inscription-cleaner.js?v=2026120321","/assets/js/installation.js":"/assets/js/installation.js?v=2026120321","/assets/js/invitations.js":"/assets/js/invitations.js?v=2026120321","/assets/js/langue.js":"/assets/js/langue.js?v=2026120321","/assets/js/legal.js":"/assets/js/legal.js?v=2026120321","/assets/js/litiges.js":"/assets/js/litiges.js?v=2026120321","/assets/js/menu-lateral.js":"/assets/js/menu-lateral.js?v=2026120321","/assets/js/mes-espaces.js":"/assets/js/mes-espaces.js?v=2026120321","/assets/js/messages.js":"/assets/js/messages.js?v=2026120321","/assets/js/micro-entreprise.js":"/assets/js/micro-entreprise.js?v=2026120321","/assets/js/missions.js":"/assets/js/missions.js?v=2026120321","/assets/js/mode.js":"/assets/js/mode.js?v=2026120321","/assets/js/niveaux.js":"/assets/js/niveaux.js?v=2026120321","/assets/js/notifications.js":"/assets/js/notifications.js?v=2026120321","/assets/js/oeil.js":"/assets/js/oeil.js?v=2026120321","/assets/js/outils-pro.js":"/assets/js/outils-pro.js?v=2026120321","/assets/js/page.js":"/assets/js/page.js?v=2026120321","/assets/js/paiement.js":"/assets/js/paiement.js?v=2026120321","/assets/js/parrainage.js":"/assets/js/parrainage.js?v=2026120321","/assets/js/pass-entretien.js":"/assets/js/pass-entretien.js?v=2026120321","/assets/js/pdf.js":"/assets/js/pdf.js?v=2026120321","/assets/js/periodes.js":"/assets/js/periodes.js?v=2026120321","/assets/js/photos-rubriques.js":"/assets/js/photos-rubriques.js?v=2026120321","/assets/js/prestations-cleaneur.js":"/assets/js/prestations-cleaneur.js?v=2026120321","/assets/js/prix-libre.js":"/assets/js/prix-libre.js?v=2026120321","/assets/js/prix-serveur.js":"/assets/js/prix-serveur.js?v=2026120321","/assets/js/propositions.js":"/assets/js/propositions.js?v=2026120321","/assets/js/qr.js":"/assets/js/qr.js?v=2026120321","/assets/js/qui-sommes-nous.js":"/assets/js/qui-sommes-nous.js?v=2026120321","/assets/js/regles.js":"/assets/js/regles.js?v=2026120321","/assets/js/reputation.js":"/assets/js/reputation.js?v=2026120321","/assets/js/reserver.js":"/assets/js/reserver.js?v=2026120321","/assets/js/retards.js":"/assets/js/retards.js?v=2026120321","/assets/js/signature.js":"/assets/js/signature.js?v=2026120321","/assets/js/siret-officiel.js":"/assets/js/siret-officiel.js?v=2026120321","/assets/js/societe.js":"/assets/js/societe.js?v=2026120321","/assets/js/sons.js":"/assets/js/sons.js?v=2026120321","/assets/js/sous-onglets.js":"/assets/js/sous-onglets.js?v=2026120321","/assets/js/suggestions-adresse.js":"/assets/js/suggestions-adresse.js?v=2026120321","/assets/js/suggestions-entreprise.js":"/assets/js/suggestions-entreprise.js?v=2026120321","/assets/js/suivi-live.js":"/assets/js/suivi-live.js?v=2026120321","/assets/js/supplement.js":"/assets/js/supplement.js?v=2026120321","/assets/js/tableau.js":"/assets/js/tableau.js?v=2026120321","/assets/js/tarifs.js":"/assets/js/tarifs.js?v=2026120321","/assets/js/temoins.js":"/assets/js/temoins.js?v=2026120321","/assets/js/tournee.js":"/assets/js/tournee.js?v=2026120321","/assets/js/traductions.js":"/assets/js/traductions.js?v=2026120321","/assets/js/villes.js":"/assets/js/villes.js?v=2026120321","/assets/js/vitre.js":"/assets/js/vitre.js?v=2026120321","/assets/js/vitrine-espaces.js":"/assets/js/vitrine-espaces.js?v=2026120321","/assets/js/vitrine-pro.js":"/assets/js/vitrine-pro.js?v=2026120321","/assets/js/vitrine.js":"/assets/js/vitrine.js?v=2026120321"}}</script>
+  <link rel="stylesheet" href="/assets/style.css?v=2026120321">
+  <script type="module" src="/assets/js/demo-pilote.js?v=2026120321"></script>
+  <!-- /chargement -->
+</head>
+<body>
+  <main id="pilote"><p class="pd-message">Chargement de la démo…</p></main>
+</body>
+</html>

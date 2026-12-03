@@ -8,7 +8,7 @@
 #   - les traductions des textes locaux des villes dans assets/js/traductions.js (bloc <villes-textes>).
 import io, json, os, re, html
 
-VERSION = "2026120320"
+VERSION = "2026120321"
 DATE_PLAN = "2026-11-06"        # date des pages dans sitemap.xml
 SITE = "https://cleaneroo.fr"
 
@@ -95,6 +95,7 @@ poser_chargement("index.html", "app.js", ['  <link rel="stylesheet" href="assets
 poser_chargement("gestion.html", "gestion.js", ['  <link rel="stylesheet" href="assets/style.css">\n', '  <script type="module" src="assets/js/gestion.js"></script>\n'])
 poser_chargement("tests.html", None)
 poser_chargement("carte.html", None)   # carte affichée par l'application (vue web)
+poser_chargement("demo.html", "demo-pilote.js")   # pilote de démo (administrateurs), 3 décembre 2026
 
 # ------------------------------------------------------------------ Gabarit commun des pages statiques
 MENU = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
@@ -335,7 +336,7 @@ for c in CONCURRENTS:
 ecrire("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
        + "".join(f"  <url><loc>{SITE}{p}</loc><lastmod>{DATE_PLAN}</lastmod><changefreq>{'weekly' if p == '/' else 'monthly'}</changefreq>"
                  f"<priority>{'1.0' if p == '/' else '0.8'}</priority></url>\n" for p in plan) + "</urlset>\n")
-ecrire("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /gestion.html\nDisallow: /tests.html\n\nSitemap: {SITE}/sitemap.xml\n")
+ecrire("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /gestion.html\nDisallow: /tests.html\nDisallow: /demo.html\n\nSitemap: {SITE}/sitemap.xml\n")
 
 # ------------------------------------------------------------------ Traductions des textes locaux (traductions.js depuis le lot 9)
 def q(x): return json.dumps(x, ensure_ascii=False)
