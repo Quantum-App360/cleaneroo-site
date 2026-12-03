@@ -8,7 +8,7 @@
 #   - les traductions des textes locaux des villes dans assets/js/traductions.js (bloc <villes-textes>).
 import io, json, os, re, html
 
-VERSION = "2026120322"
+VERSION = "2026120323"
 DATE_PLAN = "2026-11-06"        # date des pages dans sitemap.xml
 SITE = "https://cleaneroo.fr"
 
@@ -96,6 +96,7 @@ poser_chargement("gestion.html", "gestion.js", ['  <link rel="stylesheet" href="
 poser_chargement("tests.html", None)
 poser_chargement("carte.html", None)   # carte affichée par l'application (vue web)
 poser_chargement("demo.html", "demo-pilote.js")   # pilote de démo (administrateurs), 3 décembre 2026
+import catalogue_messages; catalogue_messages.generer()   # messages automatiques de la démo (partie 2), tirés des vrais modèles
 
 # ------------------------------------------------------------------ Gabarit commun des pages statiques
 MENU = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'

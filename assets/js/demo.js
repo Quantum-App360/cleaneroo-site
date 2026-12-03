@@ -29,6 +29,8 @@ export const DEMO_TYPES = {
   cleaneur: { nom: "Cleaner indépendant", espace: "cleaneur", role: "cleaneur", accueil: "#/compte/cleaneur" },
   societe: { nom: "Société de nettoyage", espace: "cleaneur", role: "cleaneur", accueil: "#/compte/cleaneur" },
   cesu: { nom: "Salarié(e) CESU", espace: "particulier", role: "client", accueil: "#/emploi-cesu" },
+  // Partie 2 (03/12/2026) : back-office fictif du pilote (gestion.html?demo=admin), pour suivre une réservation de tous les côtés.
+  admin: { nom: "Back-office", espace: "admin", role: "admin", accueil: "" },
 };
 const CLE = "cleaneroo-demo";
 
@@ -102,6 +104,7 @@ function profilType(t) {
     role: T.role, espace: T.espace, statuts: [T.espace], dossier: "BROUILLON", dossier_motif: "", prestations: [], zone_km: 20, siret: "", societe: "",
     secteur: "", abonnement_pro: "aucun", offre_conciergerie_fin: null, cree_le: jour(-20), disponibilites: {}, contrat_signe_le: null, contrat_version: null,
     banni_le: null, employeur_id: null, mission_test: null, lat: 44.5594, lon: 6.0786, code_parrain: "DEMO2026" };
+  if (t === "admin") return { ...base, prenom: "Admin", nom: "Démo", role: "admin", espace: "admin", statuts: [] };
   if (t === "tout") return { ...base, role: "cleaneur", espace: "particulier", statuts: ["particulier", "entreprise", "hotellerie", "pro", "cleaneur"], societe: "Camille Démo Services",
     siret: "12345678900045", dossier: "VALIDE", prestations: ["home", "rental", "windows", "office"], mission_test: "REUSSIE", offre_conciergerie_fin: jour(80) };
   if (t === "entreprise") return { ...base, societe: "Cabinet Démo", siret: "12345678900011", secteur: "bureaux" };
@@ -122,7 +125,7 @@ const BIENS = {
 };
 const demande = (n, rubrique, statut, j, extra = {}) => ({ id: `demo-d${n}`, reference: `DEMO-${100 + n}`, jeton: "demo", rubrique_id: rubrique, statut, creneau: jour(j, 10), cree_le: jour(j - 5),
   client_id: ID, cleaneur_id: statut === "PUBLIEE" || statut === "VERIFICATION" ? null : "demo-cleaner", ville: "Gap", code_postal: "05000", adresse: "12 avenue de la Démo", rue: "12 avenue de la Démo", prenom: "Camille", nom: "Démo",
-  prix_c: 6500, estimation_c: 6500, duree_min: 180, minutes: 180, photos: [], acces: {}, details: {}, espace: "particulier", espace_demo: "particulier", ...extra });
+  prix_c: 6500, estimation_c: 6500, duree_min: 180, minutes: 180, photos: [], acces: {}, details: {}, accueil: "PRESENT", espace: "particulier", espace_demo: "particulier", ...extra });
 /** Espaces clients de la démo et leur prestation habituelle. */
 const ESPACES_CLIENTS = { particulier: "home", entreprise: "office", hotellerie: "rental", pro: "rental" };
 /** Volume (situation « Gros volume ») : conciergerie de 200 logements, hôtel de 60 chambres. */
@@ -177,7 +180,7 @@ export function baseDemo(situation = "actif") {
 const CLE_BASE = () => `demo-base:${SITUATION}`;
 const CLE_PROFIL = () => `demo-profil:${DEMO}:${SITUATION}`;
 /** Espaces dont les logements et les demandes s'affichent dans ce cadre (« tout » : tous). */
-const espacesVus = () => DEMO === "tout" ? null : DEMO === "cesu" ? ["particulier"] : [DEMO_TYPES[DEMO].espace];
+const espacesVus = () => DEMO === "tout" || DEMO === "admin" ? null : DEMO === "cesu" ? ["particulier"] : [DEMO_TYPES[DEMO].espace];
 const canal = (() => { try { return DEMO ? new BroadcastChannel("cleaneroo-demo") : null; } catch { return null; } })();
 export function clientDemo() {
   const lireBase = () => { try { const x = JSON.parse(sessionStorage.getItem(CLE_BASE()) || "null"); if (x) return x; } catch { /* rien */ }
@@ -190,7 +193,7 @@ export function clientDemo() {
   const session = { user, access_token: "demo", expires_at: Math.floor(Date.now() / 1000) + 86400 };
   const S = SITUATION, cleaner = P.role === "cleaneur";
   const RPC = {
-    est_admin: false, cleaneur_actif: cleaner && S !== "probleme" && P.dossier === "VALIDE", cesu_etat_actuel: "inscriptions", cesu_visible: true,
+    est_admin: P.role === "admin", cleaneur_actif: cleaner && S !== "probleme" && P.dossier === "VALIDE", cesu_etat_actuel: "inscriptions", cesu_visible: true,
     mes_conversations: [{ fil: `support:${ID}`, titre: "Cleaneroo · Support", dernier: "Bienvenue dans la démo !", maj_le: jour(0, 8), non_lus: 1 }],
     messages_du_fil: [{ id: "demo-m1", auteur: null, role: "support", texte: "Bienvenue dans la démo de Cleaneroo : explorez librement, rien n'est enregistré.", cree_le: jour(0, 8) }],
     tableau_cleaneur: cleaner ? (S === "nouveau" || S === "verification" ? { formule: "gratuit", missions_terminees: 0, nb_avis: 0, note_moyenne: null, pourboires_c: 0, gains_mois_c: 0, dispo_urgence_jusqu: null }
@@ -250,6 +253,8 @@ export function clientDemo() {
   /** Missions et suivi : lus dans la base commune (une demande du client apparaît chez le Cleaner). */
   const DYNAMIQUES = {
     reservations_ouvertes: () => reservationsDemo(),
+    // Back-office fictif : le Cleaner de la démo est le seul Cleaner inscrit.
+    dossiers_cleaneurs: () => [{ ...profilDemo("cleaneur", S), email: "cleaner.demo@cleaneroo.fr", nb_documents: 5 }],
     mes_notifications: () => lireBase().notifications.filter(n => DEMO === "tout" || n.espace === (cleaner ? "cleaneur" : "client")),
     missions_disponibles: () => cleaner && P.dossier === "VALIDE" && S !== "probleme" ? lireBase().demandes.filter(d => d.statut === "PUBLIEE" && !d.cleaneur_id) : [],
     mes_missions: () => cleaner && S !== "probleme" ? lireBase().demandes.filter(d => d.cleaneur_id === ID && !["TERMINEE", "ANNULEE"].includes(d.statut)) : [],
@@ -277,7 +282,7 @@ export function clientDemo() {
       if (nom in DYNAMIQUES) return { data: copie(DYNAMIQUES[nom](args)), error: null };
       if (/^(proposer|reserver|payer|annuler|signer|soumettre|envoyer|marquer|tout_|maj_|enregistrer|ajouter|supprimer|creer|valider|decider|noter)/.test(nom)) { signalerEcriture(); return { data: "ok", error: null }; }
       if (nom in RPC) return { data: copie(RPC[nom]), error: null };
-      return { data: /^(mes_|missions|liste|demandes_|mon_historique|avis_)/.test(nom) ? [] : null, error: null };
+      return { data: /^(mes_|missions|liste|demandes_|mon_historique|avis_|admin_)/.test(nom) ? [] : null, error: null };
     },
     storage: { from: () => ({ upload: async () => { signalerEcriture(); return { data: { path: "demo" }, error: null }; }, createSignedUrl: async () => ({ data: { signedUrl: "/assets/img/logo-complet-nuit.png" }, error: null }),
       getPublicUrl: () => ({ data: { publicUrl: "/assets/img/logo-complet-nuit.png" } }), remove: async () => ({ error: null }) }) },

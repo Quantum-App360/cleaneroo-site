@@ -870,7 +870,7 @@ async function afficherPage() {
     blocConsommablesClient(document.getElementById("consommables-client"), decodeURIComponent(ref || ""), decodeURIComponent(jeton || ""));
     blocPropositionsClient(document.getElementById("propositions-client"), decodeURIComponent(ref || ""), decodeURIComponent(jeton || ""));
     blocFavoriDemande(document.getElementById("favori-demande"), decodeURIComponent(ref || ""), decodeURIComponent(jeton || ""));
-    blocProchainPassage(document.getElementById("prochain-passage"), d, decodeURIComponent(jeton || ""));
+    blocProchainPassage(document.getElementById("prochain-passage"), demandeAffichee || {}, decodeURIComponent(jeton || ""));
     blocRetardClient(document.getElementById("retard-client"), decodeURIComponent(ref || ""), decodeURIComponent(jeton || ""));
     const presence = document.getElementById("presence-client");
     if (presence) supabase.rpc("presence_a_confirmer", { p_reference: decodeURIComponent(ref || ""), p_jeton: decodeURIComponent(jeton || "") }).then(({ data }) => {

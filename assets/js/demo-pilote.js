@@ -9,7 +9,9 @@ import { supabase } from "./donnees.js";
 import { tr, LANGUES } from "./langue.js";
 import { icone } from "./icones.js";
 import { SITUATIONS } from "./demo.js";
-import { ESPACES_DEMO, espaceDemo, ecransEspace, adresseEcran, APPAREILS, photoEspace } from "./demo-ecrans.js";
+import { ESPACES_DEMO, espaceDemo, ecransEspace, adresseEcran, APPAREILS, photoEspace,
+  notificationsPour, emailsPour, ETAPES_SUIVI, messagesEtape } from "./demo-ecrans.js";
+import { baseDemo } from "./demo.js";
 
 const CLE_ETAT = "cleaneroo-pilote";
 const racine = document.getElementById("pilote");
@@ -41,6 +43,8 @@ function barre() {
     <nav class="pd-actions">
       <button type="button" class="pd-bouton ${etat.vue === "sommaire" ? "choisi" : ""}" data-sommaire>${icone("menu")}${tr("Sommaire")}</button>
       <button type="button" class="pd-bouton ${etat.vue === "mur" ? "choisi" : ""}" data-vue-mur>${icone("agrandir")}${tr("Mur d'écrans")}</button>
+      <button type="button" class="pd-bouton ${etat.vue === "messages" ? "choisi" : ""}" data-vue="messages">${icone("cloche")}${tr("Messages automatiques")}</button>
+      <button type="button" class="pd-bouton ${etat.vue === "suivi" ? "choisi" : ""}" data-vue="suivi">${icone("repeter")}${tr("Réservation suivie")}</button>
       <button type="button" class="pd-bouton" data-zero>${icone("repeter")}${tr("Remettre à zéro")}</button>
       <button type="button" class="pd-bouton sortie" data-quitter>${tr("Quitter la démo")}</button>
     </nav></header>`;
@@ -96,7 +100,10 @@ function vueMur() {
 function afficher() {
   sauver();
   racine.innerHTML = barre() + `<div class="pd-corps"></div>`;   // la barre d'abord : sa hauteur sert à dimensionner les cadres
-  racine.querySelector(".pd-corps").innerHTML = etat.vue === "ecran" ? vueEcran() : etat.vue === "mur" ? vueMur() : sommaire();
+  const corps = racine.querySelector(".pd-corps");
+  if (etat.vue === "messages") { corps.innerHTML = `<p class="muet">${tr("Chargement…")}</p>`; vueMessages().then(h => { corps.innerHTML = h; brancherApercus(); }); }
+  else if (etat.vue === "suivi") { corps.innerHTML = `<p class="muet">${tr("Chargement…")}</p>`; vueSuivi().then(h => { corps.innerHTML = h; }); }
+  else corps.innerHTML = etat.vue === "ecran" ? vueEcran() : etat.vue === "mur" ? vueMur() : sommaire();
   document.title = `${tr("Démo")} · ${tr(espaceDemo(etat.espace).nom)} · Cleaneroo`;
 }
 const rechargerCadres = () => racine.querySelectorAll("iframe[data-cadre]").forEach(f => { try { f.contentWindow.location.reload(); } catch { f.src = f.src; } });
@@ -121,6 +128,11 @@ function brancher() {
     if (b.dataset.langueCadres) { try { sessionStorage.setItem("demo:cleaneroo-langue", b.dataset.langueCadres); } catch { /* rien */ } afficher(); return; }
     if (b.dataset.resa) { try { sessionStorage.setItem("cleaneroo-demo-resa", b.dataset.resa); } catch { /* rien */ } afficher(); return; }
     if (b.hasAttribute("data-vue-mur")) { etat.vue = "mur"; afficher(); return; }
+    if (b.dataset.vue) { arreterLecture(); etat.vue = b.dataset.vue; afficher(); return; }
+    if (b.hasAttribute("data-recevoir")) { recevoirMessages(); return; }
+    if (b.hasAttribute("data-suivi-lancer")) { lancerSuivi(); return; }
+    if (b.hasAttribute("data-suivi-suivante")) { etapeSuivante(); return; }
+    if (b.hasAttribute("data-suivi-lecture")) { basculerLecture(); return; }
     if (b.dataset.agrandir) { etat = { ...etat, vue: "ecran", espace: b.dataset.agrandir, ecran: ecranDuCadre(b.dataset.agrandir) }; afficher(); return; }
     if (b.hasAttribute("data-zero")) {
       if (!confirm(tr("Remettre la démo à zéro ? Les actions faites dans la démo (réservations, logements…) seront effacées."))) return;
@@ -134,7 +146,7 @@ function brancher() {
   });
   racine.addEventListener("change", e => {
     const t = e.target;
-    if (t.matches("[data-choix-espace]")) { etat = { ...etat, espace: t.value, ecran: null, vue: etat.vue === "mur" ? "mur" : "ecran" };
+    if (t.matches("[data-choix-espace]")) { etat = { ...etat, espace: t.value, ecran: null, vue: ["mur", "messages", "suivi"].includes(etat.vue) ? etat.vue : "ecran" };
       if (etat.vue === "mur" && !etat.mur.includes(t.value)) etat.mur = [t.value, ...etat.mur].slice(0, 4); afficher(); }
     if (t.matches("[data-choix-situation]")) { etat.situation = t.value; afficher(); }
     if (t.matches("[data-choix-ecran]")) { etat.ecran = ecransEspace(etat.espace)[+t.value] || null; afficher(); }
@@ -146,6 +158,124 @@ function brancher() {
   });
   let attente = null;
   addEventListener("resize", () => { clearTimeout(attente); attente = setTimeout(() => { if (etat.vue !== "sommaire") afficher(); }, 300); });
+}
+
+/* ------------------------------------------------------------------ Partie 2 : messages automatiques */
+let catalogue = null;
+const chargerCatalogue = async () => catalogue || (catalogue = await fetch("/assets/messages-auto.json", { cache: "no-store" }).then(r => r.json()).catch(() => ({ notifications: [], emails: [] })));
+/** Traduction dans la langue des cadres (et non celle de la barre) : mêmes textes que l'application (traductions.js). */
+let dico = null;
+async function chargerDico() {
+  const l = langueCadres(), i = { en: 1, it: 2, es: 3 }[l];
+  if (!i) { dico = null; return; }
+  const { T } = await import("./traductions.js");
+  dico = new Map(T.map(x => [x[0], x[i]]));
+}
+const trCadre = t => (dico && dico.get(t)) || t;
+const NIVEAUX = { urgent: "Urgent", important: "Important", standard: "Information" };
+const carteNotif = n => `<div class="pd-notif ${esc(n.niveau)}">${icone(n.niveau === "urgent" ? "alerte" : "cloche")}<div><b>${esc(trCadre(n.titre))}</b>
+  ${n.texte ? `<p>${esc(trCadre(n.texte))}</p>` : ""}<small>${esc(tr(NIVEAUX[n.niveau] || "Information"))} · ${esc(n.source.replace("outils/", ""))}${n.fonction ? ` · ${esc(n.fonction)}` : ""}</small></div></div>`;
+const MOMENTS = ["PUBLIEE", "CONFIRMEE", "EN_ROUTE", "SUR_PLACE", "EN_COURS", "A_VALIDER", "TERMINEE", "ANNULEE"];
+async function vueMessages() {
+  const cat = await chargerCatalogue(); await chargerDico();
+  const e = espaceDemo(etat.espace), notifs = notificationsPour(e.type, cat), mails = emailsPour(e.type, cat);
+  const etapes = notifs.filter(n => n.moment).sort((a, b) => MOMENTS.indexOf(a.moment) - MOMENTS.indexOf(b.moment));
+  const rappels = notifs.filter(n => !n.moment && /rappel|route \?|expire|mettre à jour/i.test(n.titre));
+  const autres = notifs.filter(n => !n.moment && !rappels.includes(n));
+  const l = langueCadres();
+  const mail = m => { const t = m.langues[l] || m.langues.fr;
+    return `<article class="pd-mail"><header><b>${esc(t.sujet)}</b><small>${esc(tr(m.moment))}${m.langues[l] ? "" : ` · ${tr("modèle en français uniquement")}`} · ${esc(m.source)}</small></header>
+      ${m.fichier ? `<iframe class="pd-apercu" data-apercu="${esc(m.fichier)}" title="${esc(t.sujet)}"></iframe>`
+        : `<div class="pd-mail-corps"><p>${t.corps}</p><p><span class="pd-mail-bouton">${esc(t.bouton)}</span></p><p class="petit muet">${esc(t.pied)}</p><p class="petit muet">Cleaneroo · cleaneroo.fr</p></div>`}</article>`; };
+  return `<section class="pd-intro"><h1>${tr("Messages automatiques")} · ${esc(tr(e.nom))}</h1>
+    <p class="muet">${tr("Tous les e-mails, notifications et rappels que reçoit cet espace, tirés des vrais modèles (rien n'est inventé). Les parties variables montrent un exemple fictif.")}</p>
+    <button type="button" class="bouton" data-recevoir>${icone("cloche")} ${tr("Les recevoir dans l'application")}</button></section>
+    ${e.type === "cesu" ? `<p class="carte">${tr("L'espace Salarié CESU n'a pas encore de notification automatique propre : il reçoit les messages généraux ci-dessous.")}</p>` : ""}
+    <h2 class="pd-h2">${tr("E-mails")} (${mails.length})</h2><div class="pd-mails">${mails.map(mail).join("")}</div>
+    ${etapes.length ? `<h2 class="pd-h2">${tr("Au fil d'une réservation")} (${etapes.length})</h2><div class="pd-notifs">${etapes.map(n => `<div class="pd-moment"><span class="pd-etiquette">${esc(n.moment)}</span>${carteNotif(n)}</div>`).join("")}</div>` : ""}
+    ${rappels.length ? `<h2 class="pd-h2">${tr("Rappels et relances")} (${rappels.length})</h2><div class="pd-notifs">${rappels.map(carteNotif).join("")}</div>` : ""}
+    <h2 class="pd-h2">${tr("Alertes et autres notifications")} (${autres.length})</h2><div class="pd-notifs">${autres.map(carteNotif).join("")}</div>`;
+}
+/** Aperçu des e-mails Supabase : le vrai fichier, avec un code et un lien d'exemple à la place des variables. */
+function brancherApercus() {
+  racine.querySelectorAll("iframe[data-apercu]").forEach(async f => {
+    const html = await fetch(f.dataset.apercu, { cache: "no-store" }).then(r => r.text()).catch(() => "");
+    f.srcdoc = html.replace(/\{\{\s*\.Token\s*\}\}/g, "482913").replace(/\{\{\s*\.[A-Za-z]+\s*\}\}/g, "#");
+  });
+}
+/* Base fictive commune (la même que celle des cadres, demo.js) : le pilote y dépose des messages ou une réservation. */
+const CLE_BASE = () => `demo-base:${etat.situation}`;
+function lireBase() { try { const x = JSON.parse(sessionStorage.getItem(CLE_BASE()) || "null"); if (x) return x; } catch { /* rien */ } return baseDemo(etat.situation); }
+function ecrireBase(T) { try { sessionStorage.setItem(CLE_BASE(), JSON.stringify(T)); } catch { /* plein */ } try { new BroadcastChannel("cleaneroo-demo").postMessage({ table: "pilote" }); } catch { /* rien */ } }
+const ID_DEMO = "00000000-0000-4000-8000-00000000d3e0";
+const notifBase = (n, reference = null) => ({ id: `demo-auto-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, destinataire: ID_DEMO, espace: n.espace === "cleaneur" ? "cleaneur" : "client",
+  type: n.type, niveau: n.niveau, titre: n.titre, texte: n.texte, cree_le: new Date().toISOString(), lu: false, archivee_le: null, reference });
+async function recevoirMessages() {
+  const cat = await chargerCatalogue(), T = lireBase();
+  T.notifications = [...notificationsPour(etat.espace, cat).map(n => notifBase(n)), ...(T.notifications || [])];
+  ecrireBase(T);
+  etat = { ...etat, vue: "ecran", ecran: { route: "#/notifications", nom: "Notifications" } };
+  afficher();
+}
+
+/* ------------------------------------------------------------------ Partie 2 : réservation suivie partout */
+let lecture = null;
+const arreterLecture = () => { clearInterval(lecture); lecture = null; };
+const espaceClientSuivi = () => espaceDemo(etat.espace).cote === "client" ? etat.espace : "particulier";
+async function vueSuivi() {
+  const cat = await chargerCatalogue(); await chargerDico();
+  const s = etat.suivi, client = espaceClientSuivi();
+  const intro = `<section class="pd-intro"><h1>${tr("Réservation suivie")}</h1>
+    <p class="muet">${tr("Lancez une réservation fictive, puis avancez étape par étape : vous voyez en même temps ce que voient le client, le Cleaner et le back-office, et les messages envoyés à chacun.")}</p>
+    <div class="pd-suivi-actions"><button type="button" class="bouton" data-suivi-lancer>${icone("ajouter")} ${tr(s ? "Relancer une réservation" : "Lancer une réservation fictive")}</button>
+    ${s ? `<button type="button" class="bouton secondaire" data-suivi-suivante ${s.etape >= ETAPES_SUIVI.length - 1 ? "disabled" : ""}>${tr("Étape suivante")} ›</button>
+      <button type="button" class="bouton secondaire" data-suivi-lecture>${icone(lecture ? "horloge" : "instantane")} ${tr(lecture ? "Arrêter la lecture" : "Lecture automatique")}</button>` : ""}</div></section>`;
+  if (!s) return intro;
+  const etape = ETAPES_SUIVI[s.etape];
+  const frise = `<ol class="pd-frise">${ETAPES_SUIVI.map((x, i) => `<li class="${i < s.etape ? "fait" : i === s.etape ? "actif" : ""}">${esc(tr(x.nom))}</li>`).join("")}</ol>`;
+  const msgs = messagesEtape(cat, etape);
+  const colonne = (titre, contenu) => `<div class="pd-colonne"><h3>${titre}</h3>${contenu}</div>`;
+  const petit = (type, src, appareil) => { const a = APPAREILS[appareil], larg = appareil === "ordinateur" ? 520 : 300, e = Math.min(larg / a.largeur, (hauteurUtile() - 120) / a.hauteur);
+    return `<div class="pd-cadre pd-app-${appareil}" style="width:${Math.round(a.largeur * e)}px;height:${Math.round(a.hauteur * e)}px"><iframe data-cadre="${type}" src="${esc(src)}" title="${esc(type)}" style="width:${a.largeur}px;height:${a.hauteur}px;transform:scale(${e})"></iframe></div>`; };
+  const q = (type, extra = "") => `/index.html?demo=${type}&situation=${etat.situation}&cadre=1${extra}`;
+  return intro + frise + `<div class="pd-suivi">
+    ${colonne(`${tr("Client")} · ${esc(tr(espaceDemo(client).nom))}`, petit(client, `${q(client)}#/demande/${encodeURIComponent(s.ref)}/demo`, "telephone"))}
+    ${colonne(tr("Cleaner indépendant"), petit("cleaneur", `${q("cleaneur", "&onglet=missions&espace=cleaneur")}#/compte/cleaneur`, "telephone"))}
+    ${colonne(tr("Back-office"), petit("admin", `/gestion.html?demo=admin&situation=${etat.situation}&cadre=1&onglet=demandes&ref=${encodeURIComponent(s.ref)}`, "ordinateur"))}
+    ${colonne(`${tr("Messages envoyés")} · ${esc(tr(etape.nom))}`, msgs.length ? `<div class="pd-notifs">${msgs.map(n => `<div class="pd-moment"><span class="pd-etiquette">${esc(tr(n.espace === "cleaneur" ? "Cleaner" : "Client"))}</span>${carteNotif(n)}</div>`).join("")}</div>`
+      : `<p class="petit muet">${tr(etape.id === "PAYEE" ? "Aucun message automatique à cette étape : le versement apparaît dans les gains du Cleaner." : "Aucun message automatique à cette étape.")}</p>`)}
+  </div>`;
+}
+/** Applique une étape à la réservation suivie, dans la base fictive commune, et dépose les messages de l'étape. */
+async function appliquerEtape(i) {
+  const cat = await chargerCatalogue(), T = lireBase(), etape = ETAPES_SUIVI[i], ref = etat.suivi.ref;
+  const d = T.demandes.find(x => x.reference === ref);
+  if (!d) return;
+  Object.assign(d, { statut: etape.statut, cleaneur_id: i >= 1 ? ID_DEMO : null, ...(etape.paye ? { verse_le: new Date().toISOString(), paiement_statut: "VERSE" } : {}) });
+  if (etape.avis) { T.avis = T.avis || []; if (!T.avis.some(a => a.reference === ref)) T.avis.push({ id: `demo-avis-${ref}`, reference: ref, client_id: ID_DEMO, cleaneur_id: ID_DEMO, note: 5, commentaire: "Parfait, très soigneux.", cree_le: new Date().toISOString() }); }
+  T.notifications = [...messagesEtape(cat, etape).map(n => notifBase(n, ref)), ...(T.notifications || [])];
+  ecrireBase(T);
+  etat.suivi = { ...etat.suivi, etape: i };
+  afficher();
+}
+function lancerSuivi() {
+  arreterLecture();
+  const T = lireBase(), client = espaceClientSuivi(), ref = `DEMO-S${String(Date.now()).slice(-5)}`;
+  const demain = new Date(Date.now() + 2 * 3600e3); demain.setMinutes(0, 0, 0);   // aujourd'hui, dans 2 h : visible dans « Ce qui vous attend » du Cleaner
+  T.demandes = [...(T.demandes || []), { id: `demo-${ref}`, reference: ref, jeton: "demo", rubrique_id: client === "entreprise" ? "office" : client === "hotellerie" || client === "pro" ? "rental" : "home",
+    statut: "PUBLIEE", creneau: demain.toISOString(), cree_le: new Date().toISOString(), client_id: ID_DEMO, cleaneur_id: null, ville: "Gap", code_postal: "05000", adresse: "12 avenue de la Démo",
+    rue: "12 avenue de la Démo", prenom: "Camille", nom: "Démo", prix_c: 6500, estimation_c: 6500, duree_min: 150, minutes: 150, photos: [], acces: {}, details: {}, accueil: "PRESENT", espace: client, espace_demo: client }];
+  ecrireBase(T);
+  // La demande apparaît aussi dans « Mes réservations » du client (liste gardée sur l'appareil, commune aux cadres).
+  try { const k = "demo:cleaneroo-mes-demandes", l = JSON.parse(sessionStorage.getItem(k) || "[]"); l.unshift({ reference: ref, jeton: "demo", rubriqueId: "home", creeLe: new Date().toISOString() }); sessionStorage.setItem(k, JSON.stringify(l)); } catch { /* rien */ }
+  etat.suivi = { ref, etape: 0 };
+  appliquerEtape(0);
+}
+const etapeSuivante = () => { if (etat.suivi && etat.suivi.etape < ETAPES_SUIVI.length - 1) appliquerEtape(etat.suivi.etape + 1); else arreterLecture(); };
+function basculerLecture() {
+  if (lecture) { arreterLecture(); afficher(); return; }
+  lecture = setInterval(() => { if (!etat.suivi || etat.suivi.etape >= ETAPES_SUIVI.length - 1) { arreterLecture(); afficher(); return; } etapeSuivante(); }, 7000);
+  afficher();
 }
 
 /* ------------------------------------------------------------------ Accès : administrateurs seulement */

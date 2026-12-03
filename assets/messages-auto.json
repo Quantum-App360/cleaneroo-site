@@ -1,0 +1,711 @@
+{
+ "notifications": [
+  {
+   "id": "n1",
+   "source": "outils/base-badge-sejour.sql",
+   "fonction": "alerte_voyageur",
+   "moment": "",
+   "espace": "client",
+   "type": "alerte",
+   "niveau": "important",
+   "titre": "Un voyageur vous signale un souci",
+   "texte": "Démo : …"
+  },
+  {
+   "id": "n2",
+   "source": "outils/base-cleaneur-choisi.sql",
+   "fonction": "prevenir_favoris",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "mission",
+   "niveau": "important",
+   "titre": "Un client vous demande personnellement",
+   "texte": "Gap · réservée pour vous pendant 10 h 00 h, acceptez-la directement"
+  },
+  {
+   "id": "n3",
+   "source": "outils/base-cleaneur-choisi.sql",
+   "fonction": "prevenir_favoris",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "mission",
+   "niveau": "important",
+   "titre": "Un client qui vous a mis en favori a une nouvelle demande",
+   "texte": ""
+  },
+  {
+   "id": "n4",
+   "source": "outils/base-cleaneur-choisi.sql",
+   "fonction": "liberer_favori",
+   "moment": "",
+   "espace": "client",
+   "type": "info",
+   "niveau": "standard",
+   "titre": "Votre Cleaneur n'est pas disponible",
+   "texte": "Votre demande est maintenant proposée aux autres Cleaneurs vérifiés de votre secteur."
+  },
+  {
+   "id": "n5",
+   "source": "outils/base-cleaneur-idees.sql",
+   "fonction": "proposer_prochain_passage",
+   "moment": "",
+   "espace": "client",
+   "type": "info",
+   "niveau": "important",
+   "titre": "Votre Cleaneur vous propose un prochain passage",
+   "texte": "Inès peut revenir le 04/12/2026 à 10 h 00 h. Réservez en un geste depuis la prestation."
+  },
+  {
+   "id": "n6",
+   "source": "outils/base-cleaneur-idees.sql",
+   "fonction": "repondre_passage",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "info",
+   "niveau": "standard",
+   "titre": "Prochain passage décliné",
+   "texte": "Le client ne souhaite pas ce passage pour le moment."
+  },
+  {
+   "id": "n7",
+   "source": "outils/base-cleaneur-idees.sql",
+   "fonction": "alerter_cleaneurs_cibles",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "mission",
+   "niveau": "important",
+   "titre": "Nouvelle mission pour vous",
+   "texte": "Gap… · 10 h 00 · date flexible… · dans vos créneaux et votre secteur"
+  },
+  {
+   "id": "n8",
+   "source": "outils/base-cleaneur-idees.sql",
+   "fonction": "alerte_securite",
+   "moment": "",
+   "espace": "admin",
+   "type": "alerte",
+   "niveau": "urgent",
+   "titre": "ALERTE SÉCURITÉ Cleaneur",
+   "texte": ""
+  },
+  {
+   "id": "n9",
+   "source": "outils/base-cles-vehicule.sql",
+   "fonction": "noter_cles",
+   "moment": "",
+   "espace": "client",
+   "type": "progression",
+   "niveau": "important",
+   "titre": "Votre Cleaneur a les clés",
+   "texte": "Clés reçues à"
+  },
+  {
+   "id": "n10",
+   "source": "outils/base-cles-vehicule.sql",
+   "fonction": "signaler_acces",
+   "moment": "",
+   "espace": "client",
+   "type": "alerte",
+   "niveau": "important",
+   "titre": "Votre Cleaneur est devant le véhicule",
+   "texte": "Il arrive : vous n'avez rien à faire si l'accès est prévu."
+  },
+  {
+   "id": "n11",
+   "source": "outils/base-confiance-2311.sql",
+   "fonction": "noter_tentative",
+   "moment": "",
+   "espace": "variable",
+   "type": "alerte",
+   "niveau": "important",
+   "titre": "Coordonnées masquées",
+   "texte": "Partager un numéro, un e-mail ou un réseau social est contraire aux conditions d'utilisation : passez par Cleaneroo (messagerie, paiement protégé, assurance). En cas de récidive, le compte peut être suspendu."
+  },
+  {
+   "id": "n12",
+   "source": "outils/base-confiance-2311.sql",
+   "fonction": "noter_tentative",
+   "moment": "",
+   "espace": "admin",
+   "type": "alerte",
+   "niveau": "important",
+   "titre": "Contournement possible",
+   "texte": "Tentatives répétées de partage de coordonnées (… en 30 jours). Voir « Risques de contournement »."
+  },
+  {
+   "id": "n13",
+   "source": "outils/base-confiance-2311.sql",
+   "fonction": "signaler_acces",
+   "moment": "",
+   "espace": "client",
+   "type": "alerte",
+   "niveau": "important",
+   "titre": "Votre Cleaneur est devant le logement",
+   "texte": "Il arrive : vous n'avez rien à faire si l'accès est prévu."
+  },
+  {
+   "id": "n14",
+   "source": "outils/base-demarchage.sql",
+   "fonction": "prevenir_zone",
+   "moment": "",
+   "espace": "client",
+   "type": "secteur",
+   "niveau": "important",
+   "titre": "Cleaneroo arrive près de chez vous",
+   "texte": "Des Cleaneurs vérifiés interviennent maintenant à Gap et alentours. Réservez quand vous voulez."
+  },
+  {
+   "id": "n15",
+   "source": "outils/base-dossier-complet.sql",
+   "fonction": "decider_mission_test",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "confirmee",
+   "niveau": "important",
+   "titre": "Mission test réussie",
+   "texte": "Les missions vous sont maintenant proposées."
+  },
+  {
+   "id": "n16",
+   "source": "outils/base-dossier-complet.sql",
+   "fonction": "relance_documents",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "alerte",
+   "niveau": "important",
+   "titre": "⚠️ Document à mettre à jour",
+   "texte": "Un de vos documents expire le 04/12/2026 : déposez la nouvelle version."
+  },
+  {
+   "id": "n17",
+   "source": "outils/base-favori-invitation.sql",
+   "fonction": "inviter_favori",
+   "moment": "",
+   "espace": "client",
+   "type": "info",
+   "niveau": "standard",
+   "titre": "Votre Cleaneur vous invite à le garder en favori",
+   "texte": "Inès aimerait revenir chez vous. En favori, ce Cleaneur voit vos prochaines demandes en premier. Vous pouvez l'ajouter depuis la prestation."
+  },
+  {
+   "id": "n18",
+   "source": "outils/base-favori-invitation.sql",
+   "fonction": "favori_accepte",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "info",
+   "niveau": "standard",
+   "titre": "Vous êtes Cleaneur favori",
+   "texte": "Votre client vous a ajouté à ses favoris : vous verrez ses prochaines demandes en premier."
+  },
+  {
+   "id": "n19",
+   "source": "outils/base-favoris-choix.sql",
+   "fonction": "prevenir_favoris",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "mission",
+   "niveau": "important",
+   "titre": "Un client vous demande personnellement",
+   "texte": "Gap · réservée pour vous pendant 12 h, acceptez-la directement"
+  },
+  {
+   "id": "n20",
+   "source": "outils/base-favoris-choix.sql",
+   "fonction": "alerte_secteur",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "info",
+   "niveau": "important",
+   "titre": "Peu de missions dans votre secteur",
+   "texte": "… mission(s) à moins de 12 km. En passant à 12 km, vous en verriez … de plus : modifiez votre périmètre dans votre profil."
+  },
+  {
+   "id": "n21",
+   "source": "outils/base-filet-vincent.sql",
+   "fonction": "verifier_missions_urgence",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "alerte",
+   "niveau": "urgent",
+   "titre": "Êtes-vous en route ?",
+   "texte": "Répondez : en route, en retard ou empêché."
+  },
+  {
+   "id": "n22",
+   "source": "outils/base-filet-vincent.sql",
+   "fonction": "annuler_sans_remplacant",
+   "moment": "",
+   "espace": "client",
+   "type": "paiement",
+   "niveau": "important",
+   "titre": "Avoir de 15 € offert",
+   "texte": "Nous n'avons pas trouvé de remplaçant à temps : prestation annulée sans frais, 15 € offerts sur votre prochaine réservation."
+  },
+  {
+   "id": "n23",
+   "source": "outils/base-horaires-sejour.sql",
+   "fonction": "decaler_menage",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "info",
+   "niveau": "important",
+   "titre": "Horaire du ménage modifié",
+   "texte": ""
+  },
+  {
+   "id": "n24",
+   "source": "outils/base-lot7.sql",
+   "fonction": "envoyer_message",
+   "moment": "",
+   "espace": "variable",
+   "type": "info",
+   "niveau": "important",
+   "titre": "Nouveau message",
+   "texte": ""
+  },
+  {
+   "id": "n25",
+   "source": "outils/base-lot7.sql",
+   "fonction": "relance_documents",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "alerte",
+   "niveau": "important",
+   "titre": "Document à mettre à jour",
+   "texte": "Un de vos documents expire le 04/12/2026 : déposez la nouvelle version."
+  },
+  {
+   "id": "n26",
+   "source": "outils/base-lot7.sql",
+   "fonction": "rappeler_missions",
+   "moment": "",
+   "espace": "client",
+   "type": "mission",
+   "niveau": "standard",
+   "titre": "Rappel : prestation demain",
+   "texte": "Votre Cleaneur arrive demain à 10 h 00. Pensez à l'accès au logement."
+  },
+  {
+   "id": "n27",
+   "source": "outils/base-lot7.sql",
+   "fonction": "rappeler_missions",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "mission",
+   "niveau": "important",
+   "titre": "Rappel : mission demain",
+   "texte": "Gap à 10 h 00. Vérifiez l'accès et le matériel à prévoir."
+  },
+  {
+   "id": "n28",
+   "source": "outils/base-ma-demande-compte.sql",
+   "fonction": "traiter_attentes",
+   "moment": "",
+   "espace": "client",
+   "type": "info",
+   "niveau": "important",
+   "titre": "Votre demande peut être réservée",
+   "texte": "Un Cleaneur vérifié intervient maintenant à Gap. Vous avez la priorité pendant 24 h : choisissez votre créneau."
+  },
+  {
+   "id": "n29",
+   "source": "outils/base-notifications.sql",
+   "fonction": "notifier_etape",
+   "moment": "PUBLIEE",
+   "espace": "client",
+   "type": "info",
+   "niveau": "standard",
+   "titre": "Votre annonce est en ligne",
+   "texte": "Les Cleaneurs de votre secteur peuvent la prendre."
+  },
+  {
+   "id": "n30",
+   "source": "outils/base-notifications.sql",
+   "fonction": "notifier_etape",
+   "moment": "CONFIRMEE",
+   "espace": "client",
+   "type": "confirmee",
+   "niveau": "important",
+   "titre": "Prestation confirmée",
+   "texte": "Inès interviendra chez vous."
+  },
+  {
+   "id": "n31",
+   "source": "outils/base-notifications.sql",
+   "fonction": "notifier_etape",
+   "moment": "CONFIRMEE",
+   "espace": "cleaneur",
+   "type": "confirmee",
+   "niveau": "important",
+   "titre": "Mission confirmée",
+   "texte": "Elle est dans votre agenda."
+  },
+  {
+   "id": "n32",
+   "source": "outils/base-notifications.sql",
+   "fonction": "notifier_etape",
+   "moment": "EN_ROUTE",
+   "espace": "client",
+   "type": "progression",
+   "niveau": "important",
+   "titre": "Inès est en route",
+   "texte": "Suivez son arrivée en direct."
+  },
+  {
+   "id": "n33",
+   "source": "outils/base-notifications.sql",
+   "fonction": "notifier_etape",
+   "moment": "SUR_PLACE",
+   "espace": "client",
+   "type": "progression",
+   "niveau": "important",
+   "titre": "Inès est arrivé(e) sur place",
+   "texte": ""
+  },
+  {
+   "id": "n34",
+   "source": "outils/base-notifications.sql",
+   "fonction": "notifier_etape",
+   "moment": "EN_COURS",
+   "espace": "client",
+   "type": "progression",
+   "niveau": "standard",
+   "titre": "Intervention commencée",
+   "texte": ""
+  },
+  {
+   "id": "n35",
+   "source": "outils/base-notifications.sql",
+   "fonction": "notifier_etape",
+   "moment": "A_VALIDER",
+   "espace": "client",
+   "type": "compte_rendu",
+   "niveau": "important",
+   "titre": "Prestation terminée : à valider",
+   "texte": "Sans réponse, elle est validée automatiquement après 48 h."
+  },
+  {
+   "id": "n36",
+   "source": "outils/base-notifications.sql",
+   "fonction": "notifier_etape",
+   "moment": "TERMINEE",
+   "espace": "client",
+   "type": "paiement",
+   "niveau": "standard",
+   "titre": "Merci de votre confiance !",
+   "texte": "Votre facture est disponible."
+  },
+  {
+   "id": "n37",
+   "source": "outils/base-notifications.sql",
+   "fonction": "notifier_etape",
+   "moment": "TERMINEE",
+   "espace": "cleaneur",
+   "type": "paiement",
+   "niveau": "standard",
+   "titre": "Prestation validée",
+   "texte": "Le versement suit le calendrier du vendredi."
+  },
+  {
+   "id": "n38",
+   "source": "outils/base-notifications.sql",
+   "fonction": "notifier_etape",
+   "moment": "ANNULEE",
+   "espace": "client",
+   "type": "alerte",
+   "niveau": "important",
+   "titre": "Prestation annulée",
+   "texte": ""
+  },
+  {
+   "id": "n39",
+   "source": "outils/base-notifications.sql",
+   "fonction": "notifier_etape",
+   "moment": "ANNULEE",
+   "espace": "cleaneur",
+   "type": "alerte",
+   "niveau": "important",
+   "titre": "Mission annulée",
+   "texte": ""
+  },
+  {
+   "id": "n40",
+   "source": "outils/base-notifications.sql",
+   "fonction": "notifier_etape",
+   "moment": "",
+   "espace": "client",
+   "type": "alerte",
+   "niveau": "urgent",
+   "titre": "Nous cherchons un autre Cleaneur",
+   "texte": "Votre Cleaneur ne peut plus venir : la mission est remise en ligne en priorité."
+  },
+  {
+   "id": "n41",
+   "source": "outils/base-notifications.sql",
+   "fonction": "notifier_etape",
+   "moment": "",
+   "espace": "client",
+   "type": "alerte",
+   "niveau": "important",
+   "titre": "Inès a annoncé un retard",
+   "texte": "15 min"
+  },
+  {
+   "id": "n42",
+   "source": "outils/base-notifications.sql",
+   "fonction": "notifier_etape",
+   "moment": "",
+   "espace": "client",
+   "type": "alerte",
+   "niveau": "urgent",
+   "titre": "Inès est-il arrivé ?",
+   "texte": "Confirmez sa présence depuis votre suivi."
+  },
+  {
+   "id": "n43",
+   "source": "outils/base-notifications.sql",
+   "fonction": "notifier_avis",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "avis",
+   "niveau": "standard",
+   "titre": "Le client a laissé son avis",
+   "texte": "Il sera visible dès que vous aurez noté le client, ou sous 14 jours."
+  },
+  {
+   "id": "n44",
+   "source": "outils/base-notifications.sql",
+   "fonction": "notifier_avis",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "paiement",
+   "niveau": "standard",
+   "titre": "Pourboire reçu",
+   "texte": "65,00 €"
+  },
+  {
+   "id": "n45",
+   "source": "outils/base-offre-conciergerie.sql",
+   "fonction": "tache_offre_conciergerie",
+   "moment": "",
+   "espace": "client",
+   "type": "info",
+   "niveau": "important",
+   "titre": "Votre offre Conciergerie fondatrice se termine dans … jours",
+   "texte": "Choisissez « Continuer avec l'abonnement » ou « Ne pas continuer » dans « Mon abonnement ». Sans réponse, rien n'est prélevé : vous passez sans abonnement (8 % de frais de service)."
+  },
+  {
+   "id": "n46",
+   "source": "outils/base-paiement-reservation.sql",
+   "fonction": "annuler_sans_remplacant",
+   "moment": "",
+   "espace": "client",
+   "type": "paiement",
+   "niveau": "important",
+   "titre": "Prestation annulée sans frais",
+   "texte": "Nous n'avons pas trouvé de remplaçant à temps : prestation annulée, vous êtes remboursé intégralement. Vous pouvez réserver un autre créneau en deux minutes."
+  },
+  {
+   "id": "n47",
+   "source": "outils/base-parrainage-sans-tresorerie.sql",
+   "fonction": "recompenser_parrainage",
+   "moment": "",
+   "espace": "client",
+   "type": "info",
+   "niveau": "important",
+   "titre": "Vous êtes Ambassadeur Cleaneroo",
+   "texte": "Merci ! … filleuls : plus aucuns frais de service sur vos réservations pendant …12…3… mois."
+  },
+  {
+   "id": "n48",
+   "source": "outils/base-pass-entretien.sql",
+   "fonction": "reporter_passage_pass",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "mission",
+   "niveau": "important",
+   "titre": "Passage reporté par le client",
+   "texte": "Le client a reporté le passage DEMO-101 au 10 h 00 (report gratuit du Pass Entretien). Vous êtes prioritaire pendant 24 h pour le reprendre à cette date."
+  },
+  {
+   "id": "n49",
+   "source": "outils/base-premiere-mission-accompagnee.sql",
+   "fonction": "decider_mission_test",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "confirmee",
+   "niveau": "important",
+   "titre": "Première mission réussie",
+   "texte": "Votre compte est activé : toutes les missions vous sont maintenant proposées."
+  },
+  {
+   "id": "n50",
+   "source": "outils/base-premiere-mission-accompagnee.sql",
+   "fonction": "activer_apres_avis",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "confirmee",
+   "niveau": "important",
+   "titre": "Première mission réussie",
+   "texte": "Le client vous a donné 5/5 : votre compte est activé, toutes les missions vous sont maintenant proposées."
+  },
+  {
+   "id": "n51",
+   "source": "outils/base-prix-conciergeries.sql",
+   "fonction": "relancer_prix_bas",
+   "moment": "",
+   "espace": "client",
+   "type": "prix",
+   "niveau": "important",
+   "titre": "Personne n'a encore accepté ce ménage",
+   "texte": "Ménage du 04/12 à Gap : passez à 65,00 € pour le confier plus vite. Ouvrez la demande pour ajuster le prix."
+  },
+  {
+   "id": "n52",
+   "source": "outils/base-propositions-2.sql",
+   "fonction": "proposer",
+   "moment": "",
+   "espace": "client",
+   "type": "mission",
+   "niveau": "important",
+   "titre": "Nouvelle proposition",
+   "texte": "Inès · 65,00 €"
+  },
+  {
+   "id": "n53",
+   "source": "outils/base-propositions-2.sql",
+   "fonction": "expirer_propositions",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "info",
+   "niveau": "standard",
+   "titre": "Proposition expirée",
+   "texte": "Le client n'a pas répondu à temps : vous êtes libéré de ce créneau."
+  },
+  {
+   "id": "n54",
+   "source": "outils/base-propositions.sql",
+   "fonction": "refuser_proposition",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "info",
+   "niveau": "standard",
+   "titre": "Proposition non retenue",
+   "texte": "Le client a choisi une autre option."
+  },
+  {
+   "id": "n55",
+   "source": "outils/base-releves-proprietaires.sql",
+   "fonction": "publier_releve",
+   "moment": "",
+   "espace": "client",
+   "type": "info",
+   "niveau": "standard",
+   "titre": "Nouveau relevé mensuel",
+   "texte": "Votre conciergerie a partagé le relevé de 11/2026 : retrouvez-le dans « Équipe et propriétaires »."
+  },
+  {
+   "id": "n56",
+   "source": "outils/base-societe-equipe.sql",
+   "fonction": "rejoindre_equipe",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "info",
+   "niveau": "standard",
+   "titre": "Inès a rejoint votre équipe",
+   "texte": "Sa pièce d'identité est en cours de vérification par Cleaneroo."
+  },
+  {
+   "id": "n57",
+   "source": "outils/base-societe-equipe.sql",
+   "fonction": "attribuer_mission",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "confirmee",
+   "niveau": "important",
+   "titre": "Nouvelle mission pour vous",
+   "texte": "Gap · vous êtes chef d'équipe"
+  },
+  {
+   "id": "n58",
+   "source": "outils/base-societe-equipe.sql",
+   "fonction": "attribuer_mission",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "confirmee",
+   "niveau": "important",
+   "titre": "Nouvelle mission pour vous",
+   "texte": "Gap · en équipe"
+  },
+  {
+   "id": "n59",
+   "source": "outils/base-societe-equipe.sql",
+   "fonction": "decider_salarie",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "info",
+   "niveau": "standard",
+   "titre": "Votre identité est vérifiée",
+   "texte": "Votre employeur peut vous attribuer des missions."
+  }
+ ],
+ "emails": [
+  {
+   "id": "confirmer-inscription",
+   "espace": "tous",
+   "moment": "Inscription",
+   "source": "outils/emails/confirmer-inscription.html",
+   "fichier": "/outils/emails/confirmer-inscription.html",
+   "langues": {
+    "fr": {
+     "sujet": "Confirmez votre adresse e-mail · Cleaneroo"
+    }
+   }
+  },
+  {
+   "id": "reinitialiser-mot-de-passe",
+   "espace": "tous",
+   "moment": "Mot de passe oublié",
+   "source": "outils/emails/reinitialiser-mot-de-passe.html",
+   "fichier": "/outils/emails/reinitialiser-mot-de-passe.html",
+   "langues": {
+    "fr": {
+     "sujet": "Votre nouveau mot de passe · Cleaneroo"
+    }
+   }
+  },
+  {
+   "id": "liste-attente",
+   "espace": "client",
+   "moment": "Liste d'attente : un Cleaner arrive dans la ville",
+   "source": "supabase/functions/attente/index.ts",
+   "langues": {
+    "fr": {
+     "sujet": "Cleaneroo à Gap : votre demande peut être réservée",
+     "corps": "Bonjour Camille,<br><br>Un Cleaneur vérifié intervient maintenant à Gap. Votre demande (Ménage du logement) est gardée telle que vous l'avez remplie : il ne reste qu'à choisir votre créneau et à confirmer.<br><br>Vous étiez inscrit sur la liste d'attente : <b>vous avez la priorité jusqu'au vendredi 5 décembre à 10:00</b>. Pendant ce temps, personne d'autre ne peut réserver cette prestation dans votre secteur.",
+     "bouton": "Reprendre ma demande",
+     "pied": "Le prix est recalculé selon les tarifs en vigueur et affiché avant le paiement. Rien n'a été débité. Pour quitter la liste, ouvrez le lien et choisissez « Ne plus être prévenu »."
+    },
+    "en": {
+     "sujet": "Cleaneroo in Gap: your request can now be booked",
+     "corps": "Hello Camille,<br><br>A verified Cleaner now works in Gap. Your request (Ménage du logement) is saved exactly as you filled it in: just choose your time slot and confirm.<br><br>You were on the waiting list: <b>you have priority until vendredi 5 décembre à 10:00</b>. Until then, nobody else can book this service in your area.",
+     "bouton": "Resume my request",
+     "pied": "The price is recalculated with the current rates and shown before payment. Nothing has been charged. To leave the list, open the link and choose “Stop notifying me”."
+    },
+    "it": {
+     "sujet": "Cleaneroo a Gap: la tua richiesta può essere prenotata",
+     "corps": "Buongiorno Camille,<br><br>Un Cleaner verificato interviene ora a Gap. La tua richiesta (Ménage du logement) è conservata così come l'hai compilata: basta scegliere la fascia oraria e confermare.<br><br>Eri iscritto alla lista d'attesa: <b>hai la priorità fino al vendredi 5 décembre à 10:00</b>. Nel frattempo nessun altro può prenotare questo servizio nella tua zona.",
+     "bouton": "Riprendi la mia richiesta",
+     "pied": "Il prezzo viene ricalcolato con le tariffe in vigore e mostrato prima del pagamento. Nulla è stato addebitato. Per lasciare la lista, apri il link e scegli « Non avvisarmi più »."
+    },
+    "es": {
+     "sujet": "Cleaneroo en Gap: ya puede reservar su solicitud",
+     "corps": "Hola Camille,<br><br>Un Cleaner verificado ya trabaja en Gap. Su solicitud (Ménage du logement) se ha guardado tal como la rellenó: solo tiene que elegir su franja horaria y confirmar.<br><br>Estaba en la lista de espera: <b>tiene prioridad hasta el vendredi 5 décembre à 10:00</b>. Mientras tanto, nadie más puede reservar este servicio en su zona.",
+     "bouton": "Retomar mi solicitud",
+     "pied": "El precio se recalcula con las tarifas vigentes y se muestra antes del pago. No se ha cobrado nada. Para salir de la lista, abra el enlace y elija « No avisarme más »."
+    }
+   }
+  }
+ ]
+}

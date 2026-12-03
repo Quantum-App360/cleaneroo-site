@@ -64,3 +64,31 @@ export const APPAREILS = {
   tablette: { nom: "Tablette", largeur: 820, hauteur: 1180, icone: "document" },
   telephone: { nom: "Téléphone", largeur: 390, hauteur: 844, icone: "telephone" },
 };
+
+/* ------------------------------------------------------------------ Partie 2 (03/12/2026) : messages automatiques et réservation suivie */
+/** Destinataire des notifications d'un espace dans le catalogue (assets/messages-auto.json, tiré des vrais modèles SQL). */
+export const destinataireMessages = type => espaceDemo(type).cote === "cleaner" && type !== "cesu" ? "cleaneur" : type === "cesu" ? "cesu" : "client";
+/** Notifications reçues par un espace : les siennes et celles dont le destinataire dépend du contexte (« variable »). */
+export function notificationsPour(type, catalogue) {
+  const d = destinataireMessages(type);
+  return (catalogue?.notifications || []).filter(n => n.espace === d || n.espace === "variable");
+}
+/** E-mails reçus par un espace (inscription et mot de passe : tous ; liste d'attente : clients). */
+export function emailsPour(type, catalogue) {
+  const d = destinataireMessages(type);
+  return (catalogue?.emails || []).filter(e => e.espace === "tous" || e.espace === d);
+}
+/** Étapes d'une réservation suivie : statut de la demande, libellé, et ce qui change en plus du statut. */
+export const ETAPES_SUIVI = [
+  { id: "PUBLIEE", nom: "Réservée", statut: "PUBLIEE" }, { id: "CONFIRMEE", nom: "Confirmée", statut: "CONFIRMEE" },
+  { id: "EN_ROUTE", nom: "En route", statut: "EN_ROUTE" }, { id: "SUR_PLACE", nom: "Sur place", statut: "SUR_PLACE" },
+  { id: "A_VALIDER", nom: "Terminée", statut: "A_VALIDER" }, { id: "TERMINEE", nom: "Validée", statut: "TERMINEE" },
+  { id: "PAYEE", nom: "Payée", statut: "TERMINEE", paye: true }, { id: "AVIS", nom: "Avis", statut: "TERMINEE", paye: true, avis: true },
+];
+/** Messages envoyés à une étape : les notifications du déclencheur notifier_etape pour ce statut, et l'avis pour la dernière étape. */
+export function messagesEtape(catalogue, etape) {
+  const l = catalogue?.notifications || [];
+  if (etape.id === "AVIS") return l.filter(n => /laissé son avis/.test(n.titre));
+  if (etape.id === "PAYEE") return [];
+  return l.filter(n => n.fonction === "notifier_etape" && n.moment === etape.statut);
+}

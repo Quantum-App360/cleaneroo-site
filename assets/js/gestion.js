@@ -1,3 +1,5 @@
+// Mode démo (03/12/2026, partie 2) : en premier, pour que le back-office fictif du pilote (gestion.html?demo=admin) ne lise rien de réel.
+import { modeDemo } from "./demo.js";
 // Écran de gestion Cleaneroo : réservé aux comptes « admin » (règles de sécurité de la base).
 // Équivalent de « Administration (démo) » de l'application : vérifier, publier, confirmer, faire avancer ou refuser une demande.
 import { decorTableau } from "./commun.js";
@@ -60,6 +62,16 @@ async function demarrer() {
   document.addEventListener("click", e => { if (!e.target.closest(".bo-moi")) fermerMoi(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") fermerMoi(); });
   document.getElementById("bo-mon-compte").onclick = () => { fermerMoi(); aller("moncompte"); };
+  // Démo (pilote, réservation suivie) : back-office fictif ouvert sur une rubrique (?onglet=demandes), sans l'interrupteur Admin / Démo.
+  const ongletDemo = modeDemo() ? new URLSearchParams(location.search).get("onglet") : null;
+  if (modeDemo()) { const l = document.getElementById("bo-demo-interrupteur")?.closest("label"); if (l) l.style.display = "none"; }
+  // Réservation suivie (pilote) : fiche de la demande suivie (?ref=), telle que l'administrateur la voit.
+  const refDemo = modeDemo() ? new URLSearchParams(location.search).get("ref") : null;
+  if (refDemo) {
+    const { data: d } = await supabase.from("demandes").select("*").eq("reference", refDemo).maybeSingle();
+    if (d) { onglet = "demandes"; dessinerNav(); detail(d); return; }
+  }
+  if (ongletDemo) { aller(ongletDemo); return; }
   liste();
 }
 /** Va à une rubrique (ou à l'accueil) depuis l'accueil, le menu ou une notification. */

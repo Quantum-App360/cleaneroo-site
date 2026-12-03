@@ -1,6 +1,6 @@
 # Reprise : refonte de l'espace Démo du back-office
 
-Mise à jour : 3 décembre 2026.
+Mise à jour : 3 décembre 2026, partie 2 faite.
 
 ## Fait : partie 1 (sommaire, situations, appareil, langue, mur d'écrans)
 
@@ -12,6 +12,24 @@ Mise à jour : 3 décembre 2026.
 - **Le travail de Vincent est conservé** : `?demo=tout` et `?demo=<type>` marchent toujours, avec son bandeau rouge, qui a maintenant un lien « Sommaire de la démo ». Les changements faits dans `demo.js` sont listés en tête du fichier.
 - **Tests** : 18 tests ajoutés dans `tests.html` (719 sur 719 réussis). Les 7 espaces × 5 situations s'ouvrent sans erreur.
 - **Traductions** : tous les textes de la démo existent en 4 langues.
+
+## Fait : partie 2 (messages automatiques, réservation suivie)
+
+- **Catalogue des messages** : `assets/messages-auto.json` est construit par `outils/catalogue_messages.py`, que `generer_pages.py` appelle. Il reprend les vrais modèles :
+  - chaque `notifier(…)` des fichiers `outils/*.sql` (59 notifications), dont les parties variables sont remplacées par un exemple fictif ;
+  - les e-mails Supabase de `outils/emails` ;
+  - l'e-mail de la liste d'attente en 4 langues (`supabase/functions/attente`).
+
+  Rien n'est écrit à la main. Les alertes envoyées aux administrateurs sont mises à part.
+- **Vue « Messages automatiques »** du pilote : les e-mails (aperçu du vrai fichier) et les notifications de l'espace choisi, dans la langue des écrans. Le bouton « Les recevoir dans l'application » les dépose dans la base fictive et ouvre l'écran Notifications.
+- **Vue « Réservation suivie »** : une réservation fictive avance de « Réservée » à « Avis », avec un bouton « Étape suivante » et une lecture automatique toutes les 7 s. Sont affichés côte à côte :
+  - l'écran du client (page de suivi de la demande) ;
+  - celui du Cleaner ;
+  - le vrai back-office en démo (`gestion.html?demo=admin`), ouvert sur la fiche de la demande ;
+  - les messages envoyés à l'étape.
+- **Back-office en démo** : un type `admin` dans `demo.js`. `gestion.js` importe `demo.js` en premier, sans aucun effet hors démo.
+- **Bug réel corrigé** : la page de suivi d'une demande (`#/demande/…`) plantait pour tous les clients depuis le 1ᵉʳ décembre, à cause d'une variable `d` non définie à l'appel de `blocProchainPassage` (`app.js`).
+- **Tests** : 731 sur 731 réussis.
 
 ## Reste à faire
 
