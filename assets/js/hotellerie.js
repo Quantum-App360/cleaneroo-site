@@ -437,7 +437,7 @@ export async function brancherHubHotellerie(vue, p) {
       <p class="petit">${tr("Imprimez le code de chaque porte : le Cleaner le scanne pour ouvrir la fiche du logement.")} <button type="button" class="lien-bouton" data-ht-codes>${tr("Imprimer les codes")}</button></p></div>
       ${type === "hotel" ? `<div class="ht-grille-2"><div class="carte"><h3>${tr("Cartes de chambre")}</h3><p class="petit">${tr("Une carte avec un QR code par chambre : le client demande le ménage, des serviettes, « ne pas déranger » ou signale un problème, dans sa langue et sans compte. La réception le voit aussitôt.")}</p>
           <button type="button" class="bouton" data-ht-cartes>${tr("Imprimer les cartes de chambre")}</button></div>
-        <form class="carte ht-form" data-ht-reglages><h3>${tr("Réglages de l'hôtel")}</h3>
+        <form class="carte ht-form-v" data-ht-reglages><h3>${tr("Réglages de l'hôtel")}</h3>
           <label class="champ"><span>${tr("Recouche")}</span><select name="recouche">${[1, 2, 3].map(n => `<option value="${n}" ${reglage("recouche_tous_les") === n ? "selected" : ""}>${tr(n === 1 ? "Chaque jour" : n === 2 ? "Tous les 2 jours (écologique)" : "Tous les 3 jours (écologique)")}</option>`).join("")}</select></label>
           <label class="champ"><span>${tr("Grand ménage conseillé tous les (jours)")}</span><input name="gm" type="number" min="15" max="365" value="${reglage("grand_menage_jours")}"></label>
           <label class="case"><input type="checkbox" name="rapport" ${reglage("rapport_matin") ? "checked" : ""}><span>${tr("Rapport du matin (vers 6 h 30)")}</span></label>
@@ -456,7 +456,7 @@ export async function brancherHubHotellerie(vue, p) {
     const P = parId(), j = jourIso();
     const aVenir = D.sejours.filter(x => x.depart >= j).sort((a, b) => a.arrivee.localeCompare(b.arrivee)).slice(0, 80);
     const fmt = d => new Date(d + "T12:00:00Z").toLocaleDateString(LOCALE, { weekday: "short", day: "numeric", month: "short" });
-    return `<div class="ht-grille-2"><form class="carte ht-form" data-ht-sejour><h3>${tr("Ajouter une réservation")}</h3>
+    return `<div class="ht-grille-2"><form class="carte ht-form-v" data-ht-sejour><h3>${tr("Ajouter une réservation")}</h3>
         <label class="champ"><span>${tr("Chambre")}</span><select name="unite" required>${us.map(u => `<option value="${u.id}">${esc(u.code)}</option>`).join("")}</select></label>
         <div class="ht-heures"><label class="champ"><span>${tr("Arrivée")}</span><input type="date" name="arrivee" required value="${j}"></label>
           <label class="champ"><span>${tr("Départ")}</span><input type="date" name="depart" required value="${ajouterJours(j, 1)}"></label></div>
@@ -465,7 +465,7 @@ export async function brancherHubHotellerie(vue, p) {
         <label class="case"><input type="checkbox" name="vip"><span>${tr("Client VIP : chambre faite en priorité")}</span></label>
         <label class="champ"><span>${tr("Note pour l'équipe (sans données personnelles)")}</span><input name="note" maxlength="300" placeholder="${tr("Lit bébé, arrivée tardive…")}"></label>
         <button class="bouton">${tr("Ajouter")}</button><p class="erreur" data-ht-sejour-erreur></p></form>
-      <form class="carte ht-form" data-ht-import><h3>${tr("Importer depuis votre logiciel")}</h3>
+      <form class="carte ht-form-v" data-ht-import><h3>${tr("Importer depuis votre logiciel")}</h3>
         <p class="petit">${tr("Copiez les lignes depuis votre logiciel de réservation ou un tableur, puis collez-les : une réservation par ligne, « chambre ; arrivée ; départ ; heure d'arrivée ».")}</p>
         <textarea name="texte" rows="6" placeholder="201;03/12/2026;05/12/2026;15:00&#10;202;2026-12-03;2026-12-04" aria-label="${tr("Réservations à importer")}"></textarea>
         <p class="petit" data-ht-import-apercu></p><button class="bouton secondaire">${tr("Importer")}</button></form></div>
@@ -811,7 +811,7 @@ export async function pageTourneeEtablissement(vue, chemin) {
           ${ec.statut === "npd" && ec.repasser_a ? `<p class="petit">${tr("Repasser vers")} ${heureCourte(ec.repasser_a)}</p>` : ""}
           ${ec.statut === "en_cours" ? `<label class="bouton plein" style="text-align:center">${icone("photo")} ${tr("Photo du logement terminé")}<input type="file" accept="image/*" capture="environment" hidden data-ht-photo></label>` : ""}
           <p class="petit" data-ht-ia></p></div>
-        ${["chambre", "suite"].includes(courante.nature) ? `<form class="carte ht-form" data-ht-minibar><b>${tr("Minibar")}</b><p class="petit">${tr("Indiquez ce qui a été consommé : la réception le facture au client.")}</p>
+        ${["chambre", "suite"].includes(courante.nature) ? `<form class="carte ht-form-v" data-ht-minibar><b>${tr("Minibar")}</b><p class="petit">${tr("Indiquez ce qui a été consommé : la réception le facture au client.")}</p>
           <div class="ht-minibar">${minibar.map((a, i) => `<label class="champ"><span>${esc(tr(a))}</span><input type="number" min="0" max="20" value="0" data-ht-mb="${i}"></label>`).join("")}</div>
           <button class="bouton secondaire">${tr("Envoyer le relevé")}</button><p class="petit" data-ht-mb-ok></p></form>` : ""}
         <div class="carte"><b>${tr("Un problème ? Dites-le.")}</b><p class="petit">${tr("Parlez dans votre langue : la réception le lit en français.")}</p>

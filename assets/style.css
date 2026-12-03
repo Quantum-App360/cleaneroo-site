@@ -4402,3 +4402,10 @@ body.mode-cleaneur .titre-niveau { color: var(--texte); }
 .ht-langues button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border: 1px solid var(--separateur); border-radius: 12px; background: var(--surface, #fff); font: inherit; font-size: 12px; cursor: pointer; color: inherit; }
 .ht-langues button.choisi { border: 2px solid var(--primaire, #0596C4); font-weight: 700; }
 .ht-langues svg { width: 28px; height: 18px; border-radius: 3px; }
+.ht-form-v { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+.ht-form-v h3 { margin: 0; }
+.ht-form-v .champ { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.ht-form-v .champ input, .ht-form-v .champ select, .ht-form-v textarea { width: 100%; box-sizing: border-box; }
+.ht-form-v .ht-heures { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ht-form-v .bouton { align-self: flex-start; }
+.ht-form-v .case { display: flex; align-items: center; gap: 8px; }
