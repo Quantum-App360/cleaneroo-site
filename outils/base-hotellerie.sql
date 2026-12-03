@@ -10,3 +10,9 @@
 --  • Stockage photos-unites : <établissement>/<logement>/<jour>-<heure>.jpg
 -- Le texte complet des trois migrations est dans supabase_migrations.schema_migrations (noms ci-dessus).
 select 'voir les migrations hotellerie_* dans la base' as info;
+
+-- 03/12/2026 · Hôtel nouvelle génération (migrations « hotellerie_hotel_nouvelle_generation », « hotellerie_rapport_matin_type_info »,
+-- « hotellerie_npd_reprise ») : tables reglages_hotel, sejours, releves_minibar, demandes_chambre ; colonnes unites.jeton et
+-- dernier_grand_menage, unites_jour.debut_le, fin_le, controle_ok, refait, repasser_a, vip, personnes ; fonctions preparer_jour_hotel,
+-- preparer_ma_journee, cleaneurs_du_jour, chambre_publique, demander_chambre (client de l'hôtel, sans compte), tache_hotels_matin
+-- (tâche « hotels-matin » à 5 h 30 UTC : préparation du jour et rapport du matin).

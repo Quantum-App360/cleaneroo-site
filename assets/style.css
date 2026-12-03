@@ -4368,3 +4368,37 @@ body.mode-cleaneur .titre-niveau { color: var(--texte); }
 .ht-tournee video { width: 100%; border-radius: 16px; margin: 10px 0; }
 
 .ht-heures { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .ht-fiche input { width: 100%; box-sizing: border-box; min-height: 44px; }
+
+/* Hôtel nouvelle génération (03/12/2026) */
+.ht-matin { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ht-matin h3, .ht-demandes h3 { margin: 0 0 4px; }
+.ht-demandes { border-left: 4px solid #FFB35C; }
+.ht-vip { font-style: normal; font-size: 10px; font-weight: 800; background: #0B2F33; color: #FFD98A; border-radius: 6px; padding: 1px 5px; vertical-align: middle; }
+.ht-carte-chambre summary { cursor: pointer; font-weight: 700; margin: 8px 0; }
+.ht-carte-chambre svg { display: block; margin: 6px 0; }
+.ht-grille-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+@media (max-width: 860px) { .ht-grille-3 { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .ht-grille-3 { grid-template-columns: 1fr; } }
+.ht-prevision { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; }
+.ht-jour-prev { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.ht-jour-prev small { font-size: 12px; color: var(--texte2); }
+.ht-barre-v { display: flex; align-items: flex-end; width: 100%; max-width: 46px; height: 120px; background: color-mix(in srgb, var(--primaire, #0596C4) 8%, transparent); border-radius: 10px; overflow: hidden; }
+.ht-barre-v i { display: block; width: 100%; background: linear-gradient(180deg, #04BEE5, #0596C4); border-radius: 10px 10px 0 0; min-height: 3px; }
+.ht-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ht-table th, .ht-table td { padding: 8px 6px; border-bottom: 1px solid var(--separateur); text-align: left; white-space: nowrap; }
+.carte:has(> .ht-table) { overflow-x: auto; }
+.ht-minibar { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+.ht-minibar input { width: 100%; }
+.ht-chambre-publique h1 { margin: 4px 0 6px; }
+.ht-choix-chambre { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+.ht-choix-chambre .carte { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 96px; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+.ht-choix-chambre .carte .ico { width: 26px; height: 26px; color: var(--primaire, #0596C4); }
+@media (max-width: 420px) { .ht-choix-chambre { grid-template-columns: 1fr; } }
+.ht-chambre-publique textarea { width: 100%; margin: 8px 0; }
+.ht-vues [data-ht-nav] { display: contents; }
+.ht-prevision { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+@media (max-width: 560px) { .ht-jour-prev small:last-child { display: none; } .ht-prevision { gap: 4px; } }
+.ht-langues { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 16px; }
+.ht-langues button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border: 1px solid var(--separateur); border-radius: 12px; background: var(--surface, #fff); font: inherit; font-size: 12px; cursor: pointer; color: inherit; }
+.ht-langues button.choisi { border: 2px solid var(--primaire, #0596C4); font-weight: 700; }
+.ht-langues svg { width: 28px; height: 18px; border-radius: 3px; }

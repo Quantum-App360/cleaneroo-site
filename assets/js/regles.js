@@ -25,6 +25,14 @@ export const REGLES = {
   MINIMUM_COMMANDE_LOISIRS_C: 7900,       // Vans, camping-cars et caravanes : minimum par intervention   // Hôtels et campings (16 novembre 2026) : minimum par intervention
   JOURS_MAX_MEME_SITE: 4,
   FENETRE_ROTATION_MIN: 360,              // rotation d'un camping ou d'un hôtel : à finir en 6 h (10 h – 16 h) → nombre de Cleaneurs                 // un même Cleaneur au plus 4 jours sur 7 chez un même hôtel ou camping (pas d'emploi déguisé)
+  // Hôtel nouvelle génération (03/12/2026) : valeurs par défaut que chaque hôtel modifie dans « Mes logements ».
+  // Linge : [identifiant, nom, pièces par départ (chambre à blanc), pièces par recouche].
+  LINGE_HOTEL: [["drap", "Draps", 2, 0], ["housse", "Housses de couette", 1, 0], ["taie", "Taies d'oreiller", 2, 0],
+    ["serviette_bain", "Serviettes de bain", 2, 2], ["serviette_main", "Serviettes de toilette", 2, 2], ["tapis_bain", "Tapis de bain", 1, 1]],
+  MINIBAR_HOTEL: ["Eau minérale", "Soda", "Jus de fruits", "Bière", "Vin", "Chips", "Chocolat"],
+  GRAND_MENAGE_JOURS: 90,        // grand ménage conseillé de chaque chambre (jours)
+  RECOUCHE_TOUS_LES: 1,          // recouche chaque jour, ou tous les 2 ou 3 jours (option écologique de l'hôtel)
+  PREVISION_JOURS: 7,
   VEHICULES_MIN: 1,
   VEHICULES_MAX: 20,
   DUREE_MIN_VEHICULE_MIN: 30,
