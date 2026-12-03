@@ -23,6 +23,7 @@ export const PHOTOS = {
   sauna: ["/assets/img/hotel-sauna.webp", "Sauna en bois avec éclairage doux"],
   sport: ["/assets/img/hotel-sport.webp", "Salle de sport avec tapis de course"],
   allee: ["/assets/img/camping-allee.webp", "Allée de mobil-homes"],
+  vue: ["/assets/img/camping-vue.webp", "Vue d'un camping et de ses hébergements"],
 };
 /** Natures de logement : nom affiché, élément du catalogue (départ), élément pour une recouche. */
 export const NATURES = {
@@ -353,48 +354,89 @@ const champsEdlPlus = () => `<div class="ht-heures"><label class="champ"><span>$
 const CATEGORIES_SIGNALEMENT = { plomberie: "Plomberie", electricite: "Électricité", climatisation: "Climatisation", casse: "Casse", nuisibles: "Nuisibles", linge: "Linge", autre: "Autre" };
 export const DEMANDES_CLIENT = { menage: "Ménage demandé", pas_menage: "Pas de ménage aujourd'hui", npd: "Ne pas déranger", serviettes: "Serviettes propres", produits: "Produits d'accueil", probleme: "Problème signalé" };
 
-export function vitrineHotellerie() {
+/* Page publique (03/12/2026, demande de Michael) : chaque sous-onglet a ses propres mots, photos, prix et outils.
+   Hôtel : chambres et suites, réception, étages ; jamais de mobil-home ni d'allée. Camping : mobil-homes, chalets, lodges, accueil,
+   allées ; jamais de chambre ni de suite. */
+const VITRINE = {
+  hotel: {
+    photo: "hotel", sous: "Une nuit ou deux semaines, en semaine comme le week-end : un prix fixe par chambre, et les Cleaners qu'il faut, chaque jour.",
+    creer: "Créer mon espace Hôtel", elements: ["ch_depart", "ch_recouche", "suite"], prix: [["Chambres", ["ch_depart", "ch_recouche", "suite"]], ["Espaces communs", ["salle_commune", "piscine"]]],
+    aPreparer: "Chambres à préparer", outilsTitre: "Des outils pensés pour la réception",
+    photos: [["chambre", "Plan des étages", "Chaque chambre avec son état : départ, recouche, en cours, à contrôler, prête."],
+      ["lit", "Photo contrôlée par l'IA", "Le Cleaner prend la photo de la chambre terminée : lit fait, salle de bain, serviettes vérifiés."],
+      ["hall", "« Chambre prête » à la réception", "La réception est prévenue dès qu'une chambre est prête, avec l'heure prévue des suivantes : arrivée anticipée possible."]],
+    outils: [["qr", "Carte de chambre", "Le client scanne le QR code : ménage, pas de ménage, ne pas déranger, serviettes, dans sa langue."],
+      ["feuille", "Recouche écologique", "Tous les jours, tous les 2 ou 3 jours : vous choisissez, le client peut refuser le ménage."],
+      ["calendrier", "Prévision 7 jours", "Départs, recouches et Cleaners nécessaires, jour par jour, depuis vos réservations."],
+      ["linge", "Linge et minibar", "Le linge à commander à la blanchisserie, et le minibar relevé par le Cleaner."],
+      ["alerte", "Pannes qui reviennent", "Le même problème trois fois dans une chambre : faites venir un technicien avant la panne."],
+      ["valide", "Bilan écologique", "Recouches évitées et linge non lavé, comptés sur 30 jours, pour un dossier de label."]],
+  },
+  camping: {
+    photo: "camping", sous: "Une nuit ou deux semaines, en semaine comme le week-end : un prix fixe par mobil-home, chalet ou lodge, et les Cleaners qu'il faut, chaque jour.",
+    creer: "Créer mon espace Camping", elements: ["mh_2", "mh_3", "chalet", "lodge"], prix: [["Hébergements", ["mh_2", "mh_3", "chalet", "lodge"]], ["Espaces communs", ["sanitaires", "salle_commune", "piscine"]]],
+    aPreparer: "Hébergements à préparer", outilsTitre: "Des outils pensés pour l'accueil du camping",
+    photos: [["allee", "Le plan de votre camping", "Importez votre plan : chaque mobil-home, chalet ou lodge s'affiche à sa place, avec la couleur de son état."],
+      ["vue", "États des lieux et photos", "Pièce par pièce, inventaire et compteurs ; l'IA compare les photos d'arrivée et de départ."],
+      ["camping", "Sanitaires suivis", "Chaque passage est horodaté ; les campeurs signalent un bloc à nettoyer par QR code."]],
+    outils: [["meteo", "Météo du camping", "Sept jours de prévisions et des conseils pour l'équipe : pluie, vent, chaleur, gel."],
+      ["position", "Tournée allée par allée", "Le Cleaner suit l'ordre des allées, même sans réseau : tout part au retour du réseau."],
+      ["horloge", "Hébergement prêt à l'heure", "L'accueil voit l'heure où chaque hébergement sera prêt : arrivée anticipée possible."],
+      ["goutte", "Compteurs d'eau et d'électricité", "Consommation de chaque séjour et alerte de fuite, même quand l'hébergement est vide."],
+      ["calendrier", "Ouverture et fermeture de saison", "Allée par allée, ce qui est prêt et ce qui reste à faire."],
+      ["alerte", "Pannes qui reviennent", "Le même problème trois fois dans un hébergement : faites venir un technicien avant la panne."]],
+  },
+};
+const ICONES_VITRINE = { qr: "cle", feuille: "repeter", linge: "stock", meteo: "cloche", goutte: "outil" };
+function corpsVitrine(type) {
+  const V = VITRINE[type];
   const prixLigne = id => `<div class="ht-prix"><span>${tr(elt(id).nom)}</span><b>${euros(elt(id).prixC)}</b></div>`;
-  return `<div class="ht-vitrine" id="ht-vitrine">
-    <div class="ht-heros"><img data-ht-photo src="${PHOTOS.camping[0]}" alt="${tr(PHOTOS.camping[1])}">
-      <div class="ht-heros-texte"><div class="ht-onglets" role="tablist" aria-label="${tr("Type d'établissement")}">
-        <button type="button" role="tab" data-ht-type="camping" aria-selected="true">${tr("Camping")}</button><button type="button" role="tab" data-ht-type="hotel" aria-selected="false">${tr("Hôtel")}</button></div>
-        <span class="ht-etiquette">${tr("Hôtels et campings")}</span>
-        <h1>${tr("Chaque départ, prêt pour la prochaine arrivée.")}</h1>
-        <p>${tr("Une nuit ou deux semaines, en semaine comme le week-end : un prix fixe par logement, et les Cleaners qu'il faut, chaque jour.")}</p>
-        <div class="ht-boutons"><a class="bouton" href="#ht-calcul">${tr("Calculer ma rotation")}</a><a class="bouton secondaire" href="#/compte/creer">${tr("Créer mon espace Hôtel ou camping")}</a></div>
-      </div></div>
-    <div class="ht-grille-2">
+  return `<div class="ht-grille-2">
       <div class="carte ht-sombre" id="ht-calcul"><span class="surtitre">${tr("Calculateur")}</span><h2>${tr("Votre rotation du jour en 10 secondes")}</h2>
-        <div class="ht-puces" data-ht-elements>${["mh_2", "mh_3", "chalet", "lodge", "ch_depart", "ch_recouche"].map((id, i) => `<button type="button" data-ht-element="${id}" class="${i ? "" : "choisi"}">${tr(elt(id).nom)}</button>`).join("")}</div>
-        <label class="ht-curseur"><span>${tr("Logements à préparer")} <b data-ht-n>20</b></span><input type="range" min="1" max="150" value="20" data-ht-nombre></label>
+        <div class="ht-puces" data-ht-elements>${V.elements.map((id, i) => `<button type="button" data-ht-element="${id}" class="${i ? "" : "choisi"}">${tr(elt(id).nom)}</button>`).join("")}</div>
+        <label class="ht-curseur"><span>${tr(V.aPreparer)} <b data-ht-n>20</b></span><input type="range" min="1" max="150" value="20" data-ht-nombre></label>
         <div class="ht-resultats"><div><small>${tr("Prix")}</small><b data-ht-prix>—</b></div><div><small>${tr("Travail")}</small><b data-ht-temps>—</b></div><div><small>${tr("Cleaners")}</small><b data-ht-cleaners>—</b></div></div>
         <p class="petit">${tr("Pour finir en 6 heures, de 10 h à 16 h.")} ${tr("Minimum de commande :")} ${euros(REGLES.MINIMUM_COMMANDE_HEBERGEMENT_C)}.</p></div>
-      <div class="carte"><h2>${tr("Un prix fixe par logement")}</h2><p class="petit">${tr("Pas de devis, pas d'embauche saisonnière.")}</p>
-        <p class="surtitre">${tr("Camping")}</p>${["mh_2", "mh_3", "chalet", "lodge"].map(prixLigne).join("")}
-        <p class="surtitre">${tr("Hôtel")}</p>${["ch_depart", "ch_recouche", "suite"].map(prixLigne).join("")}
-        <p class="surtitre">${tr("Espaces communs")}</p>${["sanitaires", "salle_commune", "piscine"].map(prixLigne).join("")}</div>
+      <div class="carte"><h2>${tr(type === "hotel" ? "Un prix fixe par chambre" : "Un prix fixe par hébergement")}</h2><p class="petit">${tr("Pas de devis, pas d'embauche saisonnière.")}</p>
+        ${V.prix.map(([t, ids]) => `<p class="surtitre">${tr(t)}</p>${ids.map(prixLigne).join("")}`).join("")}</div>
     </div>
-    <h2 class="titre-section">${icone("instantane", { tuile: true })}${tr("Des outils pensés pour la réception")}</h2>
+    <h2 class="titre-section">${icone("instantane", { tuile: true })}${tr(V.outilsTitre)}</h2>
     <div class="ht-grille-3">
-      ${[["chambre", "Plan des étages et des allées", "Chaque chambre et chaque mobil-home avec son état : départ, recouche, en cours, à contrôler, prêt."],
-         ["lit", "Photo contrôlée par l'IA", "Le Cleaner prend la photo du logement terminé : lit fait, salle de bain, serviettes vérifiés."],
-         ["hall", "« Chambre prête » à la réception", "La réception est prévenue dès qu'un logement est prêt, sur l'écran de l'accueil."]]
-        .map(([ph, t, d]) => `<div class="carte ht-photo-carte"><img src="${PHOTOS[ph][0]}" alt="${tr(PHOTOS[ph][1])}" loading="lazy"><b>${tr(t)}</b><p class="petit">${tr(d)}</p></div>`).join("")}
+      ${V.photos.map(([ph, t, d]) => `<div class="carte ht-photo-carte"><img src="${PHOTOS[ph][0]}" alt="${tr(PHOTOS[ph][1])}" loading="lazy"><b>${tr(t)}</b><p class="petit">${tr(d)}</p></div>`).join("")}
+    </div>
+    <div class="ht-grille-3">
+      ${V.outils.map(([ic, t, d]) => `<div class="carte">${icone(ICONES_VITRINE[ic] || ic, { tuile: true })}<b>${tr(t)}</b><p class="petit">${tr(d)}</p></div>`).join("")}
     </div>
     <div class="ht-grille-4">
       ${[["cleaneurs", "Renforts", "Plus de Cleaners les jours de grands départs."], ["garantie", "Dans les règles", "Un même Cleaner au plus 4 jours sur 7 chez vous."],
          ["calendrier", "Agenda iCal", "Vos réservations créent les rotations."], ["document", "Une facture", "Au nom de votre établissement."]]
         .map(([ic, t, d]) => `<div class="carte">${icone(ic, { tuile: true })}<b>${tr(t)}</b><p class="petit">${tr(d)}</p></div>`).join("")}
-    </div>
+    </div>`;
+}
+export function vitrineHotellerie(type = "camping") {
+  const V = VITRINE[type];
+  return `<div class="ht-vitrine" id="ht-vitrine">
+    <div class="ht-heros"><img data-ht-photo src="${PHOTOS[V.photo][0]}" alt="${tr(PHOTOS[V.photo][1])}">
+      <div class="ht-heros-texte"><div class="ht-onglets" role="tablist" aria-label="${tr("Type d'établissement")}">
+        <button type="button" role="tab" data-ht-type="camping" aria-selected="${type === "camping"}">${tr("Camping")}</button><button type="button" role="tab" data-ht-type="hotel" aria-selected="${type === "hotel"}">${tr("Hôtel")}</button></div>
+        <span class="ht-etiquette">${tr("Hôtels et campings")}</span>
+        <h1>${tr("Chaque départ, prêt pour la prochaine arrivée.")}</h1>
+        <p data-ht-sous>${tr(V.sous)}</p>
+        <div class="ht-boutons"><a class="bouton" href="#ht-calcul">${tr("Calculer ma rotation")}</a><a class="bouton secondaire" href="#/compte/creer" data-ht-creer>${tr(V.creer)}</a></div>
+      </div></div>
+    <div data-ht-corps>${corpsVitrine(type)}</div>
   </div>`;
 }
 export function brancherVitrineHotellerie(racine) {
   const v = racine.querySelector("#ht-vitrine"); if (!v) return;
   v.querySelectorAll("[data-ht-type]").forEach(b => b.onclick = () => {
-    const t = b.dataset.htType, img = v.querySelector("[data-ht-photo]");
-    img.src = PHOTOS[t][0]; img.alt = tr(PHOTOS[t][1]);
+    const t = b.dataset.htType, V = VITRINE[t], img = v.querySelector("[data-ht-photo]");
+    img.src = PHOTOS[V.photo][0]; img.alt = tr(PHOTOS[V.photo][1]);
+    v.querySelector("[data-ht-sous]").textContent = tr(V.sous);
+    v.querySelector("[data-ht-creer]").textContent = tr(V.creer);
+    v.querySelector("[data-ht-corps]").innerHTML = corpsVitrine(t);
     v.querySelectorAll("[data-ht-type]").forEach(x => x.setAttribute("aria-selected", String(x === b)));
+    brancherCalcul(t);
   });
   let id = "mh_2";
   const maj = () => {
@@ -404,9 +446,13 @@ export function brancherVitrineHotellerie(racine) {
     v.querySelector("[data-ht-temps]").textContent = hm(minutes);
     v.querySelector("[data-ht-cleaners]").textContent = cleaneursRotation(minutes);
   };
-  v.querySelectorAll("[data-ht-element]").forEach(b => b.onclick = () => { id = b.dataset.htElement; v.querySelectorAll("[data-ht-element]").forEach(x => x.classList.toggle("choisi", x === b)); maj(); });
-  v.querySelector("[data-ht-nombre]").oninput = maj;
-  maj();
+  const brancherCalcul = t => {
+    id = VITRINE[t].elements[0];
+    v.querySelectorAll("[data-ht-element]").forEach(b => b.onclick = () => { id = b.dataset.htElement; v.querySelectorAll("[data-ht-element]").forEach(x => x.classList.toggle("choisi", x === b)); maj(); });
+    v.querySelector("[data-ht-nombre]").oninput = maj;
+    maj();
+  };
+  brancherCalcul(v.querySelector('[data-ht-type][aria-selected="true"]')?.dataset.htType || "camping");
 }
 
 /* ------------------------------------------------------------------ Espace de travail (établissement connecté) */
@@ -620,7 +666,7 @@ export async function brancherHubHotellerie(vue, p) {
         <p class="petit">${tr("Dernier grand ménage")} : ${u.dernier_grand_menage ? new Date(u.dernier_grand_menage).toLocaleDateString(LOCALE) : tr("jamais indiqué")}</p>
         ${D.demandesChambre.filter(x => x.unite_id === u.id).slice(0, 3).map(x => `<p class="petit"><b>${tr(DEMANDES_CLIENT[x.type])}</b> · ${new Date(x.cree_le).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" })}${x.texte ? ` · « ${esc(x.texte)} »` : ""}</p>`).join("")}
         ${D.minibar.filter(x => x.unite_id === u.id).map(x => `<p class="petit"><b>${tr("Minibar")}</b> : ${Object.entries(x.articles || {}).map(([a, q]) => `${esc(tr(a))} × ${q}`).join(", ")}</p>`).join("")}
-        <details class="ht-carte-chambre"><summary>${tr("Carte de chambre (QR code)")}</summary>${u.jeton ? `${qrSvg(lienChambre(u), 150)}<p class="petit">${tr("Le client scanne : ménage, serviettes, ne pas déranger, problème. Sans compte ni application.")}</p>` : ""}</details>` : ""}</div>`;
+        <details class="ht-carte-chambre"><summary>${tr(estHotel(u) ? "Carte de chambre (QR code)" : "Carte du logement (QR code)")}</summary>${u.jeton ? `${qrSvg(lienChambre(u), 150)}<p class="petit">${tr("Le client scanne : ménage, serviettes, ne pas déranger, problème. Sans compte ni application.")}</p>` : ""}</details>` : ""}</div>`;
   }
 
   function vueSemaine() {
@@ -796,13 +842,13 @@ export async function brancherHubHotellerie(vue, p) {
         <label class="champ"><span>${tr("Note pour l'équipe (sans données personnelles)")}</span><input name="note" maxlength="300" placeholder="${tr("Lit bébé, arrivée tardive…")}"></label>
         <button class="bouton">${tr("Ajouter")}</button><p class="erreur" data-ht-sejour-erreur></p></form>
       <form class="carte ht-form-v" data-ht-import><h3>${tr("Importer depuis votre logiciel")}</h3>
-        <p class="petit">${tr("Copiez les lignes depuis votre logiciel de réservation ou un tableur, puis collez-les : une réservation par ligne, « chambre ; arrivée ; départ ; heure d'arrivée ».")}</p>
+        <p class="petit">${tr(type === "hotel" ? "Copiez les lignes depuis votre logiciel de réservation ou un tableur, puis collez-les : une réservation par ligne, « chambre ; arrivée ; départ ; heure d'arrivée »." : "Copiez les lignes depuis votre logiciel de réservation ou un tableur, puis collez-les : une réservation par ligne, « logement ; arrivée ; départ ; heure d'arrivée ».")}</p>
         <textarea name="texte" rows="6" placeholder="201;03/12/2026;05/12/2026;15:00&#10;202;2026-12-03;2026-12-04" aria-label="${tr("Réservations à importer")}"></textarea>
         <p class="petit" data-ht-import-apercu></p><button class="bouton secondaire">${tr("Importer")}</button></form></div>
       <div class="carte"><div class="ht-ligne"><h3>${tr("Réservations à venir")}</h3><span>
         <button type="button" class="bouton petit" data-ht-preparer="0">${tr("Préparer aujourd'hui")}</button>
         <button type="button" class="bouton secondaire petit" data-ht-preparer="1">${tr("Préparer demain")}</button></span></div>
-        <p class="petit">${tr("Chaque matin vers 6 h 30, Cleaneroo prépare la journée tout seul : départs, recouches et arrivées de chaque chambre.")}</p>
+        <p class="petit">${tr(type === "hotel" ? "Chaque matin vers 6 h 30, Cleaneroo prépare la journée tout seul : départs, recouches et arrivées de chaque chambre." : "Chaque matin vers 6 h 30, Cleaneroo prépare la journée tout seul : départs et arrivées de chaque logement.")}</p>
         ${aVenir.length ? aVenir.map(x => `<div class="ht-ligne"><b>${esc(P[x.unite_id]?.code || "")}</b><span>${fmt(x.arrivee)} → ${fmt(x.depart)}${x.heure_arrivee ? ` · ${heureCourte(x.heure_arrivee)}` : ""}${x.personnes ? ` · ${x.personnes} ${tr("pers.")}` : ""}${x.vip ? " · VIP" : ""}${x.note ? ` · ${esc(x.note)}` : ""}</span>
           <button type="button" class="lien-bouton" data-ht-sejour-retirer="${x.id}" aria-label="${tr("Retirer")}">×</button></div>`).join("") : `<p class="petit">${tr("Aucune réservation enregistrée.")}</p>`}</div>`;
   }
@@ -834,7 +880,7 @@ export async function brancherHubHotellerie(vue, p) {
     if (!cl.length) return `<div class="carte"><h3>${tr(type === "hotel" ? "Répartition des chambres" : "Répartition des logements")}</h3><p class="petit">${tr("Aucun Cleaner n'est attendu aujourd'hui. Réservez votre rotation : les Cleaners apparaîtront ici et vous répartirez les chambres en un geste.")}</p>
       <a class="bouton" href="#/reserver/hospitality">${tr("Réserver les Cleaners")}</a></div>`;
     return `<div class="carte"><div class="ht-ligne"><h3>${tr(type === "hotel" ? "Répartition des chambres" : "Répartition des logements")}</h3><button type="button" class="bouton" data-ht-repartir>${tr("Répartir automatiquement")}</button></div>
-        <p class="petit">${tr("Priorités et VIP d'abord, chambres d'un même étage ensemble, temps de travail équilibré. Chaque Cleaner voit ses chambres en premier dans sa tournée.")}</p></div>
+        <p class="petit">${tr(type === "hotel" ? "Priorités et VIP d'abord, chambres d'un même étage ensemble, temps de travail équilibré. Chaque Cleaner voit ses chambres en premier dans sa tournée." : "Priorités et VIP d'abord, logements d'une même allée ensemble, temps de travail équilibré. Chaque Cleaner voit ses logements en premier dans sa tournée.")}</p></div>
       <div class="ht-grille-3">${cl.map(c => { const mes = aFaire.filter(u => etatDe(u.id).cleaneur_id === c.id), m = charge(c.id);
         return `<div class="carte"><h3>${esc(c.prenom)}</h3><p class="petit">${mes.length} ${pluriel()} · ${hm(m)} · ${tr("fin vers")} ${hm(mn + m)}</p>
           <div class="ht-liste-unites">${mes.map(u => `<span class="tampon">${esc(u.code)}${etatDe(u.id).vip ? " · VIP" : ""}</span>`).join("") || `<small>${tr(type === "hotel" ? "Aucune chambre" : "Aucun logement")}</small>`}</div></div>`; }).join("")}</div>
@@ -1111,7 +1157,7 @@ function imprimerCartesChambre(unites, societe) {
 /** #/chambre/<jeton> : page du client de l'hôtel (QR code de la chambre). Aucune donnée personnelle demandée. */
 export async function pageChambre(vue, jeton) {
   const { data } = await supabase.rpc("chambre_publique", { p_jeton: String(jeton || "") }).catch(() => ({ data: null }));
-  if (!data) { vue.innerHTML = `<section class="bloc"><div class="etroit"><div class="carte"><b>${tr("Carte de chambre introuvable")}</b><p class="petit">${tr("Demandez à la réception.")}</p></div></div></section>`; traduire(vue); return; }
+  if (!data) { vue.innerHTML = `<section class="bloc"><div class="etroit"><div class="carte"><b>${tr("Carte introuvable")}</b><p class="petit">${tr("Demandez à la réception.")}</p></div></div></section>`; traduire(vue); return; }
   // Bloc sanitaire ou espace commun : « à nettoyer » et « papier ou savon manquant » ; chambre ou logement : les demandes habituelles.
   const commun = data.nature === "commun", chambre = ["chambre", "suite"].includes(data.nature);
   const choix = commun ? [["menage", "menage", "À nettoyer"], ["produits", "ajouter", "Papier ou savon manquant"]] : [["menage", "menage", "Faire le ménage maintenant"], ["pas_menage", "feuille", "Pas de ménage aujourd'hui (geste écologique)"], ["npd", "cadenas", "Ne pas déranger"],
@@ -1235,7 +1281,7 @@ export async function pageTourneeEtablissement(vue, chemin) {
     const ec = courante ? etatDe(courante.id) : null;
     vue.innerHTML = `<section class="bloc"><div class="etroit ht-tournee">
       <span class="surtitre">${tr("Ma tournée")}</span><p class="ht-hors-ligne" data-ht-attente hidden></p><h1>${courante ? `${tr("Logement")} ${esc(courante.code)}` : `${tournee.length} ${tr("logements à faire")}`}</h1>
-      ${!courante ? `<p class="petit ht-info-reseau"><b>${tr("Pas de réseau dans les allées ?")}</b> ${tr("Ouvrez votre tournée avant de partir, quand vous avez du réseau (à l'accueil par exemple), et gardez cette page ouverte : elle continue de marcher sans réseau. Si la page se ferme, rien n'est perdu : tout part à la prochaine ouverture avec du réseau.")}</p>` : ""}
+      ${!courante ? `<p class="petit ht-info-reseau"><b>${tr(unites.some(x => ["chambre", "suite"].includes(x.nature)) ? "Pas de réseau dans les étages ?" : "Pas de réseau dans les allées ?")}</b> ${tr("Ouvrez votre tournée avant de partir, quand vous avez du réseau (à l'accueil par exemple), et gardez cette page ouverte : elle continue de marcher sans réseau. Si la page se ferme, rien n'est perdu : tout part à la prochaine ouverture avec du réseau.")}</p>` : ""}
       ${!courante ? `${"BarcodeDetector" in window ? `<button type="button" class="bouton plein" data-ht-scan>${icone("recherche")} ${tr("Scanner le code de la porte")}</button><video data-ht-video playsinline muted hidden></video>` : ""}
         ${tournee.map(x => `<button type="button" class="carte ht-ligne ht-ligne-tournee" data-ht-choisir="${x.id}"><b>${esc(x.code)}</b><span>${tr((NATURES[x.nature] || NATURES.chambre)[0])}</span>
           ${etatDe(x.id).cleaneur_id === moi ? `<span class="ht-pastille" style="background:#0596C4;color:#fff">${tr("Pour moi")}</span>` : ""}
@@ -1245,7 +1291,7 @@ export async function pageTourneeEtablissement(vue, chemin) {
             <label class="case"><input type="checkbox" data-ht-reassort="${c.id}"><span>${tr("Réassort fait")}</span></label>
             <button type="button" class="bouton secondaire petit" data-ht-passage-t="${c.id}">${tr("Passage fait")}</button></div>`).join("")}<p class="petit" data-ht-passage-ok></p></div>` : ""}`
       : `<div class="carte">${courante.preferences ? `<p><b>${tr("Préférences")} :</b> ${esc(courante.preferences)}</p>` : ""}<p class="petit">${tr("État")} : ${tr((ETATS[ec.statut] || ETATS.occupe)[0])}</p>
-          ${ec.vip ? `<p><b>VIP</b> · ${tr("soin particulier : chambre parfaite.")}</p>` : ""}
+          ${ec.vip ? `<p><b>VIP</b> · ${tr(["chambre", "suite"].includes(courante.nature) ? "soin particulier : chambre parfaite." : "soin particulier : logement parfait.")}</p>` : ""}
           ${demandes.filter(d => d.unite_id === courante.id).map(d => `<p class="petit"><b>${tr(DEMANDES_CLIENT[d.type])}</b>${d.texte ? ` · « ${esc(d.texte)} »` : ""}</p>`).join("")}
           ${["depart", "libere", "recouche", "npd"].includes(ec.statut) ? `<button type="button" class="bouton plein" data-ht-commencer>${tr("Je commence")}</button>
             ${ec.statut === "npd" ? "" : `<button type="button" class="bouton secondaire plein" data-ht-npd>${tr("Ne pas déranger : je repasse plus tard")}</button>`}` : ""}
