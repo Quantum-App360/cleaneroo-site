@@ -543,7 +543,7 @@ export const ELEMENTS_TEXTILES = [
   E("tapis_2", "Tapis jusqu'à 2 m", "tapis", 4900, 30), E("tapis_3", "Tapis de 2 à 3 m", "tapis", 7100, 45),
   E("tapis_plus", "Tapis de plus de 3 m", "tapis", 9300, 60), E("moquette", "Moquette", "tapis", 700, 4, { parM2: true }),
   // Hôtels et campings : prix par logement, base 30 €/h (même taux que la location saisonnière).
-  E("mh_2", "Mobil-home 1 à 2 chambres", "camping", 3500, 60), E("mh_3", "Mobil-home 3 chambres et plus", "camping", 4500, 80),
+  E("mh_2", "Mobil-home jusqu'à 5 couchages", "camping", 3500, 60), E("mh_3", "Mobil-home 6 couchages et plus", "camping", 4500, 80),
   E("chalet", "Chalet ou bungalow", "camping", 5500, 100), E("lodge", "Tente lodge ou safari", "camping", 2900, 45),
   E("ch_depart", "Chambre d'hôtel · départ (à blanc)", "hotel", 1600, 30), E("ch_recouche", "Chambre d'hôtel · recouche", "hotel", 900, 15),
   E("suite", "Suite ou appartement hôtelier", "hotel", 3500, 60),

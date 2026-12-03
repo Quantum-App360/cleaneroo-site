@@ -28,7 +28,7 @@ export const PHOTOS = {
 /** Natures de logement : nom affiché, élément du catalogue (départ), élément pour une recouche. */
 export const NATURES = {
   chambre: ["Chambre", "ch_depart", "ch_recouche"], suite: ["Suite ou appartement", "suite", "ch_recouche"],
-  mobil_home: ["Mobil-home 1 à 2 chambres", "mh_2", "mh_2"], mobil_home_3: ["Mobil-home 3 chambres et plus", "mh_3", "mh_3"],
+  mobil_home: ["Mobil-home jusqu'à 5 couchages", "mh_2", "mh_2"], mobil_home_3: ["Mobil-home 6 couchages et plus", "mh_3", "mh_3"],
   chalet: ["Chalet ou bungalow", "chalet", "chalet"], lodge: ["Tente lodge ou safari", "lodge", "lodge"], commun: ["Espace commun", "salle_commune", "salle_commune"],
 };
 const elt = id => ELEMENTS_TEXTILES.find(e => e.id === id) || { prixC: 0, minutes: 30, nom: id };
