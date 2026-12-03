@@ -5901,4 +5901,6 @@ export const T = [
   ["Nombre de chambres ou d'hébergements", "Number of rooms or accommodations", "Numero di camere o alloggi", "Número de habitaciones o alojamientos"],
   ["Indiquez le nombre de chambres ou d'hébergements de votre établissement.", "Enter the number of rooms or accommodations in your establishment.", "Indicate il numero di camere o alloggi della vostra struttura.", "Indique el número de habitaciones o alojamientos de su establecimiento."],
   ["Étage 2", "Floor 2", "Piano 2", "Planta 2"],
+  ["Façade d'un hôtel moderne éclairée la nuit", "Modern hotel facade lit at night", "Facciata di un hotel moderno illuminata di notte", "Fachada de un hotel moderno iluminada de noche"],
+  ["Chalet en bois éclairé au crépuscule", "Wooden chalet lit at dusk", "Chalet in legno illuminato al crepuscolo", "Chalé de madera iluminado al atardecer"],
 ];

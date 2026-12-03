@@ -14,8 +14,10 @@ import { qrSvg } from "./qr.js";
 
 /* ------------------------------------------------------------------ Données de référence */
 export const PHOTOS = {
-  hotel: ["/assets/img/hotel-facade.webp", "Façade d'un hôtel moderne avec balcons et végétation"],
-  camping: ["/assets/img/camping-piscine.webp", "Piscine d'un camping bordée d'arbres, avec transats et parasols"],
+  // Photos plus sombres et haut de gamme (03/12/2026, demande de Michael), photos libres de Pexels.
+  hotel: ["/assets/img/hotel-nuit.webp", "Façade d'un hôtel moderne éclairée la nuit"],
+  camping: ["/assets/img/camping-nuit.webp", "Chalet en bois éclairé au crépuscule"],
+  piscineCamping: ["/assets/img/camping-piscine.webp", "Piscine d'un camping bordée d'arbres, avec transats et parasols"],
   chambre: ["/assets/img/hotel-chambre.webp", "Chambre d'hôtel avec lit en bois et coussins turquoise"],
   lit: ["/assets/img/hotel-lit.webp", "Lit fait avec du linge blanc"],
   hall: ["/assets/img/hotel-hall.webp", "Hall d'hôtel avec salons"],
@@ -390,7 +392,7 @@ const VITRINE = {
     aPreparer: "Hébergements à préparer", outilsTitre: "Des outils pensés pour l'accueil du camping",
     photos: [["allee", "Le plan de votre camping", "Importez votre plan : chaque mobil-home, chalet ou lodge s'affiche à sa place, avec la couleur de son état."],
       ["vue", "États des lieux et photos", "Pièce par pièce, inventaire et compteurs ; l'IA compare les photos d'arrivée et de départ."],
-      ["camping", "Sanitaires suivis", "Chaque passage est horodaté ; les campeurs signalent un bloc à nettoyer par QR code."]],
+      ["piscineCamping", "Sanitaires suivis", "Chaque passage est horodaté ; les campeurs signalent un bloc à nettoyer par QR code."]],
     outils: [["meteo", "Météo du camping", "Sept jours de prévisions et des conseils pour l'équipe : pluie, vent, chaleur, gel."],
       ["position", "Tournée allée par allée", "Le Cleaner suit l'ordre des allées, même sans réseau : tout part au retour du réseau."],
       ["horloge", "Hébergement prêt à l'heure", "L'accueil voit l'heure où chaque hébergement sera prêt : arrivée anticipée possible."],
