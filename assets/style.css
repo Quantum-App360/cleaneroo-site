@@ -4439,3 +4439,8 @@ body.mode-cleaneur .titre-niveau { color: var(--texte); }
 .ht-exemple { margin: 18px 0; } .ht-exemple .ht-ligne h2 { margin: 0; } .ht-exemple .ht-tuile { cursor: default; }
 .ht-faq { display: grid; gap: 10px; margin-bottom: 18px; } .ht-faq details summary { cursor: pointer; } .ht-faq details p { margin: 8px 0 0; }
 .ht-exemple .ht-etiquette { flex: none; }
+/* Vitrine hôtels et campings : icônes haut de gamme (03/12/2026) — tuile sombre, trait doré, toutes identiques. */
+.ht-vitrine .tuile-ico { background: linear-gradient(145deg, #12434A, #0B2F33); color: #F2C27B; box-shadow: 0 6px 18px rgba(11,47,51,.22), inset 0 0 0 1px rgba(242,194,123,.35);
+  --ico-aplat: rgba(242,194,123,.16); --ico-accent: #F2C27B; }
+.ht-vitrine .carte > .tuile-ico { margin-bottom: 14px; }
+.ht-vitrine .ht-photo-carte img { filter: saturate(.92) contrast(1.04); }

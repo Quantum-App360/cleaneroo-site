@@ -17,6 +17,9 @@ export const PHOTOS = {
   // Photos plus sombres et haut de gamme (03/12/2026, demande de Michael), photos libres de Pexels.
   hotel: ["/assets/img/hotel-nuit.webp", "Façade d'un hôtel moderne éclairée la nuit"],
   camping: ["/assets/img/camping-nuit.webp", "Chalet en bois éclairé au crépuscule"],
+  alleeNuit: ["/assets/img/camping-allee-nuit.webp", "Hébergements éclairés le long d'une allée, au crépuscule"],
+  interieurNuit: ["/assets/img/camping-interieur-nuit.webp", "Intérieur d'un chalet en bois, lit fait et lumière douce"],
+  sanitairesNuit: ["/assets/img/camping-sanitaires-nuit.webp", "Salle d'eau moderne aux tons sombres"],
   piscineCamping: ["/assets/img/camping-piscine.webp", "Piscine d'un camping bordée d'arbres, avec transats et parasols"],
   chambre: ["/assets/img/hotel-chambre.webp", "Chambre d'hôtel avec lit en bois et coussins turquoise"],
   lit: ["/assets/img/hotel-lit.webp", "Lit fait avec du linge blanc"],
@@ -374,11 +377,11 @@ const VITRINE = {
       ["lit", "Photo contrôlée par l'IA", "Le Cleaner prend la photo de la chambre terminée : lit fait, salle de bain, serviettes vérifiés."],
       ["hall", "« Chambre prête » à la réception", "La réception est prévenue dès qu'une chambre est prête, avec l'heure prévue des suivantes : arrivée anticipée possible."]],
     outils: [["qr", "Carte de chambre", "Le client scanne le QR code : ménage, pas de ménage, ne pas déranger, serviettes, dans sa langue."],
-      ["feuille", "Recouche écologique", "Tous les jours, tous les 2 ou 3 jours : vous choisissez, le client peut refuser le ménage."],
+      ["repeter", "Recouche écologique", "Tous les jours, tous les 2 ou 3 jours : vous choisissez, le client peut refuser le ménage."],
       ["calendrier", "Prévision 7 jours", "Départs, recouches et Cleaners nécessaires, jour par jour, depuis vos réservations."],
       ["linge", "Linge et minibar", "Le linge à commander à la blanchisserie, et le minibar relevé par le Cleaner."],
       ["alerte", "Pannes qui reviennent", "Le même problème trois fois dans une chambre : faites venir un technicien avant la panne."],
-      ["valide", "Bilan écologique", "Recouches évitées et linge non lavé, comptés sur 30 jours, pour un dossier de label."]],
+      ["feuille", "Bilan écologique", "Recouches évitées et linge non lavé, comptés sur 30 jours, pour un dossier de label."]],
   },
   camping: {
     photo: "camping", titre: "Chaque hébergement prêt avant l'arrivée des campeurs.", defauts: { mh_2: 10, mh_3: 6, chalet: 0, lodge: 0 },
@@ -390,18 +393,18 @@ const VITRINE = {
     sous: "Une nuit ou deux semaines, en semaine comme le week-end : un prix fixe par mobil-home, chalet ou lodge, et les Cleaners qu'il faut, chaque jour.",
     creer: "Pré-inscrire mon camping", elements: ["mh_2", "mh_3", "chalet", "lodge"], prix: [["Hébergements", ["mh_2", "mh_3", "chalet", "lodge"]], ["Espaces communs", ["sanitaires", "salle_commune", "piscine"]]],
     aPreparer: "Hébergements à préparer", outilsTitre: "Des outils pensés pour l'accueil du camping",
-    photos: [["allee", "Le plan de votre camping", "Importez votre plan : chaque mobil-home, chalet ou lodge s'affiche à sa place, avec la couleur de son état."],
-      ["vue", "États des lieux et photos", "Pièce par pièce, inventaire et compteurs ; l'IA compare les photos d'arrivée et de départ."],
-      ["piscineCamping", "Sanitaires suivis", "Chaque passage est horodaté ; les campeurs signalent un bloc à nettoyer par QR code."]],
+    photos: [["alleeNuit", "Le plan de votre camping", "Importez votre plan : chaque mobil-home, chalet ou lodge s'affiche à sa place, avec la couleur de son état."],
+      ["interieurNuit", "États des lieux et photos", "Pièce par pièce, inventaire et compteurs ; l'IA compare les photos d'arrivée et de départ."],
+      ["sanitairesNuit", "Sanitaires suivis", "Chaque passage est horodaté ; les campeurs signalent un bloc à nettoyer par QR code."]],
     outils: [["meteo", "Météo du camping", "Sept jours de prévisions et des conseils pour l'équipe : pluie, vent, chaleur, gel."],
-      ["position", "Tournée allée par allée", "Le Cleaner suit l'ordre des allées, même sans réseau : tout part au retour du réseau."],
+      ["plan", "Tournée allée par allée", "Le Cleaner suit l'ordre des allées, même sans réseau : tout part au retour du réseau."],
       ["horloge", "Hébergement prêt à l'heure", "L'accueil voit l'heure où chaque hébergement sera prêt : arrivée anticipée possible."],
       ["goutte", "Compteurs d'eau et d'électricité", "Consommation de chaque séjour et alerte de fuite, même quand l'hébergement est vide."],
       ["calendrier", "Ouverture et fermeture de saison", "Allée par allée, ce qui est prêt et ce qui reste à faire."],
       ["alerte", "Pannes qui reviennent", "Le même problème trois fois dans un hébergement : faites venir un technicien avant la panne."]],
   },
 };
-const ICONES_VITRINE = { qr: "cle", feuille: "repeter", linge: "stock", meteo: "cloche", goutte: "outil" };
+const ICONES_VITRINE = {};   // 03/12/2026 : chaque outil a maintenant sa propre icône (icones.js)
 const EXEMPLE_VITRINE = {
   hotel: [["Étage 2", [["201", "controle"], ["202", "en_cours", "11:40"], ["203", "depart", null, "15:00"], ["204", "recouche"], ["205", "a_controler"], ["206", "occupe"], ["207", "npd"], ["208", "depart", null, "14:00", true]]]],
   camping: [["A", [["A1", "controle"], ["A2", "en_cours", "11:20"], ["A3", "depart", null, "16:00"], ["A4", "a_controler"], ["A5", "occupe"]]],

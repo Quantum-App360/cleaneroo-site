@@ -5903,4 +5903,7 @@ export const T = [
   ["Étage 2", "Floor 2", "Piano 2", "Planta 2"],
   ["Façade d'un hôtel moderne éclairée la nuit", "Modern hotel facade lit at night", "Facciata di un hotel moderno illuminata di notte", "Fachada de un hotel moderno iluminada de noche"],
   ["Chalet en bois éclairé au crépuscule", "Wooden chalet lit at dusk", "Chalet in legno illuminato al crepuscolo", "Chalé de madera iluminado al atardecer"],
+  ["Hébergements éclairés le long d'une allée, au crépuscule", "Accommodations lit along a lane at dusk", "Alloggi illuminati lungo un viale, al crepuscolo", "Alojamientos iluminados a lo largo de un pasillo, al atardecer"],
+  ["Intérieur d'un chalet en bois, lit fait et lumière douce", "Inside a wooden chalet, bed made and soft light", "Interno di uno chalet in legno, letto fatto e luce soffusa", "Interior de un chalé de madera, cama hecha y luz suave"],
+  ["Salle d'eau moderne aux tons sombres", "Modern shower room in dark tones", "Bagno moderno dai toni scuri", "Baño moderno en tonos oscuros"],
 ];
