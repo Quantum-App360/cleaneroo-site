@@ -781,6 +781,7 @@ async function afficherPage() {
   // Pages qui attendent le serveur : animation de chargement pendant l'attente.
   if (route === "messages") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); await pageMessages(vue, chemin.split("/").slice(1).join("/")); return; }
   if (route === "notifications") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); await pageNotifications(vue, param); return; }
+  if (route === "signaler" && param) { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageSignalerResident } = await import("./outils-pro.js"); await pageSignalerResident(vue, param); return; }
   if (route === "chambre" && param) { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageChambre } = await import("./hotellerie.js"); await pageChambre(vue, param); return; }
   if (route === "tournee-etablissement") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageTourneeEtablissement } = await import("./hotellerie.js"); await pageTourneeEtablissement(vue, chemin); return; }
   if (route === "compte") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); await pageCompte(vue, param); return; }

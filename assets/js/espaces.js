@@ -278,6 +278,9 @@ export function ongletPro(p, biens, hotellerie = false) {
     <div class="boutons"><a class="bouton secondaire" href="#/mes-demandes">${icone("ajouter")} Ajouter un bien</a><a class="bouton secondaire" href="#/importer-biens">${icone("importer")} Importer mes logements</a><a class="bouton secondaire" href="#/reserver/${rubriqueMenage}">${hotellerie ? "Réserver une rotation" : "Réserver un ménage de location"}</a></div>
     <h2 class="titre-section" id="titre-menages">${icone("termine", { tuile: true })}Tous les ménages</h2>
     <div id="pro-menages">${chargeur("Chargement…", { petit: true })}</div>
+    ${hotellerie ? "" : `<h2 class="titre-section" id="titre-outils-pro">${icone("instantane", { tuile: true })}${tr("Outils avancés")}</h2>
+    <p class="petit" style="margin-top:0">${tr("Prévision, contrôle photo par l'IA, score qualité, relevés automatiques, entrée et sortie de locataire, QR code du hall, carnet d'entretien et coût par bien.")}</p>
+    <div class="outils-pro" id="pro-outils">${chargeur("Chargement…", { petit: true })}</div>`}
     <h2 class="titre-section" id="titre-rapports">${icone("avis", { tuile: true })}Rapports mensuels</h2>
     <p class="petit" style="margin-top:0">Par bien : séjours, nuits occupées, taux d'occupation, ménages et leur coût. À exporter ou imprimer pour vos propriétaires.</p>
     <div id="pro-rapports">${chargeur("Lecture de vos calendriers…", { petit: true })}</div>
@@ -462,6 +465,8 @@ async function remplirAgenda(vue, biens, demandes, recharger) {
     z.insertAdjacentHTML("beforebegin", htmlTout); const b = z.previousElementSibling; traduire(b);
     b.querySelector("[data-programmer-tout]").onclick = () => fenetreProgrammerTout(planTout, { nomBien, recharger, demandes }); });
   blocRapports(vue.querySelector("#pro-rapports"), { biens, sejours: uniques, demandes, nomBien, societe: vue.querySelector(".entete-pro h2")?.textContent || "" });
+  // Outils avancés conciergeries et SCI (03/12/2026)
+  import("./outils-pro.js").then(m => m.blocOutilsPro(vue.querySelector("#pro-outils"), { biens, sejours: uniques, demandes, nomBien, societe: vue.querySelector(".entete-pro h2")?.textContent || "" }));
   const programmer = b => b.onclick = () => { preremplir({ bienId: b.dataset.programmer, jour: b.dataset.jour, ...horairesDuJour(b.dataset.programmer, b.dataset.jour) }); location.hash = `#/reserver/${rubriqueMenage}`; };
 
   const liste = vue.querySelector("#a-programmer");

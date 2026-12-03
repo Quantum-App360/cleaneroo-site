@@ -1,0 +1,8 @@
+-- Outils avancés des conciergeries et des SCI (03/12/2026). Appliqué sur Supabase (migrations outils_pro_avances et
+-- releves_auto_espace_client). Fonctions : biens-ia (entrée / sortie de locataire), signalement-resident (QR code du hall, public).
+--  • profils.releves_auto / releves_auto_mois, regler_releves_auto(bool), marquer_releves_auto(date), prevenir_releves_auto()
+--    (tâche « releves-auto », le 1er du mois à 7 h 23) : les relevés partent vers les propriétaires à l'ouverture de l'espace.
+--  • comparaisons_locataire (client, bien, ménage d'entrée, ménage de sortie, résultat de l'IA, jamais de montant).
+--  • qr_residents (jeton du QR code d'un bien), signalements_residents (catégorie, texte, photo, OUVERT / TRAITE),
+--    qr_resident(bien) → jeton, traiter_signalement_resident(id) ; photos dans le compartiment privé « photos-residents ».
+-- Voir le détail dans l'historique des migrations Supabase.

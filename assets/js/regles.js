@@ -49,6 +49,13 @@ export const REGLES = {
   VEHICULES_MIN: 1,
   VEHICULES_MAX: 20,
   DUREE_MIN_VEHICULE_MIN: 30,
+  // Outils avancés conciergeries et SCI (03/12/2026) : prévision, jours chargés, score qualité par logement.
+  PREVISION_PRO_JOURS: 30,
+  JOUR_CHARGE_DEPARTS: 3,                // à partir de 3 départs le même jour : jour chargé
+  MINUTES_MENAGE_LOCATION_DEFAUT: 90,    // durée d'un ménage entre deux voyageurs quand le logement n'en a pas encore
+  SCORE_QUALITE_JOURS: 90,
+  SCORE_QUALITE_POIDS: { ecartIA: 8, retard: 10, avisBas: 15, incident: 10, signalement: 5 },   // points retirés à 100
+  SCORE_QUALITE_SEUILS: [85, 65],        // excellent ≥ 85, à surveiller ≥ 65, à revoir en dessous
   MINIMUM_MENAGE_LOCATION_C: 3750,     // refonte du 20/11/2026 : plus petit ménage réel (studio Standard, 1 h 15)
   DUREE_MIN_TEXTILES_MIN: 60,
   PRIX_APPEL_TEXTILES_C: 4300,         // matelas bébé, élément le moins cher après la hausse de 10 % (20/11/2026)

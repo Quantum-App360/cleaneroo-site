@@ -4453,3 +4453,20 @@ body.mode-cleaneur .titre-niveau { color: var(--texte); }
 .pro-ligne .petit { grid-column: 1; margin: 0; } .pro-ligne .pro-etat { grid-column: 2; grid-row: 1 / span 2; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
 .pro-serre { color: #A23B2C; }
 .ht-prix small.muet { font-weight: 400; }
+/* Outils avancés conciergeries et SCI (03/12/2026) */
+.outils-pro { display: grid; gap: 14px; }
+.outil-pro h3 { margin: 0 0 2px; font-size: 18px; } .outil-pro h4 { margin: 14px 0 6px; }
+.op-entete { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 10px; } .op-entete p { margin: 0; }
+.op-barres { display: grid; grid-template-columns: repeat(30, 1fr); gap: 3px; align-items: end; height: 110px; margin: 8px 0 12px; }
+.op-barre { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; text-align: center; }
+.op-barre i { display: block; min-height: 3px; border-radius: 4px 4px 0 0; background: linear-gradient(#2BC4B4, #12434A); }
+.op-barre.charge i { background: linear-gradient(#F2C27B, #C77A1F); } .op-barre small { font-size: 10px; color: var(--texte-doux, #5b6b73); }
+.op-choix { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 10px; } .op-choix select { min-height: 42px; }
+.op-qr { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; } .op-qr svg { background: #fff; padding: 8px; border-radius: 12px; }
+.op-tableau { overflow-x: auto; } .op-tableau table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.op-tableau th, .op-tableau td { padding: 6px 8px; border-bottom: 1px solid rgba(8,38,42,.08); text-align: right; white-space: nowrap; }
+.op-tableau th:first-child, .op-tableau td:first-child { text-align: left; }
+.op-interrupteur { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.pro-etat.ok { background: #E3F6EF; color: #0B6B4F; } .pro-etat.attention { background: #FFF3DC; color: #8A5A00; }
+.pro-etat.alerte { background: #FDE7E4; color: #A23B2C; } .pro-etat.muet { background: #EEF2F3; color: #5b6b73; }
+button.pro-etat, a.pro-etat { border: 0; cursor: pointer; text-decoration: none; }
