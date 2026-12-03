@@ -19,7 +19,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 
 function lireEtat() {
   let e = {}; try { e = JSON.parse(sessionStorage.getItem(CLE_ETAT) || "{}") || {}; } catch { /* rien */ }
-  return { vue: "sommaire", espace: "particulier", situation: "actif", appareil: "ordinateur", ecran: null, mur: ["particulier", "cleaneur"], ...e };
+  return { vue: "sommaire", espace: "particulier", situation: "actif", appareil: innerWidth < 760 ? "telephone" : "ordinateur", ecran: null, mur: ["particulier", "cleaneur"], ...e };
 }
 let etat = lireEtat();
 const sauver = () => { try { sessionStorage.setItem(CLE_ETAT, JSON.stringify(etat)); } catch { /* rien */ } };
@@ -280,7 +280,9 @@ function basculerLecture() {
 
 /* ------------------------------------------------------------------ Accès : administrateurs seulement */
 async function demarrer() {
-  const { data: admin } = await supabase.rpc("est_admin").catch(() => ({ data: false }));
+  // supabase.rpc() renvoie une requête « thenable » sans .catch : on l'attend dans un try (sinon la page reste sur « Chargement »).
+  let admin = false;
+  try { ({ data: admin } = await supabase.rpc("est_admin")); } catch { admin = false; }
   if (!admin) {
     racine.innerHTML = `<div class="pd-message"><h1>${tr("Réservé aux administrateurs")}</h1>
       <p class="muet">${tr("La démo s'ouvre depuis le back-office, avec un compte administrateur.")}</p>
@@ -290,4 +292,8 @@ async function demarrer() {
   brancher();
   afficher();
 }
-demarrer();
+demarrer().catch(e => {
+  console.error(e);
+  racine.innerHTML = `<div class="pd-message"><h1>${tr("La démo n'a pas pu s'ouvrir")}</h1><p class="muet">${esc(e?.message || "")}</p>
+    <a class="bouton" href="/gestion.html">${tr("Aller au back-office")}</a></div>`;
+});

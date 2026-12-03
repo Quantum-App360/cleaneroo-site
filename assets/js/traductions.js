@@ -6149,4 +6149,5 @@ export const T = [
   ["Lecture automatique", "Autoplay", "Riproduzione automatica", "Reproducción automática"],
   ["Aucun message automatique à cette étape : le versement apparaît dans les gains du Cleaner.", "No automatic message at this step: the payout appears in the Cleaner's earnings.", "Nessun messaggio automatico in questo passo: il versamento compare nei guadagni del Cleaner.", "Ningún mensaje automático en este paso: el pago aparece en las ganancias del Cleaner."],
   ["Aucun message automatique à cette étape.", "No automatic message at this step.", "Nessun messaggio automatico in questo passo.", "Ningún mensaje automático en este paso."],
+  ["La démo n'a pas pu s'ouvrir", "The demo could not open", "Impossibile aprire la demo", "No se pudo abrir la demo"],
 ];
