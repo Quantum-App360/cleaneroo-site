@@ -18,3 +18,8 @@ export const varPhoto = (id, cote = cotePhoto()) =>
 /** Bandeau photo en tête de la réservation et du simulateur : la photo de la rubrique choisie en fond, dégradé du back-office. */
 export const bandeauRubrique = (id, html) => AVEC_PHOTO.has(id)
   ? `<div class="bandeau-rubrique" style="--photo-fond:url('/assets/img/rubriques/${cotePhoto()}-${id}.webp')">${html}</div>` : html;
+
+/** Bandeau photo en tête des pages d'espace (3 décembre 2026). Hôtel ou camping et Conciergerie : en attente (Vincent). */
+const PHOTOS_ESPACES = { particulier: "client-particulier", entreprise: "client-entreprise", cleaneur: "cleaner-independant", societe: "cleaner-societe", cesu: "cleaner-cesu" };
+export const bandeauEspace = (espace, html) => PHOTOS_ESPACES[espace]
+  ? `<div class="bandeau-rubrique bandeau-espace" style="--photo-fond:url('/assets/img/espaces/${PHOTOS_ESPACES[espace]}.webp')">${html}</div>` : html;

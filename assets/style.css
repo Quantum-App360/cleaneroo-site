@@ -4504,3 +4504,13 @@ button.pro-etat, a.pro-etat { border: 0; cursor: pointer; text-decoration: none;
 .bandeau-rubrique h2 svg, .bandeau-rubrique h2 svg * { stroke: #fff; color: #fff; }
 .bandeau-rubrique p.muet { color: rgba(227,241,240,.92) !important; margin: 8px 0 0; max-width: 560px; }
 @media (max-width: 600px) { .bandeau-rubrique { padding: 22px 20px 20px; min-height: 170px; } }
+
+/* Bandeau photo des pages d'espace (3 décembre 2026) : même dégradé que les rubriques ; Hôtel et Conciergerie en attente. */
+.bandeau-espace { min-height: 230px; margin-bottom: 18px; }
+.bandeau-espace .surtitre { color: #BFEFE6 !important; }
+.bandeau-espace .question-accueil, .bandeau-espace .petit { color: rgba(227,241,240,.92) !important; }
+.bandeau-espace .tampon { background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.22); }
+.bandeau-espace .lien-bouton { color: #BFEFE6; }
+.bandeau-espace .tableau-entete { margin: 0; align-items: flex-end; }
+.bandeau-espace .cesu-entete { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.bandeau-espace > p { margin: 8px 0 0; }

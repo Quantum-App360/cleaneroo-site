@@ -85,7 +85,9 @@ export async function majAFaire() {
   const items = cleaneur ? v.cleaneur : v.client;
   if (!items.length) return;
   const zone = vue.querySelector(".conteneur, .etroit") || vue;
-  zone.insertAdjacentHTML("afterbegin", blocAFaire(items));
+  // Bandeau photo de l'espace (03/12/2026) : il reste en tête, « Ce qui vous attend » vient juste dessous.
+  const bandeau = zone.querySelector(":scope > .bandeau-espace");
+  if (bandeau) bandeau.insertAdjacentHTML("afterend", blocAFaire(items)); else zone.insertAdjacentHTML("afterbegin", blocAFaire(items));
   traduire(zone.querySelector(".a-faire"));
 }
 

@@ -1,6 +1,7 @@
 // Comptes : « Mon compte » (client, Cleaneur, administration) et « Mes prestations » (biens, prestations à venir et passées).
 // Les comptes s'ouvrent avant l'ouverture des réservations (interrupteur en base, 24/11/2026).
 // Mêmes écrans que l'application (EcranCompte.kt).
+import { bandeauEspace } from "./photos-rubriques.js";
 import { blocParrainage, brancherParrainage, champCodeParrain, oublierCodeParrain, monParrainage } from "./parrainage.js";
 import { surveiller } from "./sons.js";
 import { chercherAdresse } from "./cartes.js";
@@ -157,9 +158,9 @@ export async function pageCompte(vue, param) {
   const etiquette = admin ? ROLES.admin : statuts.map(x => NOMS_STATUTS[x][0]).join(" · ");
   const manquants = admin ? [] : ["particulier", "entreprise", "pro", "hotellerie", "cleaneur"].filter(x => !statuts.includes(x));
   vue.innerHTML = `<section class="bloc"><div class="etroit large-compte">
-    <span class="surtitre">${NOMS_ESPACES[onglet]}</span>
+    ${bandeauEspace(onglet === "cleaneur" && (p.societe_equipe || (p.societe && p.siret_societe)) ? "societe" : onglet, `<span class="surtitre">${NOMS_ESPACES[onglet]}</span>
     ${titre(`Bonjour ${esc(p.prenom || "")}`.trim())}
-    <p><span class="tampon">${etiquette}</span> <span class="petit">${esc(p.email)}</span></p>
+    <p><span class="tampon">${etiquette}</span> <span class="petit">${esc(p.email)}</span></p>`)}
     ${demande ? "" : carteAdresseManquante(p, onglet)}
     ${admin ? `<div class="carte teintee" style="margin-bottom:14px"><b>Espace administrateur</b>
       <p class="petit" style="margin:4px 0 10px">Demandes, inscriptions et dossiers des Cleaneurs (documents, validation).</p>

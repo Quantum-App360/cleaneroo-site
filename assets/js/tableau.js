@@ -1,5 +1,6 @@
 // Accueil « vivant » du compte connecté (Particulier, Pro, administrateur) : la prochaine prestation en direct
 // et la boîte « À faire » (tout ce qui attend le client). Se met à jour en temps réel. Même écran dans l'appli (AccueilVivant.kt).
+import { bandeauEspace } from "./photos-rubriques.js";
 import { cartePassEntretien } from "./pass-entretien.js";
 import { guideVideo } from "./guide-video.js";
 import { badgeNiveau } from "./niveaux.js";
@@ -205,12 +206,12 @@ export async function pageTableau(vue) {
   const lieux = biens.filter(l => l.ville || l.codePostal).slice(0, 8);
   decorTableau(true);
   vue.innerHTML = `<section class="tableau"><div class="conteneur">
-    <div class="tableau-entete">
+    ${bandeauEspace(pro ? "" : "particulier", `    <div class="tableau-entete">
       <div><span class="surtitre">${esc(new Date().toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long" }).replace(/^./, c => c.toUpperCase()))}</span>
         <h1>${tr("Bonjour")} ${esc(profil?.prenom || "")}</h1>
         <p class="question-accueil">${tr("Que souhaitez-vous faire aujourd'hui ?")}</p></div>
       <a class="bouton" href="#/reserver" data-choisir-prestation>${icone("ajouter")} ${tr("Réserver")}</a>
-    </div>
+    </div>`)}
     ${carteAdresseManquante(profil, pro ? "pro" : "particulier")}
     <form class="carte besoin-tableau" data-besoin-tableau novalidate>
       <span class="tuile-ia">${icone("instantane")}</span>

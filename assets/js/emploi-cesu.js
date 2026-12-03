@@ -6,6 +6,7 @@
 // en « inscriptions », pré-inscription des salariés seulement, côté employeur fermé : outils/base-cesu-preinscriptions.sql).
 // Routes : #/devenir-cleaneur/cesu (présentation), #/emploi-cesu (inscription en 5 écrans, puis accueil), #/emploi-cesu/compte.
 // Offre, candidature, contrat, passages et récapitulatifs (parties C et D) : fonctions serveur à venir, l'espace les affiche déjà.
+import { bandeauEspace } from "./photos-rubriques.js";
 import { supabase, session, deposerDocument, creerCompte } from "./donnees.js";
 import { chercherAdresse } from "./cartes.js";
 import { REGLES, euros } from "./regles.js";
@@ -298,7 +299,7 @@ async function ecranAccueil(vue, d) {
   if ((d.contrats || []).some(c => c.statut === "A_SIGNER")) aFaire.push(tr("Un contrat de travail attend votre signature."));
   const JOURS = Object.fromEntries(CESU_JOURS), TACHES = Object.fromEntries(CESU_TACHES);
   vue.innerHTML = `<section class="bloc"><div class="etroit">${bandeauApercu()}
-    <div class="cesu-entete"><h1>${tr("Mon espace Emploi CESU")}</h1><a class="lien-bouton" href="#/emploi-cesu/compte">${tr("Mon compte")} ›</a></div><div class="trait-corail"></div>${blocEtat()}
+    ${bandeauEspace("cesu", `<div class="cesu-entete"><h1>${tr("Mon espace Emploi CESU")}</h1><a class="lien-bouton" href="#/emploi-cesu/compte">${tr("Mon compte")} ›</a></div><div class="trait-corail"></div>`)}${blocEtat()}
     <h2 class="titre-section">${icone("calendrier", { tuile: true })}${tr("Prochain passage")}</h2>
     <p class="petit">${tr("Aucun passage prévu pour l'instant.")}</p>
     ${aFaire.length ? `<h2 class="titre-section">${icone("alerte", { tuile: true })}${tr("À faire")}</h2><ul class="cesu-a-faire">${aFaire.map(x => `<li class="carte">${x}</li>`).join("")}</ul>` : ""}
