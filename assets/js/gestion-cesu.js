@@ -104,7 +104,7 @@ export function messageRelanceCesu(f) {
       : " Votre profil est complet : nous le vérifions et revenons vers vous rapidement.")
     + `\n\nL'équipe Cleaneroo`;
 }
-async function ficheSalarie(boite, id) {
+export async function ficheSalarie(boite, id) {
   if (!boite) return;
   boite.innerHTML = `<div class="carte" style="margin:10px 0"><p class="petit">Chargement de la fiche…</p></div>`;
   const { data: f, error } = await supabase.rpc("cesu_fiche_salarie", { p_id: id });

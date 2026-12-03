@@ -248,7 +248,17 @@ async function listeControle() {
 
 /* Dossiers Cleaners (02/12/2026, retour de Vincent : « trop gros, si on a 100 demandes ça ne va pas ») : liste dense en lignes,
  * filtres par état avec leur nombre, recherche, tri, 50 lignes à la fois. Les « À vérifier » d'abord. Ligne = ouvrir le dossier. */
-let filtreDossiers = null, rechercheDossiers = "", triDossiers = "envoi", affichesDossiers = 50;
+let filtreDossiers = null, rechercheDossiers = "", triDossiers = "envoi", affichesDossiers = 50, typeDossiers = "TOUS";
+// Salariés CESU dans « Dossiers Cleaners » (03/12/2026, Vincent) : une colonne « Type » distingue indépendants et salariés CESU.
+const ETAT_CESU_DOSSIER = { INCOMPLET: "BROUILLON", EN_VERIFICATION: "A_VERIFIER", VALIDE: "VALIDE", RETIRE: "REFUSE" };
+async function salariesCesu() {
+  const { data: g } = await supabase.rpc("cesu_gestion").then(r => r, () => ({ data: null }));
+  const profils = g?.profils || [];
+  const fiches = await Promise.all(profils.map(p => supabase.rpc("cesu_fiche_salarie", { p_id: p.id }).then(r => r.data, () => null)));
+  return profils.map((p, i) => { const f = fiches[i] || {};
+    return { id: p.id, cesu: true, prenom: p.prenom || "", nom: p.nom || "", email: f.email || "", telephone: f.telephone || "", ville: p.ville || "", code_postal: p.code_postal || "",
+      zone_km: f.rayon_km, siret: "", dossier: ETAT_CESU_DOSSIER[p.statut] || "BROUILLON", cree_le: p.cree_le, dossier_soumis_le: null, manques: f.manques || [] }; });
+}
 const ORDRE_DOSSIER = { A_VERIFIER: 0, REFUSE: 1, BROUILLON: 2, VALIDE: 3 };
 /** Relance préremplie (l'administrateur la relit et l'envoie lui-même). */
 function messageRelance(d, m) {
@@ -258,6 +268,10 @@ function messageRelance(d, m) {
 async function listeDossiers() {
   let data;
   try { data = await dossiersCleaneurs(); } catch (e) { vue.innerHTML = `${titreBO()}<p class="erreur">${esc(e.message)}</p>`; brancherOnglets(); return; }
+  const cesuL = await salariesCesu().catch(() => []);
+  const tous = [...data, ...cesuL];
+  const nType = t => tous.filter(d => t === "TOUS" || (t === "CESU") === !!d.cesu).length;
+  data = tous.filter(d => typeDossiers === "TOUS" || (typeDossiers === "CESU") === !!d.cesu);
   const [microL, docsL] = await Promise.all([supabase.rpc("micro_en_cours").then(r => r.data, () => null),
     supabase.from("documents_cleaneur").select("cleaneur_id, type, statut").then(r => r.data, () => null)]);
   if (onglet !== "dossiers") return;
@@ -273,11 +287,15 @@ async function listeDossiers() {
     ville: (a, b) => (a.ville || "~").localeCompare(b.ville || "~", "fr") }[triDossiers];
   const liste = data.filter(d => filtreDossiers === "TOUS" || d.dossier === filtreDossiers)
     .filter(d => !q || `${d.prenom} ${d.nom} ${d.email} ${d.ville} ${d.code_postal} ${d.telephone} ${d.siret}`.toLowerCase().includes(q)).sort(tri);
-  const ligne = d => { const m = manquesDossier(d, docs); const [act, texteAction] = actionDossier(d, m);
+  const mDe = d => d.cesu ? { pieces: d.manques, infos: [], refusees: [] } : manquesDossier(d, docs);
+  const ligne = d => { const m = mDe(d); const [act, texteAction] = d.cesu
+      ? (d.dossier === "A_VERIFIER" ? ["verifier", "À vérifier (rubrique Salariés CESU)"] : d.dossier === "BROUILLON" ? ["relancer", `Relancer : ${d.manques.length} élément${d.manques.length > 1 ? "s" : ""} manquant${d.manques.length > 1 ? "s" : ""}`] : ["", d.dossier === "VALIDE" ? "Aucune" : "Retiré"])
+      : actionDossier(d, m);
     const manque = [...m.pieces, ...m.infos];
     return `<tr data-dossier="${d.id}" tabindex="0">
       <td><span class="bo-etat ${d.dossier}">${ETAT_DOSSIER[d.dossier] || "À compléter"}</span></td>
       <td class="bo-m-plein"><b>${esc(`${d.prenom || ""} ${d.nom || ""}`.trim() || "Sans nom")}</b><span class="bo-sous">${esc(d.email)}${d.telephone ? ` · <a href="tel:${esc(d.telephone)}" data-stop>${esc(d.telephone)}</a>` : ""}</span>${micro.has(d.id) ? `<span class="bo-micro">Micro-entreprise en création</span>` : ""}</td>
+      <td><span class="bo-type ${d.cesu ? "cesu" : ""}">${d.cesu ? "Salarié CESU" : "Indépendant"}</span></td>
       <td>${d.ville || d.code_postal ? `${esc(d.ville)} <span class="bo-sous">${esc(d.code_postal)} · ${d.zone_km || "?"} km</span>` : `<span class="bo-manque">non renseigné</span>`}</td>
       <td class="bo-m-cache">${date(d.cree_le)}${d.dossier_soumis_le ? `<span class="bo-sous">envoyé ${date(d.dossier_soumis_le)}</span>` : ""}</td>
       <td class="bo-m-plein">${d.dossier === "VALIDE" && !m.infos.length ? `<span class="bo-ok">Complet</span>` : manque.length ? `<span class="bo-manque">${esc(manque.slice(0, 3).join(", "))}${manque.length > 3 ? ` +${manque.length - 3}` : ""}</span>` : `<span class="bo-ok">Rien</span>`}${m.refusees.length ? `<span class="bo-sous">refusé : ${esc(m.refusees.join(", "))}</span>` : ""}</td>
@@ -287,10 +305,11 @@ async function listeDossiers() {
     <div class="bo-barre">
       <div class="bo-filtres" role="tablist">${FILTRES.map(([id, nom]) => `<button type="button" data-filtre-dossier="${id}" class="${filtreDossiers === id ? "choisi" : ""}">${nom}<b>${id === "TOUS" ? data.length : n(id)}</b></button>`).join("")}</div>
       <label class="bo-recherche">${icone("recherche")}<input type="search" id="recherche-dossiers" placeholder="Nom, e-mail, ville, téléphone, SIRET" value="${esc(rechercheDossiers)}" aria-label="Rechercher un Cleaner"></label>
+      <label class="bo-tri">Type<select id="type-dossiers">${[["TOUS", "Tous"], ["INDEP", "Indépendants"], ["CESU", "Salariés CESU"]].map(([v, l]) => `<option value="${v}" ${typeDossiers === v ? "selected" : ""}>${l} (${nType(v === "INDEP" ? "X" : v)})</option>`).join("")}</select></label>
       <label class="bo-tri">Trier<select id="tri-dossiers">${[["envoi", "Priorité"], ["inscription", "Inscription récente"], ["nom", "Nom"], ["ville", "Ville"]].map(([v, l]) => `<option value="${v}" ${triDossiers === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
     </div>
     ${liste.length ? `<div class="bo-tableau-boite"><table class="bo-tableau">
-      <thead><tr><th>État</th><th>Cleaner</th><th>Secteur</th><th>Inscrit le</th><th>Ce qui manque</th><th>Prochaine action</th><th>Actions</th></tr></thead>
+      <thead><tr><th>État</th><th>Cleaner</th><th>Type</th><th>Secteur</th><th>Inscrit le</th><th>Ce qui manque</th><th>Prochaine action</th><th>Actions</th></tr></thead>
       <tbody>${liste.slice(0, affichesDossiers).map(ligne).join("")}</tbody></table></div>
       ${liste.length > affichesDossiers ? `<button type="button" class="bo-plus" id="plus-dossiers">Afficher ${Math.min(50, liste.length - affichesDossiers)} de plus · ${liste.length} au total</button>` : `<p class="bo-pied">${liste.length} ${liste.length > 1 ? "dossiers" : "dossier"}</p>`}`
       : `<div class="bo-vide-bloc"><p><b>${q ? `Aucun Cleaner ne correspond à « ${esc(rechercheDossiers)} »` : `Aucun dossier dans « ${FILTRES.find(f => f[0] === filtreDossiers)[1]} »`}.</b></p>
@@ -302,11 +321,13 @@ async function listeDossiers() {
   let attente = null;
   champ.oninput = () => { clearTimeout(attente); attente = setTimeout(() => { rechercheDossiers = champ.value; const pos = champ.selectionStart; listeDossiers().then(() => { const c = vue.querySelector("#recherche-dossiers"); c?.focus(); c?.setSelectionRange(pos, pos); }); }, 250); };
   vue.querySelector("#tri-dossiers").onchange = e => { triDossiers = e.target.value; listeDossiers(); };
+  vue.querySelector("#type-dossiers").onchange = e => { typeDossiers = e.target.value; listeDossiers(); };
   vue.querySelector("#plus-dossiers")?.addEventListener("click", () => { affichesDossiers += 50; listeDossiers(); });
   vue.querySelector("#voir-tous-dossiers")?.addEventListener("click", () => { filtreDossiers = "TOUS"; rechercheDossiers = ""; listeDossiers(); });
   const ouvrir = (tr, e) => {
     if (e.target.closest("[data-stop]")) return;
     const d = data.find(x => x.id === tr.dataset.dossier);
+    if (d?.cesu) return ficheCesuDansDossiers(d, !!e.target.closest("[data-verifier]"));
     if (e.target.closest("[data-verifier]")) return detailDossier(d, { pieces: true });
     if (e.target.closest("[data-relancer]")) return detailDossier(d, { messagerie: true, brouillon: messageRelance(d, manquesDossier(d, docs)) });
     detailDossier(d, { messagerie: !!e.target.closest("[data-ecrire]") });
@@ -319,6 +340,21 @@ async function listeDossiers() {
     <table class="bo-tableau"><thead><tr><th>Cleaner</th><th>Demandés</th><th>Acceptés</th><th>Missions</th><th>Taux</th></tr></thead><tbody>
     ${sup.map(s => { const taux = s.missions ? s.demandes / s.missions : 1;
       return `<tr><td>${esc(s.prenom || "")} ${esc(s.nom || "")}</td><td>${s.demandes}</td><td>${s.acceptes}</td><td>${s.missions}</td><td><span class="bo-etat ${taux > 0.2 ? "REFUSE" : "VALIDE"}">${Math.round(taux * 100)} %</span></td></tr>`; }).join("")}</tbody></table>`; }
+}
+
+/** Fiche d'un salarié CESU ouverte depuis « Dossiers Cleaners » (validation : rubrique Salariés CESU). */
+async function ficheCesuDansDossiers(d, verifier) {
+  if (verifier) return aller("cesu");
+  vue.innerHTML = `<button class="lien-bouton" id="retour">‹ Tous les dossiers</button>
+    <h1>${esc(`${d.prenom} ${d.nom}`.trim())}</h1><div class="trait-corail"></div>
+    <p class="muet">Salarié(e) CESU · le particulier qui l'emploie sera son employeur ; Cleaneroo met en relation. <button type="button" class="lien-bouton" id="vers-cesu">Validation et réglages : rubrique Salariés CESU ›</button></p>
+    <div data-fiche></div>`;
+  vue.querySelector("#retour").onclick = () => listeDossiers();
+  vue.querySelector("#vers-cesu").onclick = () => aller("cesu");
+  const { ficheSalarie } = await import("./gestion-cesu.js");
+  await ficheSalarie(vue.querySelector("[data-fiche]"), d.id);
+  vue.querySelector("[data-fermer-fiche]")?.addEventListener("click", () => listeDossiers());
+  window.scrollTo(0, 0);
 }
 
 /* Messagerie avec le Cleaner (01/12/2026, Vincent) : la conversation « Cleaneroo · Support » de son compte (fil support:<id>,
