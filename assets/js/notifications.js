@@ -6,6 +6,7 @@ import { icone } from "./icones.js";
 import { supabase, monProfil, demandesDuCompte } from "./donnees.js";
 import { tr, traduire, LOCALE } from "./langue.js";
 import { esc } from "./commun.js";
+import { profilMemorise } from "./entete.js";
 
 // Lot 7 du prompt 4 (25/11/2026) : filtres (Toutes, Importantes, Prestations, Messages, Paiements, Avis), regroupement par jour,
 // pastille de couleur par type, mention « Urgent » ou « Important », action proposée (Répondre, Voir la prestation) et
@@ -125,7 +126,8 @@ export async function pageNotifications(vue, espaceVoulu) {
     await supabase.rpc("tout_archiver", { p_espace: espace }); majCloche(); pageNotifications(vue, espace);
   });
   // Ouvrir la page marque la liste comme lue après un court instant (les non lues restent visibles en gras).
-  if (!archives && toutes.some(n => !n.lu)) setTimeout(async () => { await supabase.rpc("tout_marquer_lu", { p_espace: espace }); majCloche(); }, 2500);
+  // Les alertes de l'équipe (administrateurs) ne passent « lues » que quand on les ouvre (03/12/2026).
+  if (!archives && profilMemorise()?.role !== "admin" && toutes.some(n => !n.lu)) setTimeout(async () => { await supabase.rpc("tout_marquer_lu", { p_espace: espace }); majCloche(); }, 2500);
 }
 
 /** Glisser au doigt (ou à la souris) : au-delà de 35 % de la largeur, la carte part et l'action est faite ; sinon elle revient. */

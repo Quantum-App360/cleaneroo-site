@@ -779,7 +779,9 @@ async function ecranNotifications() {
     <div class="bo-barre"><div class="bo-filtres">
       <button type="button" data-filtre-notif="nonlues" class="${filtreNotifs === "nonlues" ? "choisi" : ""}">Non lues<b>${nonLues.length}</b></button>
       <button type="button" data-filtre-notif="toutes" class="${filtreNotifs === "toutes" ? "choisi" : ""}">Toutes<b>${toutes.length}</b></button></div>
-      ${nonLues.length ? `<button type="button" class="bo-plus bo-plus-droite" id="tout-lu">Tout marquer comme lu</button>` : ""}</div>
+      ${nonLues.length ? `<button type="button" class="bo-plus bo-plus-droite" id="tout-lu">Tout marquer comme lu</button>` : ""}
+      <button type="button" class="bo-plus${nonLues.length ? "" : " bo-plus-droite"}" id="essai-email" title="Les alertes partent aussi par e-mail à toute l'équipe">M'envoyer un e-mail d'essai</button></div>
+    <p class="bo-explication" id="retour-essai" hidden></p>
     ${liste.length ? `<div class="bo-tableau-boite"><table class="bo-tableau"><thead><tr><th>Reçue</th><th>Notification</th><th>Rubrique</th><th></th></tr></thead><tbody>
       ${liste.map(n => { const [rub] = rubriqueAlerte(n); const nom = RUBRIQUES_BO.find(x => x[0] === rub)?.[1] || "";
         return `<tr data-notif="${esc(n.id)}" data-rubrique="${rub}" tabindex="0"${n.lu ? ' class="bo-lue"' : ""}>
@@ -792,6 +794,13 @@ async function ecranNotifications() {
   const marquer = ids => supabase.from("notifications").update({ lu: true }).in("id", ids).then(() => null, () => null);
   vue.querySelectorAll("[data-filtre-notif]").forEach(b => b.onclick = () => { filtreNotifs = b.dataset.filtreNotif; ecranNotifications(); });
   vue.querySelector("#tout-lu")?.addEventListener("click", async () => { await marquer(nonLues.map(n => n.id)); majClocheBO(0); ecranNotifications(); });
+  vue.querySelector("#essai-email").onclick = async () => {
+    const r = vue.querySelector("#retour-essai"), { data, error } = await supabase.rpc("essai_email_equipe");
+    r.hidden = false;
+    r.textContent = error ? `Échec : ${error.message}` : data === "sans_cle"
+      ? "Les e-mails de l'équipe ne sont pas encore branchés : la clé Resend n'est pas enregistrée dans Supabase (voir outils/base-alertes-equipe.sql)."
+      : "E-mail d'essai envoyé à toute l'équipe : il arrive d'ici une minute (pensez à regarder les courriers indésirables).";
+  };
   vue.querySelectorAll("tr[data-notif]").forEach(tr => {
     const ouvrir = async e => {
       if (e.target.closest("[data-lu]")) { await marquer([tr.dataset.notif]); majClocheBO(); return ecranNotifications(); }
