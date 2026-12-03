@@ -110,6 +110,7 @@ export async function blocOutilsPro(boite, { biens, sejours, demandes, nomBien, 
     lire("avis", "reference, note")]);
   if (!boite.isConnected) return;
   const ctx = { biens, sejours, demandes, nomBien, societe, controles, signalements, avis };
+  boite.classList.add("outils-pro");   // icônes au style de la page Conciergeries et SCI (tuile sombre, trait doré)
   boite.innerHTML = `
     <div class="carte outil-pro" id="op-prevision"></div>
     <div class="carte outil-pro" id="op-ia"></div>
