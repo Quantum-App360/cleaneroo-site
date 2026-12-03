@@ -320,7 +320,7 @@ function vueRapport(r) {
   return `<h2 class="pd-h2">${tr("Dernier rapport")} · ${esc(date)}${r.complet ? "" : ` · ${tr("interrompu")}`}</h2>
     <div class="pc-resume">
       <div><b>${R.controles}</b>${tr("écrans contrôlés")}</div><div class="${R.problemes ? "alerte" : "ok"}"><b>${R.problemes}</b>${tr("problèmes")}</div>
-      <div class="ok"><b>${R.sains}</b>${tr("écrans sans problème")}</div><div><b>${Math.round(r.duree / 60)} min</b>${tr("durée")}</div></div>
+      <div class="ok"><b>${R.sains}</b>${tr("écrans sans problème")}</div><div><b>${r.duree < 60 ? `${r.duree} s` : `${Math.round(r.duree / 60)} min`}</b>${tr("durée")}</div></div>
     <div class="pc-types">${Object.entries(R.parType).map(([t, n]) => `<span class="pc-type ${t}">${esc(tr(TYPES_PROBLEMES[t] || t))} · ${n}</span>`).join("")}</div>
     <div class="pc-filtres">${tr("Espace")} ${select("espace", ESPACES_DEMO.map(e => [e.type, tr(e.nom)]))}
       ${tr("Langue")} ${select("langue", LANGUES_CONTROLE.map(l => [l, l.toUpperCase()]))}

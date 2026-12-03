@@ -106,11 +106,17 @@ export function controlerPage(w, langue, index) {
     if ((el.tagName === "BUTTON" || el.getAttribute("role") === "button" || el.tagName === "A") && !norm(el.textContent) && !el.getAttribute("aria-label") && !el.getAttribute("title") && !el.querySelector("img[alt]:not([alt=''])"))
       ajouter("sans_nom", `<${el.tagName.toLowerCase()} class="${el.className}">`, el);
   }
-  const rects = actifs.slice(0, 250).map(el => [el, el.getBoundingClientRect()]);
+  // Chevauchement : seulement entre éléments nommés, ni fixes (barres de navigation), ni transparents, et visibles l'un sur l'autre.
+  const fixe = el => { for (let e = el; e && e !== d.body; e = e.parentElement) { const st = w.getComputedStyle(e); if (st.position === "fixed" || st.position === "sticky" || +st.opacity < 0.1) return true; } return false; };
+  const nomme = el => !!(norm(el.textContent) || el.getAttribute("aria-label"));
+  const rects = actifs.filter(el => nomme(el) && !fixe(el)).slice(0, 250).map(el => [el, el.getBoundingClientRect()]);
   for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
     const [a, ra] = rects[i], [b, rb] = rects[j];
-    if (a.contains(b) || b.contains(a)) continue;
-    if (recouvrement(ra, rb) > 0.4) ajouter("chevauchement", `« ${norm(a.textContent || a.getAttribute("aria-label")).slice(0, 30)} » / « ${norm(b.textContent || b.getAttribute("aria-label")).slice(0, 30)} »`, a);
+    if (a.contains(b) || b.contains(a) || recouvrement(ra, rb) <= 0.4) continue;
+    const x = (Math.max(ra.left, rb.left) + Math.min(ra.right, rb.right)) / 2, y = (Math.max(ra.top, rb.top) + Math.min(ra.bottom, rb.bottom)) / 2;
+    const dessus = d.elementFromPoint(x, y);
+    if (!dessus || !(a.contains(dessus) || b.contains(dessus))) continue;
+    ajouter("chevauchement", `« ${norm(a.textContent || a.getAttribute("aria-label")).slice(0, 30)} » / « ${norm(b.textContent || b.getAttribute("aria-label")).slice(0, 30)} »`, a);
   }
   d.querySelectorAll("img").forEach(im => { if (im.complete && im.naturalWidth === 0 && visible(im, w)) ajouter("image", im.getAttribute("src") || "", im); });
   return P;
