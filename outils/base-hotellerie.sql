@@ -16,3 +16,8 @@ select 'voir les migrations hotellerie_* dans la base' as info;
 -- dernier_grand_menage, unites_jour.debut_le, fin_le, controle_ok, refait, repasser_a, vip, personnes ; fonctions preparer_jour_hotel,
 -- preparer_ma_journee, cleaneurs_du_jour, chambre_publique, demander_chambre (client de l'hôtel, sans compte), tache_hotels_matin
 -- (tâche « hotels-matin » à 5 h 30 UTC : préparation du jour et rapport du matin).
+
+-- 03/12/2026 · Camping nouvelle génération (migrations « camping_tables », « camping_fonctions ») : tables etats_des_lieux,
+-- passages_commun, meteo_cache ; colonnes unites.saison_ouvert_le et saison_ferme_le ; recouche 0 (jamais) ; préparation du jour
+-- et rapport du matin pour les campings ; cartes QR des blocs sanitaires (« à nettoyer », « papier ou savon manquant »).
+-- Fonction « meteo » : prévision MET Norway (licence NLOD 2.0 / CC BY 4.0, usage commercial gratuit, source citée), gardée 1 h.

@@ -33,6 +33,13 @@ export const REGLES = {
   GRAND_MENAGE_JOURS: 90,        // grand ménage conseillé de chaque chambre (jours)
   RECOUCHE_TOUS_LES: 1,          // recouche chaque jour, ou tous les 2 ou 3 jours (option écologique de l'hôtel)
   PREVISION_JOURS: 7,
+  // Camping nouvelle génération (03/12/2026) : valeurs par défaut, modifiables par chaque camping.
+  PASSAGE_COMMUNS_HEURES: 3,      // passage conseillé dans chaque bloc sanitaire ou espace commun (heures)
+  PIECES_ETAT_DES_LIEUX: ["Séjour et cuisine", "Chambres", "Salle d'eau et WC", "Terrasse et extérieur", "Électroménager"],
+  INVENTAIRE_LOGEMENT: [["Assiettes", 6], ["Verres", 6], ["Couverts (lots)", 6], ["Casseroles", 3], ["Poêle", 1], ["Cafetière", 1],
+    ["Couettes", 4], ["Oreillers", 4], ["Chaises de jardin", 4], ["Parasol", 1]],
+  // Alertes météo (MET Norway) : pluie du jour (mm), rafales (km/h), chaleur et gel (°C).
+  METEO_PLUIE_MM: 5, METEO_VENT_KMH: 50, METEO_CHALEUR_C: 32, METEO_GEL_C: 0,
   VEHICULES_MIN: 1,
   VEHICULES_MAX: 20,
   DUREE_MIN_VEHICULE_MIN: 30,

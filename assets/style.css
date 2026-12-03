@@ -4409,3 +4409,18 @@ body.mode-cleaneur .titre-niveau { color: var(--texte); }
 .ht-form-v .ht-heures { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ht-form-v .bouton { align-self: flex-start; }
 .ht-form-v .case { display: flex; align-items: center; gap: 8px; }
+/* Camping nouvelle génération (03/12/2026) */
+.ht-meteo-jours { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
+.ht-meteo-jours > div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 12px; background: color-mix(in srgb, var(--primaire, #0596C4) 6%, transparent); text-align: center; }
+.ht-meteo-jours > div.alerte { background: #FFF1E2; }
+.ht-meteo-jours b { font-size: 20px; }
+.ht-meteo-jours small { font-size: 11.5px; color: var(--texte2); line-height: 1.25; }
+.ht-conseil { margin: 6px 0 0; padding: 8px 12px; border-left: 4px solid #FFB35C; background: #FFF8EF; border-radius: 8px; font-size: 14px; }
+@media (max-width: 560px) { .ht-meteo-jours { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ht-commun.retard { border-left: 4px solid #D9603B; }
+.ht-edl-piece { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--separateur); }
+.ht-edl-piece .ht-puces label { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; font-size: 14px; }
+.ht-barre { display: block; height: 12px; border-radius: 8px; background: color-mix(in srgb, var(--primaire, #0596C4) 10%, transparent); overflow: hidden; margin: 6px 0; }
+.ht-barre i { display: block; height: 100%; background: linear-gradient(90deg, #04BEE5, #0596C4); }
+.tampon.ht-ouvert { background: #BDEBD3; color: #0B4A33; }
+.tampon.ht-ferme { background: #E3ECEE; color: #3E5A5E; }

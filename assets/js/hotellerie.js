@@ -112,7 +112,7 @@ export function prevision(sejours, unites, nbJours = REGLES.PREVISION_JOURS, rec
     const vues = new Set();
     sejours.forEach(s => { const u = parId[s.unite_id]; if (!u) return;
       if (s.depart === j) { departs++; minutes += minutesUnite(u.nature, "depart"); vues.add(u.id); }
-      else if (s.arrivee < j && s.depart > j) { occupees++; if (ecartJours(s.arrivee, j) % Math.max(1, recoucheTous) === 0) { recouches++; minutes += minutesUnite(u.nature, "recouche"); } }
+      else if (s.arrivee < j && s.depart > j) { occupees++; if (recoucheTous > 0 && ecartJours(s.arrivee, j) % recoucheTous === 0) { recouches++; minutes += minutesUnite(u.nature, "recouche"); } }
       if (s.arrivee === j) arrivees++;
       if (s.arrivee <= j && s.depart > j) vues.add(u.id); });
     return { jour: j, departs, recouches, arrivees, occupees: vues.size, taux: unites.length ? Math.round(vues.size / unites.length * 100) : 0,
@@ -173,6 +173,54 @@ export function qualite(historique, unitesParId) {
 export function grandMenageDus(unites, jours = REGLES.GRAND_MENAGE_JOURS, aujourdhui = jourIso()) {
   return unites.map(u => ({ u, depuis: ecartJours(u.dernier_grand_menage || String(u.cree_le || aujourdhui).slice(0, 10), aujourdhui) }))
     .filter(x => x.depuis >= jours).sort((a, b) => b.depuis - a.depuis);
+}
+
+/* ------------------------------------------------------------------ Camping nouvelle génération (03/12/2026) : calculs */
+/** Conseils pour l'équipe selon la météo du jour (seuils dans les règles). */
+export function conseilsMeteo(j) {
+  if (!j) return [];
+  const c = [];
+  if (j.pluie >= REGLES.METEO_PLUIE_MM) c.push(["pluie", "Pluie : prévoir des tapis d'entrée, laver les sols en dernier, essuyer les terrasses."]);
+  if (j.vent >= REGLES.METEO_VENT_KMH) c.push(["vent", "Vent fort : ranger parasols et salons de jardin, vérifier les auvents."]);
+  if (j.max >= REGLES.METEO_CHALEUR_C) c.push(["chaleur", "Forte chaleur : commencer tôt, aérer, prévoir de l'eau pour les Cleaners."]);
+  if (j.min <= REGLES.METEO_GEL_C) c.push(["gel", "Gel : attention aux canalisations des logements vides et aux sols glissants."]);
+  return c;
+}
+
+/** Tournée à pied : priorités d'abord, puis allée par allée en serpentin (aller dans une allée, retour dans la suivante). */
+export function ordreTournee(unites, etatDe) {
+  const num = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });
+  const allees = [...new Set(unites.map(u => u.niveau || "—"))].sort(num);
+  const rang = Object.fromEntries(allees.map((a, i) => [a, i]));
+  return [...unites].sort((a, b) => {
+    const pa = Number(!!(etatDe(a.id).priorite || etatDe(a.id).vip)), pb = Number(!!(etatDe(b.id).priorite || etatDe(b.id).vip));
+    if (pa !== pb) return pb - pa;
+    const ra = rang[a.niveau || "—"], rb = rang[b.niveau || "—"];
+    if (ra !== rb) return ra - rb;
+    return ra % 2 === 0 ? num(a.code, b.code) : num(b.code, a.code);
+  });
+}
+
+/** Blocs sanitaires et espaces communs : dernier passage, retard, passages du jour. */
+export function etatPassages(communs, passages, heures = REGLES.PASSAGE_COMMUNS_HEURES, maintenant = new Date()) {
+  const aujourdhui = jourIso(maintenant);
+  return communs.map(u => {
+    const ps = passages.filter(x => x.unite_id === u.id).sort((a, b) => String(b.cree_le).localeCompare(String(a.cree_le)));
+    const dernier = ps[0] ? new Date(ps[0].cree_le) : null;
+    const depuis = dernier ? Math.round((maintenant - dernier) / 60000) : null;
+    return { u, dernier, depuis, enRetard: depuis === null || depuis > heures * 60, duJour: ps.filter(x => jourIso(new Date(x.cree_le)) === aujourdhui).length };
+  });
+}
+
+/** Inventaire : ce qui manque par rapport à la liste attendue. */
+export function manquants(attendu, trouve) {
+  const r = {}; attendu.forEach(([nom, q]) => { const t = Number(trouve[nom] ?? q); if (t < q) r[nom] = q - t; }); return r;
+}
+
+/** Saison : logements ouverts ou fermés cette année. */
+export function avancementSaison(unites, annee = new Date().getFullYear()) {
+  const dansAnnee = d => d && String(d).slice(0, 4) === String(annee);
+  return { total: unites.length, ouverts: unites.filter(u => dansAnnee(u.saison_ouvert_le)).length, fermes: unites.filter(u => dansAnnee(u.saison_ferme_le)).length };
 }
 
 export const DEMANDES_CLIENT = { menage: "Ménage demandé", pas_menage: "Pas de ménage aujourd'hui", npd: "Ne pas déranger", serviettes: "Serviettes propres", produits: "Produits d'accueil", probleme: "Problème signalé" };
@@ -238,8 +286,10 @@ const CLE_TYPE = "cleaneroo-hotellerie-type", CLE_VUE = "cleaneroo-hotellerie-vu
 // Vues de chaque sous-onglet. Hôtel (03/12/2026) : réservations, prévision, répartition, linge et minibar, qualité et grand ménage.
 const VUES = {
   hotel: [["jour", "Aujourd'hui"], ["plan", "Plan"], ["reservations", "Réservations"], ["semaine", "Prévision 7 jours"], ["repartition", "Répartition"],
-    ["linge", "Linge et minibar"], ["qualite", "Qualité et grand ménage"], ["signalements", "Signalements et demandes"], ["equipements", "Équipements"], ["logements", "Mes chambres"]],
-  camping: [["jour", "Aujourd'hui"], ["plan", "Plan"], ["semaine", "Semaine"], ["signalements", "Signalements et objets"], ["equipements", "Équipements"], ["logements", "Mes logements"]] };
+    ["linge", "Linge et minibar"], ["qualite", "Qualité et grand ménage"], ["signalements", "Signalements et demandes"], ["communs", "Espaces communs"], ["equipements", "Équipements"], ["logements", "Mes chambres"]],
+  camping: [["jour", "Aujourd'hui"], ["plan", "Plan"], ["reservations", "Réservations"], ["semaine", "Prévision 7 jours"], ["repartition", "Répartition"],
+    ["communs", "Sanitaires et communs"], ["edl", "États des lieux et inventaire"], ["saison", "Saison"], ["qualite", "Qualité et grand ménage"],
+    ["signalements", "Signalements et demandes"], ["equipements", "Équipements"], ["logements", "Mes logements"]] };
 const lire = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
 const garder = (k, v) => { try { localStorage.setItem(k, v); } catch { /* rien */ } };
 
@@ -255,7 +305,8 @@ export async function brancherHubHotellerie(vue, p) {
   const hub = vue.querySelector("#hotellerie-hub"); if (!hub) return;
   const moi = p.id;
   const D = { unites: [], etats: [], equip: null, signalements: [], objets: [], cleaneurs: 1, filtre: "tous", niveau: null, unite: null,
-    sejours: [], reglages: null, demandesChambre: [], cleaneursJour: [], historique: [], minibar: [], noms: {}, importe: null };
+    sejours: [], reglages: null, demandesChambre: [], cleaneursJour: [], historique: [], minibar: [], noms: {}, importe: null,
+    passages: [], edl: [], meteo: null, edlUnite: null };
   let type = lire(CLE_TYPE, "hotel"), vueCourante = lire(CLE_VUE, "jour");
   const parId = () => Object.fromEntries(D.unites.map(u => [u.id, u]));
   const etatDe = id => D.etats.find(e => e.unite_id === id) || { unite_id: id, statut: "occupe" };
@@ -284,12 +335,22 @@ export async function brancherHubHotellerie(vue, p) {
     ]).catch(() => [{}, {}, {}, {}, {}, {}]);
     D.sejours = sj?.data || []; D.reglages = rg?.data || null; D.demandesChambre = dc?.data || []; D.cleaneursJour = cj?.data || [];
     D.historique = hi?.data || []; D.minibar = mb?.data || [];
+    // Camping : passages aux communs (2 jours), états des lieux (30 jours), météo du lieu (MET Norway, par la fonction « meteo »).
+    const [pc, ed] = await Promise.all([
+      supabase.from("passages_commun").select("*").eq("client_id", moi).gte("cree_le", ajouterJours(j, -2) + "T00:00:00Z").order("cree_le", { ascending: false }).limit(500),
+      supabase.from("etats_des_lieux").select("*").eq("client_id", moi).gte("jour", ajouterJours(j, -30)).order("cree_le", { ascending: false }).limit(200),
+    ]).catch(() => [{}, {}]);
+    D.passages = pc?.data || []; D.edl = ed?.data || [];
+    const lat = p.adresse_lat ?? p.zone_lat, lon = p.adresse_lon ?? p.zone_lon;
+    if (lat && lon && !D.meteo) supabase.functions.invoke("meteo", { body: { lat, lon } }).then(({ data }) => { if (data?.jours) { D.meteo = data; if (document.body.contains(hub)) rendre(); } }).catch(() => null);
     D.cleaneursJour.forEach(c => { D.noms[c.id] = c.prenom; });
     if (D.cleaneursJour.length) D.cleaneurs = Math.max(D.cleaneurs, D.cleaneursJour.length);
     if (D.equip?.type_etablissement && !localStorage.getItem?.(CLE_TYPE)) type = D.equip.type_etablissement === "camping" ? "camping" : "hotel";
   }
   const estHotel = u => ["chambre", "suite"].includes(u.nature);
-  const mesUnites = () => D.unites.filter(u => (type === "hotel" ? estHotel(u) : !estHotel(u)));
+  const mesUnites = () => D.unites.filter(u => u.nature !== "commun" && (type === "hotel" ? estHotel(u) : !estHotel(u)));
+  const communs = () => D.unites.filter(u => u.nature === "commun");
+  const pluriel = () => tr(type === "hotel" ? "chambres" : "logements");
 
   async function majEtat(uniteId, champs) {
     const ex = D.etats.find(e => e.unite_id === uniteId);
@@ -323,12 +384,14 @@ export async function brancherHubHotellerie(vue, p) {
     const journal = [...D.etats.filter(e => P[e.unite_id]).map(e => ({ le: e.maj_le, t: `${P[e.unite_id].code} · ${tr((ETATS[e.statut] || ETATS.occupe)[0])}` })),
       ...D.signalements.slice(0, 10).map(g => ({ le: g.cree_le, t: `${P[g.unite_id]?.code || ""} · ${g.texte_fr || g.texte_original}` }))]
       .sort((a, b) => String(b.le).localeCompare(String(a.le))).slice(0, 8);
-    const hotel = type === "hotel", ouvertes = D.demandesChambre.filter(x => x.statut === "ouverte");
+    const ids = new Set(mesUnites().concat(communs()).map(u => u.id));
+    const hotel = true, ouvertes = D.demandesChambre.filter(x => x.statut === "ouverte" && ids.has(x.unite_id));
     const vip = etats.filter(e => e.vip).length;
     return `${hotel ? `<div class="carte ht-matin"><div><h3>${tr("Ce matin")}</h3><p class="petit">${etats.filter(e => e.statut === "depart").length} ${tr("départs")} · ${etats.filter(e => e.statut === "recouche").length} ${tr("recouches")} · ${etats.filter(e => e.arrivee).length} ${tr("arrivées")}${vip ? ` · ${vip} VIP` : ""} · ${D.signalements.filter(g => g.statut === "ouvert").length} ${tr("signalements ouverts")}</p></div>
         ${D.sejours.length ? `<button type="button" class="bouton secondaire petit" data-ht-preparer="0">${tr("Préparer la journée depuis les réservations")}</button>` : `<button type="button" class="bouton secondaire petit" data-ht-vue="reservations">${tr("Ajouter mes réservations")}</button>`}</div>
-      ${ouvertes.length ? `<div class="carte ht-demandes"><h3>${tr("Demandes des clients")}</h3>${ouvertes.slice(0, 6).map(x => `<div class="ht-ligne"><b>${esc(P[x.unite_id]?.code || "")}</b><div><b>${tr(DEMANDES_CLIENT[x.type])}</b>${x.texte ? `<small>« ${esc(x.texte)} »</small>` : ""}<small>${new Date(x.cree_le).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" })}</small></div>
+      ${ouvertes.length ? `<div class="carte ht-demandes"><h3>${tr("Demandes des clients")}</h3>${ouvertes.slice(0, 6).map(x => `<div class="ht-ligne"><b>${esc(codeDe(x.unite_id))}</b><div><b>${tr(DEMANDES_CLIENT[x.type])}</b>${x.texte ? `<small>« ${esc(x.texte)} »</small>` : ""}<small>${new Date(x.cree_le).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" })}</small></div>
         <button type="button" class="bouton secondaire petit" data-ht-demande-traitee="${x.id}">${tr("Traité")}</button></div>`).join("")}</div>` : ""}` : ""}
+      ${carteMeteo()}${communs().length ? alerteCommuns() : ""}
       <div class="ht-indicateurs">
         <div class="carte ht-fin"><div class="ht-anneau" style="--p:${pct}"><b>${pct} %</b><small>${tr("prêts")}</small></div>
           <div><small>${tr("Fin estimée de la rotation")}</small><b>${resteMin ? hm(finMin) : tr("Terminé")}</b><small>${D.cleaneurs} ${tr(D.cleaneurs > 1 ? "Cleaners aujourd'hui" : "Cleaner aujourd'hui")}</small></div></div>
@@ -435,21 +498,103 @@ export async function brancherHubHotellerie(vue, p) {
       <h3>${us.length} ${tr(type === "hotel" ? "chambres" : "logements")}</h3>
       <div class="ht-liste-unites">${us.map(u => `<span class="tampon">${esc(u.code)} <button type="button" class="lien-bouton" data-ht-retirer="${u.id}" aria-label="${tr("Retirer")} ${esc(u.code)}">×</button></span>`).join("")}</div>
       <p class="petit">${tr("Imprimez le code de chaque porte : le Cleaner le scanne pour ouvrir la fiche du logement.")} <button type="button" class="lien-bouton" data-ht-codes>${tr("Imprimer les codes")}</button></p></div>
-      ${type === "hotel" ? `<div class="ht-grille-2"><div class="carte"><h3>${tr("Cartes de chambre")}</h3><p class="petit">${tr("Une carte avec un QR code par chambre : le client demande le ménage, des serviettes, « ne pas déranger » ou signale un problème, dans sa langue et sans compte. La réception le voit aussitôt.")}</p>
-          <button type="button" class="bouton" data-ht-cartes>${tr("Imprimer les cartes de chambre")}</button></div>
-        <form class="carte ht-form-v" data-ht-reglages><h3>${tr("Réglages de l'hôtel")}</h3>
-          <label class="champ"><span>${tr("Recouche")}</span><select name="recouche">${[1, 2, 3].map(n => `<option value="${n}" ${reglage("recouche_tous_les") === n ? "selected" : ""}>${tr(n === 1 ? "Chaque jour" : n === 2 ? "Tous les 2 jours (écologique)" : "Tous les 3 jours (écologique)")}</option>`).join("")}</select></label>
+      <div class="ht-grille-2"><div class="carte"><h3>${tr(type === "hotel" ? "Cartes de chambre" : "Cartes des logements et des sanitaires")}</h3><p class="petit">${tr(type === "hotel"
+          ? "Une carte avec un QR code par chambre : le client demande le ménage, des serviettes, « ne pas déranger » ou signale un problème, dans sa langue et sans compte. La réception le voit aussitôt."
+          : "Un QR code dans chaque logement et à l'entrée de chaque bloc sanitaire : le campeur demande le ménage ou signale un problème, dans sa langue et sans compte. L'accueil le voit aussitôt.")}</p>
+          <button type="button" class="bouton" data-ht-cartes>${tr(type === "hotel" ? "Imprimer les cartes de chambre" : "Imprimer les cartes")}</button></div>
+        <form class="carte ht-form-v" data-ht-reglages><h3>${tr(type === "hotel" ? "Réglages de l'hôtel" : "Réglages du camping")}</h3>
+          <label class="champ"><span>${tr(type === "hotel" ? "Recouche" : "Ménage pendant le séjour")}</span><select name="recouche">${(type === "hotel" ? [1, 2, 3, 0] : [0, 1, 2, 3]).map(n => `<option value="${n}" ${reglage("recouche_tous_les") === n ? "selected" : ""}>${tr(n === 0 ? "Jamais (seulement au départ)" : n === 1 ? "Chaque jour" : n === 2 ? "Tous les 2 jours (écologique)" : "Tous les 3 jours (écologique)")}</option>`).join("")}</select></label>
           <label class="champ"><span>${tr("Grand ménage conseillé tous les (jours)")}</span><input name="gm" type="number" min="15" max="365" value="${reglage("grand_menage_jours")}"></label>
+          <label class="champ"><span>${tr("Passage dans les espaces communs toutes les (heures)")}</span><input name="passage" type="number" min="1" max="24" value="${reglageArticles("passage_heures", REGLES.PASSAGE_COMMUNS_HEURES)}"></label>
           <label class="case"><input type="checkbox" name="rapport" ${reglage("rapport_matin") ? "checked" : ""}><span>${tr("Rapport du matin (vers 6 h 30)")}</span></label>
-          <label class="champ"><span>${tr("Articles du minibar (séparés par des virgules)")}</span><input name="minibar" maxlength="400" value="${esc(minibarArticles().join(", "))}"></label>
-          <button class="bouton secondaire">${tr("Enregistrer")}</button><p class="petit" data-ht-reglages-ok></p></form></div>` : ""}`;
+          ${type === "hotel" ? `<label class="champ"><span>${tr("Articles du minibar (séparés par des virgules)")}</span><input name="minibar" maxlength="400" value="${esc(minibarArticles().join(", "))}"></label>`
+            : `<label class="champ"><span>${tr("Inventaire d'un logement (objet : quantité, séparés par des virgules)")}</span><textarea name="inventaire" rows="3" maxlength="800">${esc(inventaire().map(([n, q]) => `${n} : ${q}`).join(", "))}</textarea></label>`}
+          <button class="bouton secondaire">${tr("Enregistrer")}</button><p class="petit" data-ht-reglages-ok></p></form></div>`;
   }
 
+  const codeDe = id => parId()[id]?.code || "";
+  // Météo du lieu (MET Norway) : 7 jours et conseils pour l'équipe.
+  const SYMBOLES = { clearsky: "Ensoleillé", fair: "Belles éclaircies", partlycloudy: "Partiellement nuageux", cloudy: "Nuageux", fog: "Brouillard" };
+  const ciel = s => SYMBOLES[s] || (/thunder/.test(s) ? "Orages" : /snow|sleet/.test(s) ? "Neige" : /rain|shower/.test(s) ? "Pluie" : "Nuageux");
+  function carteMeteo() {
+    const j = D.meteo?.jours; if (!j?.length) return "";
+    const conseils = conseilsMeteo(j[0]);
+    const fmt = d => new Date(d + "T12:00:00Z").toLocaleDateString(LOCALE, { weekday: "short" });
+    return `<div class="carte ht-meteo"><div class="ht-ligne"><h3>${tr("Météo")}</h3><small>${tr("Données")} MET Norway · CC BY 4.0</small></div>
+      <div class="ht-meteo-jours">${j.slice(0, 7).map((x, i) => `<div class="${conseilsMeteo(x).length ? "alerte" : ""}"><small>${i ? fmt(x.jour) : tr("Aujourd'hui")}</small><b>${x.max}°</b><small>${x.min}°</small>
+        <small>${tr(ciel(x.symbole))}</small>${x.pluie >= 1 ? `<small>${x.pluie} mm</small>` : ""}${x.vent >= REGLES.METEO_VENT_KMH ? `<small>${x.vent} km/h</small>` : ""}</div>`).join("")}</div>
+      ${conseils.map(([, t]) => `<p class="ht-conseil">${tr(t)}</p>`).join("")}</div>`;
+  }
+  function alerteCommuns() {
+    const r = etatPassages(communs(), D.passages, reglageArticles("passage_heures", REGLES.PASSAGE_COMMUNS_HEURES)).filter(x => x.enRetard);
+    if (!r.length) return "";
+    return `<div class="carte ht-demandes"><h3>${tr("Passages en retard")}</h3>${r.map(x => `<div class="ht-ligne"><b>${esc(x.u.code)}</b><span>${x.depuis === null ? tr("aucun passage aujourd'hui")
+      : `${tr("dernier passage il y a")} ${hm(x.depuis)}`}</span><button type="button" class="bouton secondaire petit" data-ht-passage="${x.u.id}">${tr("Passage fait")}</button></div>`).join("")}</div>`;
+  }
+  const reglageArticles = (k, defaut) => D.reglages?.articles?.[k] ?? defaut;
+  const inventaire = () => reglageArticles("inventaire", REGLES.INVENTAIRE_LOGEMENT);
+
+  function vueCommuns() {
+    const cs = communs();
+    const h = reglageArticles("passage_heures", REGLES.PASSAGE_COMMUNS_HEURES);
+    const etat = etatPassages(cs, D.passages, h);
+    return `<div class="carte"><div class="ht-ligne"><h3>${tr(type === "hotel" ? "Espaces communs" : "Sanitaires et communs")}</h3><small>${tr("passage conseillé toutes les")} ${h} h</small></div>
+        <p class="petit">${tr("Chaque passage d'un Cleaner est horodaté. Les campeurs signalent un bloc à nettoyer en scannant le QR code affiché à l'entrée.")}</p></div>
+      ${etat.length ? `<div class="ht-grille-3">${etat.map(x => `<div class="carte ht-commun${x.enRetard ? " retard" : ""}"><h3>${esc(x.u.code)}</h3>
+          <p class="petit">${x.dernier ? `${tr("Dernier passage")} : ${x.dernier.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" })} (${tr("il y a")} ${hm(x.depuis)})` : tr("Aucun passage enregistré.")}</p>
+          <p class="petit">${x.duJour} ${tr("passages aujourd'hui")}</p>
+          ${D.demandesChambre.filter(d => d.unite_id === x.u.id && d.statut === "ouverte").map(d => `<p class="petit"><b>${tr(d.type === "menage" ? "À nettoyer" : d.type === "produits" ? "Papier ou savon manquant" : "Problème signalé")}</b>${d.texte ? ` · « ${esc(d.texte)} »` : ""}</p>`).join("")}
+          <button type="button" class="bouton secondaire petit" data-ht-passage="${x.u.id}">${tr("Passage fait")}</button></div>`).join("")}</div>`
+        : `<div class="carte"><p class="petit">${tr("Ajoutez vos blocs sanitaires et espaces communs dans « Mes logements ».")}</p></div>`}
+      <form class="carte ht-form-v" data-ht-commun><h3>${tr("Ajouter un espace commun")}</h3>
+        <label class="champ"><span>${tr("Nom")}</span><input name="nom" maxlength="40" required placeholder="${tr("Bloc sanitaire A, piscine, laverie…")}"></label>
+        <button class="bouton secondaire">${tr("Ajouter")}</button></form>`;
+  }
+
+  function vueEdl() {
+    const us = mesUnites(); if (!us.length) return aucunLogement();
+    const P = parId(), pieces = REGLES.PIECES_ETAT_DES_LIEUX, inv = inventaire();
+    const choisie = D.edlUnite || us[0].id;
+    const aTraiter = D.edl.filter(x => !x.traite && (Object.keys(x.manquants || {}).length || Object.values(x.pieces || {}).some(v => v === "abime") || x.remarques));
+    return `<div class="ht-grille-2"><form class="carte ht-form-v" data-ht-edl><h3>${tr("État des lieux")}</h3>
+        <p class="petit">${tr("Sur la tablette de l'accueil ou dans la tournée du Cleaner : pièce par pièce, puis l'inventaire. Les manques et la casse arrivent ici, pour la caution.")}</p>
+        <div class="ht-heures"><label class="champ"><span>${tr("Logement")}</span><select name="unite">${us.map(u => `<option value="${u.id}" ${u.id === choisie ? "selected" : ""}>${esc(u.code)}</option>`).join("")}</select></label>
+          <label class="champ"><span>${tr("Moment")}</span><select name="moment"><option value="sortie">${tr("Sortie")}</option><option value="entree">${tr("Entrée")}</option></select></label></div>
+        ${pieces.map((x, i) => `<div class="ht-edl-piece"><span>${tr(x)}</span><span class="ht-puces">${[["bon", "Bon"], ["use", "Usé"], ["abime", "Abîmé"]].map(([v, n]) =>
+          `<label><input type="radio" name="piece${i}" value="${v}" ${v === "bon" ? "checked" : ""}><span>${tr(n)}</span></label>`).join("")}</span></div>`).join("")}
+        <h3>${tr("Inventaire")}</h3><div class="ht-minibar">${inv.map(([n, q], i) => `<label class="champ"><span>${esc(tr(n))} (${q})</span><input type="number" min="0" max="99" value="${q}" data-ht-inv="${i}"></label>`).join("")}</div>
+        <label class="champ"><span>${tr("Remarques")}</span><textarea name="remarques" rows="3" maxlength="1000"></textarea></label>
+        <button class="bouton">${tr("Enregistrer l'état des lieux")}</button><p class="petit" data-ht-edl-ok></p></form>
+      <div class="carte"><h3>${tr("À traiter")}</h3>${aTraiter.length ? aTraiter.map(x => `<div class="ht-ligne"><b>${esc(P[x.unite_id]?.code || "")}</b><div>
+          <small>${new Date(x.cree_le).toLocaleString(LOCALE, { weekday: "short", hour: "2-digit", minute: "2-digit" })} · ${tr(x.moment === "entree" ? "Entrée" : "Sortie")}</small>
+          ${Object.keys(x.manquants || {}).length ? `<b>${tr("Manque")} : ${Object.entries(x.manquants).map(([n, q]) => `${esc(tr(n))} × ${q}`).join(", ")}</b>` : ""}
+          ${Object.entries(x.pieces || {}).filter(([, v]) => v === "abime").map(([n]) => `<small>${esc(tr(n))} : ${tr("Abîmé")}</small>`).join("")}
+          ${x.remarques ? `<small>« ${esc(x.remarques)} »</small>` : ""}</div>
+          <button type="button" class="bouton secondaire petit" data-ht-edl-traite="${x.id}">${tr("Traité")}</button></div>`).join("") : `<p class="petit">${tr("Rien à traiter : aucun manque ni casse.")}</p>`}
+        <p class="petit">${D.edl.length} ${tr("états des lieux sur 30 jours")}</p></div></div>`;
+  }
+
+  function vueSaison() {
+    const us = mesUnites(); if (!us.length) return aucunLogement();
+    const a = avancementSaison(us), annee = new Date().getFullYear();
+    const allees = [...new Set(us.map(u => u.niveau || "—"))].sort((x, y) => String(x).localeCompare(String(y), undefined, { numeric: true }));
+    const fait = (u, k) => u[k] && String(u[k]).slice(0, 4) === String(annee);
+    const barre = (n, t) => `<span class="ht-barre"><i style="width:${t ? Math.round(n / t * 100) : 0}%"></i></span>`;
+    return `<div class="ht-grille-2"><div class="carte"><h3>${tr("Ouverture de la saison")} ${annee}</h3><p><b>${a.ouverts} / ${a.total}</b> ${tr("logements prêts")}</p>${barre(a.ouverts, a.total)}
+        <p class="petit">${tr("Grand ménage, eau et électricité remises, literie installée, inventaire complet.")}</p></div>
+      <div class="carte"><h3>${tr("Fermeture de la saison")} ${annee}</h3><p><b>${a.fermes} / ${a.total}</b> ${tr("logements fermés")}</p>${barre(a.fermes, a.total)}
+        <p class="petit">${tr("Grand ménage, eau coupée et purgée, literie rangée, réfrigérateur ouvert et sec.")}</p></div></div>
+      ${allees.map(al => { const ls = us.filter(u => (u.niveau || "—") === al);
+        return `<div class="carte"><div class="ht-ligne"><h3>${tr("Allée")} ${esc(al)}</h3><span><button type="button" class="bouton secondaire petit" data-ht-saison-allee="${esc(al)}" data-k="saison_ouvert_le">${tr("Toute l'allée ouverte")}</button>
+          <button type="button" class="bouton secondaire petit" data-ht-saison-allee="${esc(al)}" data-k="saison_ferme_le">${tr("Toute l'allée fermée")}</button></span></div>
+          <div class="ht-liste-unites">${ls.map(u => `<span class="tampon ${fait(u, "saison_ferme_le") ? "ht-ferme" : fait(u, "saison_ouvert_le") ? "ht-ouvert" : ""}">${esc(u.code)} · ${tr(fait(u, "saison_ferme_le") ? "fermé" : fait(u, "saison_ouvert_le") ? "ouvert" : "à faire")}</span>`).join("")}</div></div>`; }).join("")}
+      <div class="carte"><p class="petit">${tr("Le grand ménage d'ouverture ou de fermeture se réserve comme une prestation, logement par logement.")} <a href="#/reserver/hospitality">${tr("Réserver")} ›</a></p></div>`;
+  }
   // Réglages de l'hôtel (valeurs par défaut des règles communes si l'hôtel n'a rien choisi)
   const reglage = k => D.reglages?.[k] ?? { recouche_tous_les: REGLES.RECOUCHE_TOUS_LES, grand_menage_jours: REGLES.GRAND_MENAGE_JOURS, rapport_matin: true }[k];
   const lingeHotel = () => (D.reglages?.articles?.linge?.length ? D.reglages.articles.linge : REGLES.LINGE_HOTEL);
   const minibarArticles = () => (D.reglages?.articles?.minibar?.length ? D.reglages.articles.minibar : REGLES.MINIBAR_HOTEL);
-  const chambres = () => D.unites.filter(estHotel);
+  const chambres = () => mesUnites();
 
   function vueReservations() {
     const us = chambres(); if (!us.length) return aucunLogement();
@@ -457,12 +602,12 @@ export async function brancherHubHotellerie(vue, p) {
     const aVenir = D.sejours.filter(x => x.depart >= j).sort((a, b) => a.arrivee.localeCompare(b.arrivee)).slice(0, 80);
     const fmt = d => new Date(d + "T12:00:00Z").toLocaleDateString(LOCALE, { weekday: "short", day: "numeric", month: "short" });
     return `<div class="ht-grille-2"><form class="carte ht-form-v" data-ht-sejour><h3>${tr("Ajouter une réservation")}</h3>
-        <label class="champ"><span>${tr("Chambre")}</span><select name="unite" required>${us.map(u => `<option value="${u.id}">${esc(u.code)}</option>`).join("")}</select></label>
+        <label class="champ"><span>${tr(type === "hotel" ? "Chambre" : "Logement")}</span><select name="unite" required>${us.map(u => `<option value="${u.id}">${esc(u.code)}</option>`).join("")}</select></label>
         <div class="ht-heures"><label class="champ"><span>${tr("Arrivée")}</span><input type="date" name="arrivee" required value="${j}"></label>
           <label class="champ"><span>${tr("Départ")}</span><input type="date" name="depart" required value="${ajouterJours(j, 1)}"></label></div>
         <div class="ht-heures"><label class="champ"><span>${tr("Heure d'arrivée")}</span><input type="time" name="heure"></label>
           <label class="champ"><span>${tr("Personnes")}</span><input type="number" name="personnes" min="1" max="20" value="2"></label></div>
-        <label class="case"><input type="checkbox" name="vip"><span>${tr("Client VIP : chambre faite en priorité")}</span></label>
+        <label class="case"><input type="checkbox" name="vip"><span>${tr(type === "hotel" ? "Client VIP : chambre faite en priorité" : "Client VIP : logement fait en priorité")}</span></label>
         <label class="champ"><span>${tr("Note pour l'équipe (sans données personnelles)")}</span><input name="note" maxlength="300" placeholder="${tr("Lit bébé, arrivée tardive…")}"></label>
         <button class="bouton">${tr("Ajouter")}</button><p class="erreur" data-ht-sejour-erreur></p></form>
       <form class="carte ht-form-v" data-ht-import><h3>${tr("Importer depuis votre logiciel")}</h3>
@@ -488,9 +633,9 @@ export async function brancherHubHotellerie(vue, p) {
       <button type="button" class="bouton" data-ht-vue="reservations">${tr("Ajouter mes réservations")}</button></div>`;
     return `<div class="carte"><h3>${tr("Prévision 7 jours")}</h3><div class="ht-prevision">${pv.map(x => `<div class="ht-jour-prev"><small>${fmt(x.jour)}</small>
         <span class="ht-barre-v"><i style="height:${Math.round(x.minutes / max * 100)}%"></i></span><b>${x.cleaneurs || "—"}</b><small>${tr("Cleaners")}</small></div>`).join("")}</div></div>
-      <div class="carte"><table class="ht-table"><thead><tr><th>${tr("Jour")}</th><th>${tr("Occupation")}</th><th>${tr("Départs")}</th><th>${tr("Recouches")}</th><th>${tr("Arrivées")}</th><th>${tr("Travail")}</th><th>${tr("Cleaners")}</th><th>${tr("Draps")}</th></tr></thead>
+      <div class="carte"><table class="ht-table"><thead><tr><th>${tr("Jour")}</th><th>${tr("Occupation")}</th><th>${tr("Départs")}</th><th>${tr("Recouches")}</th><th>${tr("Arrivées")}</th><th>${tr("Travail")}</th><th>${tr("Cleaners")}</th>${type === "hotel" ? `<th>${tr("Draps")}</th>` : ""}${D.meteo ? `<th>${tr("Météo")}</th>` : ""}</tr></thead>
         <tbody>${pv.map(x => `<tr><td>${fmt(x.jour)}</td><td>${x.taux} %</td><td>${x.departs}</td><td>${x.recouches}</td><td>${x.arrivees}</td><td>${hm(x.minutes)}</td><td><b>${x.cleaneurs}</b></td>
-          <td>${x.departs * (linge.find(l => l[0] === "drap")?.[2] || 0)}</td></tr>`).join("")}</tbody></table>
+          ${type === "hotel" ? `<td>${x.departs * (linge.find(l => l[0] === "drap")?.[2] || 0)}</td>` : ""}${D.meteo ? (m => `<td>${m ? `${m.max}° · ${tr(ciel(m.symbole))}${conseilsMeteo(m).length ? " · " + tr("alerte") : ""}` : ""}</td>`)(D.meteo.jours.find(y => y.jour === x.jour)) : ""}</tr>`).join("")}</tbody></table>
         <p class="petit">${tr("Pour finir entre 10 h et 16 h.")} ${calme && calme.minutes < pv[0].minutes ? `${tr("Jour le plus calme")} : <b>${fmt(calme.jour)}</b> · ${tr("idéal pour les grands ménages.")}` : ""}</p>
         <a class="bouton" href="#/reserver/hospitality">${tr("Réserver les Cleaners")}</a></div>`;
   }
@@ -501,14 +646,14 @@ export async function brancherHubHotellerie(vue, p) {
     const cl = D.cleaneursJour;
     const charge = id => aFaire.filter(u => etatDe(u.id).cleaneur_id === id).reduce((s, u) => s + minutesUnite(u.nature, etatDe(u.id).statut), 0);
     const maintenant = new Date(), mn = maintenant.getHours() * 60 + maintenant.getMinutes();
-    if (!cl.length) return `<div class="carte"><h3>${tr("Répartition des chambres")}</h3><p class="petit">${tr("Aucun Cleaner n'est attendu aujourd'hui. Réservez votre rotation : les Cleaners apparaîtront ici et vous répartirez les chambres en un geste.")}</p>
+    if (!cl.length) return `<div class="carte"><h3>${tr(type === "hotel" ? "Répartition des chambres" : "Répartition des logements")}</h3><p class="petit">${tr("Aucun Cleaner n'est attendu aujourd'hui. Réservez votre rotation : les Cleaners apparaîtront ici et vous répartirez les chambres en un geste.")}</p>
       <a class="bouton" href="#/reserver/hospitality">${tr("Réserver les Cleaners")}</a></div>`;
-    return `<div class="carte"><div class="ht-ligne"><h3>${tr("Répartition des chambres")}</h3><button type="button" class="bouton" data-ht-repartir>${tr("Répartir automatiquement")}</button></div>
+    return `<div class="carte"><div class="ht-ligne"><h3>${tr(type === "hotel" ? "Répartition des chambres" : "Répartition des logements")}</h3><button type="button" class="bouton" data-ht-repartir>${tr("Répartir automatiquement")}</button></div>
         <p class="petit">${tr("Priorités et VIP d'abord, chambres d'un même étage ensemble, temps de travail équilibré. Chaque Cleaner voit ses chambres en premier dans sa tournée.")}</p></div>
       <div class="ht-grille-3">${cl.map(c => { const mes = aFaire.filter(u => etatDe(u.id).cleaneur_id === c.id), m = charge(c.id);
-        return `<div class="carte"><h3>${esc(c.prenom)}</h3><p class="petit">${mes.length} ${tr("chambres")} · ${hm(m)} · ${tr("fin vers")} ${hm(mn + m)}</p>
-          <div class="ht-liste-unites">${mes.map(u => `<span class="tampon">${esc(u.code)}${etatDe(u.id).vip ? " · VIP" : ""}</span>`).join("") || `<small>${tr("Aucune chambre")}</small>`}</div></div>`; }).join("")}</div>
-      <div class="carte"><h3>${tr("Chambre par chambre")}</h3>${aFaire.map(u => `<div class="ht-ligne"><b>${esc(u.code)}</b><span>${tr((ETATS[etatDe(u.id).statut] || ETATS.occupe)[0])}${etatDe(u.id).vip ? " · VIP" : ""}</span>
+        return `<div class="carte"><h3>${esc(c.prenom)}</h3><p class="petit">${mes.length} ${pluriel()} · ${hm(m)} · ${tr("fin vers")} ${hm(mn + m)}</p>
+          <div class="ht-liste-unites">${mes.map(u => `<span class="tampon">${esc(u.code)}${etatDe(u.id).vip ? " · VIP" : ""}</span>`).join("") || `<small>${tr(type === "hotel" ? "Aucune chambre" : "Aucun logement")}</small>`}</div></div>`; }).join("")}</div>
+      <div class="carte"><h3>${tr(type === "hotel" ? "Chambre par chambre" : "Logement par logement")}</h3>${aFaire.map(u => `<div class="ht-ligne"><b>${esc(u.code)}</b><span>${tr((ETATS[etatDe(u.id).statut] || ETATS.occupe)[0])}${etatDe(u.id).vip ? " · VIP" : ""}</span>
         <select data-ht-attribuer="${u.id}" aria-label="${tr("Cleaner")} ${esc(u.code)}"><option value="">${tr("Non attribuée")}</option>${cl.map(c => `<option value="${c.id}" ${etatDe(u.id).cleaneur_id === c.id ? "selected" : ""}>${esc(c.prenom)}</option>`).join("")}</select></div>`).join("")
         || `<p class="petit">${tr("Rien à faire pour l'instant.")}</p>`}</div>`;
   }
@@ -543,11 +688,11 @@ export async function brancherHubHotellerie(vue, p) {
     return `<div class="ht-indicateurs"><div class="carte"><small>${tr("Validées du premier coup")}</small><b>${q.premierCoup === null ? "—" : q.premierCoup + " %"}</b><small>${q.controles} ${tr("contrôles sur 30 jours")}</small></div>
         <div class="carte"><small>${tr("À refaire")}</small><b>${q.refaits}</b></div><div class="carte"><small>${tr("Écarts vus par l'IA")}</small><b>${q.ecartsIa}</b></div>
         <div class="carte"><small>${tr("Temps moyen")}</small><b>${q.dureeDepart ? q.dureeDepart + " min" : "—"}</b><small>${tr("départ")}${q.dureeRecouche ? ` · ${q.dureeRecouche} min ${tr("recouche")}` : ""}</small></div></div>
-      ${Object.keys(q.parCleaner).length ? `<div class="carte"><h3>${tr("Par Cleaner")}</h3>${Object.entries(q.parCleaner).map(([id, c]) => `<div class="ht-ligne"><b>${esc(D.noms[id] || tr("Cleaner"))}</b><span>${c.faits} ${tr("chambres")} · ${c.faits ? Math.round(c.premier / c.faits * 100) : 0} % ${tr("du premier coup")} · ${c.refait} ${tr("à refaire")}</span></div>`).join("")}</div>` : ""}
+      ${Object.keys(q.parCleaner).length ? `<div class="carte"><h3>${tr("Par Cleaner")}</h3>${Object.entries(q.parCleaner).map(([id, c]) => `<div class="ht-ligne"><b>${esc(D.noms[id] || tr("Cleaner"))}</b><span>${c.faits} ${pluriel()} · ${c.faits ? Math.round(c.premier / c.faits * 100) : 0} % ${tr("du premier coup")} · ${c.refait} ${tr("à refaire")}</span></div>`).join("")}</div>` : ""}
       <div class="carte"><div class="ht-ligne"><h3>${tr("Grand ménage")}</h3><small>${tr("tous les")} ${reglage("grand_menage_jours")} ${tr("jours")}</small></div>
         ${calme ? `<p class="petit">${tr("Jour conseillé")} : <b>${new Date(calme.jour + "T12:00:00Z").toLocaleDateString(LOCALE, { weekday: "long", day: "numeric" })}</b> (${tr("le plus calme de la semaine")}).</p>` : ""}
         ${dus.length ? dus.slice(0, 30).map(x => `<div class="ht-ligne"><b>${esc(x.u.code)}</b><span>${x.depuis} ${tr("jours")}</span><button type="button" class="bouton secondaire petit" data-ht-gm-fait="${x.u.id}">${tr("Fait aujourd'hui")}</button></div>`).join("")
-          : `<p class="petit">${tr("Aucune chambre à prévoir : tout est à jour.")}</p>`}
+          : `<p class="petit">${tr(type === "hotel" ? "Aucune chambre à prévoir : tout est à jour." : "Aucun logement à prévoir : tout est à jour.")}</p>`}
         <p class="petit">${tr("Le grand ménage (literie, rideaux, plinthes, dessous des meubles) se réserve comme une prestation.")} <a href="#/reserver/hospitality">${tr("Réserver")} ›</a></p></div>`;
   }
 
@@ -559,8 +704,8 @@ export async function brancherHubHotellerie(vue, p) {
   function rendre() {
     entete();
     const zone = hub.querySelector("[data-ht-contenu]");
-    zone.innerHTML = { jour: vueJour, plan: vuePlan, semaine: type === "hotel" ? vuePrevision : vueSemaine, signalements: vueSignalements, equipements: vueEquipements, logements: vueLogements,
-      reservations: vueReservations, repartition: vueRepartition, linge: vueLinge, qualite: vueQualite }[vueCourante]?.() || vueJour();
+    zone.innerHTML = { jour: vueJour, plan: vuePlan, semaine: vuePrevision, signalements: vueSignalements, equipements: vueEquipements, logements: vueLogements,
+      reservations: vueReservations, repartition: vueRepartition, linge: vueLinge, qualite: vueQualite, communs: vueCommuns, edl: vueEdl, saison: vueSaison }[vueCourante]?.() || vueJour();
     traduire(zone);
     brancher(zone);
   }
@@ -638,12 +783,35 @@ export async function brancherHubHotellerie(vue, p) {
       await charger(); rendre(); });
     zone.querySelectorAll("[data-ht-attribuer]").forEach(sel => sel.onchange = () => majEtat(sel.dataset.htAttribuer, { cleaneur_id: sel.value || null }));
     zone.querySelectorAll("[data-ht-facture]").forEach(c => c.onchange = () => supabase.from("releves_minibar").update({ facture: c.checked }).eq("id", c.dataset.htFacture));
-    zone.querySelector("[data-ht-cartes]")?.addEventListener("click", () => imprimerCartesChambre(chambres(), p.societe || ""));
+    zone.querySelector("[data-ht-cartes]")?.addEventListener("click", () => imprimerCartesChambre(chambres().concat(communs()), p.societe || ""));
+    // Camping : passages, espaces communs, états des lieux, saison
+    zone.querySelectorAll("[data-ht-passage]").forEach(b => b.onclick = async () => { b.disabled = true;
+      await supabase.from("passages_commun").insert({ client_id: moi, unite_id: b.dataset.htPassage }); await charger(); rendre(); });
+    const fc = zone.querySelector("[data-ht-commun]");
+    if (fc) fc.onsubmit = async ev => { ev.preventDefault(); const nom = fc.nom.value.trim().slice(0, 40); if (!nom) return;
+      await supabase.from("unites").insert({ client_id: moi, code: nom, nature: "commun", niveau: "" }); await charger(); rendre(); };
+    const fe = zone.querySelector("[data-ht-edl]");
+    if (fe) {
+      fe.unite.onchange = () => { D.edlUnite = fe.unite.value; };
+      fe.onsubmit = async ev => { ev.preventDefault();
+        const pieces = Object.fromEntries(REGLES.PIECES_ETAT_DES_LIEUX.map((x, i) => [x, fe.querySelector(`input[name="piece${i}"]:checked`)?.value || "bon"]));
+        const trouve = Object.fromEntries(inventaire().map(([n], i) => [n, Number(fe.querySelector(`[data-ht-inv="${i}"]`).value)]));
+        const { error } = await supabase.from("etats_des_lieux").insert({ client_id: moi, unite_id: fe.unite.value, moment: fe.moment.value, pieces,
+          manquants: manquants(inventaire(), trouve), remarques: fe.remarques.value.trim().slice(0, 1000) || null });
+        zone.querySelector("[data-ht-edl-ok]").textContent = tr(error ? "L'état des lieux n'a pas pu être enregistré. Réessayez." : "État des lieux enregistré.");
+        if (!error) { await charger(); rendre(); } };
+    }
+    zone.querySelectorAll("[data-ht-edl-traite]").forEach(b => b.onclick = async () => { await supabase.from("etats_des_lieux").update({ traite: true }).eq("id", b.dataset.htEdlTraite); await charger(); rendre(); });
+    zone.querySelectorAll("[data-ht-saison-allee]").forEach(b => b.onclick = async () => { b.disabled = true;
+      const ids = mesUnites().filter(u => (u.niveau || "—") === b.dataset.htSaisonAllee).map(u => u.id);
+      await supabase.from("unites").update({ [b.dataset.k]: jourIso() }).in("id", ids); await charger(); rendre(); });
     const fr = zone.querySelector("[data-ht-reglages]");
     if (fr) fr.onsubmit = async ev => { ev.preventDefault();
-      const minibar = fr.minibar.value.split(",").map(x => x.trim()).filter(Boolean).slice(0, 20);
+      const minibar = fr.minibar ? fr.minibar.value.split(",").map(x => x.trim()).filter(Boolean).slice(0, 20) : minibarArticles();
+      const inventaireLu = fr.inventaire ? fr.inventaire.value.split(",").map(x => x.split(":").map(y => y.trim())).filter(([n, q]) => n && Number(q) > 0).map(([n, q]) => [n.slice(0, 40), Math.min(99, Number(q))]).slice(0, 40) : inventaire();
       const { data } = await supabase.from("reglages_hotel").upsert({ client_id: moi, recouche_tous_les: Number(fr.recouche.value), grand_menage_jours: Math.min(365, Math.max(15, Number(fr.gm.value) || REGLES.GRAND_MENAGE_JOURS)),
-        rapport_matin: fr.rapport.checked, articles: { ...(D.reglages?.articles || {}), minibar }, maj_le: new Date().toISOString() }).select().maybeSingle();
+        rapport_matin: fr.rapport.checked, articles: { ...(D.reglages?.articles || {}), minibar, inventaire: inventaireLu, passage_heures: Math.min(24, Math.max(1, Number(fr.passage.value) || REGLES.PASSAGE_COMMUNS_HEURES)) },
+        maj_le: new Date().toISOString() }).select().maybeSingle();
       D.reglages = data || D.reglages; zone.querySelector("[data-ht-reglages-ok]").textContent = tr("Enregistré."); };
   }
 
@@ -699,14 +867,16 @@ function imprimerCartesChambre(unites, societe) {
 export async function pageChambre(vue, jeton) {
   const { data } = await supabase.rpc("chambre_publique", { p_jeton: String(jeton || "") }).catch(() => ({ data: null }));
   if (!data) { vue.innerHTML = `<section class="bloc"><div class="etroit"><div class="carte"><b>${tr("Carte de chambre introuvable")}</b><p class="petit">${tr("Demandez à la réception.")}</p></div></div></section>`; traduire(vue); return; }
-  const choix = [["menage", "menage", "Faire le ménage maintenant"], ["pas_menage", "feuille", "Pas de ménage aujourd'hui (geste écologique)"], ["npd", "cadenas", "Ne pas déranger"],
+  // Bloc sanitaire ou espace commun : « à nettoyer » et « papier ou savon manquant » ; chambre ou logement : les demandes habituelles.
+  const commun = data.nature === "commun", chambre = ["chambre", "suite"].includes(data.nature);
+  const choix = commun ? [["menage", "menage", "À nettoyer"], ["produits", "ajouter", "Papier ou savon manquant"]] : [["menage", "menage", "Faire le ménage maintenant"], ["pas_menage", "feuille", "Pas de ménage aujourd'hui (geste écologique)"], ["npd", "cadenas", "Ne pas déranger"],
     ["serviettes", "logement", "Serviettes propres"], ["produits", "ajouter", "Produits d'accueil"]];
   vue.innerHTML = `<section class="bloc"><div class="etroit ht-chambre-publique">
     <div class="ht-langues" role="group" aria-label="Langue · Language · Lingua · Idioma">${Object.entries(LANGUES).map(([l, x]) => `<button type="button" class="${l === langue ? "choisi" : ""}" data-ht-langue="${l}" aria-label="${x.nom}">${x.drapeau}<span>${x.nom}</span></button>`).join("")}</div>
-    <span class="surtitre">${esc(data.etablissement)}</span><h1>${tr("Chambre")} ${esc(data.code)}</h1>
+    <span class="surtitre">${esc(data.etablissement)}</span><h1>${commun ? esc(data.code) : `${tr(chambre ? "Chambre" : "Logement")} ${esc(data.code)}`}</h1>
     <p class="petit">${tr("Votre demande arrive directement à la réception, dans votre langue. Aucun compte n'est nécessaire.")}</p>
     <div class="ht-choix-chambre">${choix.map(([t, ic, n]) => `<button type="button" class="carte" data-ht-demande="${t}">${icone(ic === "menage" ? "logement" : ic === "feuille" ? "valide" : ic)}<b>${tr(n)}</b></button>`).join("")}</div>
-    <div class="carte"><b>${tr("Un problème dans la chambre ?")}</b><textarea data-ht-probleme rows="3" maxlength="500" aria-label="${tr("Problème")}"></textarea>
+    <div class="carte"><b>${tr(chambre ? "Un problème dans la chambre ?" : commun ? "Un problème ici ?" : "Un problème dans le logement ?")}</b><textarea data-ht-probleme rows="3" maxlength="500" aria-label="${tr("Problème")}"></textarea>
       <button type="button" class="bouton" data-ht-demande="probleme">${tr("Envoyer à la réception")}</button></div>
     <p class="note" data-ht-chambre-ok hidden></p></div></section>`;
   traduire(vue);
@@ -792,8 +962,15 @@ export async function pageTourneeEtablissement(vue, chemin) {
   const minibar = rg?.data?.articles?.minibar?.length ? rg.data.articles.minibar : REGLES.MINIBAR_HOTEL;
   const etatDe = id => etats.find(x => x.unite_id === id) || { statut: "occupe" };
   // Mes chambres (répartition de la réception) d'abord, puis priorités et VIP, puis heure d'arrivée.
-  const tournee = unites.filter(x => A_FAIRE.includes(etatDe(x.id).statut) || etatDe(x.id).statut === "npd").sort((a, b) => (Number(etatDe(a.id).statut === "npd") - Number(etatDe(b.id).statut === "npd")) || (Number(etatDe(b.id).cleaneur_id === moi) - Number(etatDe(a.id).cleaneur_id === moi))
+  const communsT = unites.filter(x => x.nature === "commun");
+  const inventaireT = rg?.data?.articles?.inventaire?.length ? rg.data.articles.inventaire : REGLES.INVENTAIRE_LOGEMENT;
+  let tournee = unites.filter(x => x.nature !== "commun" && (A_FAIRE.includes(etatDe(x.id).statut) || etatDe(x.id).statut === "npd")).sort((a, b) => (Number(etatDe(a.id).statut === "npd") - Number(etatDe(b.id).statut === "npd")) || (Number(etatDe(b.id).cleaneur_id === moi) - Number(etatDe(a.id).cleaneur_id === moi))
     || (Number(etatDe(b.id).priorite || etatDe(b.id).vip) - Number(etatDe(a.id).priorite || etatDe(a.id).vip)) || String(etatDe(a.id).arrivee || "99").localeCompare(String(etatDe(b.id).arrivee || "99")) || a.code.localeCompare(b.code, undefined, { numeric: true }));
+  // Camping : tournée à pied, allée par allée en serpentin ; mes logements d'abord, « ne pas déranger » à la fin.
+  if (!tournee.some(x => ["chambre", "suite"].includes(x.nature))) {
+    const groupe = x => (etatDe(x.id).statut === "npd" ? 2 : etatDe(x.id).cleaneur_id === moi ? 0 : 1);
+    tournee = [0, 1, 2].flatMap(g => ordreTournee(tournee.filter(x => groupe(x) === g), etatDe));
+  }
   let courante = uniteVoulue ? unites.find(x => x.id === uniteVoulue) : null;
   const rendreT = () => {
     const ec = courante ? etatDe(courante.id) : null;
@@ -802,7 +979,11 @@ export async function pageTourneeEtablissement(vue, chemin) {
       ${!courante ? `${"BarcodeDetector" in window ? `<button type="button" class="bouton plein" data-ht-scan>${icone("recherche")} ${tr("Scanner le code de la porte")}</button><video data-ht-video playsinline muted hidden></video>` : ""}
         ${tournee.map(x => `<button type="button" class="carte ht-ligne ht-ligne-tournee" data-ht-choisir="${x.id}"><b>${esc(x.code)}</b><span>${tr((NATURES[x.nature] || NATURES.chambre)[0])}</span>
           ${etatDe(x.id).cleaneur_id === moi ? `<span class="ht-pastille" style="background:#0596C4;color:#fff">${tr("Pour moi")}</span>` : ""}
-          ${etatDe(x.id).vip ? `<span class="ht-pastille" style="background:#0B2F33;color:#FFD98A">VIP</span>` : etatDe(x.id).priorite ? `<span class="ht-pastille" style="background:#FFB35C;color:#0B2F33">${tr("Priorité")}</span>` : ""}${etatDe(x.id).statut === "npd" ? `<small>${tr("Ne pas déranger")}${etatDe(x.id).repasser_a ? ` · ${tr("repasser vers")} ${heureCourte(etatDe(x.id).repasser_a)}` : ""}</small>` : ""}${etatDe(x.id).arrivee ? `<small>${tr("Arrivée")} ${heureCourte(etatDe(x.id).arrivee)}</small>` : ""}</button>`).join("") || `<p class="petit">${tr("Rien à faire pour l'instant.")}</p>`}`
+          ${etatDe(x.id).vip ? `<span class="ht-pastille" style="background:#0B2F33;color:#FFD98A">VIP</span>` : etatDe(x.id).priorite ? `<span class="ht-pastille" style="background:#FFB35C;color:#0B2F33">${tr("Priorité")}</span>` : ""}${etatDe(x.id).statut === "npd" ? `<small>${tr("Ne pas déranger")}${etatDe(x.id).repasser_a ? ` · ${tr("repasser vers")} ${heureCourte(etatDe(x.id).repasser_a)}` : ""}</small>` : ""}${etatDe(x.id).arrivee ? `<small>${tr("Arrivée")} ${heureCourte(etatDe(x.id).arrivee)}</small>` : ""}</button>`).join("") || `<p class="petit">${tr("Rien à faire pour l'instant.")}</p>`}
+        ${communsT.length ? `<div class="carte"><b>${tr("Sanitaires et communs")}</b><p class="petit">${tr("Pointez chaque passage : l'accueil voit l'heure du dernier nettoyage.")}</p>
+          ${communsT.map(c => `<div class="ht-ligne"><b>${esc(c.code)}</b>${demandes.filter(d => d.unite_id === c.id).map(d => `<small>${tr(d.type === "menage" ? "À nettoyer" : d.type === "produits" ? "Papier ou savon manquant" : "Problème signalé")}</small>`).join("")}
+            <label class="case"><input type="checkbox" data-ht-reassort="${c.id}"><span>${tr("Réassort fait")}</span></label>
+            <button type="button" class="bouton secondaire petit" data-ht-passage-t="${c.id}">${tr("Passage fait")}</button></div>`).join("")}<p class="petit" data-ht-passage-ok></p></div>` : ""}`
       : `<div class="carte">${courante.preferences ? `<p><b>${tr("Préférences")} :</b> ${esc(courante.preferences)}</p>` : ""}<p class="petit">${tr("État")} : ${tr((ETATS[ec.statut] || ETATS.occupe)[0])}</p>
           ${ec.vip ? `<p><b>VIP</b> · ${tr("soin particulier : chambre parfaite.")}</p>` : ""}
           ${demandes.filter(d => d.unite_id === courante.id).map(d => `<p class="petit"><b>${tr(DEMANDES_CLIENT[d.type])}</b>${d.texte ? ` · « ${esc(d.texte)} »` : ""}</p>`).join("")}
@@ -813,7 +994,13 @@ export async function pageTourneeEtablissement(vue, chemin) {
           <p class="petit" data-ht-ia></p></div>
         ${["chambre", "suite"].includes(courante.nature) ? `<form class="carte ht-form-v" data-ht-minibar><b>${tr("Minibar")}</b><p class="petit">${tr("Indiquez ce qui a été consommé : la réception le facture au client.")}</p>
           <div class="ht-minibar">${minibar.map((a, i) => `<label class="champ"><span>${esc(tr(a))}</span><input type="number" min="0" max="20" value="0" data-ht-mb="${i}"></label>`).join("")}</div>
-          <button class="bouton secondaire">${tr("Envoyer le relevé")}</button><p class="petit" data-ht-mb-ok></p></form>` : ""}
+          <button class="bouton secondaire">${tr("Envoyer le relevé")}</button><p class="petit" data-ht-mb-ok></p></form>`
+          : `<form class="carte ht-form-v" data-ht-edl-t><b>${tr("État des lieux et inventaire")}</b><p class="petit">${tr("Au départ du client : pièce par pièce, puis ce qui manque. L'accueil le voit aussitôt.")}</p>
+          ${REGLES.PIECES_ETAT_DES_LIEUX.map((x, i) => `<div class="ht-edl-piece"><span>${tr(x)}</span><span class="ht-puces">${[["bon", "Bon"], ["use", "Usé"], ["abime", "Abîmé"]].map(([v, n]) =>
+            `<label><input type="radio" name="tp${i}" value="${v}" ${v === "bon" ? "checked" : ""}><span>${tr(n)}</span></label>`).join("")}</span></div>`).join("")}
+          <div class="ht-minibar">${inventaireT.map(([n, q], i) => `<label class="champ"><span>${esc(tr(n))} (${q})</span><input type="number" min="0" max="99" value="${q}" data-ht-inv-t="${i}"></label>`).join("")}</div>
+          <textarea name="remarques" rows="2" maxlength="1000" aria-label="${tr("Remarques")}" placeholder="${tr("Remarques")}"></textarea>
+          <button class="bouton secondaire">${tr("Enregistrer l'état des lieux")}</button><p class="petit" data-ht-edl-t-ok></p></form>`}
         <div class="carte"><b>${tr("Un problème ? Dites-le.")}</b><p class="petit">${tr("Parlez dans votre langue : la réception le lit en français.")}</p>
           <textarea data-ht-texte rows="3" maxlength="1000" aria-label="${tr("Problème")}"></textarea>
           <div class="ht-boutons">${"webkitSpeechRecognition" in window || "SpeechRecognition" in window ? `<button type="button" class="bouton secondaire" data-ht-dicter>${icone("message")} ${tr("Dicter")}</button>` : ""}
@@ -827,6 +1014,16 @@ export async function pageTourneeEtablissement(vue, chemin) {
       if (data === "ok") { Object.assign(etatDe(courante.id), { statut: "en_cours" }); const x = etats.find(y => y.unite_id === courante.id); if (x) x.statut = "en_cours"; } rendreT(); });
     vue.querySelector("[data-ht-npd]")?.addEventListener("click", async () => { const { data } = await supabase.rpc("avancer_unite", { p_unite: courante.id, p_statut: "npd" });
       if (data === "ok") { const x = etats.find(y => y.unite_id === courante.id); if (x) x.statut = "npd"; courante = null; } rendreT(); });
+    vue.querySelectorAll("[data-ht-passage-t]").forEach(b => b.onclick = async () => { b.disabled = true;
+      const { error } = await supabase.from("passages_commun").insert({ client_id: etab, unite_id: b.dataset.htPassageT, cree_par: moi, reassort: !!vue.querySelector(`[data-ht-reassort="${b.dataset.htPassageT}"]`)?.checked });
+      vue.querySelector("[data-ht-passage-ok]").textContent = tr(error ? "Le passage n'a pas pu être enregistré. Réessayez." : "Passage enregistré."); b.disabled = false; });
+    const fet = vue.querySelector("[data-ht-edl-t]");
+    if (fet) fet.onsubmit = async ev => { ev.preventDefault();
+      const pieces = Object.fromEntries(REGLES.PIECES_ETAT_DES_LIEUX.map((x, i) => [x, fet.querySelector(`input[name="tp${i}"]:checked`)?.value || "bon"]));
+      const trouve = Object.fromEntries(inventaireT.map(([n], i) => [n, Number(fet.querySelector(`[data-ht-inv-t="${i}"]`).value)]));
+      const { error } = await supabase.from("etats_des_lieux").insert({ client_id: etab, unite_id: courante.id, moment: "sortie", pieces, manquants: manquants(inventaireT, trouve),
+        remarques: fet.remarques.value.trim().slice(0, 1000) || null, cree_par: moi });
+      fet.querySelector("[data-ht-edl-t-ok]").textContent = tr(error ? "L'état des lieux n'a pas pu être enregistré. Réessayez." : "État des lieux enregistré."); };
     const fmb = vue.querySelector("[data-ht-minibar]");
     if (fmb) fmb.onsubmit = async ev => { ev.preventDefault();
       const articles = Object.fromEntries([...fmb.querySelectorAll("[data-ht-mb]")].map(c => [minibar[Number(c.dataset.htMb)], Math.min(20, Math.max(0, Number(c.value) || 0))]).filter(([, q]) => q > 0));
