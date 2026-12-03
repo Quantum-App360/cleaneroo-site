@@ -40,6 +40,12 @@ export const REGLES = {
     ["Couettes", 4], ["Oreillers", 4], ["Chaises de jardin", 4], ["Parasol", 1]],
   // Alertes météo (MET Norway) : pluie du jour (mm), rafales (km/h), chaleur et gel (°C).
   METEO_PLUIE_MM: 5, METEO_VENT_KMH: 50, METEO_CHALEUR_C: 32, METEO_GEL_C: 0,
+  // Outils avancés (03/12/2026) : seuils modifiables, jamais de prix.
+  PANNE_RECURRENTE_FOIS: 3,       // même problème signalé 3 fois…
+  PANNE_RECURRENTE_JOURS: 60,     // … dans le même logement en 60 jours → maintenance à prévoir
+  LINGE_MARGE_PCT: 10,            // commande de linge : marge pour les imprévus (%)
+  EAU_NUIT_ALERTE_M3: 0.6,        // compteurs : plus de 0,6 m³ d'eau par nuit de séjour → fuite possible
+  EAU_VIDE_ALERTE_M3: 0.05,       // eau consommée entre un départ et l'arrivée suivante (logement vide) → fuite possible
   VEHICULES_MIN: 1,
   VEHICULES_MAX: 20,
   DUREE_MIN_VEHICULE_MIN: 30,

@@ -1,6 +1,8 @@
 // Hôtels et campings (3 décembre 2026) : deux aides de l'IA pour les Cleaners d'un établissement.
 //  • action « signalement » : le Cleaner dicte un problème dans sa langue ; l'IA le traduit en français pour la réception,
 //    le classe (plomberie, électricité…) et dit s'il est urgent. Le signalement est enregistré dans signalements_unite.
+//  • action « edl » (03/12/2026) : photos de l'état des lieux de sortie comparées avec celles de l'entrée ; l'IA liste ce qui a changé
+//    (casse, tache, objet manquant), en 4 langues. Résultat dans etats_des_lieux.ia_comparaison. L'IA ne fixe jamais de montant.
 //  • action « controle » : photo du logement après le ménage ; l'IA vérifie lit fait, sanitaires, sols, serviettes, coussins.
 //    Résultat dans unites_jour (ia_statut ok / ecart / erreur, ia_resume en 4 langues).
 // L'IA ne calcule jamais de prix. Accès réservé au Cleaner qui a une mission du jour chez l'établissement (ou à l'établissement lui-même).
@@ -34,6 +36,27 @@ const SCHEMA_CONTROLE = {
     resume_fr: { type: "string" }, resume_en: { type: "string" }, resume_it: { type: "string" }, resume_es: { type: "string" },
   },
 };
+
+const liste = { type: "array", items: { type: "string" } };
+const SCHEMA_EDL = {
+  type: "object", additionalProperties: false,
+  required: ["verdict", "differences_fr", "differences_en", "differences_it", "differences_es", "resume_fr", "resume_en", "resume_it", "resume_es"],
+  properties: {
+    verdict: { type: "string", enum: ["ok", "ecart"] },
+    differences_fr: liste, differences_en: liste, differences_it: liste, differences_es: liste,
+    resume_fr: { type: "string" }, resume_en: { type: "string" }, resume_it: { type: "string" }, resume_es: { type: "string" },
+  },
+};
+async function photosDe(chemins: string[] | null, prefixe: string) {
+  const out: unknown[] = [];
+  for (const c of (chemins || []).filter((x) => x.startsWith(prefixe)).slice(0, 3)) {
+    const { data: f } = await service.storage.from("photos-unites").download(c);
+    if (!f) continue;
+    const type = ["image/jpeg", "image/png", "image/webp"].includes(f.type) ? f.type : "image/jpeg";
+    out.push({ type: "image", source: { type: "base64", media_type: type, data: encodeBase64(new Uint8Array(await f.arrayBuffer())) } });
+  }
+  return out;
+}
 
 async function appelIA(system: string, contenu: unknown[], schema: unknown) {
   const client = new Anthropic();
@@ -72,6 +95,28 @@ Traduis-le en une phrase française courte et polie, classe-le et dis s'il est u
       const { data, error } = await moi.from("signalements_unite").insert(ligne).select("id, texte_fr, categorie, urgent").single();
       if (error) return rep({ erreur: "interdit" }, 403);
       return rep({ statut: "ok", ...data });
+    }
+
+    if (corps.action === "edl") {
+      const { data: sortie } = await service.from("etats_des_lieux").select("*").eq("id", String(corps.edl || "")).maybeSingle();
+      if (!sortie || sortie.unite_id !== unite.id || sortie.moment !== "sortie") return rep({ erreur: "introuvable" }, 404);
+      const { data: entree } = await service.from("etats_des_lieux").select("*").eq("unite_id", unite.id).eq("moment", "entree")
+        .lt("cree_le", sortie.cree_le).not("photos", "is", null).order("cree_le", { ascending: false }).limit(1).maybeSingle();
+      const prefixe = `${unite.client_id}/${unite.id}/`;
+      const avant = await photosDe(entree?.photos, prefixe), apres = await photosDe(sortie.photos, prefixe);
+      if (!avant.length || !apres.length) return rep({ statut: "sans_entree" });
+      let res = null;
+      try {
+        res = await appelIA(`Tu aides l'accueil d'un camping ou d'un hôtel à faire l'état des lieux du logement ${unite.code}.
+Les premières photos ont été prises à l'arrivée du client, les suivantes à son départ. Compare-les et liste seulement ce qui a changé et se voit clairement :
+casse, tache, trou, objet ou meuble manquant ou déplacé hors du logement, saleté importante. Ne compte pas le lit défait, la vaisselle sale, les ordures, l'angle ou la lumière différents.
+Si rien de net n'a changé : verdict « ok » et listes vides. Ne donne jamais de montant ni de retenue sur la caution : la décision revient à l'accueil.
+Phrases courtes et neutres, en français, anglais, italien et espagnol.`,
+          [{ type: "text", text: "Photos à l'arrivée :" }, ...avant, { type: "text", text: "Photos au départ :" }, ...apres], SCHEMA_EDL);
+      } catch { res = null; }
+      if (!res) return rep({ statut: "erreur" });
+      await service.from("etats_des_lieux").update({ ia_comparaison: res }).eq("id", sortie.id);
+      return rep({ statut: res.verdict, resultat: res });
     }
 
     if (corps.action === "controle") {

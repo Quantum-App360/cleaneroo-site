@@ -4424,3 +4424,12 @@ body.mode-cleaneur .titre-niveau { color: var(--texte); }
 .ht-barre i { display: block; height: 100%; background: linear-gradient(90deg, #04BEE5, #0596C4); }
 .tampon.ht-ouvert { background: #BDEBD3; color: #0B4A33; }
 .tampon.ht-ferme { background: #E3ECEE; color: #3E5A5E; }
+/* Outils avancés hôtels et campings (03/12/2026) */
+.ht-hors-ligne { background: #FFF1E2; color: #7A3E00; border-radius: 10px; padding: 10px 12px; font-size: .9rem; font-weight: 600; margin: 6px 0; }
+.ht-alerte-txt { color: #B4471F; font-weight: 700; }
+.ht-ok-txt { color: #0B7A4B; font-weight: 700; }
+.ht-plan-reel { position: relative; width: 100%; border-radius: 14px; overflow: hidden; background: #EEF5F6; touch-action: manipulation; }
+.ht-plan-reel img { display: block; width: 100%; height: auto; }
+.ht-plan-reel.placer { cursor: crosshair; outline: 3px dashed #04BEE5; }
+.ht-plan-point { position: absolute; transform: translate(-50%, -50%); min-width: 34px; padding: 3px 6px; border-radius: 9px; font-size: .72rem; font-weight: 800; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(11,47,51,.25); cursor: pointer; }
+.ht-plan-point.choisi { outline: 3px solid #0B2F33; }

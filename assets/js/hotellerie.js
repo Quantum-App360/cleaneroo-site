@@ -223,6 +223,134 @@ export function avancementSaison(unites, annee = new Date().getFullYear()) {
   return { total: unites.length, ouverts: unites.filter(u => dansAnnee(u.saison_ouvert_le)).length, fermes: unites.filter(u => dansAnnee(u.saison_ferme_le)).length };
 }
 
+/* ------------------------------------------------------------------ Outils avancés (03/12/2026, demande de Michael) : calculs */
+const minutesDe = t => { if (!t) return null; const [h, m] = String(t).split(":").map(Number); return Number.isFinite(h) ? h * 60 + (m || 0) : null; };
+/** Heure où chaque logement sera prêt : chaque Cleaner du jour prend ses logements (répartition de la réception), sinon le premier libre ;
+ *  en cours d'abord, puis priorités et VIP, puis heure d'arrivée. Un départ ne commence pas avant l'heure de départ du client. Minutes depuis minuit. */
+export function heuresPretes(etats, unitesParId, cleaneurs, maintenantMin) {
+  const ids = Array.isArray(cleaneurs) ? cleaneurs : [];
+  const n = Math.max(1, ids.length || Number(cleaneurs) || 1), libre = Array(n).fill(maintenantMin), res = {};
+  etats.forEach(e => { if (["a_controler", "controle"].includes(e.statut) && unitesParId[e.unite_id]) res[e.unite_id] = maintenantMin; });
+  const file = etats.filter(e => A_FAIRE.includes(e.statut) && unitesParId[e.unite_id]).sort((a, b) =>
+    (Number(b.statut === "en_cours") - Number(a.statut === "en_cours")) || (Number(!!(b.priorite || b.vip)) - Number(!!(a.priorite || a.vip)))
+    || ((minutesDe(a.arrivee) ?? 9999) - (minutesDe(b.arrivee) ?? 9999)) || String(unitesParId[a.unite_id].code).localeCompare(String(unitesParId[b.unite_id].code), undefined, { numeric: true }));
+  file.forEach(e => {
+    let k = ids.indexOf(e.cleaneur_id);
+    if (k < 0) k = libre.indexOf(Math.min(...libre));
+    const debut = Math.max(libre[k], e.statut === "depart" ? (minutesDe(e.depart) ?? 0) : 0);
+    const m = minutesUnite(unitesParId[e.unite_id].nature, e.statut);
+    libre[k] = debut + (e.statut === "en_cours" ? m / 2 : m);
+    res[e.unite_id] = Math.round(libre[k]);
+  });
+  return res;
+}
+/** Problèmes qui reviennent : même catégorie signalée plusieurs fois dans le même logement sur la période. */
+export function pannesRecurrentes(signalements, fois = REGLES.PANNE_RECURRENTE_FOIS, jours = REGLES.PANNE_RECURRENTE_JOURS, maintenant = new Date()) {
+  const depuis = maintenant - jours * 864e5, g = {};
+  signalements.filter(x => x.unite_id && !["autre", "linge"].includes(x.categorie) && new Date(x.cree_le) >= depuis).forEach(x => {
+    const k = x.unite_id + "|" + x.categorie, v = g[k] ||= { unite_id: x.unite_id, categorie: x.categorie, nombre: 0, dernier: x.cree_le };
+    v.nombre++; if (String(x.cree_le) > String(v.dernier)) v.dernier = x.cree_le; });
+  return Object.values(g).filter(v => v.nombre >= fois).sort((a, b) => b.nombre - a.nombre || String(b.dernier).localeCompare(String(a.dernier)));
+}
+/** Bon de commande de linge pour la prévision : pièces nécessaires, marge pour les imprévus, moins le stock propre. */
+export function commandeLinge(pv, linge = REGLES.LINGE_HOTEL, stock = {}, margePct = REGLES.LINGE_MARGE_PCT) {
+  return linge.map(([id, nom, parDepart, parRecouche]) => {
+    const besoin = pv.reduce((s, j) => s + j.departs * parDepart + j.recouches * parRecouche, 0);
+    const enStock = Math.max(0, Number(stock[id]) || 0);
+    return { id, nom, besoin, stock: enStock, commande: Math.max(0, Math.ceil(besoin * (1 + margePct / 100)) - enStock) };
+  });
+}
+/** Bilan écologique compté (jamais estimé) : recouches évitées et linge non lavé. */
+export function bilanEcolo(historique, demandes, linge = REGLES.LINGE_HOTEL) {
+  const evitees = historique.filter(e => e.sans_recouche).length;
+  const lingeEpargne = linge.map(([id, nom, , parRecouche]) => ({ id, nom, pieces: evitees * parRecouche })).filter(x => x.pieces > 0);
+  return { recouchesEvitees: evitees, parLesClients: demandes.filter(d => d.type === "pas_menage").length, linge: lingeEpargne, pieces: lingeEpargne.reduce((s, x) => s + x.pieces, 0) };
+}
+/** Compteurs d'eau et d'électricité : consommation de chaque séjour (entrée → sortie) et du logement vide (sortie → entrée suivante). */
+export function consommations(edls, nuitAlerte = REGLES.EAU_NUIT_ALERTE_M3, videAlerte = REGLES.EAU_VIDE_ALERTE_M3) {
+  const parU = {};
+  edls.filter(x => x.compteur_eau !== null && x.compteur_eau !== undefined || x.compteur_elec !== null && x.compteur_elec !== undefined)
+    .sort((a, b) => String(a.cree_le).localeCompare(String(b.cree_le))).forEach(x => (parU[x.unite_id] ||= []).push(x));
+  const res = [], diff = (a, b, k) => (a[k] === null || a[k] === undefined || b[k] === null || b[k] === undefined) ? null : Math.round((Number(b[k]) - Number(a[k])) * 1000) / 1000;
+  Object.values(parU).forEach(l => l.forEach((b, i) => { const a = l[i - 1]; if (!a) return;
+    const nuits = Math.max(1, Math.round((new Date(String(b.cree_le).slice(0, 10) + "T12:00:00Z") - new Date(String(a.cree_le).slice(0, 10) + "T12:00:00Z")) / 864e5));
+    const eau = diff(a, b, "compteur_eau"), elec = diff(a, b, "compteur_elec");
+    if (a.moment === "entree" && b.moment === "sortie") res.push({ unite_id: b.unite_id, type: "sejour", du: a.cree_le, au: b.cree_le, nuits, eau, elec, alerte: eau !== null && eau / nuits > nuitAlerte });
+    else if (a.moment === "sortie" && b.moment === "entree") res.push({ unite_id: b.unite_id, type: "vide", du: a.cree_le, au: b.cree_le, nuits, eau, elec, alerte: eau !== null && eau > videAlerte });
+  }));
+  return res.sort((a, b) => String(b.au).localeCompare(String(a.au)));
+}
+/** File d'attente hors connexion de la tournée : une seule action en attente par logement et par sorte (la dernière gagne). */
+export function fileAjouter(file, op) {
+  const cle = op.cle || null;
+  return [...file.filter(x => !cle || x.cle !== cle), { ...op, le: op.le || new Date().toISOString() }].slice(-200);
+}
+
+/* ------------------------------------------------------------------ Hors connexion (tournée dans les allées sans réseau) */
+const CLE_FILE = "cleaneroo-tournee-attente";
+const lireFile = () => { try { return JSON.parse(localStorage.getItem(CLE_FILE) || "[]"); } catch { return []; } };
+const garderFile = f => { try { localStorage.setItem(CLE_FILE, JSON.stringify(f)); } catch { /* stockage plein */ } };
+const horsLigne = () => typeof navigator !== "undefined" && navigator.onLine === false;
+const erreurReseau = e => !!e && /fetch|network|réseau|load failed|timeout/i.test(String(e.message || e));
+function baseIdb() { return new Promise((ok, ko) => { const r = indexedDB.open("cleaneroo-tournee", 1); r.onupgradeneeded = () => r.result.createObjectStore("photos"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }); }
+async function idb(mode, f) { const db = await baseIdb(); return new Promise((ok, ko) => { const t = db.transaction("photos", mode), r = f(t.objectStore("photos")); t.oncomplete = () => ok(r?.result); t.onerror = () => ko(t.error); }); }
+const photoGarder = (cle, blob) => idb("readwrite", st => st.put(blob, cle));
+const photoLire = cle => idb("readonly", st => st.get(cle));
+const photoOublier = cle => idb("readwrite", st => st.delete(cle)).catch(() => null);
+async function executer(op) {
+  const verif = r => { if (r?.error) throw r.error; return r?.data; };
+  if (op.sorte === "insert") return verif(await supabase.from(op.table).insert(op.ligne));
+  if (op.sorte === "rpc") return verif(await supabase.rpc(op.nom, op.args));
+  if (op.sorte === "photo") {   // photo du logement terminé : envoi, contrôle par l'IA si possible, puis « à contrôler »
+    const blob = await photoLire(op.photo); if (!blob) return null;
+    verif(await supabase.storage.from("photos-unites").upload(op.chemin, blob, { contentType: "image/jpeg", upsert: true }));
+    await supabase.functions.invoke("hotellerie-ia", { body: { action: "controle", unite: op.unite, chemin: op.chemin } }).catch(() => null);
+    verif(await supabase.rpc("avancer_unite", { p_unite: op.unite, p_statut: "a_controler", p_photo: op.chemin }));
+    await photoOublier(op.photo); return null;
+  }
+  if (op.sorte === "edl") {     // état des lieux : photos envoyées, ligne enregistrée, comparaison par l'IA à la sortie
+    const chemins = [];
+    for (const [i, k] of (op.photos || []).entries()) { const blob = await photoLire(k); if (!blob) continue;
+      const chemin = `${op.ligne.client_id}/${op.ligne.unite_id}/edl-${op.le.slice(0, 10)}-${op.ligne.moment}-${Date.parse(op.le)}-${i}.jpg`;
+      verif(await supabase.storage.from("photos-unites").upload(chemin, blob, { contentType: "image/jpeg", upsert: true })); chemins.push(chemin); }
+    const ligne = verif(await supabase.from("etats_des_lieux").insert({ ...op.ligne, photos: chemins.length ? chemins : null }).select("id").single());
+    for (const k of op.photos || []) await photoOublier(k);
+    if (chemins.length && op.ligne.moment === "sortie") supabase.functions.invoke("hotellerie-ia", { body: { action: "edl", unite: op.ligne.unite_id, edl: ligne.id } }).catch(() => null);
+    return ligne;
+  }
+  return null;
+}
+/** Envoie tout de suite ; sans réseau, garde l'action (et ses photos) pour plus tard. */
+async function envoyerOuGarder(op) {
+  op = { ...op, le: op.le || new Date().toISOString() };
+  if (!horsLigne()) { try { return { ok: true, data: await executer(op) }; } catch (e) { if (!erreurReseau(e)) return { ok: false, erreur: e }; } }
+  garderFile(fileAjouter(lireFile(), op)); return { ok: true, attente: true };
+}
+let videEnCours = false;
+export async function viderFileTournee() {
+  if (videEnCours || horsLigne()) return lireFile().length; videEnCours = true;
+  try { for (const op of lireFile()) {
+    try { await executer(op); } catch (e) { if (erreurReseau(e)) break; }   // autre erreur (droits, logement retiré) : l'action est abandonnée
+    garderFile(lireFile().filter(x => !(x.le === op.le && x.cle === op.cle && x.sorte === op.sorte)));
+  } } finally { videEnCours = false; }
+  return lireFile().length;
+}
+const enAttente = () => lireFile().length;
+if (typeof window !== "undefined") window.addEventListener("online", () => viderFileTournee());
+/** Photos choisies dans un formulaire → gardées sur l'appareil (4 au plus, réduites). */
+async function garderPhotos(input) {
+  const cles = [];
+  for (const f of [...(input?.files || [])].slice(0, 4)) { const cle = `p-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    await photoGarder(cle, await reduirePhoto(f, 1600, 0.7).catch(() => f)); cles.push(cle); }
+  return cles;
+}
+const nombreOuNul = v => { const n = Number(String(v ?? "").replace(",", ".")); return String(v ?? "").trim() !== "" && Number.isFinite(n) && n >= 0 ? n : null; };
+const champsEdlPlus = () => `<div class="ht-heures"><label class="champ"><span>${tr("Compteur d'eau (m³)")}</span><input name="eau" type="text" inputmode="decimal" maxlength="12"></label>
+    <label class="champ"><span>${tr("Compteur électrique (kWh)")}</span><input name="elec" type="text" inputmode="decimal" maxlength="12"></label></div>
+  <label class="champ"><span>${tr("Photos (4 au plus)")}</span><input name="photos" type="file" accept="image/*" multiple></label>
+  <p class="petit">${tr("À la sortie, l'IA compare les photos avec celles de l'entrée et signale ce qui a changé.")}</p>`;
+
+const CATEGORIES_SIGNALEMENT = { plomberie: "Plomberie", electricite: "Électricité", climatisation: "Climatisation", casse: "Casse", nuisibles: "Nuisibles", linge: "Linge", autre: "Autre" };
 export const DEMANDES_CLIENT = { menage: "Ménage demandé", pas_menage: "Pas de ménage aujourd'hui", npd: "Ne pas déranger", serviettes: "Serviettes propres", produits: "Produits d'accueil", probleme: "Problème signalé" };
 
 export function vitrineHotellerie() {
@@ -306,7 +434,7 @@ export async function brancherHubHotellerie(vue, p) {
   const moi = p.id;
   const D = { unites: [], etats: [], equip: null, signalements: [], objets: [], cleaneurs: 1, filtre: "tous", niveau: null, unite: null,
     sejours: [], reglages: null, demandesChambre: [], cleaneursJour: [], historique: [], minibar: [], noms: {}, importe: null,
-    passages: [], edl: [], meteo: null, edlUnite: null };
+    passages: [], edl: [], meteo: null, edlUnite: null, edlTout: [], pasMenage30: 0, planUrl: null, placer: false, aPlacer: null };
   let type = lire(CLE_TYPE, "hotel"), vueCourante = lire(CLE_VUE, "jour");
   const parId = () => Object.fromEntries(D.unites.map(u => [u.id, u]));
   const etatDe = id => D.etats.find(e => e.unite_id === id) || { unite_id: id, statut: "occupe" };
@@ -317,7 +445,7 @@ export async function brancherHubHotellerie(vue, p) {
       supabase.from("unites").select("*").eq("client_id", moi).eq("actif", true).order("code"),
       supabase.from("unites_jour").select("*").eq("client_id", moi).eq("jour", j),
       supabase.from("equipements_etablissement").select("*").eq("client_id", moi).maybeSingle(),
-      supabase.from("signalements_unite").select("*").eq("client_id", moi).order("cree_le", { ascending: false }).limit(50),
+      supabase.from("signalements_unite").select("*").eq("client_id", moi).gte("cree_le", ajouterJours(j, -REGLES.PANNE_RECURRENTE_JOURS) + "T00:00:00Z").order("cree_le", { ascending: false }).limit(300),
       supabase.from("objets_trouves").select("*").eq("client_id", moi).order("cree_le", { ascending: false }).limit(50),
       supabase.from("demandes").select("cleaneur_id, equipiers, creneau, statut").eq("client_id", moi).gte("creneau", j + "T00:00:00Z").lte("creneau", j + "T23:59:59Z"),
     ]).catch(() => [{}, {}, {}, {}, {}, {}]);
@@ -336,11 +464,15 @@ export async function brancherHubHotellerie(vue, p) {
     D.sejours = sj?.data || []; D.reglages = rg?.data || null; D.demandesChambre = dc?.data || []; D.cleaneursJour = cj?.data || [];
     D.historique = hi?.data || []; D.minibar = mb?.data || [];
     // Camping : passages aux communs (2 jours), états des lieux (30 jours), météo du lieu (MET Norway, par la fonction « meteo »).
-    const [pc, ed] = await Promise.all([
+    const [pc, ed, pm] = await Promise.all([
       supabase.from("passages_commun").select("*").eq("client_id", moi).gte("cree_le", ajouterJours(j, -2) + "T00:00:00Z").order("cree_le", { ascending: false }).limit(500),
-      supabase.from("etats_des_lieux").select("*").eq("client_id", moi).gte("jour", ajouterJours(j, -30)).order("cree_le", { ascending: false }).limit(200),
-    ]).catch(() => [{}, {}]);
-    D.passages = pc?.data || []; D.edl = ed?.data || [];
+      supabase.from("etats_des_lieux").select("*").eq("client_id", moi).gte("jour", ajouterJours(j, -120)).order("cree_le", { ascending: false }).limit(500),
+      supabase.from("demandes_chambre").select("id", { count: "exact", head: true }).eq("client_id", moi).eq("type", "pas_menage").gte("cree_le", ajouterJours(j, -30) + "T00:00:00Z"),
+    ]).catch(() => [{}, {}, {}]);
+    D.passages = pc?.data || []; D.edlTout = ed?.data || []; D.edl = D.edlTout.filter(x => String(x.jour) >= ajouterJours(j, -30)); D.pasMenage30 = pm?.count || 0;
+    // Plan du camping importé (image privée de l'établissement).
+    D.planUrl = null;
+    if (D.reglages?.articles?.plan) { const { data: su } = await supabase.storage.from("photos-unites").createSignedUrl(D.reglages.articles.plan, 3600).catch(() => ({})); D.planUrl = su?.signedUrl || null; }
     const lat = p.adresse_lat ?? p.zone_lat, lon = p.adresse_lon ?? p.zone_lon;
     if (lat && lon && !D.meteo) supabase.functions.invoke("meteo", { body: { lat, lon } }).then(({ data }) => { if (data?.jours) { D.meteo = data; if (document.body.contains(hub)) rendre(); } }).catch(() => null);
     D.cleaneursJour.forEach(c => { D.noms[c.id] = c.prenom; });
@@ -373,6 +505,39 @@ export async function brancherHubHotellerie(vue, p) {
 
   const pastille = s => { const [l, bg, c] = ETATS[s] || ETATS.occupe; return `<span class="ht-pastille" style="background:${bg};color:${c}">${tr(l)}</span>`; };
 
+  // Outils avancés (03/12/2026) : heure de prêt, pannes qui reviennent, compteurs.
+  function carteHeuresPretes(etats, P) {
+    const mn = new Date().getHours() * 60 + new Date().getMinutes();
+    const pr = heuresPretes(etats, P, D.cleaneursJour.length ? D.cleaneursJour.map(c => c.id) : D.cleaneurs, mn);
+    const lignes = etats.filter(e => A_FAIRE.includes(e.statut) && pr[e.unite_id] !== undefined).sort((a, b) => pr[a.unite_id] - pr[b.unite_id]);
+    if (!lignes.length) return "";
+    const badge = e => { const a = minutesDe(e.arrivee), x = pr[e.unite_id]; if (a === null) return "";
+      return x > a ? `<small class="ht-alerte-txt">${tr("Après l'arrivée du client")}</small>` : a - x >= 60 ? `<small class="ht-ok-txt">${tr("Arrivée anticipée possible")}</small>` : ""; };
+    return `<div class="carte"><h3>${tr("Heure de prêt")}</h3><p class="petit">${tr("Calculée avec les Cleaners du jour et l'heure de départ des clients. Proposez une arrivée anticipée quand le logement est prêt bien avant l'arrivée prévue.")}</p>
+      ${lignes.slice(0, 20).map(e => `<div class="ht-ligne"><b>${esc(P[e.unite_id].code)}</b><span>${tr("prêt vers")} ${hm(pr[e.unite_id])}${e.arrivee ? ` · ${tr("arrivée")} ${heureCourte(e.arrivee)}` : ""}</span>${badge(e)}</div>`).join("")}</div>`;
+  }
+  function cartePannes(compact) {
+    const P = parId(), ids = new Set(mesUnites().concat(communs()).map(u => u.id));
+    const pr = pannesRecurrentes(D.signalements).filter(x => ids.has(x.unite_id));
+    if (!pr.length) return compact ? "" : `<div class="carte"><h3>${tr("Pannes qui reviennent")}</h3><p class="petit">${tr("Aucune panne qui revient : rien à prévoir.")}</p></div>`;
+    return `<div class="carte ht-demandes"><h3>${tr("Pannes qui reviennent")}</h3><p class="petit">${tr("Même problème signalé plusieurs fois dans le même logement : faites intervenir un technicien avant la prochaine panne.")}</p>
+      ${pr.slice(0, compact ? 3 : 20).map(x => `<div class="ht-ligne"><b>${esc(P[x.unite_id]?.code || "")}</b><span>${tr(CATEGORIES_SIGNALEMENT[x.categorie] || "Autre")} · ${x.nombre} ${tr("fois en")} ${REGLES.PANNE_RECURRENTE_JOURS} ${tr("jours")}</span></div>`).join("")}</div>`;
+  }
+  const nb = n => Number(n).toLocaleString(LOCALE, { maximumFractionDigits: 3 });
+  const texteConso = x => x.type === "vide" ? `${nb(x.eau)} m³ ${tr("consommés pendant que le logement était vide")}`
+    : `${x.eau !== null ? `${nb(x.eau)} m³` : ""}${x.eau !== null && x.elec !== null ? " · " : ""}${x.elec !== null ? `${nb(x.elec)} kWh` : ""} · ${x.nuits} ${tr(x.nuits > 1 ? "nuits" : "nuit")}`;
+  function alerteCompteurs() {
+    const P = Object.fromEntries(mesUnites().map(u => [u.id, u])), lim = ajouterJours(jourIso(), -7);
+    const a = consommations(D.edlTout).filter(x => x.alerte && String(x.au).slice(0, 10) >= lim && P[x.unite_id]);
+    if (!a.length) return "";
+    return `<div class="carte ht-demandes"><h3>${tr("Fuite d'eau possible")}</h3>${a.map(x => `<div class="ht-ligne"><b>${esc(P[x.unite_id].code)}</b><span>${texteConso(x)}</span></div>`).join("")}</div>`;
+  }
+  async function majArticles(patch) {
+    const articles = { ...(D.reglages?.articles || {}), ...patch };
+    const { data, error } = await supabase.from("reglages_hotel").upsert({ client_id: moi, articles }, { onConflict: "client_id" }).select().maybeSingle();
+    if (data) D.reglages = data; return !error;
+  }
+
   function vueJour() {
     const us = mesUnites(), P = parId(), etats = us.map(u => etatDe(u.id));
     if (!us.length) return aucunLogement();
@@ -391,12 +556,13 @@ export async function brancherHubHotellerie(vue, p) {
         ${D.sejours.length ? `<button type="button" class="bouton secondaire petit" data-ht-preparer="0">${tr("Préparer la journée depuis les réservations")}</button>` : `<button type="button" class="bouton secondaire petit" data-ht-vue="reservations">${tr("Ajouter mes réservations")}</button>`}</div>
       ${ouvertes.length ? `<div class="carte ht-demandes"><h3>${tr("Demandes des clients")}</h3>${ouvertes.slice(0, 6).map(x => `<div class="ht-ligne"><b>${esc(codeDe(x.unite_id))}</b><div><b>${tr(DEMANDES_CLIENT[x.type])}</b>${x.texte ? `<small>« ${esc(x.texte)} »</small>` : ""}<small>${new Date(x.cree_le).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" })}</small></div>
         <button type="button" class="bouton secondaire petit" data-ht-demande-traitee="${x.id}">${tr("Traité")}</button></div>`).join("")}</div>` : ""}` : ""}
-      ${carteMeteo()}${communs().length ? alerteCommuns() : ""}
+      ${carteMeteo()}${communs().length ? alerteCommuns() : ""}${cartePannes(true)}${alerteCompteurs()}
       <div class="ht-indicateurs">
         <div class="carte ht-fin"><div class="ht-anneau" style="--p:${pct}"><b>${pct} %</b><small>${tr("prêts")}</small></div>
           <div><small>${tr("Fin estimée de la rotation")}</small><b>${resteMin ? hm(finMin) : tr("Terminé")}</b><small>${D.cleaneurs} ${tr(D.cleaneurs > 1 ? "Cleaners aujourd'hui" : "Cleaner aujourd'hui")}</small></div></div>
         <div class="carte"><small>${tr("À faire")}</small><b>${af}</b></div><div class="carte"><small>${tr("À contrôler")}</small><b>${ctrl.length}</b></div>
         <div class="carte"><small>${tr("Arrivées")}</small><b>${etats.filter(e => e.arrivee).length}</b></div></div>
+      ${carteHeuresPretes(etats, P)}
       <div class="ht-grille-2">
         <div class="carte"><h3>${tr("Prochaines arrivées")}</h3>${arrivees.length ? arrivees.map(e => `<div class="ht-ligne"><b>${heureCourte(e.arrivee)}</b><span>${esc(P[e.unite_id]?.code || "")}</span>${pastille(e.statut)}</div>`).join("")
           : `<p class="petit">${tr("Indiquez l'heure d'arrivée dans la fiche d'un logement.")}</p>`}</div>
@@ -420,7 +586,18 @@ export async function brancherHubHotellerie(vue, p) {
       ? `<div class="ht-etage"><div class="ht-rangee">${visibles.filter((u, i) => i % 2 === 0).map(tuile).join("")}</div><div class="ht-couloir">${tr("Couloir")} · ${tr("Étage")} ${esc(D.niveau)}</div><div class="ht-rangee">${visibles.filter((u, i) => i % 2 === 1).map(tuile).join("")}</div></div>`
       : niveaux.map(n => `<div class="ht-allee"><small>${tr("Allée")} ${esc(n)}</small><div class="ht-rangee">${us.filter(u => (u.niveau || "—") === n).map(tuile).join("")}</div></div>`).join("");
     const u = D.unites.find(x => x.id === D.unite);
-    return `${type === "hotel" ? `<div class="ht-puces">${niveaux.map(n => `<button type="button" data-ht-niveau="${esc(n)}" class="${n === D.niveau ? "choisi" : ""}">${tr("Étage")} ${esc(n)}</button>`).join("")}</div>` : ""}
+    const place = x => x.x !== null && x.x !== undefined && x.y !== null && x.y !== undefined;
+    const point = x => { const [l, bg, c] = ETATS[etatDe(x.id).statut] || ETATS.occupe;
+      return `<button type="button" class="ht-plan-point${D.unite === x.id || D.aPlacer === x.id ? " choisi" : ""}" data-ht-unite="${x.id}" style="left:${x.x / 10}%;top:${x.y / 10}%;background:${bg};color:${c};opacity:${filtre(x) ? 1 : .3}" aria-label="${esc(x.code)} : ${tr(l)}">${esc(x.code)}</button>`; };
+    const nonPlaces = us.filter(x => !place(x)).length;
+    const planReel = type === "hotel" ? "" : `<div class="carte"><div class="ht-ligne"><h3>${tr("Plan du camping")}</h3><div class="ht-boutons">
+        <label class="bouton secondaire petit">${tr(D.planUrl ? "Changer le plan" : "Importer le plan du camping")}<input type="file" accept="image/*" hidden data-ht-plan-fichier></label>
+        ${D.planUrl ? `<button type="button" class="bouton petit${D.placer ? "" : " secondaire"}" data-ht-placer>${tr(D.placer ? "Terminer" : "Placer les logements")}</button>` : ""}</div></div>
+      ${D.planUrl ? `<div class="ht-plan-reel${D.placer ? " placer" : ""}" data-ht-plan-reel><img src="${esc(D.planUrl)}" alt="${tr("Plan du camping")}" draggable="false">${us.filter(place).map(point).join("")}</div>
+        ${D.placer ? `<p class="petit">${tr("Choisissez un logement, puis touchez sa place sur le plan.")}</p><div class="ht-puces">${us.map(x => `<button type="button" data-ht-a-placer="${x.id}" class="${D.aPlacer === x.id ? "choisi" : ""}" style="opacity:${place(x) ? .55 : 1}">${esc(x.code)}</button>`).join("")}</div>`
+          : nonPlaces ? `<p class="petit">${nonPlaces} ${tr(nonPlaces > 1 ? "logements pas encore placés sur le plan" : "logement pas encore placé sur le plan")}</p>` : ""}`
+        : `<p class="petit">${tr("Importez le plan de votre camping (photo ou image) : chaque logement s'y affiche avec sa couleur, en direct.")}</p>`}</div>`;
+    return `${planReel}${type === "hotel" ? `<div class="ht-puces">${niveaux.map(n => `<button type="button" data-ht-niveau="${esc(n)}" class="${n === D.niveau ? "choisi" : ""}">${tr("Étage")} ${esc(n)}</button>`).join("")}</div>` : ""}
       <div class="ht-puces">${[["tous", "Tous"], ["a_faire", "À faire"], ["en_cours", "En cours"], ["a_controler", "À contrôler"], ["hors_service", "Hors service"]].map(([id, n]) => `<button type="button" data-ht-filtre="${id}" class="${id === D.filtre ? "choisi" : ""}">${tr(n)}</button>`).join("")}</div>
       <div class="ht-grille-plan"><div class="carte ht-plan">${plan}</div>${u ? ficheUnite(u) : `<div class="carte"><p class="petit">${tr("Touchez un logement pour ouvrir sa fiche.")}</p></div>`}</div>`;
   }
@@ -458,12 +635,12 @@ export async function brancherHubHotellerie(vue, p) {
   }
 
   function vueSignalements() {
-    const P = parId(), cat = { plomberie: "Plomberie", electricite: "Électricité", climatisation: "Climatisation", casse: "Casse", nuisibles: "Nuisibles", linge: "Linge", autre: "Autre" };
+    const P = parId(), cat = CATEGORIES_SIGNALEMENT;
     const demandes = type === "hotel" ? `<div class="carte"><h3>${tr("Demandes des clients")}</h3>${D.demandesChambre.length ? D.demandesChambre.map(x => `<div class="ht-ligne${x.statut === "traitee" ? " ht-fait" : ""}"><div><b>${esc(P[x.unite_id]?.code || "")} · ${tr(DEMANDES_CLIENT[x.type])}</b>
         ${x.texte ? `<small>« ${esc(x.texte)} »</small>` : ""}<small>${new Date(x.cree_le).toLocaleString(LOCALE, { weekday: "short", hour: "2-digit", minute: "2-digit" })}</small></div>
         ${x.statut === "ouverte" ? `<button type="button" class="bouton secondaire petit" data-ht-demande-traitee="${x.id}">${tr("Traité")}</button>` : `<small>${tr("Traité")}</small>`}</div>`).join("")
       : `<p class="petit">${tr("Les demandes faites par vos clients avec la carte de chambre apparaissent ici.")}</p>`}</div>` : "";
-    return `${demandes}<div class="ht-grille-2"><div class="carte"><h3>${tr("Signalements")}</h3>${D.signalements.length ? D.signalements.map(g => `<div class="ht-ligne${g.statut === "traite" ? " ht-fait" : ""}"><div><b>${esc(P[g.unite_id]?.code || "")} · ${tr(cat[g.categorie] || "Autre")}${g.urgent ? ` · <span class="ht-urgent">${tr("Urgent")}</span>` : ""}</b>
+    return `${cartePannes(false)}${demandes}<div class="ht-grille-2"><div class="carte"><h3>${tr("Signalements")}</h3>${D.signalements.length ? D.signalements.map(g => `<div class="ht-ligne${g.statut === "traite" ? " ht-fait" : ""}"><div><b>${esc(P[g.unite_id]?.code || "")} · ${tr(cat[g.categorie] || "Autre")}${g.urgent ? ` · <span class="ht-urgent">${tr("Urgent")}</span>` : ""}</b>
         <small>${esc(g.texte_fr || g.texte_original)}</small>${g.texte_fr && g.langue !== "fr" ? `<small class="muet">« ${esc(g.texte_original)} »</small>` : ""}</div>
         ${g.statut === "ouvert" ? `<button type="button" class="bouton secondaire petit" data-ht-traite="${g.id}">${tr("Traité")}</button>` : `<small>${tr("Traité")}</small>`}</div>`).join("") : `<p class="petit">${tr("Aucun signalement.")}</p>`}</div>
       <div class="carte"><h3>${tr("Objets trouvés")}</h3>
@@ -555,7 +732,10 @@ export async function brancherHubHotellerie(vue, p) {
     const us = mesUnites(); if (!us.length) return aucunLogement();
     const P = parId(), pieces = REGLES.PIECES_ETAT_DES_LIEUX, inv = inventaire();
     const choisie = D.edlUnite || us[0].id;
-    const aTraiter = D.edl.filter(x => !x.traite && (Object.keys(x.manquants || {}).length || Object.values(x.pieces || {}).some(v => v === "abime") || x.remarques));
+    const aTraiter = D.edl.filter(x => !x.traite && (Object.keys(x.manquants || {}).length || Object.values(x.pieces || {}).some(v => v === "abime") || x.remarques || x.ia_comparaison?.verdict === "ecart"));
+    const conso = consommations(D.edlTout).filter(x => P[x.unite_id]);
+    const lg = langue || "fr", ia = x => x.ia_comparaison ? `<small><b>${tr("Photos comparées par l'IA")}</b> : ${esc(x.ia_comparaison["resume_" + lg] || x.ia_comparaison.resume_fr || "")}</small>
+      ${(x.ia_comparaison["differences_" + lg] || x.ia_comparaison.differences_fr || []).map(d => `<small>· ${esc(d)}</small>`).join("")}` : (x.photos?.length ? `<small>${x.photos.length} ${tr(x.photos.length > 1 ? "photos" : "photo")}</small>` : "");
     return `<div class="ht-grille-2"><form class="carte ht-form-v" data-ht-edl><h3>${tr("État des lieux")}</h3>
         <p class="petit">${tr("Sur la tablette de l'accueil ou dans la tournée du Cleaner : pièce par pièce, puis l'inventaire. Les manques et la casse arrivent ici, pour la caution.")}</p>
         <div class="ht-heures"><label class="champ"><span>${tr("Logement")}</span><select name="unite">${us.map(u => `<option value="${u.id}" ${u.id === choisie ? "selected" : ""}>${esc(u.code)}</option>`).join("")}</select></label>
@@ -563,15 +743,20 @@ export async function brancherHubHotellerie(vue, p) {
         ${pieces.map((x, i) => `<div class="ht-edl-piece"><span>${tr(x)}</span><span class="ht-puces">${[["bon", "Bon"], ["use", "Usé"], ["abime", "Abîmé"]].map(([v, n]) =>
           `<label><input type="radio" name="piece${i}" value="${v}" ${v === "bon" ? "checked" : ""}><span>${tr(n)}</span></label>`).join("")}</span></div>`).join("")}
         <h3>${tr("Inventaire")}</h3><div class="ht-minibar">${inv.map(([n, q], i) => `<label class="champ"><span>${esc(tr(n))} (${q})</span><input type="number" min="0" max="99" value="${q}" data-ht-inv="${i}"></label>`).join("")}</div>
+        ${champsEdlPlus()}
         <label class="champ"><span>${tr("Remarques")}</span><textarea name="remarques" rows="3" maxlength="1000"></textarea></label>
         <button class="bouton">${tr("Enregistrer l'état des lieux")}</button><p class="petit" data-ht-edl-ok></p></form>
       <div class="carte"><h3>${tr("À traiter")}</h3>${aTraiter.length ? aTraiter.map(x => `<div class="ht-ligne"><b>${esc(P[x.unite_id]?.code || "")}</b><div>
           <small>${new Date(x.cree_le).toLocaleString(LOCALE, { weekday: "short", hour: "2-digit", minute: "2-digit" })} · ${tr(x.moment === "entree" ? "Entrée" : "Sortie")}</small>
           ${Object.keys(x.manquants || {}).length ? `<b>${tr("Manque")} : ${Object.entries(x.manquants).map(([n, q]) => `${esc(tr(n))} × ${q}`).join(", ")}</b>` : ""}
           ${Object.entries(x.pieces || {}).filter(([, v]) => v === "abime").map(([n]) => `<small>${esc(tr(n))} : ${tr("Abîmé")}</small>`).join("")}
-          ${x.remarques ? `<small>« ${esc(x.remarques)} »</small>` : ""}</div>
+          ${x.remarques ? `<small>« ${esc(x.remarques)} »</small>` : ""}${ia(x)}</div>
           <button type="button" class="bouton secondaire petit" data-ht-edl-traite="${x.id}">${tr("Traité")}</button></div>`).join("") : `<p class="petit">${tr("Rien à traiter : aucun manque ni casse.")}</p>`}
-        <p class="petit">${D.edl.length} ${tr("états des lieux sur 30 jours")}</p></div></div>`;
+        <p class="petit">${D.edl.length} ${tr("états des lieux sur 30 jours")}</p></div></div>
+      <div class="carte"><h3>${tr("Compteurs eau et électricité")}</h3>${conso.length ? conso.slice(0, 30).map(x => `<div class="ht-ligne"><b>${esc(P[x.unite_id].code)}</b><div>
+          <small>${tr(x.type === "vide" ? "Logement vide" : "Séjour")} · ${new Date(x.du).toLocaleDateString(LOCALE)} → ${new Date(x.au).toLocaleDateString(LOCALE)}</small>
+          <span class="${x.alerte ? "ht-alerte-txt" : ""}">${texteConso(x)}</span>${x.alerte ? `<small class="ht-alerte-txt">${tr("Fuite possible : faites vérifier.")}</small>` : ""}</div></div>`).join("")
+        : `<p class="petit">${tr("Relevez les compteurs à l'entrée et à la sortie : la consommation de chaque séjour s'affiche ici, et une fuite possible est signalée.")}</p>`}</div>`;
   }
 
   function vueSaison() {
@@ -672,11 +857,35 @@ export async function brancherHubHotellerie(vue, p) {
       <div class="carte"><h3>${tr("Réassort demandé par les clients")}</h3>${demandes.length ? demandes.map(x => `<div class="ht-ligne"><b>${esc(P[x.unite_id]?.code || "")}</b><span>${tr(DEMANDES_CLIENT[x.type])}</span>
         <button type="button" class="bouton secondaire petit" data-ht-demande-traitee="${x.id}">${tr("Traité")}</button></div>`).join("") : `<p class="petit">${tr("Aucune demande en attente.")}</p>`}
         <p class="petit">${tr("Recouches évitées par les clients (geste écologique) sur 30 jours")} : <b>${D.historique.filter(e => e.sans_recouche).length}</b></p></div></div>
+      ${carteCommandeLinge(us)}
       <div class="ht-grille-2"><div class="carte"><h3>${tr("Minibar du jour")}</h3>${D.minibar.length ? D.minibar.map(x => `<div class="ht-ligne${x.facture ? " ht-fait" : ""}"><b>${esc(P[x.unite_id]?.code || "")}</b>
           <span>${Object.entries(x.articles || {}).map(([a, q]) => `${esc(tr(a))} × ${q}`).join(", ")}</span>
           <label class="case"><input type="checkbox" data-ht-facture="${x.id}" ${x.facture ? "checked" : ""}><span>${tr("Facturé")}</span></label></div>`).join("")
         : `<p class="petit">${tr("Les Cleaners relèvent le minibar à chaque départ et recouche, depuis leur tournée.")}</p>`}</div>
         <div class="carte"><h3>${tr("Total minibar du jour")}</h3>${Object.keys(totalMinibar).length ? Object.entries(totalMinibar).map(([a, q]) => `<div class="ht-ligne"><span>${esc(tr(a))}</span><b>${q}</b></div>`).join("") : `<p class="petit">${tr("Rien de relevé aujourd'hui.")}</p>`}</div></div>`;
+  }
+
+  function carteCommandeLinge(us) {
+    const pv = D.sejours.length ? prevision(D.sejours, us, REGLES.PREVISION_JOURS, reglage("recouche_tous_les")) : [];
+    if (!pv.length) return `<div class="carte"><h3>${tr("Commande de linge")}</h3><p class="petit">${tr("Ajoutez vos réservations : le bon de commande se calcule sur la prévision des 7 prochains jours.")}</p></div>`;
+    const cmd = commandeLinge(pv, lingeHotel(), D.reglages?.articles?.stock_linge || {});
+    return `<form class="carte" data-ht-commande><div class="ht-ligne"><h3>${tr("Commande de linge")}</h3><small>${tr("7 prochains jours")} · ${tr("marge")} ${REGLES.LINGE_MARGE_PCT} %</small></div>
+      <table class="ht-table"><thead><tr><th>${tr("Article")}</th><th>${tr("Besoin")}</th><th>${tr("En stock propre")}</th><th>${tr("À commander")}</th></tr></thead>
+        <tbody>${cmd.map(c => `<tr><td>${esc(tr(c.nom))}</td><td>${c.besoin}</td><td><input type="number" min="0" max="99999" value="${c.stock}" data-ht-stock="${esc(c.id)}" aria-label="${tr("En stock propre")} : ${esc(tr(c.nom))}" style="width:90px"></td><td><b>${c.commande}</b></td></tr>`).join("")}</tbody></table>
+      <div class="ht-boutons"><button class="bouton secondaire">${tr("Enregistrer le stock")}</button><button type="button" class="bouton" data-ht-bon>${tr("Imprimer le bon de commande")}</button>
+        <button type="button" class="bouton secondaire" data-ht-bon-copier>${tr("Copier")}</button></div><p class="petit" data-ht-commande-ok></p></form>`;
+  }
+  const texteBonLinge = () => { const us = chambres(), pv = prevision(D.sejours, us, REGLES.PREVISION_JOURS, reglage("recouche_tous_les"));
+    return `${tr("Commande de linge")} · ${p.societe || ""} · ${new Date().toLocaleDateString(LOCALE)}\n` + commandeLinge(pv, lingeHotel(), D.reglages?.articles?.stock_linge || {})
+      .filter(c => c.commande > 0).map(c => `${tr(c.nom)} : ${c.commande}`).join("\n"); };
+  function carteBilanEcolo() {
+    const P = parId(), b = bilanEcolo(D.historique.filter(e => P[e.unite_id]), [], lingeHotel());
+    return `<div class="carte"><div class="ht-ligne"><h3>${tr("Bilan écologique")}</h3><small>${tr("30 derniers jours")}</small></div>
+      <div class="ht-indicateurs"><div class="carte"><small>${tr("Recouches évitées")}</small><b>${b.recouchesEvitees}</b><small>${D.pasMenage30} ${tr("demandées par les clients avec la carte")}</small></div>
+        <div class="carte"><small>${tr("Pièces de linge non lavées")}</small><b>${b.pieces}</b></div></div>
+      ${b.linge.map(x => `<div class="ht-ligne"><span>${esc(tr(x.nom))}</span><b>${x.pieces}</b></div>`).join("")}
+      <p class="petit">${tr("Chiffres comptés par Cleaneroo, sans aucune estimation d'eau, d'énergie ou de CO2 : utiles pour un dossier de label (Clef Verte, Écolabel européen).")}</p>
+      <button type="button" class="bouton secondaire" data-ht-bilan>${tr("Imprimer le bilan")}</button></div>`;
   }
 
   function vueQualite() {
@@ -693,7 +902,8 @@ export async function brancherHubHotellerie(vue, p) {
         ${calme ? `<p class="petit">${tr("Jour conseillé")} : <b>${new Date(calme.jour + "T12:00:00Z").toLocaleDateString(LOCALE, { weekday: "long", day: "numeric" })}</b> (${tr("le plus calme de la semaine")}).</p>` : ""}
         ${dus.length ? dus.slice(0, 30).map(x => `<div class="ht-ligne"><b>${esc(x.u.code)}</b><span>${x.depuis} ${tr("jours")}</span><button type="button" class="bouton secondaire petit" data-ht-gm-fait="${x.u.id}">${tr("Fait aujourd'hui")}</button></div>`).join("")
           : `<p class="petit">${tr(type === "hotel" ? "Aucune chambre à prévoir : tout est à jour." : "Aucun logement à prévoir : tout est à jour.")}</p>`}
-        <p class="petit">${tr("Le grand ménage (literie, rideaux, plinthes, dessous des meubles) se réserve comme une prestation.")} <a href="#/reserver/hospitality">${tr("Réserver")} ›</a></p></div>`;
+        <p class="petit">${tr("Le grand ménage (literie, rideaux, plinthes, dessous des meubles) se réserve comme une prestation.")} <a href="#/reserver/hospitality">${tr("Réserver")} ›</a></p></div>
+      ${carteBilanEcolo()}`;
   }
 
   function aucunLogement() {
@@ -714,7 +924,22 @@ export async function brancherHubHotellerie(vue, p) {
     zone.querySelectorAll("[data-ht-vue]").forEach(b => b.onclick = () => { vueCourante = b.dataset.htVue; garder(CLE_VUE, vueCourante); rendre(); });
     zone.querySelectorAll("[data-ht-niveau]").forEach(b => b.onclick = () => { D.niveau = b.dataset.htNiveau; rendre(); });
     zone.querySelectorAll("[data-ht-filtre]").forEach(b => b.onclick = () => { D.filtre = b.dataset.htFiltre; rendre(); });
-    zone.querySelectorAll("[data-ht-unite]").forEach(b => b.onclick = () => { D.unite = b.dataset.htUnite; rendre(); });
+    zone.querySelectorAll("[data-ht-unite]").forEach(b => b.onclick = ev => { if (D.placer && b.classList.contains("ht-plan-point")) { ev.stopPropagation(); D.aPlacer = b.dataset.htUnite; rendre(); return; }
+      D.unite = b.dataset.htUnite; rendre(); });
+    // Plan du camping importé : envoi de l'image, placement des logements (pour mille de la largeur et de la hauteur).
+    zone.querySelector("[data-ht-plan-fichier]")?.addEventListener("change", async ev => { const f = ev.target.files?.[0]; if (!f) return;
+      const chemin = `${moi}/plan-camping.jpg`, img = await reduirePhoto(f, 2400, 0.8).catch(() => f);
+      const { error } = await supabase.storage.from("photos-unites").upload(chemin, img, { contentType: "image/jpeg", upsert: true });
+      if (!error && await majArticles({ plan: chemin })) { D.placer = true; await charger(); } rendre(); });
+    zone.querySelector("[data-ht-placer]")?.addEventListener("click", () => { D.placer = !D.placer; D.aPlacer = D.placer ? (mesUnites().find(x => x.x === null || x.x === undefined)?.id || null) : null; rendre(); });
+    zone.querySelectorAll("[data-ht-a-placer]").forEach(b => b.onclick = () => { D.aPlacer = b.dataset.htAPlacer; rendre(); });
+    zone.querySelector("[data-ht-plan-reel]")?.addEventListener("click", async ev => {
+      if (!D.placer || !D.aPlacer) return;
+      const r = ev.currentTarget.querySelector("img").getBoundingClientRect();
+      const x = Math.round(Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)) * 1000), y = Math.round(Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height)) * 1000);
+      const id = D.aPlacer, u = D.unites.find(v => v.id === id); if (!u) return;
+      u.x = x; u.y = y; await supabase.from("unites").update({ x, y }).eq("id", id);
+      D.aPlacer = mesUnites().find(v => v.x === null || v.x === undefined)?.id || null; rendre(); });
     zone.querySelectorAll("[data-ht-statut]").forEach(b => b.onclick = () => majEtat(D.unite, { statut: b.dataset.htStatut, ...(b.dataset.htStatut === "recouche" ? {} : { sans_recouche: false }) }));
     zone.querySelector("[data-ht-arrivee]")?.addEventListener("change", ev => majEtat(D.unite, { arrivee: ev.target.value || null }));
     zone.querySelector("[data-ht-depart]")?.addEventListener("change", ev => majEtat(D.unite, { depart: ev.target.value || null }));
@@ -796,15 +1021,35 @@ export async function brancherHubHotellerie(vue, p) {
       fe.onsubmit = async ev => { ev.preventDefault();
         const pieces = Object.fromEntries(REGLES.PIECES_ETAT_DES_LIEUX.map((x, i) => [x, fe.querySelector(`input[name="piece${i}"]:checked`)?.value || "bon"]));
         const trouve = Object.fromEntries(inventaire().map(([n], i) => [n, Number(fe.querySelector(`[data-ht-inv="${i}"]`).value)]));
-        const { error } = await supabase.from("etats_des_lieux").insert({ client_id: moi, unite_id: fe.unite.value, moment: fe.moment.value, pieces,
-          manquants: manquants(inventaire(), trouve), remarques: fe.remarques.value.trim().slice(0, 1000) || null });
-        zone.querySelector("[data-ht-edl-ok]").textContent = tr(error ? "L'état des lieux n'a pas pu être enregistré. Réessayez." : "État des lieux enregistré.");
-        if (!error) { await charger(); rendre(); } };
+        const ok = zone.querySelector("[data-ht-edl-ok]"); ok.textContent = tr("Envoi…");
+        const r = await envoyerOuGarder({ sorte: "edl", photos: await garderPhotos(fe.photos).catch(() => []), ligne: { client_id: moi, unite_id: fe.unite.value, moment: fe.moment.value, pieces,
+          manquants: manquants(inventaire(), trouve), remarques: fe.remarques.value.trim().slice(0, 1000) || null, compteur_eau: nombreOuNul(fe.eau.value), compteur_elec: nombreOuNul(fe.elec.value) } });
+        ok.textContent = tr(!r.ok ? "L'état des lieux n'a pas pu être enregistré. Réessayez." : r.attente ? "Pas de réseau : l'état des lieux partira dès le retour du réseau." : "État des lieux enregistré.");
+        if (r.ok && !r.attente) { await charger(); rendre(); } };
     }
     zone.querySelectorAll("[data-ht-edl-traite]").forEach(b => b.onclick = async () => { await supabase.from("etats_des_lieux").update({ traite: true }).eq("id", b.dataset.htEdlTraite); await charger(); rendre(); });
     zone.querySelectorAll("[data-ht-saison-allee]").forEach(b => b.onclick = async () => { b.disabled = true;
       const ids = mesUnites().filter(u => (u.niveau || "—") === b.dataset.htSaisonAllee).map(u => u.id);
       await supabase.from("unites").update({ [b.dataset.k]: jourIso() }).in("id", ids); await charger(); rendre(); });
+    // Commande de linge et bilan écologique (impression, copie).
+    const fcmd = zone.querySelector("[data-ht-commande]");
+    if (fcmd) fcmd.onsubmit = async ev => { ev.preventDefault();
+      const stock = Object.fromEntries([...fcmd.querySelectorAll("[data-ht-stock]")].map(c => [c.dataset.htStock, Math.max(0, Math.min(99999, Number(c.value) || 0))]));
+      const ok = await majArticles({ stock_linge: stock });
+      if (ok) rendre(); else fcmd.querySelector("[data-ht-commande-ok]").textContent = tr("Le service est momentanément indisponible. Réessayez dans quelques minutes."); };
+    zone.querySelector("[data-ht-bon]")?.addEventListener("click", () => {
+      const pv = prevision(D.sejours, chambres(), REGLES.PREVISION_JOURS, reglage("recouche_tous_les"));
+      imprimerDoc(tr("Commande de linge"), `<h1>${tr("Commande de linge")}</h1><p>${esc(p.societe || "")} · ${new Date().toLocaleDateString(LOCALE)} · ${tr("7 prochains jours")}</p>
+        <table><tr><th>${tr("Article")}</th><th>${tr("À commander")}</th></tr>${commandeLinge(pv, lingeHotel(), D.reglages?.articles?.stock_linge || {}).map(c => `<tr><td>${esc(tr(c.nom))}</td><td>${c.commande}</td></tr>`).join("")}</table>`); });
+    zone.querySelector("[data-ht-bon-copier]")?.addEventListener("click", async () => {
+      const ok = await navigator.clipboard?.writeText(texteBonLinge()).then(() => true).catch(() => false);
+      zone.querySelector("[data-ht-commande-ok]").textContent = tr(ok ? "Copié : collez-le dans un e-mail à votre blanchisserie." : "Copie impossible sur cet appareil."); });
+    zone.querySelector("[data-ht-bilan]")?.addEventListener("click", () => {
+      const P = parId(), b = bilanEcolo(D.historique.filter(e => P[e.unite_id]), [], lingeHotel());
+      imprimerDoc(tr("Bilan écologique"), `<h1>${tr("Bilan écologique")}</h1><p>${esc(p.societe || "")} · ${tr("30 derniers jours")} · ${new Date().toLocaleDateString(LOCALE)}</p>
+        <table><tr><td>${tr("Recouches évitées")}</td><td>${b.recouchesEvitees}</td></tr><tr><td>${tr("demandées par les clients avec la carte")}</td><td>${D.pasMenage30}</td></tr>
+        ${b.linge.map(x => `<tr><td>${esc(tr(x.nom))}</td><td>${x.pieces}</td></tr>`).join("")}<tr><th>${tr("Pièces de linge non lavées")}</th><th>${b.pieces}</th></tr></table>
+        <p>${tr("Chiffres comptés par Cleaneroo, sans aucune estimation d'eau, d'énergie ou de CO2 : utiles pour un dossier de label (Clef Verte, Écolabel européen).")}</p>`); });
     const fr = zone.querySelector("[data-ht-reglages]");
     if (fr) fr.onsubmit = async ev => { ev.preventDefault();
       const minibar = fr.minibar ? fr.minibar.value.split(",").map(x => x.trim()).filter(Boolean).slice(0, 20) : minibarArticles();
@@ -939,6 +1184,13 @@ export function codeBarresSvg(texte, hauteur = 70) {
   [...w].forEach((c, i) => { const l = Number(c); if (i % 2 === 0) barres += `<rect x="${x}" y="0" width="${l * 2}" height="${hauteur}"/>`; x += l * 2; });
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x + 10} ${hauteur}" width="${x + 10}" height="${hauteur}" role="img" aria-label="${esc(texte)}"><rect width="100%" height="100%" fill="#fff"/><g fill="#000">${barres}</g></svg>`;
 }
+function imprimerDoc(titre, corps) {
+  const f = window.open("", "_blank"); if (!f) return;
+  f.document.write(`<!doctype html><html lang="${langue || "fr"}"><meta charset="utf-8"><title>${esc(titre)}</title>
+    <style>body{font-family:system-ui,sans-serif;padding:24px;color:#0B2F33}table{border-collapse:collapse;width:100%;margin:12px 0}td,th{border:1px solid #ccd;padding:8px;text-align:left}th{background:#EEF5F6}</style>
+    ${corps}<p style="color:#667;font-size:12px">Cleaneroo · cleaneroo.fr</p><script>setTimeout(()=>print(),500)<\/script></html>`);
+  f.document.close();
+}
 function imprimerCodes(unites, societe) {
   const f = window.open("", "_blank"); if (!f) return;
   f.document.write(`<!doctype html><html lang="fr"><meta charset="utf-8"><title>${esc(societe)}</title>
@@ -972,10 +1224,17 @@ export async function pageTourneeEtablissement(vue, chemin) {
     tournee = [0, 1, 2].flatMap(g => ordreTournee(tournee.filter(x => groupe(x) === g), etatDe));
   }
   let courante = uniteVoulue ? unites.find(x => x.id === uniteVoulue) : null;
+  // Hors connexion : bandeau, envoi automatique au retour du réseau.
+  const majAttente = () => { const n = enAttente(), b = vue.querySelector("[data-ht-attente]"); if (!b) return;
+    b.hidden = !n && !horsLigne();
+    b.textContent = (horsLigne() ? tr("Hors connexion : la tournée continue, tout partira au retour du réseau.") + " " : "") + (n ? `${n} ${tr(n > 1 ? "actions en attente d'envoi" : "action en attente d'envoi")}` : ""); };
+  window.addEventListener("online", async () => { await viderFileTournee(); majAttente(); });
+  window.addEventListener("offline", majAttente);
+  viderFileTournee().then(majAttente).catch(() => null);
   const rendreT = () => {
     const ec = courante ? etatDe(courante.id) : null;
     vue.innerHTML = `<section class="bloc"><div class="etroit ht-tournee">
-      <span class="surtitre">${tr("Ma tournée")}</span><h1>${courante ? `${tr("Logement")} ${esc(courante.code)}` : `${tournee.length} ${tr("logements à faire")}`}</h1>
+      <span class="surtitre">${tr("Ma tournée")}</span><p class="ht-hors-ligne" data-ht-attente hidden></p><h1>${courante ? `${tr("Logement")} ${esc(courante.code)}` : `${tournee.length} ${tr("logements à faire")}`}</h1>
       ${!courante ? `${"BarcodeDetector" in window ? `<button type="button" class="bouton plein" data-ht-scan>${icone("recherche")} ${tr("Scanner le code de la porte")}</button><video data-ht-video playsinline muted hidden></video>` : ""}
         ${tournee.map(x => `<button type="button" class="carte ht-ligne ht-ligne-tournee" data-ht-choisir="${x.id}"><b>${esc(x.code)}</b><span>${tr((NATURES[x.nature] || NATURES.chambre)[0])}</span>
           ${etatDe(x.id).cleaneur_id === moi ? `<span class="ht-pastille" style="background:#0596C4;color:#fff">${tr("Pour moi")}</span>` : ""}
@@ -999,6 +1258,7 @@ export async function pageTourneeEtablissement(vue, chemin) {
           ${REGLES.PIECES_ETAT_DES_LIEUX.map((x, i) => `<div class="ht-edl-piece"><span>${tr(x)}</span><span class="ht-puces">${[["bon", "Bon"], ["use", "Usé"], ["abime", "Abîmé"]].map(([v, n]) =>
             `<label><input type="radio" name="tp${i}" value="${v}" ${v === "bon" ? "checked" : ""}><span>${tr(n)}</span></label>`).join("")}</span></div>`).join("")}
           <div class="ht-minibar">${inventaireT.map(([n, q], i) => `<label class="champ"><span>${esc(tr(n))} (${q})</span><input type="number" min="0" max="99" value="${q}" data-ht-inv-t="${i}"></label>`).join("")}</div>
+          ${champsEdlPlus()}
           <textarea name="remarques" rows="2" maxlength="1000" aria-label="${tr("Remarques")}" placeholder="${tr("Remarques")}"></textarea>
           <button class="bouton secondaire">${tr("Enregistrer l'état des lieux")}</button><p class="petit" data-ht-edl-t-ok></p></form>`}
         <div class="carte"><b>${tr("Un problème ? Dites-le.")}</b><p class="petit">${tr("Parlez dans votre langue : la réception le lit en français.")}</p>
@@ -1008,34 +1268,44 @@ export async function pageTourneeEtablissement(vue, chemin) {
         <button type="button" class="lien-bouton" data-ht-retour>‹ ${tr("Ma tournée")}</button>`}
     </div></section>`;
     traduire(vue);
+    majAttente();
     vue.querySelectorAll("[data-ht-choisir]").forEach(b => b.onclick = () => { courante = unites.find(x => x.id === b.dataset.htChoisir); rendreT(); });
     vue.querySelector("[data-ht-retour]")?.addEventListener("click", () => { courante = null; rendreT(); });
-    vue.querySelector("[data-ht-commencer]")?.addEventListener("click", async () => { const { data } = await supabase.rpc("avancer_unite", { p_unite: courante.id, p_statut: "en_cours" });
+    vue.querySelector("[data-ht-commencer]")?.addEventListener("click", async () => { const r = await envoyerOuGarder({ sorte: "rpc", cle: "avancer|" + courante.id, nom: "avancer_unite", args: { p_unite: courante.id, p_statut: "en_cours" } });
+      const data = r.attente ? "ok" : r.data; majAttente();
       if (data === "ok") { Object.assign(etatDe(courante.id), { statut: "en_cours" }); const x = etats.find(y => y.unite_id === courante.id); if (x) x.statut = "en_cours"; } rendreT(); });
-    vue.querySelector("[data-ht-npd]")?.addEventListener("click", async () => { const { data } = await supabase.rpc("avancer_unite", { p_unite: courante.id, p_statut: "npd" });
+    vue.querySelector("[data-ht-npd]")?.addEventListener("click", async () => { const r = await envoyerOuGarder({ sorte: "rpc", cle: "avancer|" + courante.id, nom: "avancer_unite", args: { p_unite: courante.id, p_statut: "npd" } });
+      const data = r.attente ? "ok" : r.data; majAttente();
       if (data === "ok") { const x = etats.find(y => y.unite_id === courante.id); if (x) x.statut = "npd"; courante = null; } rendreT(); });
     vue.querySelectorAll("[data-ht-passage-t]").forEach(b => b.onclick = async () => { b.disabled = true;
-      const { error } = await supabase.from("passages_commun").insert({ client_id: etab, unite_id: b.dataset.htPassageT, cree_par: moi, reassort: !!vue.querySelector(`[data-ht-reassort="${b.dataset.htPassageT}"]`)?.checked });
-      vue.querySelector("[data-ht-passage-ok]").textContent = tr(error ? "Le passage n'a pas pu être enregistré. Réessayez." : "Passage enregistré."); b.disabled = false; });
+      const r = await envoyerOuGarder({ sorte: "insert", table: "passages_commun", ligne: { client_id: etab, unite_id: b.dataset.htPassageT, cree_par: moi, reassort: !!vue.querySelector(`[data-ht-reassort="${b.dataset.htPassageT}"]`)?.checked, cree_le: new Date().toISOString() } });
+      vue.querySelector("[data-ht-passage-ok]").textContent = tr(!r.ok ? "Le passage n'a pas pu être enregistré. Réessayez." : r.attente ? "Pas de réseau : le passage est gardé avec son heure et partira dès le retour du réseau." : "Passage enregistré."); b.disabled = false; majAttente(); });
     const fet = vue.querySelector("[data-ht-edl-t]");
     if (fet) fet.onsubmit = async ev => { ev.preventDefault();
       const pieces = Object.fromEntries(REGLES.PIECES_ETAT_DES_LIEUX.map((x, i) => [x, fet.querySelector(`input[name="tp${i}"]:checked`)?.value || "bon"]));
       const trouve = Object.fromEntries(inventaireT.map(([n], i) => [n, Number(fet.querySelector(`[data-ht-inv-t="${i}"]`).value)]));
-      const { error } = await supabase.from("etats_des_lieux").insert({ client_id: etab, unite_id: courante.id, moment: "sortie", pieces, manquants: manquants(inventaireT, trouve),
-        remarques: fet.remarques.value.trim().slice(0, 1000) || null, cree_par: moi });
-      fet.querySelector("[data-ht-edl-t-ok]").textContent = tr(error ? "L'état des lieux n'a pas pu être enregistré. Réessayez." : "État des lieux enregistré."); };
+      const okT = fet.querySelector("[data-ht-edl-t-ok]"); okT.textContent = tr("Envoi…");
+      const r = await envoyerOuGarder({ sorte: "edl", photos: await garderPhotos(fet.photos).catch(() => []), ligne: { client_id: etab, unite_id: courante.id, moment: "sortie", pieces, manquants: manquants(inventaireT, trouve),
+        remarques: fet.remarques.value.trim().slice(0, 1000) || null, cree_par: moi, compteur_eau: nombreOuNul(fet.eau.value), compteur_elec: nombreOuNul(fet.elec.value) } });
+      okT.textContent = tr(!r.ok ? "L'état des lieux n'a pas pu être enregistré. Réessayez." : r.attente ? "Pas de réseau : l'état des lieux partira dès le retour du réseau." : "État des lieux enregistré.");
+      if (r.ok) fet.reset(); majAttente(); };
     const fmb = vue.querySelector("[data-ht-minibar]");
     if (fmb) fmb.onsubmit = async ev => { ev.preventDefault();
       const articles = Object.fromEntries([...fmb.querySelectorAll("[data-ht-mb]")].map(c => [minibar[Number(c.dataset.htMb)], Math.min(20, Math.max(0, Number(c.value) || 0))]).filter(([, q]) => q > 0));
       const okm = fmb.querySelector("[data-ht-mb-ok]");
       if (!Object.keys(articles).length) { okm.textContent = tr("Rien de consommé : rien à envoyer."); return; }
-      const { error } = await supabase.from("releves_minibar").insert({ client_id: etab, unite_id: courante.id, articles, cree_par: moi });
-      okm.textContent = tr(error ? "Le relevé n'a pas pu être envoyé. Réessayez." : "Relevé envoyé à la réception."); if (!error) fmb.reset(); };
+      const r = await envoyerOuGarder({ sorte: "insert", table: "releves_minibar", ligne: { client_id: etab, unite_id: courante.id, articles, cree_par: moi } });
+      okm.textContent = tr(!r.ok ? "Le relevé n'a pas pu être envoyé. Réessayez." : r.attente ? "Pas de réseau : le relevé partira dès le retour du réseau." : "Relevé envoyé à la réception."); if (r.ok) fmb.reset(); majAttente(); };
     vue.querySelector("[data-ht-photo]")?.addEventListener("change", async ev => {
       const f = ev.target.files?.[0]; if (!f) return; const msg = vue.querySelector("[data-ht-ia]"); msg.textContent = tr("Envoi de la photo…");
       const chemin = `${etab}/${courante.id}/${jourIso()}-${Date.now()}.jpg`;
       const photo = await reduirePhoto(f, 1600, 0.7).catch(() => f);
-      const { error } = await supabase.storage.from("photos-unites").upload(chemin, photo, { contentType: "image/jpeg", upsert: true });
+      const { error } = horsLigne() ? { error: { message: "network" } } : await supabase.storage.from("photos-unites").upload(chemin, photo, { contentType: "image/jpeg", upsert: true });
+      if (error && erreurReseau(error)) {   // pas de réseau : photo gardée sur l'appareil, envoyée (et contrôlée) au retour du réseau
+        const cle = `p-${Date.now()}`; await photoGarder(cle, photo);
+        garderFile(fileAjouter(lireFile(), { sorte: "photo", cle: "photo|" + courante.id, photo: cle, unite: courante.id, chemin, le: new Date().toISOString() }));
+        const x = etats.find(y => y.unite_id === courante.id); if (x) x.statut = "a_controler";
+        msg.innerHTML = `<b>${tr("Logement terminé")}</b> · ${tr("Pas de réseau : la photo partira dès le retour du réseau.")}`; majAttente(); return; }
       if (error) { msg.textContent = tr("La photo n'a pas pu être envoyée. Réessayez."); return; }
       msg.textContent = tr("Contrôle de la photo…");
       const r = await supabase.functions.invoke("hotellerie-ia", { body: { action: "controle", unite: courante.id, chemin } }).catch(() => ({}));
