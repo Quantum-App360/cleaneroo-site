@@ -1,3 +1,4 @@
+import { classePhoto, varPhoto } from "./photos-rubriques.js";
 // « Réserver une prestation » (12 novembre 2026) : petite fenêtre animée pour choisir pour qui et la prestation, puis la
 // réservation s'ouvre à l'étape 2. Tout élément [data-choisir-prestation] l'ouvre. Même fenêtre dans l'appli (ChoixPrestation.kt).
 import { RUBRIQUES, PARTIES, partie, rubrique, pastille } from "./catalogue.js";
@@ -16,7 +17,7 @@ function contenu() {
     <h2 id="fp-titre">Que souhaitez-vous nettoyer ?</h2>
     <div class="segments trois fp-pour">${PARTIES.map(x => `<button type="button" data-fp-partie="${x.id}" class="${x.id === p.id ? "choisi" : ""}">${x.nom}</button>`).join("")}</div>
     <div class="fp-tuiles">${RUBRIQUES.filter(r => p.rubriques.includes(r.id)).map((r, i) => `
-      <button type="button" class="fp-tuile" style="--i:${i}" data-fp-rubrique="${r.id}">${icone(r.icone, { tuile: true })}
+      <button type="button" class="fp-tuile${classePhoto(r.id)}" style="--i:${i};${varPhoto(r.id)}" data-fp-rubrique="${r.id}">${icone(r.icone, { tuile: true })}
         <b>${r.nom}</b><span>${pastille(r)}</span></button>`).join("")}</div>
     <p class="fp-pied"><a href="#/estimer" data-fp-fermer>Seulement le prix ? Estimer mon prix ›</a></p>
   </div>`;

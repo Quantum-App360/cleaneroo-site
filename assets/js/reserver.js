@@ -1,3 +1,4 @@
+import { classePhoto, varPhoto, bandeauRubrique } from "./photos-rubriques.js";
 // Parcours de réservation en 5 étapes : copie de Reservation.kt (application Android).
 // 1 prestation · 2 questionnaire · 3 photos · 4 adresse, accès et créneau · 5 estimation, coordonnées et envoi.
 import { PARTIES, partie, partiePour, PARTIE_DE_L_ESPACE, rubriquesProposees, lieuxDuSecteur, inclusLocation, SEJOURS_LOCATION, categorieBien, categorieDeRubrique, categoriesDeRubrique, bienCompatible, typesDeCategorie, CATEGORIES_BIEN, TARIFS_SPECIAUX, RUBRIQUES, rubrique, formulesPour, TYPES_LIEU, TYPES_LOGEMENT, BESOINS_SPECIAUX, ACCUEIL, accueilAutonomeInterdit, photosObligatoires,
@@ -282,8 +283,8 @@ function rendreSimulation() {
          <div class="ligne-montant total"><span>${tr("Total à payer")}</span><span>${euros(est.totalAPayerC)}</span></div>` : ""}
        ${est.creditImpotC ? `<div class="ligne-montant" style="color:var(--succes);font-weight:700"><span>soit ${euros(est.apresCreditImpotC)} après crédit d'impôt, si éligible</span></div>` : ""}`;
   racine.innerHTML = `<section class="bloc" style="padding-top:28px"><div class="etroit simulateur">
-    <h1>Estimer mon prix</h1>
-    <p class="muet">Choisissez une prestation et vos options : le prix se met à jour à chaque choix. Sans inscription et sans engagement.</p>
+    ${bandeauRubrique(r.id, `<h1>Estimer mon prix</h1>
+    <p class="muet">Choisissez une prestation et vos options : le prix se met à jour à chaque choix. Sans inscription et sans engagement.</p>`)}
     ${titre("Pour qui ?")}
     <div class="segments trois">${PARTIES.map(x => `<button type="button" data-espace="${x.id}" class="${p.id === x.id ? "choisi" : ""}">${x.nom}</button>`).join("")}</div>
     <p class="petit" style="margin:6px 0 0">${p.detail}</p>
@@ -582,7 +583,7 @@ const MOTS_CLES = { textiles: "canape sofa fauteuil matelas tapis moquette ridea
 const sansAccents = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 function carteRubrique(r) {
   const mots = sansAccents([r.nom, tr(r.nom), r.sousTitre, tr(r.sousTitre), MOTS_CLES[r.id] || ""].join(" "));
-  return `<button type="button" class="carte prestation" data-rubrique="${r.id}" data-mots="${esc(mots)}" style="text-align:left">
+  return `<button type="button" class="carte prestation${classePhoto(r.id)}" data-rubrique="${r.id}" data-mots="${esc(mots)}" style="text-align:left;${varPhoto(r.id)}">
     ${icone(r.icone, { tuile: true })}<h4>${r.nom}</h4><p class="muet" style="margin:4px 0 0">${r.sousTitre}</p><span class="tampon">${pastille(r)}</span></button>`;
 }
 function catalogueCentre(proposees, centre) {
@@ -630,7 +631,7 @@ function choixDuBien() {
 function questionnaire(enTete = true) {
   const r = rubrique(b.rubriqueId);
   const formules = formulesPour(r);
-  let h = enTete ? `<h2>${icone(r.icone)} ${r.nom}</h2><p class="muet">Décrivez le besoin</p>` : "";
+  let h = enTete ? bandeauRubrique(r.id, `<h2>${icone(r.icone)} ${r.nom}</h2><p class="muet">Décrivez le besoin</p>`) : "";
   // Logement déjà renseigné (réservation ou « Mes biens ») : choisi dès le début, sa description et son adresse sont reprises.
   // Logement choisi à l'étape 1 : rappelé ici (on peut en changer en revenant à l'étape 1).
   const logChoisi = enTete && b.logementId && logements().find(l => l.id === b.logementId && bienCompatible(b.rubriqueId, l));

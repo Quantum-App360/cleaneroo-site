@@ -4470,3 +4470,37 @@ body.mode-cleaneur .titre-niveau { color: var(--texte); }
 .pro-etat.ok { background: #E3F6EF; color: #0B6B4F; } .pro-etat.attention { background: #FFF3DC; color: #8A5A00; }
 .pro-etat.alerte { background: #FDE7E4; color: #A23B2C; } .pro-etat.muet { background: #EEF2F3; color: #5b6b73; }
 button.pro-etat, a.pro-etat { border: 0; cursor: pointer; text-decoration: none; }
+
+/* Photos des rubriques (3 décembre 2026) : photo plein cadre + dégradé bleu nuit du back-office (#04202A), texte blanc. */
+.avec-photo { position: relative; overflow: hidden; isolation: isolate; color: #fff !important; border-color: transparent !important; background: #04202A; }
+.avec-photo::before, .prestation.avec-photo::before, .prestation.avec-photo:hover::before, .carte[data-teinte].avec-photo::before, .carte[data-teinte].avec-photo:hover::before { width: auto; height: auto; right: 0; top: 0; content: ""; position: absolute; inset: 0; z-index: -2; padding: 0; opacity: 1; border-radius: 0;
+  -webkit-mask: none; mask: none; background: var(--photo) center / cover no-repeat; transition: transform .6s ease; }
+.avec-photo::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(90deg, rgba(4,32,42,.62) 0%, rgba(4,32,42,.18) 55%, rgba(4,32,42,0) 100%),
+    linear-gradient(180deg, rgba(4,32,42,.30) 0%, rgba(4,32,42,0) 30%, rgba(4,32,42,.35) 58%, rgba(4,32,42,.92) 100%); }
+.avec-photo:hover::before, .prestation.avec-photo:hover::before, .carte[data-teinte].avec-photo:hover::before { transform: scale(1.05); }
+.carte.avec-photo .aller, .carte[data-teinte].avec-photo .aller { color: #BFEFE6; }
+.carte[data-teinte].avec-photo { background: #04202A; }
+.carte.prestation.avec-photo { min-height: 250px; justify-content: flex-end; box-shadow: 0 18px 36px -18px rgba(4,32,42,.65); }
+.carte.prestation.avec-photo .tuile-ico, .carte.raccourci.avec-photo .tuile-ico { margin-bottom: auto; }
+.avec-photo h3, .avec-photo h4, .avec-photo b { color: #fff; text-shadow: 0 2px 12px rgba(4,32,42,.55); }
+.avec-photo p.muet, .avec-photo .petit, .avec-photo .muet { color: rgba(227,241,240,.9) !important; }
+.avec-photo .tuile-ico { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: none; }
+.avec-photo .tuile-ico svg, .avec-photo .tuile-ico svg * { stroke: #fff; color: #fff; }
+.avec-photo .tampon { align-self: flex-start; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.22); color: #BFEFE6;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.carte.raccourci.avec-photo { min-height: 190px; justify-content: flex-end; }
+.fp-tuile.avec-photo { min-height: 150px; justify-content: flex-end; }
+.fp-tuile.avec-photo .tuile-ico { margin-bottom: auto; width: 40px; height: 40px; border-radius: 12px; }
+.fp-tuile.avec-photo span { color: #BFEFE6 !important; }
+@media (max-width: 600px) { .carte.raccourci.avec-photo { flex-direction: column; align-items: flex-start; } }
+
+/* Bandeau photo de la rubrique choisie (réservation étape 2 et « Estimer mon prix ») : photo + dégradé bleu nuit du back-office. */
+.bandeau-rubrique { position: relative; overflow: hidden; border-radius: var(--rayon-l); padding: 30px 30px 26px; min-height: 210px; margin: 6px 0 20px;
+  display: flex; flex-direction: column; justify-content: flex-end; color: #fff; box-shadow: 0 22px 44px -22px rgba(4,32,42,.7);
+  background: linear-gradient(90deg, rgba(4,32,42,.88) 0%, rgba(4,32,42,.55) 40%, rgba(4,32,42,.10) 75%, rgba(4,32,42,.25) 100%),
+    linear-gradient(180deg, rgba(4,32,42,.20) 0%, rgba(4,32,42,0) 35%, rgba(4,32,42,.55) 100%), var(--photo-fond) center 40% / cover #04202A; }
+.bandeau-rubrique h1, .bandeau-rubrique h2 { color: #fff; margin: 0; text-shadow: 0 2px 14px rgba(4,32,42,.5); }
+.bandeau-rubrique h2 svg, .bandeau-rubrique h2 svg * { stroke: #fff; color: #fff; }
+.bandeau-rubrique p.muet { color: rgba(227,241,240,.92) !important; margin: 8px 0 0; max-width: 560px; }
+@media (max-width: 600px) { .bandeau-rubrique { padding: 22px 20px 20px; min-height: 170px; } }

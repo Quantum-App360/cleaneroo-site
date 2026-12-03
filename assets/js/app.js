@@ -1,5 +1,6 @@
 // Navigation du site et pages simples. Le parcours de réservation est dans reserver.js.
 import "./demo.js";   // en premier : mode démo du back-office (stockage isolé, base fictive), sans effet hors démo
+import { classePhoto, varPhoto } from "./photos-rubriques.js";
 import { champCodeParrain, memoriserCodeParrain } from "./parrainage.js";
 import { RUBRIQUES, RACCOURCIS_VITRINE, rubrique, TYPES_LIEU, pastille } from "./catalogue.js";
 import { traduire, traduireCatalogue, selecteurLangue, tr, langue, LOCALE } from "./langue.js";
@@ -372,7 +373,7 @@ function pageAccueil() {
   <section class="bloc bloc-doux"><div class="conteneur">
     ${titreSection("Nos prestations", "Le prix s'affiche dès que vous décrivez votre besoin.", "Prestations")}
     <div class="grille-3">${RACCOURCIS_VITRINE.map(([id, nom, sous]) => `
-      <a class="carte prestation revele" data-teinte="${teinte(rubrique(id).icone)}" href="#/estimer/${id}">${icone(rubrique(id).icone, { tuile: true })}<h3>${nom}</h3><p class="muet">${sous}</p><span class="aller">Estimer ›</span></a>`).join("")}</div>
+      <a class="carte prestation revele${classePhoto(id)}" style="${varPhoto(id)}" data-teinte="${teinte(rubrique(id).icone)}" href="#/estimer/${id}">${icone(rubrique(id).icone, { tuile: true })}<h3>${nom}</h3><p class="muet">${sous}</p><span class="aller">Estimer ›</span></a>`).join("")}</div>
     <p class="centre" style="margin-top:26px"><a class="bouton secondaire" href="#/prestations">Voir toutes les prestations ›</a></p>
     <div style="margin-top:34px">${blocJustePrix()}</div>
   </div></section>
@@ -486,7 +487,7 @@ function pagePrestations() {
   return `<section class="fond-cleaneroo" style="padding:32px 0 56px">${decor([[90, 20, 90], [72, 70, 44]], [])}
     <div class="conteneur"><h1>Nos prestations</h1><div class="trait-corail"></div><p>${RUBRIQUES.length} univers de nettoyage, un seul parcours de réservation.</p></div></section>
   <section class="bloc" style="padding-top:28px"><div class="conteneur"><div class="grille-3">${RUBRIQUES.map(r => `
-    <a class="carte prestation" href="#/estimer/${r.id}">${icone(r.icone, { tuile: true })}<h3>${r.nom}</h3>
+    <a class="carte prestation${classePhoto(r.id)}" style="${varPhoto(r.id)}" href="#/estimer/${r.id}">${icone(r.icone, { tuile: true })}<h3>${r.nom}</h3>
       <p class="muet" style="margin:4px 0 8px">${r.sousTitre}</p>
       <span class="tampon">${pastille(r)}</span></a>`).join("")}</div>
     <div style="margin-top:28px">${blocJustePrix()}</div>
@@ -517,6 +518,12 @@ function blocOffreCleaneurs() {
 
 /** Page « Devenir Cleaneur » (recrutement, 26/11/2026) : vrai gain (après commission, frais Stripe et cotisations), formules,
  *  règles du jeu, étapes, un seul parcours d'inscription. Contenu dans devenir-cleaneur.js ; partagée par https://cleaneroo.fr/cleaneur/. */
+/** Page Devenir Cleaner : les 18 univers de missions, en photo côté Cleaner (3 décembre 2026). */
+const missionsCleaner = () => `<section class="bloc bloc-doux missions-cleaner"><div class="conteneur">
+    ${titreSection(tr("Les missions que vous réaliserez"), tr("Du ménage du quotidien aux interventions spécialisées : vous choisissez les univers qui vous correspondent."), tr("Missions"))}
+    <div class="grille-3">${RUBRIQUES.map(r => `<a class="carte prestation${classePhoto(r.id)}" style="${varPhoto(r.id, "cleaner")}" href="#/devenir-cleaneur/inscription">
+      ${icone(r.icone, { tuile: true })}<h3>${tr(r.nom)}</h3><p class="muet">${tr(r.sousTitre)}</p></a>`).join("")}</div></div></section>`;
+
 function pageDevenir() {
   const ex = exempleCleaneur();
   return `<section class="fond-cleaneroo heros-cleaner" style="padding:32px 0 44px">${decor([[90, 20, 90], [4, 60, 60]], [])}
@@ -529,6 +536,7 @@ function pageDevenir() {
       <div class="ville-ouverte">${icone("position")}<div><b>${tr("Votre inscription ouvre votre ville")}</b>
         <span>${tr("Cleaneroo ouvre les réservations ville par ville, là où des Cleaners vérifiés sont référencés. En vous inscrivant, vous rendez votre ville disponible pour les clients, et vous êtes prévenu(e) dès les premières demandes près de chez vous.")}</span></div></div>
       <div class="partage-cleaneur partage-discret">${boutonPartagerCleaneur()}</div></div></section>
+  ${missionsCleaner()}
   <section class="bloc"><div class="etroit">${blocChoixCleaneur()}<div data-acces-cleaneur></div>${blocQuiAttendent()}${blocLancementCleaneur()}${guideVideo("cleaneur", "page-devenir")}${blocApercuTournee()}${tableauGain(ex)}${blocOffreCleaneurs()}
     ${reglesEnClair()}${etapesCleaneur()}
     <div style="margin-top:18px">${pretACommencer()}</div>
