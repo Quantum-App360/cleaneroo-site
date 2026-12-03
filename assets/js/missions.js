@@ -221,7 +221,7 @@ export function tableauDeBord(p, docs, miennes, dispo, t, vue = "aujourdhui", re
       <ul class="liste-preparation" style="margin-top:10px">${etapes.map(([e, ok]) => `<li class="${ok ? "fait" : ""}"><span class="coche" aria-hidden="true">${ok ? "✓" : ""}</span><span>${e}</span></li>`).join("")}</ul></details>`}
     ${offre && gains ? `<a class="carte ligne-compte offre-tdb" href="#formules-cleaneur" data-aller="formules-cleaneur">${icone("cadeau")}
       <div class="corps"><b>${REGLES.OFFRE_LANCEMENT_MOIS} ${tr("mois Cleaneur Pro offerts")}</b><p class="petit" style="margin:2px 0 0">${tr("Pour tous les Cleaneurs inscrits jusqu'au")} ${esc(dateLongue(finOffreLancement()))} · ${tr("commission de")} ${REGLES.COMMISSION_PRO_PB / 100} % ${tr("au lieu de")} ${REGLES.COMMISSION_GRATUIT_PB / 100} %</p></div><span class="aller" aria-hidden="true">›</span></a>` : ""}
-    ${auj ? `<label class="carte ligne-compte dispo-urgence"><span class="point-dispo${dispoJusqu ? " actif" : ""}"></span>
+    ${auj && !(reservationsFermees() && p.role !== "admin") ? `<label class="carte ligne-compte dispo-urgence"><span class="point-dispo${dispoJusqu ? " actif" : ""}"></span>
       <div class="corps"><b>Disponible pour une urgence ?</b><p class="petit" style="margin:2px 0 0">${dispoJusqu
         ? `${tr("Vous recevez en priorité les missions urgentes jusqu'à")} ${heure(dispoJusqu.getHours(), dispoJusqu.getMinutes())}`
         : `${tr("Recevez en priorité les missions du jour pendant")} ${REGLES.URGENCE_DISPO_H} h`}</p></div>
@@ -833,10 +833,12 @@ ${p.employeur_id ? "" : `    <h2 class="titre-section" id="missions-disponibles"
   </div>
   <div id="cleaneur-profil" class="cleaneur-partie">
     ${p.employeur_id ? "" : tableauDeBord(p, docs, miennes, dispo, tableau, "profil")}
-    <details class="carte" id="mes-disponibilites" open><summary><b>${icone("calendrier")} ${tr("Mes disponibilités")}</b></summary>
+    ${reservationsFermees() && p.role !== "admin" ? `<div class="carte" id="mes-disponibilites"><b>${icone("calendrier")} ${tr("Mes disponibilités")}</b>
+      <p class="petit muet" style="margin:6px 0 0">${tr("Vous indiquerez vos créneaux habituels et vos congés à l'ouverture des réservations : nous vous préviendrons.")}</p></div>`
+    : `<details class="carte" id="mes-disponibilites" open><summary><b>${icone("calendrier")} ${tr("Mes disponibilités")}</b></summary>
       <p class="petit muet" style="margin:6px 0 0">${tr("Vos créneaux habituels et vos congés : les clients voient vos prochains jours ouverts sur votre fiche, et les missions qui y tombent passent en tête.")}</p>
       <div id="creneaux-cleaneur"></div>
-      <div id="periodes-fermees"></div></details>
+      <div id="periodes-fermees"></div></details>`}
     <div id="ce-qui-manque"></div>
     <div id="formations-cleaneur"></div>
     ${p.employeur_id ? "" : `<div id="materiel-cleaneur"></div>`}

@@ -632,7 +632,11 @@ async function liste() {
   if (onglet === "risques") { const { ecranRisques } = await import("./gestion-risques.js"); await ecranRisques(vue, titreBO()); return brancherOnglets(); }
   if (onglet === "carte") {
     const { ecranCarte } = await import("./gestion-carte.js");
-    const ouvrir = async id => { const d = (await dossiersCleaneurs().catch(() => [])).find(x => x.id === id); onglet = "dossiers"; dessinerNav(); d ? detailDossier(d) : listeDossiers(); window.scrollTo(0, 0); };
+    const ouvrir = async id => {
+      const d = (await dossiersCleaneurs().catch(() => [])).find(x => x.id === id); onglet = "dossiers"; dessinerNav();
+      if (d) detailDossier(d);
+      else { const c = (await salariesCesu().catch(() => [])).find(x => x.id === id); c ? ficheCesuDansDossiers(c, false) : listeDossiers(); }
+      window.scrollTo(0, 0); };
     return ecranCarte(vue, titreBO(), ouvrir, brancherOnglets);
   }
   if (onglet === "cesu") { const { ecranCesu } = await import("./gestion-cesu.js"); return ecranCesu(vue, titreBO(), brancherOnglets); }

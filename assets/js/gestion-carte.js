@@ -3,14 +3,15 @@
 // (signalée « position approximative »). Couleur selon l'état du dossier. Données : carte_cleaneurs (administration seulement,
 // outils/base-inscription-cleaners.sql). Rien n'est modifié depuis cet écran ; « Ouvrir le dossier » mène à Dossiers Cleaneurs.
 import { supabase } from "./donnees.js";
-import { chargerLeaflet } from "./cartes.js";
+import { chargerLeaflet, chercherAdresse } from "./cartes.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ETATS = {
   valide: ["Validé", "#12A234"], a_verifier: ["À vérifier", "#E58A00"], en_creation: ["Entreprise en création", "#3D7FE8"],
   brouillon: ["Dossier non envoyé", "#8A96A3"], refuse: ["Refusé", "#D0485A"],
 };
-const TYPES = { independant: "Indépendant", societe: "Société", salarie: "Salarié d'une société" };
+const TYPES = { independant: "Indépendant", societe: "Société", salarie: "Salarié d'une société", cesu: "Salarié CESU" };
+const ETAT_CESU = { INCOMPLET: "brouillon", EN_VERIFICATION: "a_verifier", VALIDE: "valide", RETIRE: "refuse" };
 const ALERTES = { siret_doublon: "SIRET déjà utilisé", telephone_doublon: "téléphone déjà utilisé", adresse_differente: "adresse différente du registre",
   en_creation: "pas encore de SIRET", siret_absent: "SIRET manquant ou faux", registre_autre_nom: "SIRET à un autre nom" };
 function etatDe(c) {
@@ -31,7 +32,17 @@ export async function ecranCarte(vue, titre, ouvrirDossier = () => {}, rebranche
     vue.innerHTML = `${titre}<p class="erreur">${esc(/carte_cleaneurs/.test(error.message) ? "La base n'est pas encore à jour : appliquez outils/base-inscription-cleaners.sql." : error.message)}</p>`;
     return rebrancher();
   }
-  const tous = (data || []).map(c => ({ ...c, etat: etatDe(c) }));
+  // Salariés CESU (03/12/2026, Vincent) : sur la même carte, avec leur rayon de travail ; type « Salarié CESU ».
+  const { data: g } = await supabase.rpc("cesu_gestion").then(r => r, () => ({ data: null }));
+  const fiches = await Promise.all((g?.profils || []).map(p => supabase.rpc("cesu_fiche_salarie", { p_id: p.id }).then(r => r.data, () => null)));
+  const cesu = (g?.profils || []).map((p, i) => ({ id: p.id, cesu: true, type: "cesu", prenom: p.prenom || "", nom: p.nom || "", code_postal: p.code_postal || "", ville: p.ville || "",
+    zone_km: fiches[i]?.rayon_km ?? null, telephone: fiches[i]?.telephone || "", etat: ETAT_CESU[p.statut] || "brouillon", precision_position: "commune", alertes: [] }));
+  const tous = [...(data || []).map(c => ({ ...c, etat: etatDe(c) })), ...cesu];
+  // Sans position enregistrée mais avec un code postal ou une ville : placé sur la commune (Base Adresse Nationale).
+  await Promise.all(tous.filter(c => (c.lat == null || c.lon == null) && (c.code_postal || c.ville)).map(async c => {
+    const a = await chercherAdresse(`${c.code_postal || ""} ${c.ville || ""}`.trim(), c.code_postal || "").catch(() => null);
+    if (a?.lat != null) { c.lat = a.lat; c.lon = a.lon; c.precision_position = "commune"; }
+  }));
   const places = tous.filter(c => c.lat != null && c.lon != null), sans = tous.filter(c => c.lat == null || c.lon == null);
   const compte = e => tous.filter(c => c.etat === e).length;
   const choisis = new Set(Object.keys(ETATS));
@@ -39,6 +50,7 @@ export async function ecranCarte(vue, titre, ouvrirDossier = () => {}, rebranche
     <p class="muet">${tous.length} Cleaner${tous.length > 1 ? "s" : ""} · ${places.length} sur la carte${sans.length ? ` · ${sans.length} sans adresse ni ville` : ""}. Cercle : zone d'intervention choisie par le Cleaner.</p>
     <div class="bo-carte-filtres">${Object.entries(ETATS).map(([k, [nom, coul]]) => `<label><input type="checkbox" data-etat="${k}" checked>
       <span class="bo-pastille" style="background:${coul}"></span>${nom} (${compte(k)})</label>`).join("")}
+      ${cesu.length ? `<label><input type="checkbox" data-cesu checked> <span class="bo-pastille" style="background:#fff;border:2px solid #3D7FE8"></span>Salariés CESU (${cesu.length})</label>` : ""}
       <label><input type="checkbox" data-zones checked> Afficher les zones</label></div>
     <div class="bo-carte" id="bo-carte"></div>
     <div class="bo-carte-liste"><table class="tableau-simple"><tr><th>Cleaner</th><th>Type</th><th>Adresse</th><th>Zone</th><th>Dossier</th><th>À vérifier</th></tr>
@@ -56,11 +68,12 @@ export async function ecranCarte(vue, titre, ouvrirDossier = () => {}, rebranche
   const dessiner = () => {
     couche.clearLayers(); marqueurs.clear();
     const zones = vue.querySelector("[data-zones]").checked;
-    const visibles = places.filter(c => choisis.has(c.etat));
+    const avecCesu = vue.querySelector("[data-cesu]")?.checked ?? true;
+    const visibles = places.filter(c => choisis.has(c.etat) && (avecCesu || !c.cesu));
     for (const c of visibles) {
       const coul = ETATS[c.etat][1];
       if (zones && c.zone_km) L.circle([c.zone_lat ?? c.lat, c.zone_lon ?? c.lon], { radius: c.zone_km * 1000, color: coul, weight: 1, fillColor: coul, fillOpacity: .06 }).addTo(couche);
-      const m = L.circleMarker([c.lat, c.lon], { radius: 9, color: "#fff", weight: 2, fillColor: coul, fillOpacity: 1, dashArray: c.precision_position === "commune" ? "3" : null })
+      const m = L.circleMarker([c.lat, c.lon], { radius: 9, color: c.cesu ? "#3D7FE8" : "#fff", weight: c.cesu ? 3 : 2, fillColor: coul, fillOpacity: 1, dashArray: c.precision_position === "commune" ? "3" : null })
         .bindPopup(`<div class="bo-popup"><b>${esc(c.prenom)} ${esc(c.nom)}</b>${c.raison_sociale ? `<br>${esc(c.raison_sociale)}` : ""}
           <p>${esc(TYPES[c.type] || c.type)} · ${ETATS[c.etat][0]}</p>
           <p>${esc(c.adresse || `${c.code_postal} ${c.ville}`)}${c.precision_position === "commune" ? "<br><small>Position approximative (commune d'intervention)</small>" : ""}</p>
@@ -79,6 +92,7 @@ export async function ecranCarte(vue, titre, ouvrirDossier = () => {}, rebranche
   carte.on("popupopen", e => e.popup.getElement()?.querySelector("[data-ouvrir]")?.addEventListener("click", ev => ouvrirDossier(ev.currentTarget.dataset.ouvrir)));
   vue.querySelectorAll("[data-etat]").forEach(c => c.onchange = () => { c.checked ? choisis.add(c.dataset.etat) : choisis.delete(c.dataset.etat); dessiner(); });
   vue.querySelector("[data-zones]").onchange = dessiner;
+  vue.querySelector("[data-cesu]")?.addEventListener("change", dessiner);
   vue.querySelectorAll("[data-ligne]").forEach(tr => tr.onclick = () => {
     const m = marqueurs.get(tr.dataset.ligne);
     if (m) { carte.setView(m.getLatLng(), 12); m.openPopup(); document.getElementById("bo-carte").scrollIntoView({ behavior: "smooth", block: "center" }); }
