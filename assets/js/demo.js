@@ -346,3 +346,16 @@ if (DEMO) {
   if (!DANS_CADRE) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bandeau); else bandeau(); }
   if (!location.hash) history.replaceState(null, "", location.pathname + location.search + DEMO_TYPES[DEMO].accueil);
 }
+
+// Partie 3 (03/12/2026) : robot de contrôle des écrans. Dans un cadre ouvert par le robot (?controle=<id>), les erreurs de la page
+// sont transmises au pilote, qui les met dans le rapport. Aucun effet hors de ces cadres.
+if (DEMO && DANS_CADRE) {
+  const idControle = (() => { try { return new URLSearchParams(location.search).get("controle"); } catch { return null; } })();
+  if (idControle) {
+    const envoyer = message => { try { parent.postMessage({ cleanerooControle: idControle, message }, location.origin); } catch { /* rien */ } };
+    addEventListener("error", e => envoyer(e.message || `Fichier non chargé : ${e.target?.src || e.target?.href || ""}`), true);
+    addEventListener("unhandledrejection", e => envoyer(`Promesse rejetée : ${e.reason?.message || e.reason}`));
+    const avant = console.error.bind(console);
+    console.error = (...a) => { envoyer(a.map(x => x?.message || String(x)).join(" ")); avant(...a); };
+  }
+}

@@ -12,6 +12,7 @@ import { SITUATIONS } from "./demo.js";
 import { ESPACES_DEMO, espaceDemo, ecransEspace, adresseEcran, APPAREILS, photoEspace,
   notificationsPour, emailsPour, ETAPES_SUIVI, messagesEtape } from "./demo-ecrans.js";
 import { baseDemo } from "./demo.js";
+import { TYPES_PROBLEMES, LANGUES_CONTROLE, nombreControles, lancerControle, resumeRapport, sauverRapport, lireRapport } from "./demo-controle.js";
 
 const CLE_ETAT = "cleaneroo-pilote";
 const racine = document.getElementById("pilote");
@@ -45,6 +46,7 @@ function barre() {
       <button type="button" class="pd-bouton ${etat.vue === "mur" ? "choisi" : ""}" data-vue-mur>${icone("agrandir")}${tr("Mur d'écrans")}</button>
       <button type="button" class="pd-bouton ${etat.vue === "messages" ? "choisi" : ""}" data-vue="messages">${icone("cloche")}${tr("Messages automatiques")}</button>
       <button type="button" class="pd-bouton ${etat.vue === "suivi" ? "choisi" : ""}" data-vue="suivi">${icone("repeter")}${tr("Réservation suivie")}</button>
+      <button type="button" class="pd-bouton ${etat.vue === "controle" ? "choisi" : ""}" data-vue="controle">${icone("recherche")}${tr("Contrôle des écrans")}</button>
       <button type="button" class="pd-bouton" data-zero>${icone("repeter")}${tr("Remettre à zéro")}</button>
       <button type="button" class="pd-bouton sortie" data-quitter>${tr("Quitter la démo")}</button>
     </nav></header>`;
@@ -102,9 +104,11 @@ function afficher() {
   racine.innerHTML = barre() + `<div class="pd-corps"></div>`;   // la barre d'abord : sa hauteur sert à dimensionner les cadres
   const corps = racine.querySelector(".pd-corps");
   if (etat.vue === "messages") { corps.innerHTML = `<p class="muet">${tr("Chargement…")}</p>`; vueMessages().then(h => { corps.innerHTML = h; brancherApercus(); }); }
+  else if (etat.vue === "controle") { corps.innerHTML = vueControle(); }
   else if (etat.vue === "suivi") { corps.innerHTML = `<p class="muet">${tr("Chargement…")}</p>`; vueSuivi().then(h => { corps.innerHTML = h; }); }
   else corps.innerHTML = etat.vue === "ecran" ? vueEcran() : etat.vue === "mur" ? vueMur() : sommaire();
   document.title = `${tr("Démo")} · ${tr(espaceDemo(etat.espace).nom)} · Cleaneroo`;
+  if (etat.vue === "ecran" && etat.surligner) surligner(etat.surligner);
 }
 const rechargerCadres = () => racine.querySelectorAll("iframe[data-cadre]").forEach(f => { try { f.contentWindow.location.reload(); } catch { f.src = f.src; } });
 /** Écran affiché dans un cadre (pour « Agrandir ») : son adresse actuelle, onglet compris. */
@@ -128,7 +132,11 @@ function brancher() {
     if (b.dataset.langueCadres) { try { sessionStorage.setItem("demo:cleaneroo-langue", b.dataset.langueCadres); } catch { /* rien */ } afficher(); return; }
     if (b.dataset.resa) { try { sessionStorage.setItem("cleaneroo-demo-resa", b.dataset.resa); } catch { /* rien */ } afficher(); return; }
     if (b.hasAttribute("data-vue-mur")) { etat.vue = "mur"; afficher(); return; }
-    if (b.dataset.vue) { arreterLecture(); etat.vue = b.dataset.vue; afficher(); return; }
+    if (b.hasAttribute("data-controle-lancer")) { demarrerControle(); return; }
+    if (b.hasAttribute("data-controle-arreter")) { controle.arret = true; return; }
+    if (b.hasAttribute("data-controle-rapide")) { etat.ctrl = { ...optionsControle(), langues: ["fr"], appareils: ["ordinateur", "telephone"] }; afficher(); return; }
+    if (b.dataset.voir) { voirProbleme(b.dataset.voir); return; }
+    if (b.dataset.vue) { arreterLecture(); etat.vue = b.dataset.vue; etat.surligner = null; afficher(); return; }
     if (b.hasAttribute("data-recevoir")) { recevoirMessages(); return; }
     if (b.hasAttribute("data-suivi-lancer")) { lancerSuivi(); return; }
     if (b.hasAttribute("data-suivi-suivante")) { etapeSuivante(); return; }
@@ -149,6 +157,8 @@ function brancher() {
     if (t.matches("[data-choix-espace]")) { etat = { ...etat, espace: t.value, ecran: null, vue: ["mur", "messages", "suivi"].includes(etat.vue) ? etat.vue : "ecran" };
       if (etat.vue === "mur" && !etat.mur.includes(t.value)) etat.mur = [t.value, ...etat.mur].slice(0, 4); afficher(); }
     if (t.matches("[data-choix-situation]")) { etat.situation = t.value; afficher(); }
+    if (t.matches("[data-ctrl]")) { const o = optionsControle(); o[t.dataset.ctrl] = [...racine.querySelectorAll(`[data-ctrl="${t.dataset.ctrl}"]:checked`)].map(x => x.value); etat.ctrl = o; afficher(); }
+    if (t.matches("[data-filtre]")) { etat.filtres = { ...(etat.filtres || {}), [t.dataset.filtre]: t.value }; afficher(); }
     if (t.matches("[data-choix-ecran]")) { etat.ecran = ecransEspace(etat.espace)[+t.value] || null; afficher(); }
     if (t.matches("[data-mur]")) {
       const liste = [...racine.querySelectorAll("[data-mur]:checked")].map(x => x.dataset.mur);
@@ -276,6 +286,81 @@ function basculerLecture() {
   if (lecture) { arreterLecture(); afficher(); return; }
   lecture = setInterval(() => { if (!etat.suivi || etat.suivi.etape >= ETAPES_SUIVI.length - 1) { arreterLecture(); afficher(); return; } etapeSuivante(); }, 7000);
   afficher();
+}
+
+/* ------------------------------------------------------------------ Partie 3 : contrôle automatique des écrans (demo-controle.js) */
+const controle = { enCours: false, arret: false, fait: 0, total: 0, tache: null, rapport: lireRapport() };
+const optionsControle = () => ({ espaces: ESPACES_DEMO.map(e => e.type), langues: [...LANGUES_CONTROLE], appareils: Object.keys(APPAREILS), ...(etat.ctrl || {}) });
+const nomAppareil = k => tr(APPAREILS[k]?.nom || k);
+function vueControle() {
+  const o = optionsControle(), n = nombreControles(o.espaces, o.langues, o.appareils);
+  const cases = (cle, liste) => liste.map(([v, nom]) => `<label><input type="checkbox" data-ctrl="${cle}" value="${v}" ${o[cle].includes(v) ? "checked" : ""} ${controle.enCours ? "disabled" : ""}> ${nom}</label>`).join("");
+  const intro = `<section class="pd-intro"><h1>${tr("Contrôle des écrans")}</h1>
+    <p class="muet">${tr("Le robot ouvre chaque écran de chaque espace, dans les langues et les appareils choisis, et relève les textes non traduits, les débordements, les liens cassés et les erreurs. Il signale seulement : il ne corrige rien.")}</p></section>
+    <div class="pc-options">
+      <div><b>${tr("Espaces")}</b><div class="pd-mur-choix">${cases("espaces", ESPACES_DEMO.map(e => [e.type, esc(tr(e.nom))]))}</div></div>
+      <div><b>${tr("Langues")}</b><div class="pd-mur-choix">${cases("langues", LANGUES_CONTROLE.map(l => [l, `<span class="drapeau">${LANGUES[l].drapeau}</span> ${l.toUpperCase()}`]))}</div></div>
+      <div><b>${tr("Appareils")}</b><div class="pd-mur-choix">${cases("appareils", Object.keys(APPAREILS).map(k => [k, esc(nomAppareil(k))]))}</div></div>
+      <div class="pd-suivi-actions">${controle.enCours
+        ? `<button type="button" class="bouton secondaire" data-controle-arreter>${tr("Arrêter")}</button>`
+        : `<button type="button" class="bouton" data-controle-lancer ${n ? "" : "disabled"}>${icone("recherche")} ${tr("Lancer le contrôle")} (${n} ${tr("écrans")})</button>
+           <button type="button" class="bouton secondaire" data-controle-rapide>${tr("Contrôle rapide")}</button>`}
+        <span class="petit muet">${tr("Situation contrôlée :")} ${esc(tr(SITUATIONS[etat.situation].nom))} · ${tr("environ")} ${Math.max(1, Math.round(n * 3.5 / 3 / 60))} min</span></div></div>
+    ${controle.enCours ? `<div class="pc-progres"><div style="width:${controle.total ? Math.round(controle.fait / controle.total * 100) : 0}%"></div></div>
+      <p class="petit muet">${controle.fait} / ${controle.total}${controle.tache ? ` · ${esc(tr(espaceDemo(controle.tache.espace).nom))} · ${esc(tr(controle.tache.ecran.nom))} · ${controle.tache.langue.toUpperCase()} · ${esc(nomAppareil(controle.tache.appareil))}` : ""}</p>` : ""}`;
+  return intro + (controle.rapport ? vueRapport(controle.rapport) : `<p class="carte">${tr("Aucun contrôle lancé pour l'instant.")}</p>`);
+}
+function vueRapport(r) {
+  const R = resumeRapport(r), f = etat.filtres || {};
+  const garder = x => (!f.espace || x.espace === f.espace) && (!f.langue || x.langue === f.langue) && (!f.appareil || x.appareil === f.appareil);
+  const lignes = r.resultats.map((x, i) => ({ ...x, n: i, problemes: x.problemes.map((p, j) => ({ ...p, j })).filter(p => !f.type || p.type === f.type) })).filter(x => garder(x) && x.problemes.length);
+  const select = (cle, liste) => `<select data-filtre="${cle}"><option value="">${tr("Tous")}</option>${liste.map(([v, n]) => `<option value="${v}" ${f[cle] === v ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>`;
+  const parEspace = ESPACES_DEMO.map(e => [e, lignes.filter(x => x.espace === e.type)]).filter(([, l]) => l.length);
+  const date = new Date(r.date).toLocaleString();
+  return `<h2 class="pd-h2">${tr("Dernier rapport")} · ${esc(date)}${r.complet ? "" : ` · ${tr("interrompu")}`}</h2>
+    <div class="pc-resume">
+      <div><b>${R.controles}</b>${tr("écrans contrôlés")}</div><div class="${R.problemes ? "alerte" : "ok"}"><b>${R.problemes}</b>${tr("problèmes")}</div>
+      <div class="ok"><b>${R.sains}</b>${tr("écrans sans problème")}</div><div><b>${Math.round(r.duree / 60)} min</b>${tr("durée")}</div></div>
+    <div class="pc-types">${Object.entries(R.parType).map(([t, n]) => `<span class="pc-type ${t}">${esc(tr(TYPES_PROBLEMES[t] || t))} · ${n}</span>`).join("")}</div>
+    <div class="pc-filtres">${tr("Espace")} ${select("espace", ESPACES_DEMO.map(e => [e.type, tr(e.nom)]))}
+      ${tr("Langue")} ${select("langue", LANGUES_CONTROLE.map(l => [l, l.toUpperCase()]))}
+      ${tr("Appareil")} ${select("appareil", Object.keys(APPAREILS).map(k => [k, nomAppareil(k)]))}
+      ${tr("Type")} ${select("type", Object.entries(TYPES_PROBLEMES).map(([k, v]) => [k, tr(v)]))}</div>
+    ${parEspace.length ? parEspace.map(([e, l]) => `<section class="pc-espace"><h3><i style="--couleur:${e.couleur}"></i>${esc(tr(e.nom))} · ${l.reduce((s, x) => s + x.problemes.length, 0)}</h3>
+      ${l.map(x => `<div class="pc-ecran"><h4>${esc(tr(x.ecran))} <small>${x.langue.toUpperCase()} · ${esc(nomAppareil(x.appareil))}</small></h4><ul>
+        ${x.problemes.map(p => `<li><span class="pc-type ${p.type}">${esc(tr(TYPES_PROBLEMES[p.type] || p.type))}</span> ${esc(p.detail)}
+          <button type="button" class="pd-voir" data-voir="${x.n}:${p.j}">${tr("Voir")} ›</button></li>`).join("")}</ul></div>`).join("")}</section>`).join("")
+      : `<p class="carte">${tr("Aucun problème trouvé avec ces filtres.")}</p>`}`;
+}
+async function demarrerControle() {
+  const o = optionsControle();
+  Object.assign(controle, { enCours: true, arret: false, fait: 0, total: nombreControles(o.espaces, o.langues, o.appareils), tache: null });
+  afficher();
+  let dernier = 0;
+  const r = await lancerControle({ ...o, situation: etat.situation, arret: () => controle.arret,
+    surProgres: (fait, total, tache) => { Object.assign(controle, { fait, total, tache }); if (Date.now() - dernier > 700 && etat.vue === "controle") { dernier = Date.now(); afficher(); } } });
+  controle.rapport = sauverRapport(r);
+  controle.enCours = false;
+  if (etat.vue === "controle") afficher();
+}
+function voirProbleme(cle) {
+  const [i, j] = cle.split(":").map(Number), x = controle.rapport?.resultats[i], p = x?.problemes[j];
+  if (!x) return;
+  try { sessionStorage.setItem("demo:cleaneroo-langue", x.langue); } catch { /* rien */ }
+  etat = { ...etat, vue: "ecran", espace: x.espace, appareil: x.appareil, ecran: ecransEspace(x.espace)[x.i] || null, surligner: p?.selecteur || null };
+  afficher();
+}
+/** Entoure l'élément en cause dans le cadre de la vue écran, une fois la page prête. */
+function surligner(sel) {
+  const f = racine.querySelector("iframe[data-cadre]"); if (!f || !sel) return;
+  f.addEventListener("load", () => {
+    let essais = 0;
+    const chercher = () => { try {
+      const el = f.contentDocument.querySelector(sel);
+      if (el) { el.scrollIntoView({ block: "center" }); el.style.outline = "4px solid #E5603A"; el.style.outlineOffset = "3px"; return; }
+    } catch { return; } if (++essais < 16) setTimeout(chercher, 500); };
+    setTimeout(chercher, 800);
+  }, { once: true });
 }
 
 /* ------------------------------------------------------------------ Accès : administrateurs seulement */
