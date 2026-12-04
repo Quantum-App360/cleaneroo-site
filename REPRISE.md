@@ -52,6 +52,13 @@ Mise à jour : 4 décembre 2026, parties 1 à 4 faites (SQL de la partie 4 à ex
 - **Back-office** : rubrique « À corriger (démo) » dans Réglages (`assets/js/gestion-notes.js`). Elle propose des filtres à faire, en cours, corrigé et toutes, le changement d'état, la suppression avec la capture, et « Ouvrir dans la démo » (`/demo.html?note=<id>`, qui remet l'écran, la situation, l'appareil et la langue).
 - **Tests** : 748 sur 748 réussis.
 
+## Fait : espace « Visiteur (pas connecté) » (4 décembre)
+
+- 8ᵉ carte du sommaire : le site tel qu'un visiteur le découvre. Type `visiteur` dans `demo.js`, sans session : une inscription s'arrête à « vérifiez vos e-mails », une connexion affiche une erreur claire. Ses écrans : accueil, prestations, prix, comment ça marche, devenir Cleaner, qui sommes-nous, créer mon espace, se connecter.
+- Contrôlé par le robot (96 écrans). Deux vrais défauts du site public ont été corrigés :
+  - le nom du logo pour les lecteurs d'écran n'était pas traduit ;
+  - une phrase de la page Devenir Cleaner restait en français : une clé de traduction commençait par une espace, et le dictionnaire accepte maintenant aussi la clé rognée.
+
 ## Reste à faire
 
 - **Exécuter `outils/base-notes-demo.sql`** dans Supabase (SQL Editor), puis essayer une vraie note avec sa capture.

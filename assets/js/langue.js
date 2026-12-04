@@ -28,7 +28,8 @@ const IDX = { en: 0, it: 1, es: 2 }[langue];
 const T = IDX === undefined ? [] : (await import("./traductions.js")).T;
 
 const DICO = new Map();
-if (IDX !== undefined) for (const l of T) DICO.set(l[0], l[IDX + 1]);
+// Clé et traduction rognées : une ligne écrite avec une espace au début (« : la création… ») est aussi trouvée, car la recherche se fait sur le texte rogné (robot de contrôle, 04/12/2026).
+if (IDX !== undefined) for (const l of T) { DICO.set(l[0], l[IDX + 1]); const k = String(l[0]).trim(); if (k !== l[0] && !DICO.has(k)) DICO.set(k, String(l[IDX + 1] ?? "").trim()); }
 // Phrases longues cherchées aussi à l'intérieur des textes composés (ex. « Ouverture le … . Soyez prêts … »).
 let PHRASES = null;
 

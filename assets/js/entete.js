@@ -121,7 +121,7 @@ export function rendreEntete(p) {
   nav.innerHTML = [...LIENS[type === "visiteur" && cleaneur ? "visiteurCleaneur" : type], ...autres].map(lien).join("") + `<div class="nav-compte">${html}</div>`;
   // Logo : une fois connecté, il ramène à son espace (et non à la page d'accueil du site, toujours accessible depuis « Mon suivi »).
   const accueil = ACCUEIL_ESPACE[type] || "#/";
-  document.querySelectorAll(".entete .marque").forEach(m => { m.setAttribute("href", b + accueil); m.setAttribute("aria-label", type === "visiteur" ? "Cleaneroo, accueil" : tr("Mon espace")); });
+  document.querySelectorAll(".entete .marque").forEach(m => { m.setAttribute("href", b + accueil); m.setAttribute("aria-label", type === "visiteur" ? tr("Cleaneroo, accueil") : tr("Mon espace")); });
   document.body.dataset.espace = type;
   document.body.classList.toggle("acces-cleaneur", type === "cleaneur" && cleaneur);
   traduire(nav); traduire(actions);

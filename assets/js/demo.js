@@ -31,6 +31,8 @@ export const DEMO_TYPES = {
   cesu: { nom: "Salarié(e) CESU", espace: "particulier", role: "client", accueil: "#/emploi-cesu" },
   // Partie 2 (03/12/2026) : back-office fictif du pilote (gestion.html?demo=admin), pour suivre une réservation de tous les côtés.
   admin: { nom: "Back-office", espace: "admin", role: "admin", accueil: "" },
+  // 04/12/2026 : visiteur pas connecté (accueil public, prestations, inscription), dans la démo et le contrôle des écrans.
+  visiteur: { nom: "Visiteur (pas connecté)", espace: "particulier", role: "client", accueil: "#/", deconnecte: true },
 };
 const CLE = "cleaneroo-demo";
 
@@ -263,7 +265,19 @@ export function clientDemo() {
       ? [{ id: "demo-l1", statut: "OUVERT", genre: "QUALITE", motif: "AUTRE", cree_le: jour(0, 9), decision: null, montant_decide_c: null }] : [],
   };
   const majDemande = (ref, champs) => { const T = lireBase(); const d = T.demandes.find(x => x.reference === ref); if (!d) return false; Object.assign(d, champs); sauver(T, "demandes"); return true; };
-  return {
+  // Visiteur : personne n'est connecté ; une inscription ou une connexion s'arrête à l'écran « vérifiez vos e-mails » / à une erreur claire.
+  if (DEMO_TYPES[DEMO].deconnecte) {
+    const aucun = { data: { session: null, user: null }, error: null };
+    return { ...clientDemoConnecte(), auth: {
+      getSession: async () => aucun, getUser: async () => aucun, refreshSession: async () => aucun,
+      onAuthStateChange: (f) => { setTimeout(() => f("INITIAL_SESSION", null), 0); return { data: { subscription: { unsubscribe() {} } } }; },
+      signOut: async () => ({ error: null }), signUp: async () => ({ data: { user: { ...user, identities: [{}] }, session: null }, error: null }),
+      signInWithPassword: async () => ({ data: { session: null, user: null }, error: { message: "Démo : la connexion est désactivée pour le visiteur." } }),
+      signInWithOAuth: async () => ({ error: { message: "Indisponible en démo" } }), verifyOtp: async () => ({ data: { session: null, user: null }, error: { message: "Démo : code non vérifié." } }),
+      resetPasswordForEmail: async () => ({ error: null }), resend: async () => ({ error: null }), updateUser: async () => ({ data: { user: null }, error: null }) } };
+  }
+  return clientDemoConnecte();
+  function clientDemoConnecte() { return {
     auth: {
       getSession: async () => ({ data: { session }, error: null }), getUser: async () => ({ data: { user }, error: null }),
       onAuthStateChange: (f) => { setTimeout(() => f("SIGNED_IN", session), 0); return { data: { subscription: { unsubscribe() {} } } }; },
@@ -288,7 +302,7 @@ export function clientDemo() {
       getPublicUrl: () => ({ data: { publicUrl: "/assets/img/logo-complet-nuit.png" } }), remove: async () => ({ error: null }) }) },
     functions: { invoke: async () => ({ data: {}, error: null }) },
     channel: () => { const c = { on: () => c, subscribe: () => c, unsubscribe: () => {} }; return c; }, removeChannel: () => {},
-  };
+  }; }
 }
 // Mur d'écrans : quand un autre cadre écrit dans la base commune, ce cadre se redessine (sauf s'il est en cours d'utilisation).
 if (DEMO && canal) {
@@ -341,7 +355,7 @@ if (DEMO) {
   const P = profilDemo(DEMO, SITUATION);
   // Écran demandé par le pilote : onglet d'une page d'espace (?onglet=planning&espace=pro).
   try { const u = new URLSearchParams(location.search), o = u.get("onglet"), e = u.get("espace"); if (o && e) localStorage.setItem(`cleaneroo-sous-onglet-${e}`, o); } catch { /* rien */ }
-  localStorage.setItem("cleaneroo-moi", JSON.stringify({ id: P.id, prenom: P.prenom, role: P.role, espace: P.espace, statuts: P.statuts, abonnePro: false, secteur: P.secteur, aSiret: !!P.siret }));
+  if (DEMO_TYPES[DEMO].deconnecte) localStorage.removeItem("cleaneroo-moi"); else localStorage.setItem("cleaneroo-moi", JSON.stringify({ id: P.id, prenom: P.prenom, role: P.role, espace: P.espace, statuts: P.statuts, abonnePro: false, secteur: P.secteur, aSiret: !!P.siret }));
   if (DEMO !== "tout" && DEMO_TYPES[DEMO].role === "cleaneur") localStorage.setItem("cleaneroo-mode", "cleaneur");
   if (!DANS_CADRE) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bandeau); else bandeau(); }
   if (!location.hash) history.replaceState(null, "", location.pathname + location.search + DEMO_TYPES[DEMO].accueil);

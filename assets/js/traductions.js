@@ -6188,4 +6188,6 @@ export const T = [
   ["Note enregistrée", "Note saved", "Nota salvata", "Nota guardada"],
   ["Elle est dans la liste « À corriger » du back-office.", "It is in the back office's “To fix” list.", "È nella lista « Da correggere » del back-office.", "Está en la lista « Por corregir » del back-office."],
   ["Annuler", "Cancel", "Annulla", "Cancelar"],
+  ["Visiteur (pas connecté)", "Visitor (not signed in)", "Visitatore (non connesso)", "Visitante (sin conectar)"],
+  ["Le site tel qu'une personne le découvre avant de créer son espace : accueil, prestations, prix, inscription.", "The site as someone discovers it before creating their space: home, services, prices, sign-up.", "Il sito come lo scopre una persona prima di creare il suo spazio: home, servizi, prezzi, iscrizione.", "El sitio tal como lo descubre una persona antes de crear su espacio: inicio, servicios, precios, inscripción."],
 ];

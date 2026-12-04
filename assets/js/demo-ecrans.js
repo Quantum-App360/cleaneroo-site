@@ -5,6 +5,8 @@ import { entreesMenu, entreesSecondaires } from "./menu-lateral.js";
 
 /** Les 7 espaces de la démo, dans l'ordre du sommaire. type = type de démo (demo.js), menu = espace des menus de l'app. */
 export const ESPACES_DEMO = [
+  { type: "visiteur", nom: "Visiteur (pas connecté)", menu: null, cote: "client", icone: "recherche", couleur: "#5B6B73",
+    phrase: "Le site tel qu'une personne le découvre avant de créer son espace : accueil, prestations, prix, inscription." },
   { type: "particulier", nom: "Particulier", menu: "particulier", cote: "client", icone: "logement", couleur: "#0A9BD6",
     phrase: "Pour les particuliers qui font nettoyer leur logement, une fois ou chaque semaine." },
   { type: "entreprise", nom: "Professionnel (bureaux, commerces)", menu: "entreprise", cote: "client", icone: "bureaux", couleur: "#3D7FE8",
@@ -25,12 +27,18 @@ export const espaceDemo = type => ESPACES_DEMO.find(e => e.type === type) || ESP
 /** Photo de l'espace (images des espaces du 3 décembre 2026). */
 const PHOTOS = { particulier: "client-particulier", entreprise: "client-entreprise", hotellerie: "client-hotellerie", pro: "client-pro",
   cleaneur: "cleaner-independant", societe: "cleaner-societe", cesu: "cleaner-cesu" };
-export const photoEspace = (type, petite = true) => `/assets/img/espaces/${PHOTOS[type] || PHOTOS.particulier}${petite ? "-640" : ""}.webp`;
+export const photoEspace = (type, petite = true) => type === "visiteur" ? `/assets/img/client-accueil-780.webp`
+  : `/assets/img/espaces/${PHOTOS[type] || PHOTOS.particulier}${petite ? "-640" : ""}.webp`;
 
 /** Espace Salarié CESU : pas de menu d'espace dans l'app, ses écrans sont listés ici (routes de emploi-cesu.js). */
 const ECRANS_CESU = [["#/emploi-cesu", "Mon espace Emploi CESU", "logement"], ["#/emploi-cesu/profil", "Mon profil d'emploi", "cleaneurs"],
   ["#/emploi-cesu/compte", "Mon compte", "equipe"], ["#/devenir-cleaneur/cesu", "Présentation de l'emploi CESU", "document"],
   ["#/messages", "Messages", "message"], ["#/notifications", "Notifications", "cloche"], ["#/aide", "Aide et assistance", "message"]];
+
+/** Visiteur pas connecté : les pages publiques (routes de app.js et liens de l'en-tête, entete.js). */
+const ECRANS_VISITEUR = [["#/", "Accueil", "logement"], ["#/prestations", "Nos prestations", "instantane"], ["#/estimer", "Estimer mon prix", "paiement"],
+  ["#/comment-ca-marche", "Comment ça marche", "document"], ["#/devenir-cleaneur", "Devenir Cleaner", "cleaneurs"], ["#/qui-sommes-nous", "Qui sommes-nous ?", "equipe"],
+  ["#/compte/creer", "Créer mon espace", "ajouter"], ["#/compte", "Se connecter", "cle"]];
 
 /**
  * Écrans d'un espace : { nom, route, icone, onglet, espaceOnglet }.
@@ -38,6 +46,7 @@ const ECRANS_CESU = [["#/emploi-cesu", "Mon espace Emploi CESU", "logement"], ["
  */
 export function ecransEspace(type) {
   const e = espaceDemo(type);
+  if (type === "visiteur") return ECRANS_VISITEUR.map(([route, nom, icone]) => ({ nom, route, icone, onglet: null, espaceOnglet: null }));
   const brut = e.menu ? [...entreesMenu(e.menu, !!e.societe), ...entreesSecondaires(e.menu)] : ECRANS_CESU;
   const vus = new Set(), liste = [];
   for (const [route, nom, icone, onglet] of brut) {
