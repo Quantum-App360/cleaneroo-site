@@ -83,7 +83,8 @@ function vueEcran() {
   return `<div class="pd-ecran-titre"><h1>${esc(tr(e.nom))}</h1>
       <label class="pd-champ" style="color:var(--texte2)">${tr("Écran")}<select data-choix-ecran style="color:var(--texte);background:#fff;border-color:var(--separateur)">
         ${!choisi && etat.ecran ? `<option selected>${esc(etat.ecran.route)}</option>` : ""}
-        ${ecrans.map((x, i) => `<option value="${i}" ${x === choisi ? "selected" : ""}>${esc(tr(x.nom))}</option>`).join("")}</select></label></div>
+        ${ecrans.map((x, i) => `<option value="${i}" ${x === choisi ? "selected" : ""}>${esc(tr(x.nom))}</option>`).join("")}</select></label>
+      <button type="button" class="bouton secondaire" data-note="${e.type}">${icone("document")} ${tr("Note sur cet écran")}</button></div>
     <div class="pd-scene">${cadre(e.type, ecran, racine.clientWidth - 44, hauteurUtile())}</div>`;
 }
 
@@ -94,7 +95,8 @@ function vueMur() {
     <div class="pd-mur-choix">${choix}</div>
     <div class="pd-mur" style="grid-template-columns:repeat(${n}, minmax(0, 1fr))">${etat.mur.map(t => `<div class="pd-tuile-mur">
       <header><b><i style="--couleur:${espaceDemo(t).couleur}"></i>${esc(tr(espaceDemo(t).nom))}</b>
-        <button type="button" class="pd-bouton" data-agrandir="${t}">${icone("agrandir")}${tr("Agrandir")}</button></header>
+        <span style="display:flex;gap:6px"><button type="button" class="pd-bouton" data-note="${t}" title="${esc(tr("Note sur cet écran"))}">${icone("document")}</button>
+        <button type="button" class="pd-bouton" data-agrandir="${t}">${icone("agrandir")}${tr("Agrandir")}</button></span></header>
       <div class="pd-scene">${cadre(t, null, colonne, hauteurUtile() - 70)}</div></div>`).join("")}</div>`;
 }
 
@@ -141,6 +143,7 @@ function brancher() {
     if (b.hasAttribute("data-suivi-lancer")) { lancerSuivi(); return; }
     if (b.hasAttribute("data-suivi-suivante")) { etapeSuivante(); return; }
     if (b.hasAttribute("data-suivi-lecture")) { basculerLecture(); return; }
+    if (b.dataset.note) { ouvrirNote(b.dataset.note); return; }
     if (b.dataset.agrandir) { etat = { ...etat, vue: "ecran", espace: b.dataset.agrandir, ecran: ecranDuCadre(b.dataset.agrandir) }; afficher(); return; }
     if (b.hasAttribute("data-zero")) {
       if (!confirm(tr("Remettre la démo à zéro ? Les actions faites dans la démo (réservations, logements…) seront effacées."))) return;
@@ -363,6 +366,66 @@ function surligner(sel) {
   }, { once: true });
 }
 
+/* ------------------------------------------------------------------ Partie 4 : notes sur les écrans (table notes_demo, back-office « À corriger ») */
+/** Capture de l'écran affiché dans un cadre (html2canvas-pro, chargé à la demande). null si impossible : la note part sans capture. */
+async function captureCadre(f) {
+  try {
+    const w = f.contentWindow, { default: h2c } = await import("https://cdn.jsdelivr.net/npm/html2canvas-pro@1/+esm");
+    const c = await h2c(w.document.documentElement, { x: w.scrollX, y: w.scrollY, width: w.innerWidth, height: w.innerHeight, windowWidth: w.innerWidth, windowHeight: w.innerHeight, scale: 1, logging: false, useCORS: true });
+    return await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.8));
+  } catch (e) { console.warn("capture impossible", e); return null; }
+}
+function ouvrirNote(type) {
+  const f = racine.querySelector(`iframe[data-cadre="${type}"]`); if (!f) return;
+  const ici = ecranDuCadre(type) || { route: "#/", onglet: null };   // adresse et onglet d'espace réellement affichés dans le cadre
+  const route = `${ici.route}${ici.onglet ? `|${ici.onglet}` : ""}`;
+  const ecran = (ecransEspace(type).find(x => x.route === ici.route && (x.onglet || null) === (ici.onglet || null))
+    || ecransEspace(type).find(x => x.route === ici.route && !x.onglet))?.nom || ici.route;
+  const d = document.createElement("dialog");
+  d.className = "pd-dialogue";
+  d.innerHTML = `<form method="dialog"><h2>${tr("Note sur cet écran")}</h2>
+    <p class="petit muet">${esc(tr(espaceDemo(type).nom))} · ${esc(tr(ecran))} · ${esc(tr(SITUATIONS[etat.situation].nom))} · ${esc(tr(APPAREILS[etat.appareil].nom))} · ${langueCadres().toUpperCase()}</p>
+    <label class="champ">${tr("Ce qu'il faut corriger")}<textarea name="texte" rows="4" required maxlength="2000" placeholder="${esc(tr("Par exemple : texte pas clair, bouton mal placé…"))}"></textarea></label>
+    <label class="petit" style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" name="capture" checked> ${tr("Joindre une capture de l'écran")}</label>
+    <p class="erreur petit" data-erreur hidden></p>
+    <div class="pd-suivi-actions"><button type="submit" class="bouton" value="ok">${tr("Enregistrer la note")}</button><button type="button" class="bouton secondaire" data-fermer>${tr("Annuler")}</button></div></form>`;
+  document.body.appendChild(d); d.showModal();
+  d.querySelector("[data-fermer]").onclick = () => { d.close(); d.remove(); };
+  d.querySelector("form").onsubmit = async ev => {
+    ev.preventDefault();
+    const fd = new FormData(ev.target), texte = String(fd.get("texte") || "").trim(), err = d.querySelector("[data-erreur]");
+    if (!texte) return;
+    const bouton = d.querySelector("[type=submit]"); bouton.disabled = true; bouton.textContent = tr("Enregistrement…");
+    let capture = null;
+    if (fd.get("capture")) {
+      d.style.visibility = "hidden";
+      const blob = await captureCadre(f);
+      d.style.visibility = "";
+      if (blob) {
+        const chemin = `${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.jpg`;
+        const { error } = await supabase.storage.from("notes-demo").upload(chemin, blob, { contentType: "image/jpeg" });
+        if (!error) capture = chemin;
+      }
+    }
+    const { error } = await supabase.from("notes_demo").insert({ espace: type, situation: etat.situation, appareil: etat.appareil, langue: langueCadres(), ecran, route, texte, capture });
+    if (error) { err.hidden = false; err.textContent = `${tr("La note n'a pas pu être enregistrée.")} ${error.message}`; bouton.disabled = false; bouton.textContent = tr("Enregistrer la note"); return; }
+    d.innerHTML = `<h2>${tr("Note enregistrée")}</h2><p>${tr("Elle est dans la liste « À corriger » du back-office.")}</p><button type="button" class="bouton" data-fermer>${tr("Fermer")}</button>`;
+    d.querySelector("[data-fermer]").onclick = () => { d.close(); d.remove(); };
+  };
+}
+/** Ouverture depuis le back-office (« Ouvrir dans la démo ») : /demo.html?note=<id> remet l'espace, la situation, l'appareil, la langue et l'écran. */
+async function ouvrirDepuisNote(id) {
+  try {
+    const { data: n } = await supabase.from("notes_demo").select("*").eq("id", id).maybeSingle();
+    if (!n) return;
+    if (n.langue) sessionStorage.setItem("demo:cleaneroo-langue", n.langue);
+    etat = { ...etat, vue: "ecran", espace: n.espace, situation: SITUATIONS[n.situation] ? n.situation : etat.situation, appareil: APPAREILS[n.appareil] ? n.appareil : etat.appareil,
+      ecran: (() => { const [r, o] = String(n.route || "#/").split("|"); const m = r.match(/^#\/compte\/([a-z]+)/);
+        return ecransEspace(n.espace).find(x => x.route === r && (x.onglet || null) === (o || null)) || { route: r, onglet: o || null, espaceOnglet: o && m ? m[1] : null, nom: n.ecran }; })() };
+    history.replaceState(null, "", "/demo.html");
+  } catch { /* note introuvable : sommaire */ }
+}
+
 /* ------------------------------------------------------------------ Accès : administrateurs seulement */
 async function demarrer() {
   // supabase.rpc() renvoie une requête « thenable » sans .catch : on l'attend dans un try (sinon la page reste sur « Chargement »).
@@ -375,6 +438,8 @@ async function demarrer() {
     return;
   }
   brancher();
+  const note = new URLSearchParams(location.search).get("note");
+  if (note) await ouvrirDepuisNote(note);
   afficher();
 }
 demarrer().catch(e => {

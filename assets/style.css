@@ -3126,7 +3126,7 @@ body.sans-rappel .entete .rappel-entete { display: none; }   /* jamais pendant l
 }
 
 /* Espace Cleaneur : hiérarchie du tableau de bord, planning, préférences (prompt 4, lot 6) */
-.niveau-tdb { display: grid; gap: var(--esp-3); margin: 0 0 var(--esp-6, 28px); }
+.niveau-tdb { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--esp-3); margin: 0 0 var(--esp-6, 28px); }
 .titre-niveau { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0; font-size: clamp(20px, 2.2vw, 24px); letter-spacing: -.02em; }
 .titre-niveau .date-niveau { font-size: 14px; font-weight: 600; color: var(--texte2); }
 .niveau-tdb.urgent .titre-niveau { color: var(--erreur); align-items: center; }
@@ -4454,10 +4454,10 @@ body.mode-cleaneur .titre-niveau { color: var(--texte); }
 .pro-serre { color: #A23B2C; }
 .ht-prix small.muet { font-weight: 400; }
 /* Outils avancés conciergeries et SCI (03/12/2026) */
-.outils-pro { display: grid; gap: 14px; }
+.outils-pro { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }   /* minmax(0) : une carte large (prévision 30 jours) ne pousse plus la page hors de l’écran */
 .outil-pro h3 { margin: 0 0 2px; font-size: 18px; } .outil-pro h4 { margin: 14px 0 6px; }
 .op-entete { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 10px; } .op-entete p { margin: 0; }
-.op-barres { display: grid; grid-template-columns: repeat(30, 1fr); gap: 3px; align-items: end; height: 110px; margin: 8px 0 12px; }
+.op-barres { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 3px; align-items: end; height: 110px; margin: 8px 0 12px; }
 .op-barre { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; text-align: center; }
 .op-barre i { display: block; min-height: 3px; border-radius: 4px 4px 0 0; background: linear-gradient(#2BC4B4, #12434A); }
 .op-barre.charge i { background: linear-gradient(#F2C27B, #C77A1F); } .op-barre small { font-size: 10px; color: var(--texte-doux, #5b6b73); }
@@ -4514,3 +4514,10 @@ button.pro-etat, a.pro-etat { border: 0; cursor: pointer; text-decoration: none;
 .bandeau-espace .tableau-entete { margin: 0; align-items: flex-end; }
 .bandeau-espace .cesu-entete { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .bandeau-espace > p { margin: 8px 0 0; }
+
+/* Prévision 30 jours (conciergerie) : tient dans un téléphone ou une tablette (robot de contrôle, 04/12/2026). */
+.op-barre { min-width: 0; } .op-barre small { overflow: hidden; }
+@media (max-width: 600px) { .op-barre:nth-child(even) small { visibility: hidden; } }
+/* Créneaux CESU : sur téléphone, le tableau défile dans son cadre au lieu d'élargir la page (italien, mots longs). */
+.cesu-creneaux { min-width: 0; max-width: 100%; overflow-x: auto; }
+@media (max-width: 600px) { .cesu-creneaux th, .cesu-creneaux td { padding: 4px 5px; font-size: 12px; } }

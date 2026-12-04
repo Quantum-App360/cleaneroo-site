@@ -720,7 +720,7 @@ function blocDossier(p, docs) {
         <b>${d.nom}</b>${d.obligatoire ? "" : ` <span class="petit">(facultatif)</span>`}<div class="petit">${d.aide}</div>
         ${liste.map(x => `<div class="petit" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px">
           <button type="button" class="lien-bouton" style="padding:0;min-height:36px" data-voir="${esc(x.chemin)}">Voir le document</button>
-          <span class="tampon">${STATUT_DOC[x.statut]}</span>${x.motif ? `<span class="erreur">${esc(x.motif)}</span>` : ""}
+          <span class="tampon">${STATUT_DOC[x.statut] || esc(x.statut || "")}</span>${x.motif ? `<span class="erreur">${esc(x.motif)}</span>` : ""}
           ${x.statut !== "ACCEPTE" && modifiable ? `<button type="button" class="lien-bouton" style="padding:0;min-height:36px;color:var(--erreur)" data-retirer="${x.id}">Retirer</button>` : ""}</div>`).join("")}
         ${modifiable && ["identite", "rc_pro", "urssaf", "certibiocide"].includes(d.type) ? `<label class="champ petit" style="max-width:240px;margin-top:6px">${tr("Valable jusqu'au (facultatif)")}<input type="date" data-expire="${d.type}"></label>` : ""}
         ${d.camera ? (modifiable || !liste.some(x => x.statut !== "REFUSE") ? `<div class="boutons-photo"><label class="bouton secondaire">${icone("photo")} ${tr("Prendre ma photo")}<input type="file" accept="image/*" capture="user" hidden data-doc="${d.type}"></label></div>` : "")

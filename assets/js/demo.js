@@ -166,7 +166,7 @@ export function baseDemo(situation = "actif") {
   if (situation === "probleme") notifications.push(
     { id: "demo-n2", destinataire: ID, espace: "client", type: "paiement", niveau: "urgent", titre: "Paiement refusé", texte: "Votre banque a refusé le paiement de la réservation DEMO-104. Mettez à jour votre moyen de paiement.", cree_le: jour(0, 7), lu: false, archivee_le: null, reference: "DEMO-104" },
     { id: "demo-n3", destinataire: ID, espace: "cleaneur", type: "alerte", niveau: "urgent", titre: "Compte suspendu", texte: "Votre compte Cleaner est suspendu après un nouvel avertissement. Contactez le support.", cree_le: jour(-1, 18), lu: false, archivee_le: null, reference: null });
-  const statutDoc = situation === "verification" ? "A_VERIFIER" : "VALIDE";
+  const statutDoc = situation === "verification" ? "A_VERIFIER" : "ACCEPTE";   // statuts réels : A_VERIFIER, ACCEPTE, REFUSE (compte.js)
   return {
     biens: biens.map(b => ({ id: b.id, client_id: ID, espace_demo: b.espace_demo, donnees: b })),
     demandes, notifications,

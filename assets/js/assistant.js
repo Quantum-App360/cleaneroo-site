@@ -158,7 +158,7 @@ function styles() {
     .liens-a,.choix-a,.resolu-a{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
     .choix-a button,.resolu-a button{min-height:38px;padding:0 14px;border-radius:999px;border:1.5px solid var(--separateur,#d5e2e2);background:var(--fond,#fff);font:inherit;font-weight:700;font-size:14px;cursor:pointer;color:inherit}
     .choix-a button:hover,.resolu-a button:hover{border-color:var(--primaire,#1F8A80)}
-    .saisie-assistant{display:flex;gap:8px;position:sticky;bottom:12px}.saisie-assistant input{flex:1;min-height:46px;padding:0 14px;border-radius:12px;border:1.5px solid var(--separateur,#d5e2e2);font:inherit}
+    .saisie-assistant{display:flex;gap:8px;position:sticky;bottom:12px}.saisie-assistant>button{flex:none;white-space:nowrap}.saisie-assistant input{flex:1;min-width:0;min-height:46px;padding:0 14px;border-radius:12px;border:1.5px solid var(--separateur,#d5e2e2);font:inherit}
     .form-demande-a{margin-top:8px}`;
   document.head.append(st);
 }

@@ -34,7 +34,7 @@ async function carteSuivi(el, arrivee, prenom) {
     try {
       const gl = await chargerMaplibre(), theme = themeCarte(), c = PALETTES_CARTE[theme];
       el.classList.add("carte-cleaneroo", `carte-${theme}`);
-      const carte = new gl.Map({ container: el, style: styleCleaneroo(theme), center: [arrivee.lon, arrivee.lat], zoom: 14, attributionControl: false,
+      const carte = new gl.Map({ container: el, style: styleCleaneroo(theme), center: [arrivee.lon, arrivee.lat], zoom: 14, attributionControl: false, locale: { "Map.Title": tr("Carte") },
         cooperativeGestures: true, dragRotate: false, pitchWithRotate: false, touchPitch: false });
       carte.addControl(new gl.AttributionControl({ compact: true }), "bottom-right");
       const maison = document.createElement("div"); maison.className = "pin-maison"; maison.innerHTML = `<span>${icone("logement")}</span>`;

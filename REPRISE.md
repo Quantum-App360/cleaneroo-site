@@ -1,6 +1,6 @@
 # Reprise : refonte de l'espace Démo du back-office
 
-Mise à jour : 3 décembre 2026, partie 2 faite.
+Mise à jour : 4 décembre 2026, parties 1 à 4 faites (SQL de la partie 4 à exécuter).
 
 ## Fait : partie 1 (sommaire, situations, appareil, langue, mur d'écrans)
 
@@ -31,10 +31,30 @@ Mise à jour : 3 décembre 2026, partie 2 faite.
 - **Bug réel corrigé** : la page de suivi d'une demande (`#/demande/…`) plantait pour tous les clients depuis le 1ᵉʳ décembre, à cause d'une variable `d` non définie à l'appel de `blocProchainPassage` (`app.js`).
 - **Tests** : 731 sur 731 réussis.
 
+## Fait : partie 3 (robot de contrôle des écrans)
+
+- Code : `assets/js/demo-controle.js`, et la vue « Contrôle des écrans » du pilote.
+- **Contrôle complet du 4 décembre** : 696 écrans (7 espaces × 4 langues × 3 appareils) en situation « actif », plus 116 écrans pour chacune des 4 autres situations (en français, ordinateur et téléphone). Au départ : 50 problèmes. Après correction : **0 problème**.
+- **Corrigés sur le vrai site** :
+  - « undefined » sur les pièces du Cleaner : un statut fictif de la démo était faux, et le site affiche maintenant le statut brut en dernier recours.
+  - Bouton « Envoyer » coupé sur téléphone dans « Aide et assistance ».
+  - Prévision 30 jours de la conciergerie qui débordait sur tablette et téléphone (`.outils-pro` en `minmax(0, 1fr)`).
+  - Liste « À venir » du Cleaner qui débordait sur téléphone (`.niveau-tdb`).
+  - Tableau des créneaux CESU qui débordait en italien sur téléphone.
+  - Cartes nommées « Map » en anglais pour les lecteurs d'écran (`Map.Title` traduit).
+- **Robot affiné** : les décors (`aria-hidden`) sont ignorés, ainsi que les mots de 3 lettres pour juger la langue (« ago » = août en italien).
+- **Aucune décision à demander à Michael** : il ne reste aucun problème.
+
+## Fait : partie 4 (notes sur les écrans), sauf l'exécution du SQL
+
+- `outils/base-notes-demo.sql` : table `notes_demo` (RLS : administrateurs seulement) et stockage privé `notes-demo` pour les captures (lecture, ajout et suppression par les administrateurs seulement). **À exécuter une fois dans Supabase.**
+- **Pilote** : bouton « Note sur cet écran » (vue écran et mur d'écrans). La note garde l'espace, la situation, l'appareil, la langue, l'écran (avec l'onglet d'espace) et une capture. La capture est faite par html2canvas-pro, chargé à la demande depuis jsdelivr ; sans capture si cela échoue.
+- **Back-office** : rubrique « À corriger (démo) » dans Réglages (`assets/js/gestion-notes.js`). Elle propose des filtres à faire, en cours, corrigé et toutes, le changement d'état, la suppression avec la capture, et « Ouvrir dans la démo » (`/demo.html?note=<id>`, qui remet l'écran, la situation, l'appareil et la langue).
+- **Tests** : 748 sur 748 réussis.
+
 ## Reste à faire
 
-- **Partie 2** : messages automatiques par espace ; réservation suivie partout, étape par étape.
-- **Partie 3** : robot de contrôle des écrans (langues, débordements, liens morts, console).
-- **Partie 4** : notes sur les écrans. Il faut l'accord de Michael pour la table Supabase.
-- **Partie 5** : voir l'espace d'un vrai utilisateur. Il faut le feu vert écrit de Michael et Vincent.
-- **Partie 6** : outils IA. Il faut d'abord donner à Michael une estimation du coût par mois.
+- **Exécuter `outils/base-notes-demo.sql`** dans Supabase (SQL Editor), puis essayer une vraie note avec sa capture.
+- **Partie 5** : voir l'espace d'un vrai utilisateur. Seulement avec l'accord de l'utilisateur : il active « Autoriser le support à voir mon espace », l'accès se coupe au bout de 24 h, en lecture seule stricte, chaque consultation est enregistrée, et il faut une mention dans les CGU et la politique de confidentialité. Il faut le feu vert de Michael et de Vincent.
+- **Partie 6** : outils IA. D'abord une estimation du coût par mois pour Michael ; rien n'est activé avant son accord.
+- **Plus tard** : reporter le mode démo dans les applications Android et iOS.

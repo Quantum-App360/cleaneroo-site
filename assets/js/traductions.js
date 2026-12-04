@@ -6179,4 +6179,13 @@ export const T = [
   ["Bouton sans nom", "Unnamed button", "Pulsante senza nome", "Botón sin nombre"],
   ["Erreur de la page", "Page error", "Errore della pagina", "Error de la página"],
   ["Écran bloqué sur « Chargement »", "Screen stuck on “Loading”", "Schermata bloccata su «Caricamento»", "Pantalla bloqueada en «Cargando»"],
+  ["Note sur cet écran", "Note on this screen", "Nota su questa schermata", "Nota sobre esta pantalla"],
+  ["Ce qu'il faut corriger", "What needs fixing", "Cosa correggere", "Qué hay que corregir"],
+  ["Par exemple : texte pas clair, bouton mal placé…", "For example: unclear text, badly placed button…", "Per esempio: testo poco chiaro, pulsante mal posizionato…", "Por ejemplo: texto poco claro, botón mal colocado…"],
+  ["Joindre une capture de l'écran", "Attach a screenshot", "Allega una cattura dello schermo", "Adjuntar una captura de pantalla"],
+  ["Enregistrer la note", "Save the note", "Salva la nota", "Guardar la nota"],
+  ["La note n'a pas pu être enregistrée.", "The note could not be saved.", "Impossibile salvare la nota.", "No se pudo guardar la nota."],
+  ["Note enregistrée", "Note saved", "Nota salvata", "Nota guardada"],
+  ["Elle est dans la liste « À corriger » du back-office.", "It is in the back office's “To fix” list.", "È nella lista « Da correggere » del back-office.", "Está en la lista « Por corregir » del back-office."],
+  ["Annuler", "Cancel", "Annulla", "Cancelar"],
 ];

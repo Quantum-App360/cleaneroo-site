@@ -11,6 +11,7 @@ const localeCarte = () => ({
   "CooperativeGesturesHandler.MobileHelpText": tr("Utilisez deux doigts pour déplacer la carte"),
   "NavigationControl.ZoomIn": tr("Zoomer"), "NavigationControl.ZoomOut": tr("Dézoomer"), "NavigationControl.ResetBearing": tr("Réorienter vers le nord"),
   "AttributionControl.ToggleAttribution": tr("Afficher ou masquer les crédits"), "FullscreenControl.Enter": tr("Plein écran"), "FullscreenControl.Exit": tr("Quitter le plein écran"),
+  "Map.Title": tr("Carte"),   // nom de la carte lu par les lecteurs d'écran (MapLibre écrit « Map » sinon)
 });
 
 const LEAFLET = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/";

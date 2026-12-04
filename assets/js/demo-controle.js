@@ -39,7 +39,7 @@ export function problemeLangue(texte, langue, index) {
   }
   const ligne = index.fr.get(t), attendu = ligne && norm(ligne[COL[langue]]);
   if (attendu && attendu !== t) return { type: "non_traduit", detail: `« ${t} » → « ${attendu} »` };
-  const l = index.etranger.get(t);
+  const l = t.length >= 4 ? index.etranger.get(t) : null;   // mots de 3 lettres ambigus d'une langue à l'autre (« ago » = août en italien)
   if (l && !l.has(langue) && !index.fr.has(t)) return { type: "autre_langue", detail: `« ${t} » (${[...l].join(", ").toUpperCase()})` };
   return null;
 }
@@ -93,7 +93,7 @@ export function controlerPage(w, langue, index) {
   // Débordement horizontal
   const largeur = d.documentElement.clientWidth;
   if (d.documentElement.scrollWidth > largeur + 2) {
-    const fautifs = [...d.body.querySelectorAll("*")].filter(el => { const r = el.getBoundingClientRect(); return r.width && r.right > largeur + 2 && visible(el, w) && !el.closest("[data-defile],.defile,[style*='overflow']"); });
+    const fautifs = [...d.body.querySelectorAll("*")].filter(el => { const r = el.getBoundingClientRect(); return r.width && r.right > largeur + 2 && visible(el, w) && !el.closest("[data-defile],.defile,[style*='overflow'],[aria-hidden='true']"); });   // décors (bulles…) ignorés
     const feuilles = fautifs.filter(el => !fautifs.some(x => x !== el && el.contains(x))).slice(0, 3);
     if (!feuilles.length) ajouter("debordement", `${d.documentElement.scrollWidth} px > ${largeur} px`, null);
     feuilles.forEach(el => ajouter("debordement", `<${el.tagName.toLowerCase()}> ${norm(el.textContent).slice(0, 50)} (${Math.round(el.getBoundingClientRect().right)} px > ${largeur} px)`, el));
