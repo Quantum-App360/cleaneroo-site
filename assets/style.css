@@ -4549,11 +4549,12 @@ button.pro-etat, a.pro-etat { border: 0; cursor: pointer; text-decoration: none;
 @media (max-width: 600px) { .cesu-creneaux th, .cesu-creneaux td { padding: 4px 5px; font-size: 12px; } }
 
 /* ------------------------------------------------------------------ En-tête revu (04/12/2026, Vincent) */
-/* Nom de marque comme sur le logo : CLEANER + deux O croisés (anneaux qui se chevauchent). */
-.marque-nom { display: inline-flex; align-items: baseline; }
-/* Les deux O enlacés du logo : hauteur des capitales, épaisseur du trait de CLEANER, posés sur la ligne de base ; chaque anneau passe une fois devant l'autre. */
-.marque-oo { height: .7em; width: auto; margin-left: -.05em; overflow: visible; }
-.marque-oo > circle { fill: none; stroke: currentColor; stroke-width: 14; }   /* seulement les anneaux : les masques gardent leurs propres couleurs */
+/* Nom de marque : le mot CLEANEROO du logo lui-même (assets/img/marque-nom.png, tiré du logo officiel), utilisé comme masque :
+   il prend la couleur du texte (foncé, blanc en mode Cleaner et dans le pied de page), net à toutes les tailles. */
+.marque-nom { display: inline-flex; align-items: center; }
+.marque-mot { display: inline-block; height: 15px; aspect-ratio: 1764 / 247; background: currentColor;
+  -webkit-mask: url("/assets/img/marque-nom.png") center / contain no-repeat; mask: url("/assets/img/marque-nom.png") center / contain no-repeat; }
+@media (max-width: 1240px) { .marque-mot { height: 13px; } }
 /* « Être rappelé » : bleu nuit de la marque au lieu du corail (se distingue de « Créer mon espace »). */
 .entete .rappel-entete, .entete .rappel-entete:hover { background: linear-gradient(120deg, #0B3C47, #0E5F68); border: 0; box-shadow: 0 10px 22px -12px rgba(4,32,42,.65); }
 .entete .rappel-entete:hover { filter: brightness(1.12); }
