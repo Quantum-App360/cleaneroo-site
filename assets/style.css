@@ -4552,7 +4552,7 @@ button.pro-etat, a.pro-etat { border: 0; cursor: pointer; text-decoration: none;
 /* Nom de marque comme sur le logo : CLEANER + deux O croisés (anneaux qui se chevauchent). */
 .marque-nom { display: inline-flex; align-items: baseline; }
 /* Les deux O sont de vraies lettres (même police, même graisse, même ligne de base que CLEANER), le second recule pour croiser le premier. */
-.marque-oo { display: inline-flex; letter-spacing: 0; margin-left: .03em; }
+.marque-oo { display: inline-flex; letter-spacing: 0; margin-left: -.09em; }
 .marque-oo > span + span { margin-left: -.24em; }
 /* « Être rappelé » : bleu nuit de la marque au lieu du corail (se distingue de « Créer mon espace »). */
 .entete .rappel-entete, .entete .rappel-entete:hover { background: linear-gradient(120deg, #0B3C47, #0E5F68); border: 0; box-shadow: 0 10px 22px -12px rgba(4,32,42,.65); }
