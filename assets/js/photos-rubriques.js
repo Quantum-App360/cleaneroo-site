@@ -20,6 +20,10 @@ export const bandeauRubrique = (id, html) => AVEC_PHOTO.has(id)
   ? `<div class="bandeau-rubrique" style="--photo-fond:url('/assets/img/rubriques/${cotePhoto()}-${id}.webp')">${html}</div>` : html;
 
 /** Bandeau photo en tête des pages d'espace (3 décembre 2026). Hôtel ou camping et Conciergerie : en attente (Vincent). */
-const PHOTOS_ESPACES = { particulier: "client-particulier", entreprise: "client-entreprise", cleaneur: "cleaner-independant", societe: "cleaner-societe", cesu: "cleaner-cesu" };
-export const bandeauEspace = (espace, html) => PHOTOS_ESPACES[espace]
-  ? `<div class="bandeau-rubrique bandeau-espace" style="--photo-fond:url('/assets/img/espaces/${PHOTOS_ESPACES[espace]}.webp')">${html}</div>` : html;
+// Photo, point de cadrage (visages gardés dans le bandeau) et style : clair côté client, sombre côté Cleaner (04/12/2026).
+const PHOTOS_ESPACES = {
+  particulier: ["client-particulier", "70% 35%", "clair"], entreprise: ["client-entreprise", "70% 22%", "clair"],
+  cleaneur: ["cleaner-independant", "72% 28%", "sombre"], societe: ["cleaner-societe", "70% 30%", "sombre"], cesu: ["cleaner-cesu", "72% 30%", "sombre"],
+};
+export const bandeauEspace = (espace, html) => { const p = PHOTOS_ESPACES[espace]; return p
+  ? `<div class="bandeau-espace ${p[2]}" style="--photo-fond:url('/assets/img/espaces/${p[0]}.webp');--cadrage:${p[1]}">${html}</div>` : html; };

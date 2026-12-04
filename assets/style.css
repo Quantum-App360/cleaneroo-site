@@ -4505,15 +4505,41 @@ button.pro-etat, a.pro-etat { border: 0; cursor: pointer; text-decoration: none;
 .bandeau-rubrique p.muet { color: rgba(227,241,240,.92) !important; margin: 8px 0 0; max-width: 560px; }
 @media (max-width: 600px) { .bandeau-rubrique { padding: 22px 20px 20px; min-height: 170px; } }
 
-/* Bandeau photo des pages d'espace (3 décembre 2026) : même dégradé que les rubriques ; Hôtel et Conciergerie en attente. */
-.bandeau-espace { min-height: 230px; margin-bottom: 18px; }
-.bandeau-espace .surtitre { color: #BFEFE6 !important; }
-.bandeau-espace .question-accueil, .bandeau-espace .petit { color: rgba(227,241,240,.92) !important; }
-.bandeau-espace .tampon { background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.22); }
-.bandeau-espace .lien-bouton { color: #BFEFE6; }
-.bandeau-espace .tableau-entete { margin: 0; align-items: flex-end; }
-.bandeau-espace .cesu-entete { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.bandeau-espace > p { margin: 8px 0 0; }
+/* Bandeau photo des pages d'espace (3 décembre 2026, revu le 4) : la photo occupe toute la carte, cadrée sur les visages ;
+   côté client, voile clair à gauche et texte foncé (la photo garde sa lumière) ; côté Cleaner, voile bleu nuit et texte blanc. */
+.bandeau-espace { position: relative; overflow: hidden; isolation: isolate; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  min-height: 270px; margin: 6px 0 18px; padding: 34px 36px; border-radius: var(--rayon-l); box-shadow: 0 24px 50px -26px rgba(4,32,42,.55); }
+.bandeau-espace::before { content: ""; position: absolute; inset: 0; z-index: -2; background: var(--photo-fond) var(--cadrage, 70% 30%) / cover no-repeat; transform: scale(1.02); }
+.bandeau-espace::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.bandeau-espace .titre, .bandeau-espace h1, .bandeau-espace h2 { margin: 2px 0 0; }
+.bandeau-espace > p { margin: 10px 0 0; }
+.bandeau-espace .trait-corail { margin: 10px 0 4px; }
+/* Clair (clients) */
+.bandeau-espace.clair { background: #F3F8F8; border: 1px solid rgba(255,255,255,.7); }
+.bandeau-espace.clair::after { background: linear-gradient(90deg, rgba(246,250,250,.97) 0%, rgba(246,250,250,.9) 28%, rgba(246,250,250,.45) 46%, rgba(246,250,250,0) 62%); }
+.bandeau-espace.clair h1, .bandeau-espace.clair h2 { color: var(--texte, #0E2A30); }
+.bandeau-espace.clair .surtitre { color: #0B8A7E !important; }
+.bandeau-espace.clair .petit, .bandeau-espace.clair .question-accueil { color: var(--texte2, #4A5F66) !important; }
+.bandeau-espace.clair .tampon { background: #fff; color: #0E2A30; border: 1px solid var(--separateur); }
+/* Sombre (Cleaners) */
+.bandeau-espace.sombre { background: #04202A; color: #fff; }
+.bandeau-espace.sombre::after { background: linear-gradient(90deg, rgba(4,32,42,.94) 0%, rgba(4,32,42,.82) 30%, rgba(4,32,42,.35) 50%, rgba(4,32,42,0) 66%),
+  linear-gradient(0deg, rgba(4,32,42,.35), rgba(4,32,42,0) 40%); }
+.bandeau-espace.sombre h1, .bandeau-espace.sombre h2 { color: #fff; }
+.bandeau-espace.sombre .surtitre { color: #BFEFE6 !important; }
+.bandeau-espace.sombre .petit, .bandeau-espace.sombre .question-accueil { color: rgba(227,241,240,.92) !important; }
+.bandeau-espace.sombre .tampon { background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.24); }
+.bandeau-espace.sombre .lien-bouton { color: #BFEFE6; }
+/* Boutons et liens du bandeau sous le titre, à gauche : jamais posés sur les visages de la photo. */
+.bandeau-espace .tableau-entete, .bandeau-espace .cesu-entete { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 12px; margin: 0; flex: none; }
+.bandeau-espace .cesu-entete + .trait-corail { margin-top: 12px; }
+.bandeau-espace .tableau-entete > *, .bandeau-espace .cesu-entete > * { max-width: 520px; flex: none; }
+/* Téléphone : la photo passe en haut, le texte dessous sur le voile (lisible quelle que soit l'image). */
+@media (max-width: 600px) {
+  .bandeau-espace { min-height: 300px; padding: 22px 20px; justify-content: flex-end; }
+  .bandeau-espace.clair::after { background: linear-gradient(0deg, rgba(246,250,250,.98) 0%, rgba(246,250,250,.92) 42%, rgba(246,250,250,0) 72%); }
+  .bandeau-espace.sombre::after { background: linear-gradient(0deg, rgba(4,32,42,.96) 0%, rgba(4,32,42,.85) 42%, rgba(4,32,42,0) 72%); }
+}
 
 /* Prévision 30 jours (conciergerie) : tient dans un téléphone ou une tablette (robot de contrôle, 04/12/2026). */
 .op-barre { min-width: 0; } .op-barre small { overflow: hidden; }
