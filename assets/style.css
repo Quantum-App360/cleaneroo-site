@@ -4547,3 +4547,25 @@ button.pro-etat, a.pro-etat { border: 0; cursor: pointer; text-decoration: none;
 /* Créneaux CESU : sur téléphone, le tableau défile dans son cadre au lieu d'élargir la page (italien, mots longs). */
 .cesu-creneaux { min-width: 0; max-width: 100%; overflow-x: auto; }
 @media (max-width: 600px) { .cesu-creneaux th, .cesu-creneaux td { padding: 4px 5px; font-size: 12px; } }
+
+/* ------------------------------------------------------------------ En-tête revu (04/12/2026, Vincent) */
+/* Nom de marque comme sur le logo : CLEANER + deux O croisés (anneaux qui se chevauchent). */
+.marque-nom { display: inline-flex; align-items: center; }
+.marque-oo { height: .8em; width: auto; margin-left: .1em; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.9; }
+/* « Être rappelé » : bleu nuit de la marque au lieu du corail (se distingue de « Créer mon espace »). */
+.entete .rappel-entete, .entete .rappel-entete:hover { background: linear-gradient(120deg, #0B3C47, #0E5F68); border: 0; box-shadow: 0 10px 22px -12px rgba(4,32,42,.65); }
+.entete .rappel-entete:hover { filter: brightness(1.12); }
+.entete .rappel-entete, .entete .rappel-entete span, .entete .rappel-entete svg { color: #fff; }
+.entete .rappel-entete .ico { --ico-aplat: rgba(94, 214, 203, .45); color: #fff; }
+.entete .rappel-entete svg.ico, .entete .rappel-entete svg.ico path { color: #fff !important; stroke: #fff !important; }
+/* Profils (Particulier, Professionnel, Conciergerie, Hôtel ou camping) : sans cadre autour, chaque profil dans sa couleur. */
+.barre-espaces { border-bottom: 0; }
+.barre-espaces .onglets-compte { background: none; border: 0; box-shadow: none; padding: 6px 0; gap: 10px; }
+.onglets-compte a[style*="--c"] svg, .onglets-compte a[style*="--c"] .ico { color: var(--c); }
+.barre-espaces .onglets-compte a[style*="--c"] { border-radius: 999px; min-height: 44px; color: color-mix(in srgb, var(--c) 72%, #0E2A30);
+  background: color-mix(in srgb, var(--c) 10%, #fff); border: 1px solid color-mix(in srgb, var(--c) 22%, #fff); transition: background .2s, transform .2s; }
+.barre-espaces .onglets-compte a[style*="--c"]:hover { background: color-mix(in srgb, var(--c) 18%, #fff); transform: translateY(-1px); }
+.barre-espaces .onglets-compte a[style*="--c"].actif { background: var(--c); color: #fff; border-color: transparent; }
+.barre-espaces .onglets-compte a[style*="--c"].actif svg, .barre-espaces .onglets-compte a[style*="--c"].actif .ico { color: #fff; }
+.barre-espaces .bascule-mode, .barre-espaces .conteneur > a:not(.onglets-compte a) { border-color: transparent; background: #EEF4F4; }
+body.mode-cleaneur .barre-espaces .onglets-compte a[style*="--c"] { background: rgba(255,255,255,.06); color: #E8F5F0; border-color: rgba(255,255,255,.12); }

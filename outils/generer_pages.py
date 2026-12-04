@@ -8,7 +8,7 @@
 #   - les traductions des textes locaux des villes dans assets/js/traductions.js (bloc <villes-textes>).
 import io, json, os, re, html
 
-VERSION = "2026120403"
+VERSION = "2026120404"
 DATE_PLAN = "2026-11-06"        # date des pages dans sitemap.xml
 SITE = "https://cleaneroo.fr"
 
@@ -132,7 +132,7 @@ def gabarit(chemin, titre, description, corps, attrs="", indexer=True, og_type="
     <div class="conteneur">
       <a class="marque" href="/" aria-label="Cleaneroo, accueil">
         <img class="marque-tuile" src="/assets/img/logo-marque.svg?v=3" alt="" width="34" height="34">
-        <span class="marque-nom">Cleaneroo</span>
+        <span class="marque-nom">Cleaner<svg class="marque-oo" viewBox="0 0 30 18" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="7.6"/><circle cx="21" cy="9" r="7.6"/></svg></span>
       </a>
       <nav class="nav" aria-label="Navigation principale">
         <a href="/#/prestations">Prestations</a>
@@ -158,7 +158,7 @@ def gabarit(chemin, titre, description, corps, attrs="", indexer=True, og_type="
 
   <footer class="fond-cleaneroo pied">
     <div class="conteneur">
-      <span class="marque marque-pied"><img class="marque-tuile" src="/assets/img/logo-marque.svg?v=3" alt="" width="34" height="34"><span class="marque-nom">Cleaneroo</span></span>
+      <span class="marque marque-pied"><img class="marque-tuile" src="/assets/img/logo-marque.svg?v=3" alt="" width="34" height="34"><span class="marque-nom">Cleaner<svg class="marque-oo" viewBox="0 0 30 18" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="7.6"/><circle cx="21" cy="9" r="7.6"/></svg></span></span>
       <div class="trait-corail"></div>
       <p style="margin:0 0 6px">Vos interventions de ménage, 100 % digitalisées.</p>
       <div data-logos-paiement></div>

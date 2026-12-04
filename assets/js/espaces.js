@@ -45,9 +45,11 @@ export function ongletParDefaut(p, biens) {
 }
 export const NOMS_ESPACES = { particulier: "Mon espace Particulier", entreprise: "Mon espace Professionnel", pro: "Mon espace Conciergerie", hotellerie: "Mon espace Hôtel ou camping", cleaneur: "Mon espace Cleaner" };
 
+/** Couleur de chaque profil (mêmes teintes que les cartes « Pour qui ? » de l'accueil), 04/12/2026. */
+const COULEUR_ONGLET = { particulier: "#0A9BD6", entreprise: "#3D7FE8", pro: "#0FA396", hotellerie: "#DE8200" };
 export function barreOnglets(actif, ids = ONGLETS.map(o => o[0])) {
   return `<nav class="onglets-compte" aria-label="Mes espaces">${ONGLETS.filter(o => ids.includes(o[0])).map(([id, nom, ico]) =>
-    `<a href="#/compte/${id}" class="${id === actif ? "actif" : ""}" ${id === actif ? 'aria-current="page"' : ""}>${icone(ico)}<span>${nom}</span></a>`).join("")}</nav>`;
+    `<a href="#/compte/${id}" class="${id === actif ? "actif" : ""}" style="--c:${COULEUR_ONGLET[id] || "#0FA396"}" ${id === actif ? 'aria-current="page"' : ""}>${icone(ico)}<span>${nom}</span></a>`).join("")}</nav>`;
 }
 
 /* ------------------------------------------------------------------ Outils de dates (jours AAAA-MM-JJ, heure locale) */
