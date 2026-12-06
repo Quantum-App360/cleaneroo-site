@@ -4885,3 +4885,4 @@ body.entete-nuit .entete:not(.menu-ouvert) .rappel-entete { background: rgba(255
 .inscription-conciergerie .tuile-ico .ico { color: #0E7F6E; }
 .inscription-conciergerie .hot-avantages .vitrine-point:nth-child(2) .tuile-ico, .inscription-conciergerie .cg-atout:nth-of-type(2) .tuile-ico { background: #E2F1F6 !important; }
 .inscription-conciergerie .hot-avantages .vitrine-point:nth-child(2) .tuile-ico .ico { color: #12819A; }
+.inscription-conciergerie .hot-photo img { object-position: 40% 55%; }

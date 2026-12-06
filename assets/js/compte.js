@@ -462,7 +462,7 @@ const LIGNES_CONCIERGERIE = [["Appartement Opéra", "Paris 9e", "Lundi", "10:00 
   ["Loft Bastille", "Paris 11e", "Mercredi", "14:00 – 15:30", "cours", "En cours"]];
 function miseEnPageConciergerie(vue, creer) {
   miseEnPageTroisZones(vue, creer, { vitrine: "#pro-vitrine", choix: "Votre activité :", classe: "inscription-conciergerie", classePlan: "cg-planning",
-    photo: ["/assets/img/espaces/client-pro.webp", "Appartement de location saisonnière prêt pour les voyageurs", 1672, 941],
+    photo: ["/assets/img/espaces/conciergerie-salon-clair.webp", "Appartement de location saisonnière prêt pour les voyageurs", 1122, 1402],
     surtitre: "Espace conciergerie", titre: ["Tous vos logements.", "Une seule organisation."],
     chapo: "Planifiez vos ménages, suivez vos interventions et gérez l'ensemble de vos logements depuis une seule plateforme.", pastille: "Les inscriptions sont ouvertes",
     plan: () => `<nav class="cg-menu" aria-hidden="true"><span class="choisi">${icone("calendrier")}${tr("Planning")}</span><span>${icone("logement")}${tr("Logements")}</span>
