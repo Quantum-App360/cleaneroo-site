@@ -399,47 +399,87 @@ const AVANTAGES_HOTEL = [["lit", "Gestion des chambres", "Suivez l'état de vos 
   ["cleaneurs", "Équipes et coordination", "Coordonnez les intervenants et centralisez les informations de vos prestations."]];
 const ETATS_PLANNING = { preparer: ["horloge", "À préparer"], cours: ["repeter", "En cours"], fini: ["valide", "Terminée"] };
 const LIGNES_PLANNING = [["101", "Ménage de départ", "preparer"], ["102", "Ménage de séjour", "cours"], ["103", "Ménage de départ", "fini"], ["104", "Préparation arrivée", "preparer"]];
-function miseEnPageHotellerie(vue, creer) {
-  const etroit = vue.querySelector(".bloc > .etroit"), vitrine = etroit?.querySelector("#ht-vitrine"), seg = etroit?.querySelector(".segments");
+/** Pages vitrine à trois zones (Hôtellerie, Conciergerie) : photo, présentation et aperçu (illustration signalée), formulaire à droite,
+ *  quatre avantages, bandeau. Le contenu détaillé de toujours (#ht-vitrine, #pro-vitrine) reste dessous, sans son ancien grand bandeau. */
+function miseEnPageTroisZones(vue, creer, c) {
+  const etroit = vue.querySelector(".bloc > .etroit"), vitrine = etroit?.querySelector(c.vitrine), seg = etroit?.querySelector(".segments");
   if (!etroit || !vitrine || !seg) return;
   const bCreer = seg.querySelector('[data-mode="creer"]'); if (bCreer) seg.prepend(bCreer);
   seg.classList.add("onglets-inscription", "onglets-pro");
   seg.querySelectorAll("[data-mode]").forEach(b => b.insertAdjacentHTML("afterbegin", icone(b.dataset.mode === "creer" ? "ajouter" : "equipe")));
   if (vitrine.nextElementSibling?.tagName === "P") vitrine.nextElementSibling.remove();
-  // Le contenu détaillé reste sous la refonte ; son ancien grand bandeau laisse la place, ses onglets Hôtel / Camping restent.
   const heros = vitrine.querySelector(".ht-heros"), onglets = heros?.querySelector(".ht-onglets");
   if (heros) {
     heros.hidden = true;
-    if (onglets) heros.insertAdjacentHTML("afterend", `<div class="ht-choix"><b>${tr("Vous gérez :")}</b></div>`), heros.nextElementSibling.append(onglets);
+    if (onglets) heros.insertAdjacentHTML("afterend", `<div class="ht-choix"><b>${tr(c.choix)}</b></div>`), heros.nextElementSibling.append(onglets);
   }
-  const fermees = reservationsFermees();
   const z = (cls, html) => { const d = document.createElement("div"); d.className = cls; d.innerHTML = html; return d; };
-  const photo = z("hot-photo", `<img src="/assets/img/espaces/hotel-chambre-claire.webp" alt="${tr("Chambre d'hôtel préparée, lit fait avec du linge blanc")}" width="1122" height="1402">`);
-  const tete = z("ins-tete hot-tete", `<span class="surtitre">${tr("Espace hôtellerie")}</span>
-    <h1 class="titre-vitrine">${tr("Vos chambres impeccables.")} <span class="titre-degrade">${tr("Une organisation simplifiée.")}</span></h1>
-    <p class="ins-chapo">${tr("Planifiez les ménages, suivez les chambres et coordonnez vos interventions depuis un seul espace.")}</p>
-    <span class="pastille-ouvertes">${icone("valide")} ${tr("Inscriptions ouvertes")}</span>`);
-  const plan = z("hot-planning carte", `<header><span class="hot-planning-titre">${icone("calendrier")}<b>${tr("Planning des chambres")}</b></span>
-      <span class="hot-exemple">${tr("Exemple")}</span></header>
-    <table><thead><tr><th scope="col">${tr("Chambre")}</th><th scope="col">${tr("Date")}</th><th scope="col">${tr("Intervention")}</th><th scope="col">${tr("État")}</th></tr></thead>
-      <tbody>${LIGNES_PLANNING.map(([ch, inter, etat]) => `<tr><td><span class="hot-chambre">${icone("lit")}<b>${ch}</b></span></td><td>${tr("Aujourd'hui")}</td><td>${tr(inter)}</td>
-        <td><span class="hot-etat hot-${etat}">${icone(ETATS_PLANNING[etat][0])}${tr(ETATS_PLANNING[etat][1])}</span></td></tr>`).join("")}</tbody></table>
-    <p class="petit muet hot-legende">${tr("Illustration de votre futur planning : aucune réservation réelle.")}</p>`);
-  const cartes = z("hot-avantages", AVANTAGES_HOTEL.map(([ico, t, d]) => `<div class="carte vitrine-point">${icone(ico, { tuile: true })}<div><b>${tr(t)}</b><p class="petit">${tr(d)}</p></div></div>`).join(""));
-  const bandeau = fermees ? z("hot-bandeau", `<span class="hot-info" aria-hidden="true">i</span><span><b>${tr("Préparez votre espace dès aujourd'hui")}</b> <i aria-hidden="true">•</i> ${tr("Réservations prochainement disponibles")}</span>`) : null;
+  const photo = z("hot-photo", `<img src="${c.photo[0]}" alt="${tr(c.photo[1])}" width="${c.photo[2]}" height="${c.photo[3]}">`);
+  const tete = z("ins-tete hot-tete", `<span class="surtitre">${tr(c.surtitre)}</span>
+    <h1 class="titre-vitrine">${tr(c.titre[0])} <span class="titre-degrade">${tr(c.titre[1])}</span></h1>
+    <p class="ins-chapo">${tr(c.chapo)}</p>
+    <span class="pastille-ouvertes">${icone("valide")} ${tr(c.pastille)}</span>`);
+  const plan = z(`hot-planning carte ${c.classePlan || ""}`, c.plan());
+  const cartes = z("hot-avantages", c.avantages.map(([ico, t, d]) => `<div class="carte vitrine-point">${icone(ico, { tuile: true })}<div><b>${tr(t)}</b><p class="petit">${tr(d)}</p></div></div>`).join(""));
+  const bandeau = c.bandeau() ? z(`hot-bandeau ${c.classeBandeau || ""}`, c.bandeau()) : null;
   const droite = z("ins-formulaire", "");
   [...etroit.childNodes].forEach(n => { if (n !== vitrine) droite.append(n); });
-  droite.insertAdjacentHTML("afterbegin", `<p class="ins-formulaire-titre"><b>${tr(creer ? "Créez votre espace Hôtellerie" : "Heureux de vous revoir")}</b>
-    <span class="petit muet">${tr(creer ? "Préparez la gestion de vos chambres et de vos prestations." : "Connectez-vous pour retrouver vos chambres et vos prestations.")}</span></p>`);
+  droite.insertAdjacentHTML("afterbegin", `<p class="ins-formulaire-titre"><b>${tr(creer ? c.form[0] : "Heureux de vous revoir")}</b>
+    <span class="petit muet">${tr(creer ? c.form[1] : c.form[2])}</span></p>`);
   droite.prepend(seg);
-  preparerFormulairePro(droite.querySelector("#form-compte"), creer, { representant: ["Prénom du responsable", "Nom du responsable"], bouton: "Créer mon espace Hôtellerie",
-    exemples: { societe: ["commerce", "Ex. : Hôtel Le Bellevue"], email: ["message", "Ex. : contact@hotel-bellevue.fr"], hotellerieUnites: ["lit", "Ex. : 40"] } });
+  preparerFormulairePro(droite.querySelector("#form-compte"), creer, c.formulaire);
   const haut = document.createElement("div");
-  haut.className = "etroit accueil-inscription inscription-pro inscription-hotel";
+  haut.className = `etroit accueil-inscription inscription-pro inscription-hotel ${c.classe || ""}`;
   haut.append(...[photo, tete, plan, droite, cartes, bandeau].filter(Boolean));
   etroit.before(haut);
   etroit.classList.add("hot-detail");
   etroit.closest(".bloc")?.classList.add("bloc-pro", "bloc-hotel");
+}
+function miseEnPageHotellerie(vue, creer) {
+  miseEnPageTroisZones(vue, creer, { vitrine: "#ht-vitrine", choix: "Vous gérez :",
+    photo: ["/assets/img/espaces/hotel-chambre-claire.webp", "Chambre d'hôtel préparée, lit fait avec du linge blanc", 1122, 1402],
+    surtitre: "Espace hôtellerie", titre: ["Vos chambres impeccables.", "Une organisation simplifiée."],
+    chapo: "Planifiez les ménages, suivez les chambres et coordonnez vos interventions depuis un seul espace.", pastille: "Inscriptions ouvertes",
+    plan: () => `<header><span class="hot-planning-titre">${icone("calendrier")}<b>${tr("Planning des chambres")}</b></span>
+      <span class="hot-exemple">${tr("Exemple")}</span></header>
+    <table><thead><tr><th scope="col">${tr("Chambre")}</th><th scope="col">${tr("Date")}</th><th scope="col">${tr("Intervention")}</th><th scope="col">${tr("État")}</th></tr></thead>
+      <tbody>${LIGNES_PLANNING.map(([ch, inter, etat]) => `<tr><td><span class="hot-chambre">${icone("lit")}<b>${ch}</b></span></td><td>${tr("Aujourd'hui")}</td><td>${tr(inter)}</td>
+        <td><span class="hot-etat hot-${etat}">${icone(ETATS_PLANNING[etat][0])}${tr(ETATS_PLANNING[etat][1])}</span></td></tr>`).join("")}</tbody></table>
+    <p class="petit muet hot-legende">${tr("Illustration de votre futur planning : aucune réservation réelle.")}</p>`,
+    avantages: AVANTAGES_HOTEL,
+    bandeau: () => reservationsFermees() ? `<span class="hot-info" aria-hidden="true">i</span><span><b>${tr("Préparez votre espace dès aujourd'hui")}</b> <i aria-hidden="true">•</i> ${tr("Réservations prochainement disponibles")}</span>` : "",
+    form: ["Créez votre espace Hôtellerie", "Préparez la gestion de vos chambres et de vos prestations.", "Connectez-vous pour retrouver vos chambres et vos prestations."],
+    formulaire: { representant: ["Prénom du responsable", "Nom du responsable"], bouton: "Créer mon espace Hôtellerie",
+      exemples: { societe: ["commerce", "Ex. : Hôtel Le Bellevue"], email: ["message", "Ex. : contact@hotel-bellevue.fr"], hotellerieUnites: ["lit", "Ex. : 40"] } } });
+}
+
+/** Page « Espace Conciergerie » avant connexion (refonte du 06/12/2026, visuel 2 de Vincent). Sobre : pas de halo ni d'effet. */
+const AVANTAGES_CONCIERGERIE = [["logement", "Tous vos logements", "Regroupez et gérez l'ensemble de votre parc immobilier au même endroit."],
+  ["calendrier", "Planning intelligent", "Planifiez vos ménages et adaptez-les aux besoins de vos logements."],
+  ["valide", "Suivi des interventions", "Suivez les prestations, leurs statuts et les comptes rendus photo."],
+  ["equipe", "Gestion simplifiée", "Centralisez vos informations, vos intervenants et vos échanges pour gagner du temps."]];
+const LIGNES_CONCIERGERIE = [["Appartement Opéra", "Paris 9e", "Lundi", "10:00 – 11:30", "fini", "Planifié"], ["Le Marais", "Paris 3e", "Mardi", "11:00 – 12:30", "fini", "Planifié"],
+  ["Loft Bastille", "Paris 11e", "Mercredi", "14:00 – 15:30", "cours", "En cours"]];
+function miseEnPageConciergerie(vue, creer) {
+  miseEnPageTroisZones(vue, creer, { vitrine: "#pro-vitrine", choix: "Votre activité :", classe: "inscription-conciergerie", classePlan: "cg-planning",
+    photo: ["/assets/img/espaces/client-pro.webp", "Appartement de location saisonnière prêt pour les voyageurs", 1672, 941],
+    surtitre: "Espace conciergerie", titre: ["Tous vos logements.", "Une seule organisation."],
+    chapo: "Planifiez vos ménages, suivez vos interventions et gérez l'ensemble de vos logements depuis une seule plateforme.", pastille: "Les inscriptions sont ouvertes",
+    plan: () => `<nav class="cg-menu" aria-hidden="true"><span class="choisi">${icone("calendrier")}${tr("Planning")}</span><span>${icone("logement")}${tr("Logements")}</span>
+        <span>${icone("valide")}${tr("Interventions")}</span><span>${icone("message")}${tr("Messages")}</span></nav>
+      <div class="cg-contenu"><header><span class="hot-planning-titre"><b>${tr("Planning des interventions")}</b></span><span class="hot-exemple">${tr("Exemple")}</span></header>
+        <ul class="cg-lignes">${LIGNES_CONCIERGERIE.map(([nom, ville, jour, h, etat, lib]) => `<li><span class="cg-logement">${icone("logement", { tuile: true })}<span><b>${nom}</b><small>${ville}</small></span></span>
+          <span class="cg-quand">${icone("calendrier")}${tr(jour)} · ${h}</span><span class="hot-etat hot-${etat}">${icone(etat === "fini" ? "valide" : "repeter")}${tr(lib)}</span></li>`).join("")}</ul>
+        <p class="petit muet hot-legende">${tr("Illustration de l'écran Planning : aucune intervention réelle.")}</p></div>`,
+    avantages: AVANTAGES_CONCIERGERIE, classeBandeau: "cg-bandeau",
+    bandeau: () => `<div class="cg-bandeau-titre"><b>${tr("La solution pensée pour les conciergeries")}</b></div>
+      ${[["calendrier", "Un planning global", "Une vue d'ensemble claire de tous vos logements et de vos interventions."], ["photo", "Un suivi photo fiable", "Retrouvez les photos et comptes rendus de chaque intervention."],
+        ["message", "Une messagerie centralisée", "Échangez avec les intervenants et conservez vos conversations au même endroit."]]
+        .map(([ico, t, d]) => `<div class="cg-atout">${icone(ico, { tuile: true })}<span><b>${tr(t)}</b><small>${tr(d)}</small></span></div>`).join("")}
+      ${reservationsFermees() ? `<p class="cg-lancement">${tr("Les réservations ouvriront prochainement. Préparez dès maintenant votre espace Conciergerie.")}</p>` : ""}`,
+    form: ["Créez votre espace Conciergerie", "Inscrivez votre conciergerie et préparez la gestion de vos logements.", "Connectez-vous pour retrouver vos logements et vos interventions."],
+    formulaire: { representant: ["Prénom du responsable", "Nom du responsable"], bouton: "Créer mon espace Conciergerie",
+      exemples: { societe: ["commerce", "Ex. : Conciergerie du Lac"], email: ["message", "Ex. : contact@maconciergerie.fr"], proBiens: ["logement", "Ex. : 25"] } } });
 }
 
 function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "client", emailDefaut = "") {
@@ -495,7 +535,8 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
   if (roleDefaut === "particulier") miseEnPageParticulier(vue, creer);
   else if (roleDefaut === "entreprise") miseEnPageEntreprise(vue, creer);
   else if (roleDefaut === "hotellerie") miseEnPageHotellerie(vue, creer);
-  document.body.classList.toggle("entete-nuit", roleDefaut === "entreprise" || roleDefaut === "hotellerie");   // barre du haut bleu nuit sur cette page seulement
+  else if (roleDefaut === "pro") miseEnPageConciergerie(vue, creer);
+  document.body.classList.toggle("entete-nuit", ["entreprise", "hotellerie", "pro"].includes(roleDefaut));   // barre du haut bleu nuit sur cette page seulement
   traduire(vue);
   brancherVitrineHotellerie(vue); brancherVitrinePro(vue);
   vue.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => ecranConnexion(vue, b.dataset.mode, "", false, roleDefaut));

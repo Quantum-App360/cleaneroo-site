@@ -4839,3 +4839,49 @@ body.entete-nuit .entete:not(.menu-ouvert) .rappel-entete { background: rgba(255
 .ht-heros[hidden] { display: none !important; }
 @media (max-width: 1000px) { .etroit.inscription-hotel { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 1000px) { .hot-planning { margin: 0; } }
+
+/* ================================================================== Espace Conciergerie avant connexion (06/12/2026, visuel 2) :
+   même structure que l'Hôtellerie, rendu volontairement sobre (couleurs franches, pas de halo ni de pan décoratif). */
+.bloc-pro:has(.inscription-conciergerie)::after { display: none; }
+.bloc-pro:has(.inscription-conciergerie) { background: linear-gradient(180deg, #F4F9FA 0%, #FFFFFF 420px); }
+.inscription-conciergerie .titre-degrade { background: none; color: #0E7F6E; }
+.inscription-conciergerie .hot-photo img { object-position: 30% 50%; }
+.cg-planning { display: grid; grid-template-columns: 150px minmax(0, 1fr); padding: 0; overflow: hidden; }
+.cg-menu { background: #0B2B36; padding: 16px 10px; display: flex; flex-direction: column; gap: 4px; }
+.cg-menu span { display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: 10px; color: #C9D8DD; font-size: 14px; font-weight: 600; }
+.cg-menu span .ico { width: 18px; height: 18px; }
+.cg-menu span.choisi { background: #1E9E6B; color: #fff; }
+.cg-contenu { padding: 16px 18px 10px; min-width: 0; }
+.cg-lignes { list-style: none; margin: 0; padding: 0; }
+.cg-lignes li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.25fr) auto; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid #EEF3F5; }
+.cg-lignes li:last-child { border-bottom: 0; }
+.cg-logement { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cg-logement .tuile-ico { width: 38px; height: 38px; border-radius: 10px; flex: none; }
+.cg-logement b { display: block; font-size: 14.5px; color: #0B2B36; } .cg-logement small { color: #6A7C83; font-size: 12.5px; }
+.cg-quand { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; color: #3D5560; white-space: nowrap; }
+.cg-quand .ico { width: 16px; height: 16px; }
+.inscription-conciergerie .hot-avantages .vitrine-point { transition: transform .15s ease, box-shadow .15s ease; }
+.inscription-conciergerie .hot-avantages .vitrine-point:hover { transform: translateY(-2px); box-shadow: 0 18px 30px -22px rgba(4,32,42,.55); }
+.hot-bandeau.cg-bandeau { justify-self: stretch; display: grid; grid-template-columns: minmax(200px, .9fr) repeat(3, minmax(0, 1fr)); gap: 0; align-items: center; padding: 22px 26px;
+  border-radius: 22px; background: #F1F8F7; border: 1px solid #E0EEEC; font-size: 15px; }
+.cg-bandeau-titre b { font-size: 22px; line-height: 1.2; color: #0B2B36; display: block; max-width: 240px; }
+.cg-atout { display: flex; gap: 12px; align-items: flex-start; padding: 0 18px; border-left: 1px solid #D7E7E4; }
+.cg-atout .tuile-ico { width: 44px; height: 44px; border-radius: 12px; flex: none; }
+.cg-atout b { display: block; font-size: 16px; color: #0B2B36; } .cg-atout small { display: block; color: #52666E; font-size: 13.5px; line-height: 1.45; margin-top: 3px; }
+.cg-lancement { grid-column: 1 / -1; margin: 16px 0 0; padding-top: 12px; border-top: 1px solid #D7E7E4; color: #1E6B3A; font-weight: 600; font-size: 14px; }
+@media (max-width: 1280px) { .cg-planning { grid-template-columns: 120px minmax(0, 1fr); } .cg-lignes li { grid-template-columns: minmax(0, 1fr) auto; } .cg-quand { grid-column: 1; grid-row: 2; } .cg-lignes .hot-etat { grid-row: 1 / 3; grid-column: 2; } }
+@media (max-width: 1000px) {
+  .hot-bandeau.cg-bandeau { grid-template-columns: minmax(0, 1fr); gap: 14px; border-radius: 20px; }
+  .cg-atout { border-left: 0; padding: 0; } .cg-bandeau-titre b { max-width: none; }
+}
+@media (max-width: 600px) { .cg-planning { grid-template-columns: minmax(0, 1fr); } .cg-menu { flex-direction: row; overflow-x: auto; padding: 8px; } .cg-menu span { white-space: nowrap; font-size: 13px; padding: 7px 9px; } }
+.inscription-conciergerie .hot-photo img { object-position: 74% 40%; }
+.cg-lignes li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
+.cg-lignes .cg-quand { grid-column: 1; grid-row: 2; padding-left: 48px; }
+.cg-lignes .hot-etat { grid-row: 1 / 3; grid-column: 2; }
+/* Rendu sobre : tuiles d'icônes à plat, sans dégradé ni reflet */
+.inscription-conciergerie .tuile-ico { background: #E4F3EE !important; color: #0E7F6E !important; box-shadow: none !important; }
+.inscription-conciergerie .tuile-ico::before, .inscription-conciergerie .tuile-ico::after { display: none !important; }
+.inscription-conciergerie .tuile-ico .ico { color: #0E7F6E; }
+.inscription-conciergerie .hot-avantages .vitrine-point:nth-child(2) .tuile-ico, .inscription-conciergerie .cg-atout:nth-of-type(2) .tuile-ico { background: #E2F1F6 !important; }
+.inscription-conciergerie .hot-avantages .vitrine-point:nth-child(2) .tuile-ico .ico { color: #12819A; }
