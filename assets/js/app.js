@@ -747,8 +747,8 @@ async function afficherPage() {
   // Compte administrateur (02/12/2026, décision de Vincent) : seulement le back-office. Les espaces client et Cleaner lui sont fermés ;
   // pour essayer le site comme un client, Michael et Vincent utilisent un autre compte. Les pages publiques restent visibles.
   if (profilMemorise()?.role === "admin" && ["tableau", "compte", "mes-demandes", "mes-biens", "favoris", "messages", "notifications", "reserver", "reprendre", "importer-biens", "demande", "aide", "formation"].includes(route)) { location.replace("gestion.html"); return; }
-  // Changement d'espace (Particulier, Pro, Cleaneur) : transition « laveur de vitres », comme l'appli.
-  const espace = route === "compte" && ["particulier", "entreprise", "pro", "cleaneur"].includes(param) ? param : null;
+  // Changement d'espace (Particulier, Entreprise, Conciergerie, Hôtellerie, Cleaneur) : transition très courte (vitre.js).
+  const espace = route === "compte" && ["particulier", "entreprise", "pro", "hotellerie", "cleaneur"].includes(param) ? param : null;
   if (espace && espacePrecedent && espace !== espacePrecedent) transitionVitre();
   if (espace) espacePrecedent = espace;
   // Accès Cleaneur : l'accueil, les prestations, l'estimation et « Mes prestations » mènent à son espace.
