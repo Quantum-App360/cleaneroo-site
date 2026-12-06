@@ -4895,3 +4895,11 @@ body.entete-nuit .entete:not(.menu-ouvert) .rappel-entete { background: rgba(255
   .cg-bandeau .cg-atout:nth-of-type(2) { border-left: 0; padding-left: 0; }
 }
 @media (min-width: 1001px) { .hot-bandeau.cg-bandeau { align-items: start; } }
+/* 06/12/2026 (Vincent) : plus de vide sous la colonne de gauche quand le formulaire est plus long.
+   Particulier : le panneau de présentation descend jusqu'en bas du formulaire. Entreprise : la photo des bureaux s'agrandit. */
+@media (min-width: 1001px) {
+  .etroit.accueil-inscription:not(.inscription-pro) .ins-presentation { align-self: stretch; }
+  .etroit.inscription-pro:not(.inscription-hotel) .ins-suite { align-self: stretch; }
+  .etroit.inscription-pro:not(.inscription-hotel) .ins-photo { flex: 1 1 auto; position: relative; min-height: 260px; }
+  .etroit.inscription-pro:not(.inscription-hotel) .ins-photo img { position: absolute; inset: 0; height: 100%; }
+}
