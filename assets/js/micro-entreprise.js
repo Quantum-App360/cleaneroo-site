@@ -44,7 +44,7 @@ export function contenuMicro(ctx = {}) {
     ? `<label class="micro-case micro-demande"><input type="checkbox" data-demande ${ctx.demandeLe ? "checked disabled" : ""}>
         <span><b>${tr("J'ai déposé ma demande sur le site officiel")}</b>${ctx.demandeLe ? `<span class="petit">${tr("Enregistré le")} ${esc(dateAn(new Date(ctx.demandeLe + "T12:00:00")))}</span>` : ""}</span></label>` : "";
   const partenaire = m.PARTENAIRE_ACTIF && m.PARTENAIRE_NOM && m.PARTENAIRE_URL
-    ? `<section class="carte micro-bloc"><h2>${tr("Je préfère être accompagné")}</h2>
+    ? `<section class="carte micro-bloc micro-cote"><h2>${tr("Je préfère être accompagné")}</h2>
         <p>${t("{nomPartenaire} peut faire la démarche avec vous. Ce service est payant et indépendant de Cleaneroo. Cleaneroo perçoit une commission si vous passez par ce lien. La démarche officielle reste gratuite.")}</p>
         <a class="bouton secondaire" href="${esc(m.PARTENAIRE_URL)}" target="_blank" rel="sponsored noopener">${t("Voir l'offre de {nomPartenaire}")}</a></section>` : "";
   return `<div class="micro">
@@ -85,7 +85,7 @@ export function contenuMicro(ctx = {}) {
         ["nova", "Vous travaillez surtout chez des particuliers ? Déclarez-vous « services à la personne »", "Gratuit, en ligne sur la plateforme NOVA. Vos clients particuliers peuvent alors bénéficier du crédit d'impôt, selon éligibilité. Cette déclaration encadre vos autres activités (bureaux, véhicules, conciergeries) : vérifiez les conditions avant de la faire.", lien(v.urlNova, `${tr("Ouvrir la plateforme NOVA")} ›`)],
         ["versements", "Activez vos versements", "Depuis « Mon activité », dans votre compte Cleaneroo, renseignez votre identité et votre IBAN sur la page sécurisée de Stripe pour recevoir vos versements chaque vendredi."]], cases)}</section>
 
-    <section class="carte micro-bloc"><h2>${tr("Repères utiles")}</h2><ul class="micro-reperes">
+    <section class="carte micro-bloc micro-cote"><h2>${tr("Repères utiles")}</h2><ul class="micro-reperes">
       <li>${t("Plafond de chiffre d'affaires de la micro-entreprise : {plafondCA} par an pour les prestations de services.")}</li>
       <li>${t("TVA : vous n'en facturez pas tant que votre chiffre d'affaires reste sous {franchiseTVA} par an.")}</li>
       <li>${t("Compte bancaire dédié : obligatoire si votre chiffre d'affaires dépasse {seuilCompteDedie} deux années de suite.")}</li>
@@ -123,7 +123,7 @@ export async function pageMicro(vue) {
     const { session, monProfil } = await import("./donnees.js");
     if (await session()) { const p = await monProfil(); ctx = { connecte: true, cleaneur: (p?.statuts || []).includes("cleaneur") || p?.role === "cleaneur", siret: !!p?.siret, demandeLe: p?.micro_demande_le || null }; }
   } catch { /* visiteur ou hors ligne */ }
-  vue.innerHTML = `<section class="bloc"><div class="etroit">${contenuMicro(ctx)}</div></section>`;
+  vue.innerHTML = `<section class="bloc"><div class="conteneur micro-page">${contenuMicro(ctx)}</div></section>`;
   traduire(vue);
   brancherMicro(vue, ctx);
 }

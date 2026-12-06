@@ -294,6 +294,11 @@ function blocInscriptionCleaneur(type) {
     ${soc ? `<label class="case"><input type="checkbox" name="engagement"> <span>${tr("En tant qu'employeur, je forme mes salariés (hygiène, sécurité, gestes et produits, équipements de protection) et je réponds de leur formation. Une prestation réglementée n'est confiée qu'à un salarié qui a l'attestation exigée par la loi.")}</span></label>` : ""}`;
 }
 
+/** Photo de chaque profil sur « Mon espace » (06/12/2026) : les photos des pages d'inscription. */
+const PHOTO_CHOIX = { "#/compte/particulier": "/assets/img/espaces/client-particulier-640.webp", "#/compte/entreprise": "/assets/img/espaces/client-entreprise-bureaux-640.webp",
+  "#/compte/hotellerie": "/assets/img/espaces/hotel-chambre-claire.webp", "#/compte/pro": "/assets/img/espaces/conciergerie-salon-clair.webp",
+  "#/compte/cleaneur/independant": "/assets/img/espaces/cleaner-independant-640.webp", "#/devenir-cleaneur/inscription/independant": "/assets/img/espaces/cleaner-independant-640.webp",
+  "#/devenir-cleaneur/inscription/societe": "/assets/img/espaces/cleaner-societe-640.webp" };
 /** Mode Cleaner (02/12/2026, Vincent) : « Créer un compte » ne propose que les façons de travailler comme Cleaner. */
 const CHOIX_CLEANER = [["#/devenir-cleaneur/inscription/independant", "Cleaner indépendant", "cleaneurs", "Je travaille à mon compte, en auto-entrepreneur (SIRET)."],
   ["#/devenir-cleaneur/inscription/societe", "Société de nettoyage", "bureaux", "J'ai une entreprise avec des salariés."]];
@@ -506,13 +511,13 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
   const espaceForm = !creer || inscriptionCleaneur ? null : roleDefaut === "salarie" ? "particulier" : NOMS_STATUTS[roleDefaut] ? roleDefaut : null;
   const choixEspace = creer && !inscriptionCleaneur && !espaceForm;
   const idVitrine = roleDefaut === "cleaneur" && type === "societe" ? "societe" : roleDefaut;
-  vue.innerHTML = `<section class="bloc"><div class="etroit">
+  vue.innerHTML = `<section class="bloc"><div class="etroit${choixEspace ? " choix-large" : ""}">
     ${VITRINES[idVitrine] ? (idVitrine === "hotellerie" ? vitrineHotellerie() : idVitrine === "pro" ? vitrinePro() : vitrineEspace(idVitrine)) + `<p class="petit" style="margin:4px 0 12px">${OUVERTURE}</p>` : titre("Mon espace", "Préparez dès maintenant votre espace : profil, biens, demandes ou dossier Cleaneur. " + OUVERTURE)}
     <div class="segments" style="margin:6px 0 14px"><button type="button" data-mode="connexion" class="${creer ? "" : "choisi"}">Se connecter</button>
       <button type="button" data-mode="creer" class="${creer ? "choisi" : ""}">Créer un compte</button></div>
     ${choixEspace ? `<p style="margin:0 0 4px;font-weight:700">${tr("Vous êtes :")}</p><p class="petit" style="margin:0 0 10px">${tr("Choisissez votre profil : le bon formulaire s'ouvre. Vous pourrez ajouter un autre espace plus tard, depuis votre compte.")}</p>
-      <div class="statuts-inscription">${(modeCleaneur() ? CHOIX_CLEANER : Object.entries(NOMS_STATUTS).map(([v, [, t, ico, d]]) => [`#/compte/${v === "cleaneur" ? "cleaneur/independant" : v}`, t, ico, d]))
-        .map(([href, t, ico, d]) => `<a class="carte statut-choix" href="${href}">${icone(ico, { tuile: true })}
+      <div class="statuts-inscription avec-photos">${(modeCleaneur() ? CHOIX_CLEANER : Object.entries(NOMS_STATUTS).map(([v, [, t, ico, d]]) => [`#/compte/${v === "cleaneur" ? "cleaneur/independant" : v}`, t, ico, d]))
+        .map(([href, t, ico, d]) => `<a class="carte statut-choix" href="${href}">${PHOTO_CHOIX[href] ? `<span class="statut-photo" style="background-image:url('${PHOTO_CHOIX[href]}')" aria-hidden="true"></span>` : ""}${icone(ico, { tuile: true })}
         <span><b>${tr(t)}</b><small>${tr(d)}</small></span><i class="aller" aria-hidden="true">›</i></a>`).join("")}</div>
       ${modeCleaneur() ? `<p class="petit" style="margin:10px 0 0">${tr("Vous cherchez plutôt un ménage ?")} <button type="button" class="lien-bouton" data-mode-client>${tr("Passer en mode Client")}</button></p>` : ""}` : `
     <form class="carte" id="form-compte" novalidate>
@@ -553,7 +558,6 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
   else if (roleDefaut === "entreprise") miseEnPageEntreprise(vue, creer);
   else if (roleDefaut === "hotellerie") miseEnPageHotellerie(vue, creer);
   else if (roleDefaut === "pro") miseEnPageConciergerie(vue, creer);
-  document.body.classList.toggle("entete-nuit", ["entreprise", "hotellerie", "pro"].includes(roleDefaut));   // barre du haut bleu nuit sur cette page seulement
   traduire(vue);
   brancherVitrineHotellerie(vue); brancherVitrinePro(vue);
   vue.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => ecranConnexion(vue, b.dataset.mode, "", false, roleDefaut));
@@ -980,6 +984,8 @@ export async function afficherAccesCleaneur(racine) {
   const bloc = racine.querySelector("[data-acces-cleaneur]");
   if (!bloc) return;
   const p = await monProfil().catch(() => null);
+  // Page Devenir Cleaner (06/12/2026) : un seul appel final ; le visiteur garde « Prêt à commencer ? », un compte connecté a sa carte.
+  if (!p && bloc.dataset.accesDefaut !== undefined) return;
   const carte = (titre, texte, bouton, lien, second = "") => `<div class="carte teintee" style="margin-bottom:16px"><b>${titre}</b>
     <p class="petit" style="margin:4px 0 10px">${texte}</p><div class="boutons" style="margin-top:0"><a class="bouton" href="${lien}">${bouton}</a>${second}</div></div>`;
   bloc.innerHTML = !p ? carte("Créez votre compte Cleaneur", "Préparez dès maintenant votre profil et votre dossier : tout sera prêt pour vos premières missions dès l'ouverture.",

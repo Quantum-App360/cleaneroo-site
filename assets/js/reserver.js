@@ -282,7 +282,11 @@ function rendreSimulation() {
        ${est.fraisServicePct ? `<div class="ligne-montant"><span>${tr("Frais de service Cleaneroo")} (${est.fraisServicePct} %)</span><span>${euros(est.fraisServiceC)}</span></div>
          <div class="ligne-montant total"><span>${tr("Total à payer")}</span><span>${euros(est.totalAPayerC)}</span></div>` : ""}
        ${est.creditImpotC ? `<div class="ligne-montant" style="color:var(--succes);font-weight:700"><span>soit ${euros(est.apresCreditImpotC)} après crédit d'impôt, si éligible</span></div>` : ""}`;
-  racine.innerHTML = `<section class="bloc" style="padding-top:28px"><div class="etroit simulateur">
+  // Mise en page du 06/12/2026 : les questions à gauche, le prix à droite qui reste visible en descendant (ordinateur) ;
+  // téléphone : une seule colonne et la barre du prix en bas, comme avant. Les calculs ne changent pas.
+  const prixAffiche = est.devisObligatoire ? "Sur devis" : euros(est.fraisServicePct ? est.totalAPayerC : est.totalC);
+  racine.innerHTML = `<section class="bloc" style="padding-top:28px"><div class="conteneur simulateur sim-2col">
+    <div class="sim-questions">
     ${bandeauRubrique(r.id, `<h1>Estimer mon prix</h1>
     <p class="muet">Choisissez une prestation et vos options : le prix se met à jour à chaque choix. Sans inscription et sans engagement.</p>`)}
     ${titre("Pour qui ?")}
@@ -295,17 +299,21 @@ function rendreSimulation() {
     ${titre("Code postal (facultatif)")}
     <div class="carte">${champTexte("Le prix peut varier selon la ville", "codePostal", b.codePostal || "", "text", 'inputmode="numeric" maxlength="5" placeholder="Ex. : 83600"')}
       ${/^[0-9]{5}$/.test(b.codePostal || "") ? `<p class="petit" style="margin:0">${mentionCodePostal(b.codePostal)}</p>` : ""}</div>
-    <div class="carte resultat-simulation" id="resultat-simulation" style="margin-top:22px">
+    <div class="barre-actions sim-barre-mobile"><div class="barre-prix">
+      <a class="prix-barre" href="#resultat-simulation" data-voir-prix><span>Votre prix estimé</span><b>${prixAffiche}</b><span class="lien">Voir le détail</span></a>
+      <button type="button" class="bouton plein" id="sim-reserver">Réserver avec ces choix</button></div></div>
+    </div>
+    <aside class="sim-prix">
+    <div class="carte resultat-simulation" id="resultat-simulation">
       <p class="surtitre">Votre prix estimé</p>
-      <p class="prix-simulation">${est.devisObligatoire ? "Sur devis" : euros(est.fraisServicePct ? est.totalAPayerC : est.totalC)}</p>
+      <p class="prix-simulation">${prixAffiche}</p>
       <p class="muet" style="margin:0 0 12px">${icone(r.icone)} ${esc(r.nom)}${est.dureeMin ? ` · ${duree(est.dureeMin)}` : ""}${est.nombreCleaneurs === 2 ? " · 2 Cleaneurs" : ""}</p>
       ${prix}
+      <button type="button" class="bouton plein sim-reserver-cote" data-sim-reserver>Réserver avec ces choix</button>
       <p class="petit">Prix maximum : le montant final ne peut pas le dépasser sans votre accord. Le jour et l'heure choisis ensuite peuvent encore le baisser (créneau malin −${REGLES.CRENEAU_MALIN_PCT} %).</p>
       ${reservationsFermees() ? `<p class="petit"><b>Les réservations ouvrent très bientôt.</b> ${MESSAGE_LANCEMENT}</p>` : ""}
     </div>
-    <div class="barre-actions"><div class="barre-prix">
-      <a class="prix-barre" href="#resultat-simulation" data-voir-prix><span>Votre prix estimé</span><b>${est.devisObligatoire ? "Sur devis" : euros(est.fraisServicePct ? est.totalAPayerC : est.totalC)}</b><span class="lien">Voir le détail</span></a>
-      <button type="button" class="bouton plein" id="sim-reserver">Réserver avec ces choix</button></div></div>
+    </aside>
   </div></section>`;
   traduire(racine);
 }
@@ -1634,7 +1642,7 @@ document.addEventListener("click", async e => {
     b = p.rubriques.includes(b.rubriqueId) ? { ...b, espace: p.id } : { ...nouveauBrouillon(p.rubriques[0], p.id), etape: 2 };
     sauver(); return rendre();
   }
-  if (sim && t.id === "sim-reserver") {
+  if (sim && (t.id === "sim-reserver" || ds.simReserver !== undefined)) {
     try { localStorage.setItem(CLE_BROUILLON, JSON.stringify({ ...b, etape: 2 })); } catch { /* rien */ }
     sim = false; location.hash = `#/reserver/${b.rubriqueId}`; return;
   }

@@ -4750,12 +4750,15 @@ body.mode-cleaneur .barre-espaces .onglets-compte a[style*="--c"] { background: 
   .onglets-pro button { font-size: 15px; min-height: 48px; gap: 7px; } .onglets-pro button .ico { width: 20px; height: 20px; }
   .inscription-pro .ins-photo img { aspect-ratio: 16 / 9; }
 }
-/* Barre du haut bleu nuit (page Espace Entreprise seulement) */
-body.entete-nuit .entete:not(.menu-ouvert) { background: #0B2B36; border-bottom: 1px solid rgba(255,255,255,.08); }
-body.entete-nuit .entete:not(.menu-ouvert) .marque-nom, body.entete-nuit .entete:not(.menu-ouvert) .burger,
-body.entete-nuit .entete:not(.menu-ouvert) .lien-connexion, body.entete-nuit .entete:not(.menu-ouvert) .langues summary,
-body.entete-nuit .entete:not(.compacte) .nav a { color: #fff; }
-body.entete-nuit .entete:not(.menu-ouvert) .rappel-entete { background: rgba(255,255,255,.1) !important; border: 1px solid rgba(255,255,255,.22); }
+/* Barre du haut bleu nuit sur tout le côté Client (06/12/2026, Vincent ; d'abord Entreprise, Hôtellerie et Conciergerie).
+   Le mode Cleaner garde son thème sombre ; le back-office n'a pas cette classe. Menu du téléphone ouvert : fond clair, comme avant. */
+body.entete-nuit:not(.mode-cleaneur) .entete:not(.menu-ouvert) { background: #0B2B36; border-bottom: 1px solid rgba(255,255,255,.08); }
+body.entete-nuit:not(.mode-cleaneur) .entete:not(.menu-ouvert) .marque-nom, body.entete-nuit:not(.mode-cleaneur) .entete:not(.menu-ouvert) .burger,
+body.entete-nuit:not(.mode-cleaneur) .entete:not(.menu-ouvert) .lien-connexion, body.entete-nuit:not(.mode-cleaneur) .entete:not(.menu-ouvert) .langues summary,
+body.entete-nuit:not(.mode-cleaneur) .entete:not(.compacte):not(.menu-ouvert) .nav a { color: #fff; }
+body.entete-nuit:not(.mode-cleaneur) .entete:not(.compacte):not(.menu-ouvert) .nav a:hover { background: rgba(255,255,255,.08); }
+body.entete-nuit:not(.mode-cleaneur) .entete:not(.compacte):not(.menu-ouvert) .nav a.actif { color: #6FE3D6; background: rgba(111,227,214,.12); }
+body.entete-nuit:not(.mode-cleaneur) .entete:not(.menu-ouvert) .rappel-entete { background: rgba(255,255,255,.1) !important; border: 1px solid rgba(255,255,255,.22); }
 .inscription-pro .ins-photo img { height: clamp(220px, 20vw, 310px); aspect-ratio: auto; object-position: 50% 40%; }
 .inscription-pro .ins-formulaire #form-compte label.champ { margin-bottom: 16px; display: block; }
 .inscription-pro .ins-formulaire #form-compte label.champ input, .inscription-pro .ins-formulaire #form-compte label.champ select { margin-top: 7px; }
@@ -4923,3 +4926,239 @@ body.entete-nuit .entete:not(.menu-ouvert) .rappel-entete { background: rgba(255
 @media (max-width: 1100px) { .hot-detail .ht-grille-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .hot-detail .ht-grille-3 { grid-template-columns: minmax(0, 1fr); } }
 .bloc.bloc-hotel::after { display: none; }   /* le contenu prend toute la largeur : plus de pan décoratif derrière */
+body.entete-nuit:not(.mode-cleaneur) .entete:not(.menu-ouvert) .cloche { color: #CDEDEA; }
+body.entete-nuit:not(.mode-cleaneur) .entete:not(.menu-ouvert) .cloche:hover { background: rgba(255,255,255,.1); color: #fff; }
+/* Téléphone, compte connecté : barre « tuile + nom de l'espace », cloche et maison en clair sur le bleu nuit. */
+body.entete-nuit:not(.mode-cleaneur) .entete:not(.menu-ouvert) .haut-app-espace, body.entete-nuit:not(.mode-cleaneur) .entete:not(.menu-ouvert) .haut-app-espace b,
+body.entete-nuit:not(.mode-cleaneur) .entete:not(.menu-ouvert) .haut-app-bouton { color: #fff; }
+body.entete-nuit:not(.mode-cleaneur) .entete:not(.menu-ouvert) .haut-app-bouton:active { background: rgba(255,255,255,.1); }
+body.entete-nuit:not(.mode-cleaneur) .entete:not(.menu-ouvert) .haut-app-espace .nom-espace { color: #fff !important; }
+/* Téléphone : la barre « Être rappelé » s'efface pendant la saisie (clavier ouvert), pour ne jamais cacher un champ. */
+@media (max-width: 860px) { body.clavier-ouvert .rappel-mobile { display: none !important; } }
+
+/* ================================================================== Lot 1 (06/12/2026) : largeur commune et pages harmonisées */
+.conteneur { width: min(1200px, 100% - 40px); }
+.fond-cleaneroo.page-tete { padding: 40px 0 56px; }
+.fond-cleaneroo.page-tete p { max-width: 720px; margin: 0; font-size: 17px; opacity: .92; }
+/* Garantie : trois cas côte à côte */
+.garantie-cas .carte { position: relative; padding: 22px 22px 20px; }
+.garantie-cas .carte h3 { margin: 12px 0 8px; font-size: 19px; }
+.garantie-cas .carte p, .garantie-cas .carte li { color: var(--texte2); line-height: 1.55; }
+.garantie-cas .carte ul { margin: 8px 0 0; padding-left: 18px; }
+.garantie-num { position: absolute; top: 18px; right: 20px; font-size: 40px; font-weight: 800; line-height: 1; color: color-mix(in srgb, var(--primaire) 18%, transparent); }
+.garantie-pied { margin-top: 22px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.garantie-pied .petit { max-width: 640px; margin: 0; }
+.garantie-pied .boutons { margin: 0; display: flex; gap: 10px; flex-wrap: wrap; }
+/* Micro-entreprise : le guide à gauche, les repères à droite (restent visibles en descendant) */
+@media (min-width: 1001px) {
+  .micro-page .micro { display: grid; grid-template-columns: minmax(0, 1fr) 360px; column-gap: 28px; align-items: start; }
+  .micro-page .micro > * { grid-column: 1; }
+  .micro-page .micro > .micro-cote { grid-column: 2; grid-row: 1 / span 8; position: sticky; top: 92px; }
+  .micro-page .micro > .micro-cote + .micro-cote { grid-row: auto; position: static; }
+  .micro-page .micro-entete { max-width: 760px; }
+}
+/* Mon espace : le choix du profil en cartes avec photo, sur la largeur commune */
+.etroit.choix-large { width: min(1200px, 100% - 40px); }
+.etroit.choix-large > h1, .etroit.choix-large > .trait-corail, .etroit.choix-large > p, .etroit.choix-large > .segments { max-width: 760px; }
+.statuts-inscription.avec-photos { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.statuts-inscription.avec-photos .statut-choix { flex-direction: column; align-items: flex-start; padding: 0 0 16px; overflow: hidden; gap: 0; border-radius: 20px; }
+.statuts-inscription.avec-photos .statut-photo { display: block; width: 100%; aspect-ratio: 16 / 10; background-size: cover; background-position: center; }
+.statuts-inscription.avec-photos .statut-choix .tuile-ico { margin: -23px 0 0 16px; border: 3px solid var(--surface); box-sizing: content-box; position: relative; }
+.statuts-inscription.avec-photos .statut-choix > span:not(.tuile-ico):not(.statut-photo) { padding: 10px 16px 0; }
+.statuts-inscription.avec-photos .statut-choix .aller { top: auto; bottom: 16px; }
+@media (max-width: 600px) {
+  .statuts-inscription.avec-photos { grid-template-columns: minmax(0, 1fr); }
+  .statuts-inscription.avec-photos .statut-choix { flex-direction: row; align-items: center; padding: 10px 48px 10px 10px; gap: 12px; }
+  .statuts-inscription.avec-photos .statut-photo { width: 76px; height: 76px; aspect-ratio: auto; border-radius: 14px; flex: none; }
+  .statuts-inscription.avec-photos .statut-choix .tuile-ico { display: none; }
+  .statuts-inscription.avec-photos .statut-choix > span:not(.tuile-ico):not(.statut-photo) { padding: 0; }
+  .statuts-inscription.avec-photos .statut-choix .aller { top: 50%; bottom: auto; }
+}
+@media (max-width: 860px) {
+  body.sans-barre-rappel .rappel-mobile { display: none !important; }
+  body.sans-barre-rappel:not(.sans-rappel) .pied { padding-bottom: calc(56px + env(safe-area-inset-bottom)); }
+  body.sans-barre-rappel .pastille-mode { bottom: 16px !important; }
+}
+.micro-alerte.note::before { display: none; }   /* une seule icône d'alerte */
+.micro-alerte.note { padding-left: 14px; }
+
+/* ================================================================== Lot 2 (06/12/2026) : accueil réorganisé */
+/* Haut de page : une action principale (la prestation), une secondaire (créer son espace), le reste en petits liens */
+.heros-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 18px 0 0; max-width: 620px; }
+.heros-actions .heros-creer { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; margin-right: 6px; }
+.lien-heros { display: inline-flex; align-items: center; gap: 7px; padding: 6px 2px; border: 0; background: none; font: inherit; font-weight: 700; font-size: 15px;
+  color: var(--texte2); cursor: pointer; text-decoration: none; }
+.lien-heros .ico { width: 18px; height: 18px; color: var(--marque); }
+.lien-heros:hover span { text-decoration: underline; text-underline-offset: 3px; }
+@media (min-width: 861px) {
+  body:not(.mode-cleaneur) .heros-2026 .lien-heros { color: #E3F1F3; }
+  body:not(.mode-cleaneur) .heros-2026 .lien-heros .ico { color: #5BE3C4; }
+  body:not(.mode-cleaneur) .heros-2026 .heros-creer { background: #fff; color: #0B3D45; box-shadow: 0 10px 24px -12px rgba(0,0,0,.5); }
+  body:not(.mode-cleaneur) .heros-2026 .heros-creer .ico { color: #0B8C7F; }
+}
+/* Preuves concrètes sous le haut de page (remplacent « 2 min · 18 prestations · 100 % ») */
+.bandeau-preuves { position: relative; z-index: 2; margin-top: -34px; }
+.bandeau-preuves .conteneur { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--separateur);
+  border-radius: 22px; box-shadow: 0 24px 50px -30px rgba(4,32,42,.45); overflow: hidden; }
+.bandeau-preuves .preuve { display: flex; align-items: center; gap: 14px; padding: 20px 22px; border-left: 1px solid var(--separateur); }
+.bandeau-preuves .preuve:first-child { border-left: 0; }
+.bandeau-preuves .preuve .tuile-ico { width: 46px; height: 46px; border-radius: 14px; flex: none; }
+.bandeau-preuves .preuve b { display: block; font-size: 15.5px; color: var(--texte); line-height: 1.25; }
+.bandeau-preuves .preuve small { display: block; font-size: 13.5px; color: var(--texte3); margin-top: 2px; line-height: 1.35; }
+@media (max-width: 1100px) { .bandeau-preuves .conteneur { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bandeau-preuves .preuve:nth-child(3) { border-left: 0; } .bandeau-preuves .preuve:nth-child(n+3) { border-top: 1px solid var(--separateur); } }
+@media (max-width: 600px) { .bandeau-preuves { margin-top: 0; padding: 18px 0 0; } .bandeau-preuves .conteneur { grid-template-columns: minmax(0, 1fr); }
+  .bandeau-preuves .preuve { border-left: 0 !important; border-top: 1px solid var(--separateur); padding: 14px 16px; } .bandeau-preuves .preuve:first-child { border-top: 0; } }
+/* Frise horizontale des étapes */
+.frise { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 18px; position: relative; }
+.frise::before { content: ""; position: absolute; top: 28px; left: calc(100% / var(--n, 5) / 2); right: calc(100% / var(--n, 5) / 2); height: 3px; border-radius: 3px;
+  background: linear-gradient(90deg, #12A6A0, #22C55E); opacity: .35; }
+.frise-etape { position: relative; text-align: center; padding: 0 4px; }
+.frise-tete { position: relative; display: inline-grid; place-items: center; margin-bottom: 12px; }
+.frise-tete .tuile-ico { width: 58px; height: 58px; border-radius: 18px; box-shadow: 0 0 0 6px var(--fond, #F6FAFA); }
+.frise-num { position: absolute; top: -8px; right: -10px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px; background: #0B2B36; color: #fff;
+  font-size: 13px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 0 0 3px var(--fond, #F6FAFA); }
+.frise-etape h3 { font-size: 16.5px; margin: 0 0 6px; line-height: 1.25; }
+.frise-etape p { font-size: 14px; line-height: 1.5; margin: 0; }
+@media (max-width: 1000px) {
+  .frise { grid-template-columns: minmax(0, 1fr); gap: 0; max-width: 640px; margin-inline: auto; }
+  .frise::before { top: 28px; bottom: 28px; left: 28px; right: auto; width: 3px; height: auto; background: linear-gradient(180deg, #12A6A0, #22C55E); }
+  .frise-etape { display: grid; grid-template-columns: 58px minmax(0, 1fr); column-gap: 16px; text-align: left; padding: 0 0 20px; }
+  .frise-etape .frise-tete { grid-row: 1 / span 2; margin: 0; align-self: start; }
+  .frise-etape h3 { margin-top: 6px; }
+}
+/* Crédit d'impôt : son propre bloc, après l'avant / après */
+.bloc.bloc-credit { padding-top: 0; }
+.bloc-credit .credit { margin-top: 0; }
+/* Garanties : les cinq sur une seule ligne à l'ordinateur */
+@media (min-width: 1101px) {
+  .bande-garanties .reassurance.garanties:not(.compacte) { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+  .bande-garanties .reassurance.garanties:not(.compacte) .point { flex-direction: column; gap: 12px; padding: 20px 18px; }
+}
+/* Appel final : créer son espace, ou seulement être prévenu (le formulaire s'ouvre à la demande) */
+.appel-final { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: center; }
+.appel-final .boutons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.bouton.contour-clair { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,.7); box-shadow: none; }
+.bouton.contour-clair:hover { background: rgba(255,255,255,.08); }
+.appel-prevenir { background: var(--surface); color: var(--texte); border-radius: 22px; box-shadow: 0 30px 60px -30px rgba(0,0,0,.5); overflow: hidden; }
+.appel-prevenir > summary { list-style: none; display: flex; align-items: center; gap: 14px; padding: 20px 22px; cursor: pointer; }
+.appel-prevenir > summary::-webkit-details-marker { display: none; }
+.appel-prevenir > summary > .ico { width: 30px; height: 30px; flex: none; color: #0B8C7F; }
+.appel-prevenir > summary span { flex: 1; } .appel-prevenir > summary b { display: block; font-size: 17px; color: var(--texte); }
+.appel-prevenir > summary small { display: block; color: var(--texte2); font-size: 14px; margin-top: 2px; }
+.appel-prevenir > summary .aller { font-style: normal; font-size: 26px; color: var(--marque); transition: transform .2s; }
+.appel-prevenir[open] > summary .aller { transform: rotate(90deg); }
+.appel-prevenir #inscription { padding: 0 22px 22px; }
+.appel-prevenir #inscription .carte { box-shadow: none; border: 0; padding: 0; background: none; }
+@media (max-width: 900px) { .appel-final { grid-template-columns: minmax(0, 1fr); gap: 22px; } }
+.frise > .frise-etape { display: block; }
+.frise .frise-tete { display: inline-grid; width: auto; height: auto; min-height: 58px; }
+.appel-2026 .bouton.contour-clair { background: transparent !important; color: #fff !important; border: 1.5px solid rgba(255,255,255,.7) !important; box-shadow: none !important; }
+@media (max-width: 1000px) { .frise > .frise-etape { display: grid; } }
+.frise .frise-num { z-index: 3; }
+.frise > .frise-etape::before { display: none !important; }
+.frise .frise-num { color: #fff !important; }
+/* Téléphone (visiteur) : l'accueil façon app a déjà ses 3 étapes, la frise ne se répète pas. */
+@media (max-width: 859px) { body:has(.accueil-app) .bloc-frise { display: none; } }
+
+/* ================================================================== Lot 3 (06/12/2026) : Estimer mon prix en deux colonnes */
+.sim-2col .resultat-simulation .sim-reserver-cote { margin: 16px 0 8px; min-height: 52px; }
+@media (min-width: 1001px) {
+  .sim-2col { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 32px; align-items: start; }
+  .sim-2col .sim-prix { position: sticky; top: 88px; padding-top: 4px; }
+  .sim-2col .sim-prix .resultat-simulation { margin: 0; box-shadow: 0 30px 60px -36px rgba(4,32,42,.5); }
+  .sim-2col .sim-barre-mobile { display: none; }
+}
+@media (max-width: 1000px) { .sim-2col .sim-prix { margin-top: 22px; } }
+@media (min-width: 1001px) { .sim-2col .segments.trois { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .sim-2col .segments.trois button { padding-inline: 8px; font-size: 15px; } }
+
+/* ================================================================== Lot 4 (06/12/2026) : Devenir Cleaner sur toute la largeur, dans l'ordre
+   statut → revenus (exemple, journée type, formules et simulateur) → règles → étapes → missions → un seul appel final */
+.dv-statut .choix-cleaneur { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.dv-statut .choix-cleaneur-carte { padding: 22px; height: 100%; }
+.dv-attente { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; align-items: stretch; }
+.dv-attente .qui-attendent { margin: 0 !important; }
+.dv-attente .lancement-cleaneur { margin: 0; align-items: center; padding: 20px 22px; border-radius: var(--rayon-l); }
+.dv-gain-grille { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.dv-gain-grille .gain-cleaneur, .dv-gain-grille [data-apercu-tournee] { margin: 0 !important; }
+.dv-formules { margin-top: 30px; }
+.dv-regles .regles-clair { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (min-width: 1001px) {
+  .dv-etapes .conteneur { display: grid; grid-template-columns: minmax(0, 1fr) 380px; column-gap: 28px; align-items: start; }
+  .dv-etapes .conteneur > * { grid-column: 1; }
+  .dv-etapes .conteneur > .titre-section { grid-column: 1 / -1; }
+  .dv-etapes .conteneur > .bon-a-savoir { grid-column: 2; grid-row: 2 / span 9; position: sticky; top: 96px; margin: 0; }
+}
+.dv-etapes .etape-cleaneur { padding: 14px 18px; align-items: baseline; }
+.dv-etapes .etape-cleaneur > b { min-width: 22px; }
+@media (min-width: 1180px) { .missions-cleaner .grille-3 { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+  .missions-cleaner .carte.prestation h3 { font-size: 15px; } .missions-cleaner .carte.prestation p { font-size: 12.5px; } }
+.dv-final .pret-commencer { padding: 26px 28px; }
+@media (max-width: 1000px) {
+  .dv-attente, .dv-gain-grille { grid-template-columns: minmax(0, 1fr); }
+  .dv-regles .regles-clair { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+}
+.dv-attente .lancement-cleaneur { padding: 20px 22px 20px 52px; font-size: 15px; }
+.dv-attente .lancement-cleaneur::before { top: 50%; transform: translateY(-50%); left: 20px; }
+@media (max-width: 600px) { .missions-cleaner .grille-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .missions-cleaner .carte.prestation { min-height: 150px; padding: 14px; } .missions-cleaner .carte.prestation h3 { font-size: 15px; }
+  .missions-cleaner .carte.prestation p { display: none; } }
+
+/* ================================================================== Lot 5 (06/12/2026) : Prestations, Comment ça marche, Assistant, Qui sommes-nous */
+/* Prestations : 4 par ligne (la dernière ligne centrée), prix bien visible */
+.grille-prestations { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
+.grille-prestations > .carte.prestation { flex: 0 1 calc((100% - 48px) / 4); min-height: 230px; }
+@media (max-width: 1100px) { .grille-prestations > .carte.prestation { flex-basis: calc((100% - 32px) / 3); } }
+@media (max-width: 800px) { .grille-prestations > .carte.prestation { flex-basis: calc((100% - 16px) / 2); min-height: 190px; } }
+@media (max-width: 480px) { .grille-prestations { gap: 10px; } .grille-prestations > .carte.prestation { flex-basis: calc((100% - 10px) / 2); padding: 14px; }
+  .grille-prestations .carte.prestation h3 { font-size: 15px; } .grille-prestations .carte.prestation p { display: none; } .grille-prestations .prest-pied .aller { display: none; } }
+.prest-pied { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
+.grille-prestations .prest-pied .tampon { margin: 0; background: rgba(255,255,255,.94) !important; color: #0B2B36 !important; font-size: 13px; padding: 5px 11px; box-shadow: 0 6px 14px -8px rgba(0,0,0,.5); }
+.grille-prestations .prest-pied .aller { margin: 0; font-size: 24px; color: #fff; transition: transform .2s; }
+.grille-prestations .carte.prestation:hover .prest-pied .aller { transform: translateX(4px); }
+.prest-bas { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; margin-top: 28px; align-items: stretch; }
+.prest-bas .juste-prix { margin: 0; height: 100%; } .prest-bas .encart-rappel { margin: 0; height: 100%; flex-direction: column; align-items: flex-start; justify-content: center; }
+@media (max-width: 900px) { .prest-bas { grid-template-columns: minmax(0, 1fr); } .prest-bas .encart-rappel { flex-direction: row; align-items: center; } }
+.prest-bas .encart-rappel { justify-content: center; gap: 12px; } .prest-bas .encart-rappel p { margin: 0; }
+/* Comment ça marche : les quatre parcours côte à côte */
+.parcours-colonnes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.parcours-col { display: flex; flex-direction: column; padding: 20px 18px; }
+.parcours-col header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.parcours-col header .tuile-ico { width: 44px; height: 44px; border-radius: 13px; flex: none; }
+.parcours-col h2 { font-size: 19px; margin: 0; line-height: 1.2; }
+.parcours-col ol { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 14px; flex: 1; }
+.parcours-col li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start; }
+.parcours-col li::before { display: none !important; }
+.pc-num { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #0B2B36; color: #fff; font-size: 13px; font-weight: 800; }
+.parcours-col li b { display: block; font-size: 15px; line-height: 1.3; }
+.parcours-col li p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--texte2); }
+.parcours-col .pc-action { align-self: flex-start; margin-top: auto; }
+.comment-liens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+@media (max-width: 1100px) { .parcours-colonnes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .parcours-colonnes, .comment-liens { grid-template-columns: minmax(0, 1fr); } }
+/* Qui sommes-nous : deux colonnes */
+.conteneur.qsn-deux, .conteneur.qsn-techno, .conteneur.qsn-question { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 48px; align-items: start; }
+.conteneur.qsn-techno { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: center; }
+.conteneur.qsn-techno .qsn-conclusion { margin: 0; font-size: 20px; line-height: 1.5; }
+.conteneur.qsn-question { align-items: center; }
+.conteneur.qsn-question .qsn-societe { margin: 0; }
+@media (max-width: 900px) { .conteneur.qsn-deux, .conteneur.qsn-techno, .conteneur.qsn-question { grid-template-columns: minmax(0, 1fr); } }
+/* Assistant : la discussion en grand, les sujets à gauche */
+.assistant-2col { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 22px; align-items: start; }
+.assistant-sujets { position: sticky; top: 92px; padding: 18px; }
+.assistant-sujets > b { display: block; font-size: 16px; margin-bottom: 10px; }
+.sujets-liste { display: flex; flex-direction: column; gap: 4px; }
+.sujets-liste button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 12px; border: 0; border-radius: 12px; background: none; font: inherit;
+  font-weight: 600; font-size: 14.5px; color: var(--texte); cursor: pointer; }
+.sujets-liste button:hover { background: var(--creux); }
+.sujets-liste .ico { width: 20px; height: 20px; color: var(--marque); flex: none; }
+.assistant-contact { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--separateur); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.assistant-contact .petit { margin: 0; }
+.assistant-fenetre { display: flex; flex-direction: column; min-height: 560px; padding: 18px 18px 14px; }
+.assistant-fenetre .fil-assistant { flex: 1; overflow-y: auto; max-height: min(62vh, 640px); margin: 0 0 12px; padding: 4px 2px; }
+.assistant-fenetre .saisie-assistant { position: static; padding-top: 12px; border-top: 1px solid var(--separateur); }
+@media (max-width: 900px) { .assistant-2col { grid-template-columns: minmax(0, 1fr); } .assistant-sujets { display: none; }
+  .assistant-fenetre { min-height: 0; padding: 14px; } .assistant-fenetre .fil-assistant { max-height: none; overflow: visible; }
+  .assistant-fenetre .saisie-assistant { position: sticky; bottom: 12px; background: var(--surface); } }
+.conteneur.qsn-question:not(:has(.qsn-societe)) { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 480px) { .bouton[data-position] { padding-inline: 14px; gap: 6px; flex: 0 0 auto !important; } }   /* « Ma position » entier sur téléphone */

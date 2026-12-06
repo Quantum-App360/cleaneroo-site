@@ -3,7 +3,7 @@
 // les valeurs et la mission. Chaque phrase décrit ce que le site fait vraiment aujourd'hui (l'avenir est dit comme une intention).
 import { REGLES } from "./regles.js";
 import { icone } from "./icones.js";
-import { blocReassurance, boutonRappel, esc } from "./commun.js";
+import { boutonRappel, esc } from "./commun.js";
 
 const EMAIL = "contact@cleaneroo.fr";
 
@@ -42,32 +42,31 @@ export function encadreSociete(s = REGLES.SOCIETE || {}) {
 }
 
 export function pageQuiSommesNous() {
+  // Mise en page du 06/12/2026 : constat et raison d'être côte à côte, la technologie avec sa conclusion en regard ;
+  // les garanties ne sont plus répétées ici (lien vers leur page).
   const t = QUI_SOMMES_NOUS;
   return `<section class="fond-cleaneroo qsn-tete"><div class="conteneur">
       <span class="surtitre-qsn">Qui sommes-nous ?</span>
       <h1>${t.titre}</h1><div class="trait-corail"></div>
       <p class="qsn-accroche">${t.accroche}</p></div></section>
-    <section class="bloc"><div class="etroit qsn">
-      <h2>Notre constat</h2>${t.constat.map(p => `<p>${p}</p>`).join("")}
-      <h2>Pourquoi Cleaneroo existe</h2>${t.pourquoi.map(p => `<p>${p}</p>`).join("")}
+    <section class="bloc"><div class="conteneur qsn qsn-deux">
+      <div><h2>Notre constat</h2>${t.constat.map(p => `<p>${p}</p>`).join("")}</div>
+      <div><h2>Pourquoi Cleaneroo existe</h2>${t.pourquoi.map(p => `<p>${p}</p>`).join("")}</div>
     </div></section>
     <section class="bloc bloc-doux"><div class="conteneur">
       <div class="titre-section"><h2>Une plateforme pensée pour les deux côtés</h2></div>
       <div class="grille-3 qsn-cotes">${t.cotes.map(([ic, titre, texte]) => `<div class="carte">${icone(ic, { tuile: true })}<h3>${titre}</h3><p class="muet">${texte}</p></div>`).join("")}</div>
     </div></section>
-    <section class="bloc"><div class="etroit qsn">
-      <h2>La technologie au service de l'humain</h2><p>${t.technologie}</p>
+    <section class="bloc"><div class="conteneur qsn qsn-techno">
+      <div><h2>La technologie au service de l'humain</h2><p>${t.technologie}</p>
       <ul class="qsn-aides">${t.aides.map(a => `<li>${icone("valide")}<span>${a}</span></li>`).join("")}</ul>
-      <p>${t.technologieFin}</p>
+      <p>${t.technologieFin}</p></div>
       <blockquote class="qsn-conclusion">${t.conclusion}</blockquote>
     </div></section>
-    <section class="bloc bloc-doux"><div class="conteneur">
-      <div class="titre-section"><h2>Nos engagements</h2></div>${blocReassurance()}
-    </div></section>
-    <section class="bloc"><div class="etroit qsn">
-      <h2>Une question ?</h2>
+    <section class="bloc bloc-doux"><div class="conteneur qsn qsn-question">
+      <div><h2>Une question ?</h2>
       <div class="qsn-contact">${boutonRappel()}<a class="bouton secondaire" href="mailto:${EMAIL}">${EMAIL}</a></div>
-      <p class="petit"><a href="#/mentions-legales">Mentions légales</a></p>
+      <p class="petit"><a href="#/garantie">Vos garanties Cleaneroo</a> · <a href="#/mentions-legales">Mentions légales</a></p></div>
       ${encadreSociete()}
     </div></section>`;
 }

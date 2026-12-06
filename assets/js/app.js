@@ -43,7 +43,7 @@ import { compteRenduPieces } from "./controle-ecran.js";
 import { blocFormulesCleaneur, brancherFormulesCleaneur } from "./formules-cleaneur.js";
 import { blocQuiAttendent } from "./attente.js";
 import { exempleCleaneur, accrocheGain, tableauGain, reglesEnClair, etapesCleaneur, blocLancementCleaneur, pretACommencer, boutonPartagerCleaneur, pageConditionsCleaneurs } from "./devenir-cleaneur.js";
-import { blocEtat, blocEtapes, blocParcours, brancherParcours, surveillerConnexion, bandeGaranties, logosPaiement, blocJustePrix, blocAvantApres, brancherAvantApres, sectionAvisPublics, remplirAvisPublics, installerRappel, encartAideRappel, bandeauLancement, pageChargement, decorTableau, surveillerFormulaire, envoiRobot, CONTIENT_LIEN, afficherToast } from "./commun.js";
+import { blocEtat, blocEtapes, blocFrise, blocParcours, blocParcoursColonnes, brancherParcours, surveillerConnexion, bandeGaranties, logosPaiement, blocJustePrix, blocAvantApres, brancherAvantApres, sectionAvisPublics, remplirAvisPublics, installerRappel, encartAideRappel, bandeauLancement, pageChargement, decorTableau, surveillerFormulaire, envoiRobot, CONTIENT_LIEN, afficherToast } from "./commun.js";
 import "./fond-anime.js";
 import "./oeil.js";
 import "./choix-prestation.js";   // fenêtre animée « Réserver une prestation »   // œil pour afficher le mot de passe
@@ -144,7 +144,6 @@ const COMPARAISON = [
   ["Paiement", "À l'avance ou en espèces, sans recours", "Sécurisé par Stripe, versé au Cleaneur après votre validation"],
   ["En cas de problème", "Aucune preuve en cas de litige", "Preuves photo horodatées et dossier prêt pour l'assurance"],
 ];
-const CHIFFRES = [["2 min", "pour réserver"], [String(RUBRIQUES.length), "prestations"], ["100 %", "digitalisé"], ["100 %", "paiement sécurisé"]];
 
 /* ------------------------------------------------------------------ Scène du héros : étoiles et notifications vivantes */
 /* Prénoms parmi les plus donnés en France ces dernières années : changent à chaque notification. */
@@ -254,12 +253,6 @@ function blocInscriptionInspirante() {
   </div></section>`;
 }
 
-const FONCTIONS_DIGITALES = [
-  ["position", "Suivi en direct", "Votre Cleaneur sur la carte, comme le suivi d'un colis, avec son heure d'arrivée."],
-  ["photo", "Compte rendu photo", "Chaque pièce photographiée avant et après, horodatée, dans votre espace."],
-  ["calendrier", "Agenda connecté", "Calendriers Airbnb et Booking reliés : les ménages se programment en un geste."],
-  ["paiement", "Paiement 100 % sécurisé", "Vous payez en réservant ; l'argent reste bloqué et n'est versé au Cleaneur qu'après votre validation."],
-];
 
 /** Maquette de l'application : carte du trajet, statut qui change, compte rendu photo et paiement (aucune image). */
 function maquetteAppli(m) {
@@ -287,9 +280,6 @@ function maquetteAppli(m) {
 /** Compte connecté (session Supabase lue avant chaque page, ou profil mémorisé) : l'accueil n'invite plus à s'inscrire. */
 let sessionActive = false;
 const connecte = () => sessionActive || !!profilMemorise();
-/** Repères sous le formulaire de l'accueil (prompt 2, partie 2). */
-const REPERES_HEROS = [["carte-bancaire", "Paiement 100 % sécurisé"], ["bouclier-coche", "Cleaneurs vérifiés et assurés"],
-  ["appareil-photo", "Compte rendu photo avant / après"], ["cadenas", "Données protégées"]];
 /* Accueil du téléphone façon app iPhone (01/12/2026, demande de Vincent ; lots iOS 40 et 44) : en-tête aux couleurs de la marque
  * « Je fais nettoyer », les 4 profils en cartes colorées (filet, tuile en dégradé, étiquette), réserver ou décrire son besoin,
  * bloc nuit « Je suis Cleaner » (même bascule que l'interrupteur de l'en-tête) et « Comment ça marche » en 3 étapes.
@@ -333,27 +323,35 @@ function accueilApp() {
   </section>`;
 }
 
+/* Accueil réorganisé (06/12/2026, plan validé par Vincent) : un haut de page avec une action principale (choisir une prestation)
+ * et une secondaire (créer son espace), des preuves concrètes juste dessous, puis prestations, espaces, étapes en frise,
+ * comparatif, avant / après, crédit d'impôt, garanties sur une ligne, avis et un seul appel final. */
+const PREUVES_ACCUEIL = [
+  ["instantane", "Prix affiché avant de réserver", "Sans devis ni négociation"],
+  ["bouclier-coche", "Cleaners vérifiés", "Identité, SIRET et assurance contrôlés"],
+  ["carte-bancaire", "Paiement après validation", "Sécurisé par Stripe, versé au Cleaner ensuite"],
+  ["appareil-photo", "Compte rendu photo", "Chaque pièce, avant et après"],
+];
 function pageAccueil() {
-  const m = messagesNotif();
-  return `${connecte() ? "" : accueilApp()}
+  const m = messagesNotif(), visiteur = !connecte();
+  return `${visiteur ? accueilApp() : ""}
   <section class="heros-2026">
     <img class="heros-logo-mur" src="assets/img/logo-complet.webp" alt="" width="460" height="375" aria-hidden="true">
     <div class="conteneur heros-grille">
       <div class="heros-texte">
         ${reservationsFermees() ? `<span class="pastille-lancement"><i></i>Réservations bientôt ouvertes</span>` : ""}
         <h1><span>Le ménage</span><span class="ponct">,</span> <span class="degrade-texte"><span>100 % digitalisé et sécurisé</span><span class="ponct">.</span></span></h1>
-        <p class="heros-sous">Réservez en deux minutes, suivez votre Cleaneur en direct et recevez un compte rendu photo. Paiement sécurisé à la réservation, versé au Cleaneur après votre validation.</p>
+        <p class="heros-sous">${tr("Réservez en deux minutes, suivez votre Cleaner en direct et recevez un compte rendu photo de chaque pièce.")}</p>
         <form class="recherche-heros" id="express">
           <label><span>Débuter ma prestation</span><select name="rubrique" required><option value="" disabled selected>Choisir une prestation</option>${RUBRIQUES.map(r => `<option value="${r.id}">${r.nom}</option>`).join("")}</select></label>
           <button class="bouton" type="submit">Commencer</button>
         </form>
-        <div class="besoin-ia-heros"><button type="button" class="bouton secondaire" data-assistant-ia>${icone("instantane")}<span>Décrire mon besoin</span></button>
-          <p class="petit">Vous ne savez pas quelle prestation choisir ? Décrivez-nous votre besoin, notre assistant intelligent trouvera la solution adaptée.</p></div>
-        ${connecte() ? "" : `<div class="compte-heros"><span class="petit compte-heros-titre">${tr("Inscriptions ouvertes : particulier, entreprise, conciergerie ou hôtel, créez votre espace et configurez vos biens dès maintenant.")}</span>
-          <a class="bouton plein" href="#/compte/creer">${icone("ajouter")} ${tr("Créer mon espace")}</a><a class="bouton secondaire" href="#/compte">${tr("Me connecter")}</a></div>`}
-        <button type="button" class="lien-rappel-heros" data-rappel>${icone("telephone")}<span>Une question ? <b>Être rappelé gratuitement</b></span></button>
+        <div class="heros-actions">
+          ${visiteur ? `<a class="bouton heros-creer" href="#/compte/creer">${icone("ajouter")} ${tr("Créer mon espace")}</a>` : ""}
+          <button type="button" class="lien-heros" data-assistant-ia>${icone("instantane")}<span>${tr("Décrire mon besoin")}</span></button>
+          <button type="button" class="lien-heros" data-rappel>${icone("telephone")}<span>${tr("Être rappelé")}</span></button>
+        </div>
         ${blocRecommander()}
-        <ul class="preuves">${REPERES_HEROS.map(([ic, t]) => `<li>${icone(ic)}${t}</li>`).join("")}</ul>
       </div>
       <div class="heros-visuel" aria-hidden="true">
         <span class="forme forme-1"></span><span class="forme forme-2"></span><span class="forme forme-3"></span>
@@ -363,13 +361,8 @@ function pageAccueil() {
       </div>
     </div>
   </section>
-  <section class="bandeau-chiffres"><div class="conteneur">${CHIFFRES.map(([n, l], i) => `<div data-teinte="${["turquoise", "corail", "soleil", "lilas"][i]}"><b>${n}</b><span>${l}</span></div>`).join("")}</div></section>
+  <section class="bandeau-preuves"><div class="conteneur">${PREUVES_ACCUEIL.map(([ic, t, d]) => `<div class="preuve">${icone(ic, { tuile: true })}<span><b>${tr(t)}</b><small>${tr(d)}</small></span></div>`).join("")}</div></section>
   ${blocVideoPub()}
-  ${connecte() ? `<section class="bloc"><div class="conteneur">
-    ${titreSection("Un espace pour chacun", "Particuliers, entreprises, conciergeries et Cleaneurs : chacun a son espace, pensé pour son usage.", "Pour qui ?")}
-    <div class="grille-4 espaces-accueil">${ESPACES_ACCUEIL.map(([ico, titre, texte, lien, action]) => `
-      <a class="carte espace-carte revele" data-teinte="${teinte(ico)}" href="${lien}">${icone(ico, { tuile: true })}<h3>${titre}</h3><p class="muet">${texte}</p><span class="aller">${action} ›</span></a>`).join("")}</div>
-  </div></section>` : blocInscriptionInspirante()}
   <section class="bloc bloc-doux"><div class="conteneur">
     ${titreSection("Nos prestations", "Le prix s'affiche dès que vous décrivez votre besoin.", "Prestations")}
     <div class="grille-3">${RACCOURCIS_VITRINE.map(([id, nom, sous]) => `
@@ -377,20 +370,25 @@ function pageAccueil() {
     <p class="centre" style="margin-top:26px"><a class="bouton secondaire" href="#/prestations">Voir toutes les prestations ›</a></p>
     <div style="margin-top:34px">${blocJustePrix()}</div>
   </div></section>
+  ${visiteur ? blocInscriptionInspirante() : `<section class="bloc"><div class="conteneur">
+    ${titreSection("Un espace pour chacun", "Particuliers, entreprises, conciergeries et Cleaneurs : chacun a son espace, pensé pour son usage.", "Pour qui ?")}
+    <div class="grille-4 espaces-accueil">${ESPACES_ACCUEIL.map(([ico, titre, texte, lien, action]) => `
+      <a class="carte espace-carte revele" data-teinte="${teinte(ico)}" href="${lien}">${icone(ico, { tuile: true })}<h3>${titre}</h3><p class="muet">${texte}</p><span class="aller">${action} ›</span></a>`).join("")}</div>
+  </div></section>`}
+  <section class="bloc bloc-doux bloc-frise"><div class="conteneur">
+    ${titreSection("Comment ça marche ?", "Du clic à la validation, tout se passe en ligne.", "En 5 étapes")}
+    ${blocFrise()}
+    <p class="centre" style="margin-top:22px"><a class="lien-bouton" href="#/comment-ca-marche">Entreprise, conciergerie ou Cleaneur : voir votre parcours ›</a></p>
+  </div></section>
   <section class="bloc"><div class="conteneur">
     ${titreSection("Tout est digitalisé", "De la réservation au paiement, chaque étape se suit sur votre téléphone.", "Un ménage moderne et transparent")}
-    <div class="grille-4 fonctions">${FONCTIONS_DIGITALES.map(([ico, titre, texte]) => `
-      <div class="fonction revele" data-teinte="${teinte(ico)}">${icone(ico, { tuile: true })}<h3>${titre}</h3><p class="muet">${texte}</p></div>`).join("")}</div>
-    <div class="comparaison revele" role="table" aria-label="Un ménage moderne et transparent" style="margin-top:34px">
+    <div class="comparaison revele" role="table" aria-label="Un ménage moderne et transparent">
       <div class="ligne entete-comp" role="row"><span role="columnheader"></span><span role="columnheader">Ménage traditionnel</span><span role="columnheader">Avec Cleaneroo</span></div>
       ${COMPARAISON.map(([c, a, n]) => `<div class="ligne" role="row"><b role="rowheader">${c}</b><span class="ancien" role="cell">${a}</span><span class="nouveau" role="cell">${n}</span></div>`).join("")}
     </div>
   </div></section>
   ${blocAvantApres()}
-  <section class="bloc bloc-doux"><div class="conteneur">
-    ${titreSection("Comment ça marche ?", "Du clic à la validation, tout se passe en ligne.", "En 5 étapes")}
-    ${blocEtapes()}
-    <p class="centre" style="margin-top:18px"><a class="lien-bouton" href="#/comment-ca-marche">Entreprise, conciergerie ou Cleaneur : voir votre parcours ›</a></p>
+  <section class="bloc bloc-credit"><div class="conteneur">
     <div class="credit revele">
       <div class="pastille-credit">${icone("credit-impot")}</div>
       <div><h3>Crédit d'impôt selon éligibilité</h3><p>Possible si le Cleaneur est déclaré « services à la personne » : le ménage, les vitres et les textiles à votre domicile peuvent alors ouvrir droit à un crédit d'impôt, selon votre situation et dans la limite des plafonds légaux. L'attestation fiscale des prestations éligibles vous est envoyée chaque mois.</p></div>
@@ -398,10 +396,13 @@ function pageAccueil() {
   </div></section>
   ${bandeGaranties()}
   ${sectionAvisPublics()}
-  ${reservationsFermees() && !connecte() ? `<section class="appel-2026"><div class="conteneur appel-grille"><div class="revele"><span class="pastille-lancement sombre"><i></i>Bientôt</span>
-      <h2>Prêts pour l'ouverture ?</h2><p>Inscrivez-vous maintenant : les premiers inscrits sont prévenus en priorité.</p>
-      <div class="boutons"><a class="bouton clair" href="#/estimer">Estimer mon prix</a></div></div>
-      <div class="revele" id="inscription">${formulaireInscription()}</div></div></section>` : ""}`;
+  ${reservationsFermees() && visiteur ? `<section class="appel-2026"><div class="conteneur appel-final">
+      <div class="appel-texte revele"><span class="pastille-lancement sombre"><i></i>Bientôt</span>
+        <h2>Prêts pour l'ouverture ?</h2><p>${tr("Créez votre espace dès maintenant : vos logements et vos préférences seront prêts le jour de l'ouverture.")}</p>
+        <div class="boutons"><a class="bouton clair" href="#/compte/creer">${tr("Créer mon espace")}</a><a class="bouton contour-clair" href="#/estimer">${tr("Estimer mon prix")}</a></div></div>
+      <details class="appel-prevenir revele"><summary>${icone("cloche")}<span><b>${tr("Juste être prévenu de l'ouverture ?")}</b><small>${tr("Sans créer de compte : laissez vos coordonnées, nous vous écrivons le jour J.")}</small></span><i class="aller" aria-hidden="true">›</i></summary>
+        <div id="inscription">${formulaireInscription()}</div></details>
+    </div></section>` : ""}`;
 }
 
 /** Vidéo pub (12 s, verticale) : muette en boucle, lancée seulement quand elle est visible ; bouton pour le son.
@@ -486,26 +487,27 @@ function pageInscription(type = "client") {
 function pagePrestations() {
   return `<section class="fond-cleaneroo" style="padding:32px 0 56px">${decor([[90, 20, 90], [72, 70, 44]], [])}
     <div class="conteneur"><h1>Nos prestations</h1><div class="trait-corail"></div><p>${RUBRIQUES.length} univers de nettoyage, un seul parcours de réservation.</p></div></section>
-  <section class="bloc" style="padding-top:28px"><div class="conteneur"><div class="grille-3">${RUBRIQUES.map(r => `
+  <section class="bloc" style="padding-top:28px"><div class="conteneur"><div class="grille-prestations">${RUBRIQUES.map(r => `
     <a class="carte prestation${classePhoto(r.id)}" style="${varPhoto(r.id)}" href="#/estimer/${r.id}">${icone(r.icone, { tuile: true })}<h3>${r.nom}</h3>
       <p class="muet" style="margin:4px 0 8px">${r.sousTitre}</p>
-      <span class="tampon">${pastille(r)}</span></a>`).join("")}</div>
-    <div style="margin-top:28px">${blocJustePrix()}</div>
-    <div style="margin-top:22px">${encartAideRappel()}</div></div></section>
+      <span class="prest-pied"><span class="tampon">${pastille(r)}</span><span class="aller" aria-hidden="true">›</span></span></a>`).join("")}</div>
+    <div class="prest-bas">${blocJustePrix()}${encartAideRappel()}</div></div></section>
   ${sectionAvisPublics()}`;
 }
 
 function pageComment() {
-  return `<section class="fond-cleaneroo" style="padding:40px 0 90px">${decor([[90, 20, 90], [4, 60, 60]], [])}
-    <div class="conteneur"><h1>Comment ça marche ?</h1><div class="trait-corail"></div><p>Un parcours simple pour chacun : choisissez le vôtre.</p></div></section>
-  <section class="bloc"><div class="conteneur">${blocParcours()}
-    <div class="etroit" style="margin-top:28px">
+  // Mise en page du 06/12/2026 : les quatre parcours côte à côte ; les garanties ont leur page (lien), plus de bloc répété ici.
+  return `<section class="fond-cleaneroo page-tete">${decor([[90, 20, 90], [4, 60, 60]], [])}
+    <div class="conteneur"><h1>Comment ça marche ?</h1><div class="trait-corail"></div><p>Un parcours simple pour chacun : trouvez le vôtre.</p></div></section>
+  <section class="bloc"><div class="conteneur">${blocParcoursColonnes()}
+    <div class="comment-liens">
       <a class="carte ligne-compte" href="#/suivi-demo">${icone("position", { tuile: true })}
         <div class="corps"><h3 style="margin:0">Suivez votre Cleaneur en direct</h3><p class="muet" style="margin:2px 0 0">Sur une carte, jusqu'à chez vous, comme le suivi d'un colis. Voir la démonstration.</p></div><span class="aller" aria-hidden="true">›</span></a>
-      <div style="margin-top:14px">${guideVideo("cleaneur", "page-comment-cleaneur")}</div>
+      <a class="carte ligne-compte" href="#/garantie">${icone("bouclier-coche", { tuile: true })}
+        <div class="corps"><h3 style="margin:0">Vos garanties Cleaneroo</h3><p class="muet" style="margin:2px 0 0">Paiement sécurisé, Cleaneurs vérifiés et assurés, preuves photo, et que faire en cas de problème.</p></div><span class="aller" aria-hidden="true">›</span></a>
     </div>
-  </div></section>
-  ${bandeGaranties()}`;
+    ${guideVideo("cleaneur", "page-comment-cleaneur")}
+  </div></section>`;
 }
 
 /** Compteur de l'offre de lancement : lu dans la base (dossiers validés), masqué si elle ne répond pas. */
@@ -536,11 +538,21 @@ function pageDevenir() {
       <div class="ville-ouverte">${icone("position")}<div><b>${tr("Votre inscription ouvre votre ville")}</b>
         <span>${tr("Cleaneroo ouvre les réservations ville par ville, là où des Cleaners vérifiés sont référencés. En vous inscrivant, vous rendez votre ville disponible pour les clients, et vous êtes prévenu(e) dès les premières demandes près de chez vous.")}</span></div></div>
       <div class="partage-cleaneur partage-discret">${boutonPartagerCleaneur()}</div></div></section>
+  <section class="bloc dv-statut"><div class="conteneur">
+    ${titreSection(tr("Comment voulez-vous travailler ?"), tr("Indépendant, société de nettoyage ou salarié(e) chez des particuliers : chacun son parcours, gratuit et sans engagement."), tr("Votre statut"))}
+    ${blocChoixCleaneur()}
+    <div class="dv-attente">${blocQuiAttendent()}${blocLancementCleaneur()}</div>
+  </div></section>
+  <section class="bloc bloc-doux dv-gain"><div class="conteneur">
+    ${titreSection(tr("Combien je gagne ?"), tr("Un exemple chiffré, calculé comme pour un client, et une journée type."), tr("Vos revenus"))}
+    <div class="dv-gain-grille">${tableauGain(ex)}${blocApercuTournee()}</div>
+    ${guideVideo("cleaneur", "page-devenir")}
+    <div class="dv-formules">${blocOffreCleaneurs()}</div>
+  </div></section>
+  <section class="bloc dv-regles"><div class="conteneur">${reglesEnClair()}</div></section>
+  <section class="bloc bloc-doux dv-etapes"><div class="conteneur">${etapesCleaneur()}</div></section>
   ${missionsCleaner()}
-  <section class="bloc"><div class="etroit">${blocChoixCleaneur()}<div data-acces-cleaneur></div>${blocQuiAttendent()}${blocLancementCleaneur()}${guideVideo("cleaneur", "page-devenir")}${blocApercuTournee()}${tableauGain(ex)}${blocOffreCleaneurs()}
-    ${reglesEnClair()}${etapesCleaneur()}
-    <div style="margin-top:18px">${pretACommencer()}</div>
-  </div></section>`;
+  <section class="bloc dv-final"><div class="conteneur"><div data-acces-cleaneur data-acces-defaut>${pretACommencer()}</div></div></section>`;
 }
 
 const pageTexte = (titre, html) => `<section class="bloc"><div class="etroit"><h1>${titre}</h1><div class="trait-corail"></div>${html}</div></section>`;
@@ -787,6 +799,9 @@ async function afficherPage() {
   }
   try { document.body.classList.toggle("visiteur", !localStorage.getItem("cleaneroo-moi")); } catch { /* rien */ }   // barre du bas « Je m'inscris » (01/12/2026)
   document.body.classList.toggle("sans-rappel", route === "reserver" || route === "estimer" || route === "messages" || (route === "devenir-cleaneur" && (param === "inscription" || param === "cesu")) || route === "emploi-cesu");
+  // Pages d'inscription et de connexion (06/12/2026) : pas de barre « Être rappelé » en bas du téléphone, qui gênait la saisie ;
+  // le bouton reste dans la barre du haut (icône téléphone sur mobile, bouton sur ordinateur).
+  document.body.classList.toggle("sans-barre-rappel", route === "compte" || route === "inscription");
   // Pages qui attendent le serveur : animation de chargement pendant l'attente.
   if (route === "messages") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); await pageMessages(vue, chemin.split("/").slice(1).join("/")); return; }
   if (route === "notifications") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); await pageNotifications(vue, param); return; }
@@ -830,7 +845,7 @@ async function afficherPage() {
   }
   // Badge public « Logement contrôlé Cleaneroo » (badge.js)
   if (route === "affichette" && param) { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); document.body.classList.add("mode-affichette"); const { pageAffichette } = await import("./badge.js"); await pageAffichette(vue, param); return; }
-  document.body.classList.remove("mode-affichette", "entete-nuit");
+  document.body.classList.remove("mode-affichette");
   if (route === "controle" && param) { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageBadge } = await import("./badge.js"); await pageBadge(vue, param); return; }
   if (route === "demande") {
     const [, ref, jeton] = chemin.split("/");
@@ -996,6 +1011,7 @@ document.querySelectorAll("[data-logos-paiement]").forEach(z => { z.innerHTML = 
 traduire(document.querySelector("footer"));
 document.title = tr(document.title);
 installerRappel();
+document.body.classList.add("entete-nuit");   // barre du haut bleu nuit côté Client (06/12/2026) ; le mode Cleaner garde la sienne
 surveillerConnexion();
 memoriserCodeParrain();
 import("./a-faire.js").then(m => m.brancherAFaire()).catch(() => null);

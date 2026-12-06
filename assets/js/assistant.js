@@ -9,7 +9,7 @@ import { supabase, session, monProfil, demandesDuCompte } from "./donnees.js";
 import { REGLES, euros, lienWhatsAppSupport } from "./regles.js";
 import { rubrique } from "./catalogue.js";
 import { tr, traduire } from "./langue.js";
-import { esc } from "./commun.js";
+import { esc, boutonRappel } from "./commun.js";
 
 /* ------------------------------------------------------------------ Base de réponses */
 // Chaque sujet : titre, mots-clés (recherche libre), réponse (texte simple, **gras** permis), liens [libellé, adresse], suite (sous-sujets).
@@ -74,17 +74,25 @@ const gras = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
 const numero = () => { const d = new Date(); return `SUP-${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`; };
 
 /* ------------------------------------------------------------------ Écran */
+const ICONES_SUJETS = { prestation: "calendrier", paiement: "carte-bancaire", retard: "horloge", probleme: "alerte", factures: "document", compte: "equipe", cleaneur: "cleaneurs", conciergerie: "location" };
 export async function pageAssistant(vue, sujetDepart) {
   styles();
   const s = await session().catch(() => null);
   const [profil, demandes] = s ? await Promise.all([monProfil().catch(() => null), demandesDuCompte().catch(() => [])]) : [null, []];
   const historique = [];   // conversation, jointe à la demande s'il faut un humain
-  vue.innerHTML = `<section class="bloc"><div class="etroit assistant">
-    <h1>${icone("message")} ${tr("Assistant Cleaneroo")}</h1><div class="trait-corail"></div>
-    <p class="petit muet">${tr("Réponse immédiate aux questions les plus fréquentes. Si besoin, votre demande est transmise à l'équipe : réponse sous 48 h.")}</p>
-    <div class="fil-assistant" aria-live="polite"></div>
-    <form class="saisie-assistant" autocomplete="off"><input type="text" maxlength="300" placeholder="${esc(tr("Écrivez votre question (ex. : « mon Cleaneur est en retard »)"))}" aria-label="${esc(tr("Votre question"))}">
-      <button class="bouton" type="submit">${tr("Envoyer")}</button></form>
+  // Mise en page du 06/12/2026 : la discussion en grand, les sujets fréquents dans une colonne à gauche (ordinateur).
+  vue.innerHTML = `<section class="fond-cleaneroo page-tete"><div class="conteneur">
+    <span class="surtitre-qsn">${tr("Aide et support")}</span><h1>${tr("Assistant Cleaneroo")}</h1><div class="trait-corail"></div>
+    <p>${tr("Réponse immédiate aux questions les plus fréquentes. Si besoin, votre demande est transmise à l'équipe : réponse sous 48 h.")}</p></div></section>
+  <section class="bloc"><div class="conteneur assistant-2col">
+    <aside class="carte assistant-sujets"><b>${tr("Sujets fréquents")}</b>
+      <div class="sujets-liste">${SUJETS.racine.suite.map(k => `<button type="button" data-sujet="${k}">${icone(ICONES_SUJETS[k] || "message")}<span>${tr(SUJETS[k].titre)}</span></button>`).join("")}</div>
+      <div class="assistant-contact"><p class="petit">${tr("Vous préférez parler à quelqu'un ?")}</p>${boutonRappel()}<a class="lien-bouton" href="mailto:contact@cleaneroo.fr">contact@cleaneroo.fr</a></div></aside>
+    <div class="carte assistant assistant-fenetre">
+      <div class="fil-assistant" aria-live="polite"></div>
+      <form class="saisie-assistant" autocomplete="off"><input type="text" maxlength="300" placeholder="${esc(tr("Écrivez votre question (ex. : « mon Cleaneur est en retard »)"))}" aria-label="${esc(tr("Votre question"))}">
+        <button class="bouton" type="submit">${tr("Envoyer")}</button></form>
+    </div>
   </div></section>`;
   traduire(vue);
   const fil = vue.querySelector(".fil-assistant");
@@ -100,6 +108,10 @@ export async function pageAssistant(vue, sujetDepart) {
         ${id !== "racine" ? `<button type="button" data-sujet="racine">${tr("Autre question")}</button>` : ""}</div>` : ""}`;
     bulle(html);
   };
+  vue.querySelector(".assistant-sujets")?.addEventListener("click", e => {
+    const b = e.target.closest("[data-sujet]"); if (!b) return;
+    bulle(esc(tr(SUJETS[b.dataset.sujet].titre)), true); historique.push({ de: "client", texte: SUJETS[b.dataset.sujet].titre }); montrer(b.dataset.sujet);
+  });
   fil.addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.sujet) { bulle(esc(tr(SUJETS[b.dataset.sujet].titre)), true); historique.push({ de: "client", texte: SUJETS[b.dataset.sujet].titre }); montrer(b.dataset.sujet); }

@@ -114,6 +114,14 @@ export const blocParcours = (actif = "particulier") => `<div class="parcours" da
   <div class="aa-onglets parcours-onglets" role="tablist">${PROFILS_PARCOURS.map(([id, nom]) =>
     `<button type="button" role="tab" aria-selected="${id === actif}" data-profil="${id}">${nom}</button>`).join("")}</div>
   ${PROFILS_PARCOURS.map(([id]) => `<div role="tabpanel" data-panneau="${id}" ${id === actif ? "" : "hidden"}>${blocEtapes(PARCOURS[id])}</div>`).join("")}</div>`;
+/** Les quatre parcours côte à côte (page Comment ça marche, 06/12/2026) : une colonne par profil, au lieu des onglets. */
+const PROFIL_PARCOURS_PLUS = { particulier: ["logement", "#/estimer", "Estimer mon prix"], entreprise: ["bureaux", "#/compte/entreprise", "Créer mon espace"],
+  conciergerie: ["location", "#/compte/pro", "Créer mon espace"], cleaneur: ["cleaneurs", "#/devenir-cleaneur", "Devenir Cleaner"] };
+export const blocParcoursColonnes = () => `<div class="parcours-colonnes">${PROFILS_PARCOURS.map(([id, nom]) => {
+  const [ic, lien, action] = PROFIL_PARCOURS_PLUS[id];
+  return `<section class="carte parcours-col" data-profil-col="${id}"><header>${icone(ic, { tuile: true })}<h2>${nom}</h2></header>
+    <ol>${PARCOURS[id].map(([, t, d], i) => `<li><span class="pc-num">${i + 1}</span><div><b>${t}</b><p>${d}</p></div></li>`).join("")}</ol>
+    <a class="bouton secondaire pc-action" href="${lien}">${action} ›</a></section>`; }).join("")}</div>`;
 export function brancherParcours(racine = document) {
   racine.querySelectorAll("[data-parcours]").forEach(z => z.querySelectorAll("[data-profil]").forEach(bt => bt.onclick = () => {
     z.querySelectorAll("[data-profil]").forEach(x => x.setAttribute("aria-selected", String(x === bt)));
@@ -123,6 +131,12 @@ export function brancherParcours(racine = document) {
 export const blocEtapes = (liste = ETAPES) => `<div class="etapes etroit">${liste.map(([e, t, d], i) => `
   <div class="etape"><div class="pastille">${icone(e, { tuile: true })}<b>${i + 1}</b></div>
     <div class="carte"><div class="surtitre">ÉTAPE ${i + 1}</div><h3>${t}</h3><p class="muet" style="margin:6px 0 0">${d}</p></div></div>`).join("")}</div>`;
+
+/** Frise horizontale des étapes (accueil, 06/12/2026) : les mêmes étapes que blocEtapes, sur une ligne à l'ordinateur,
+ *  en liste sur le téléphone. */
+export const blocFrise = (liste = ETAPES) => `<ol class="frise" style="--n:${liste.length}">${liste.map(([e, t, d], i) => `
+  <li class="frise-etape revele"><span class="frise-tete">${icone(e, { tuile: true })}<b class="frise-num">${i + 1}</b></span>
+    <h3>${t}</h3><p class="muet">${d}</p></li>`).join("")}</ol>`;
 
 /* ------------------------------------------------------------------ Vos garanties Cleaneroo (accueil, pages ville, étape 5, Qui sommes-nous) */
 /** Les 5 garanties (prompt 2, partie 2) : textes repris mot pour mot, chacun vrai aujourd'hui. */
