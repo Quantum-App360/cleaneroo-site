@@ -16,7 +16,7 @@ import { verrouillerPrestations } from "./prestations-cleaneur.js";
 import { verifierSiret, MESSAGES_SIRET, SIRET_REFUSE, ficheEntreprise } from "./siret-officiel.js";
 import { blocInvitationsPro, brancherInvitationsPro, blocCodeInvitation, brancherCodeInvitation } from "./invitations.js";
 import { RUBRIQUES, rubrique, TYPES_LOGEMENT, CATEGORIES_BIEN, categorieBien, typesDeCategorie, SECTEURS_ENTREPRISE } from "./catalogue.js";
-import { euros, dateLongue, heure, REGLES, sirenSiretValide } from "./regles.js";
+import { euros, dateLongue, heure, REGLES, sirenSiretValide, reservationsFermees } from "./regles.js";
 import { icone } from "./icones.js";
 import { VITRINES, vitrineEspace } from "./vitrine-espaces.js";
 import { vitrinePro, brancherVitrinePro, typeVitrinePro } from "./vitrine-pro.js";
@@ -323,6 +323,67 @@ function miseEnPageParticulier(vue, creer) {
   });
 }
 
+/**
+ * Page « Espace Entreprise » avant connexion (refonte du 06/12/2026, deuxième maquette de Vincent) : en-tête de page,
+ * puis photo des bureaux et quatre avantages à gauche ; formulaire à droite. Sur téléphone : titre, formulaire, puis le reste.
+ * Les champs, leurs noms et leurs branchements restent ceux de toujours : on les place, on les illustre, on ne les change pas.
+ */
+const AVANTAGES_PRO = [["bureaux", "Tous vos locaux", "Gérez plusieurs établissements depuis un seul compte."],
+  ["calendrier", "Passages réguliers ou ponctuels", "Organisez les prestations selon vos besoins et vos disponibilités."],
+  ["photo", "Comptes rendus photo", "Retrouvez les photos et informations des interventions réalisées."],
+  ["paiement", "Facturation professionnelle", "Consultez et téléchargez vos factures au nom de votre entreprise."]];
+const CHAMPS_PRO = { siretSociete: ["bureaux", "Ex. : 123 456 789 00012"], societe: ["commerce", "Ex. : Mon Entreprise"], prenom: ["equipe", "Ex. : Marie"],
+  nom: ["equipe", "Ex. : Dupont"], email: ["message", "Ex. : contact@monentreprise.fr"], mdp: ["cadenas", "10 caractères minimum"], adresse_rue: ["position", ""] };
+const FLECHE_PRO = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
+function miseEnPageEntreprise(vue, creer) {
+  const etroit = vue.querySelector(".bloc > .etroit"), vitrine = etroit?.querySelector(".vitrine-espace"), seg = etroit?.querySelector(".segments");
+  if (!etroit || !vitrine || !seg) return;
+  const bCreer = seg.querySelector('[data-mode="creer"]'); if (bCreer) seg.prepend(bCreer);
+  seg.classList.add("onglets-inscription", "onglets-pro");
+  seg.querySelectorAll("[data-mode]").forEach(b => b.insertAdjacentHTML("afterbegin", icone(b.dataset.mode === "creer" ? "ajouter" : "equipe")));
+  if (vitrine.nextElementSibling?.tagName === "P") vitrine.nextElementSibling.remove();
+  vitrine.remove();
+  const tete = document.createElement("div"), suite = document.createElement("div"), droite = document.createElement("div");
+  tete.className = "ins-tete"; suite.className = "ins-suite"; droite.className = "ins-formulaire";
+  tete.innerHTML = `<span class="surtitre">${tr("Espace client professionnel")}</span>
+    <h1 class="titre-vitrine">${tr("Le nettoyage de vos locaux, organisé en quelques clics.")}</h1><span class="trait-titre" aria-hidden="true"></span>
+    <p class="ins-chapo">${tr("Bureaux, commerces, cabinets ou entrepôts : planifiez, suivez et gérez vos prestations de nettoyage depuis un seul espace, simple et efficace.")}</p>`;
+  suite.innerHTML = `<figure class="ins-photo"><img src="/assets/img/espaces/client-entreprise.webp" alt="" width="1600" height="900" decoding="async"></figure>
+    <div class="ins-avantages">${AVANTAGES_PRO.map(([ico, t, d]) => `<div class="carte vitrine-point">${icone(ico, { tuile: true })}<div><b>${tr(t)}</b><p class="petit">${tr(d)}</p></div></div>`).join("")}</div>
+    ${reservationsFermees() ? `<p class="ins-lancement">${icone("calendrier")}<span>${tr("Les réservations ouvriront prochainement. Créez dès maintenant votre espace et configurez vos établissements.")}</span></p>` : ""}`;
+  while (etroit.firstChild) droite.append(etroit.firstChild);
+  droite.insertAdjacentHTML("afterbegin", `<p class="ins-formulaire-titre"><b>${tr(creer ? "Créez votre espace professionnel" : "Heureux de vous revoir")}</b>
+    <span class="petit muet">${tr(creer ? "Inscrivez votre entreprise et gérez facilement le nettoyage de vos locaux." : "Connectez-vous pour retrouver vos établissements et vos prestations.")}</span></p>`);
+  droite.prepend(seg);
+  const f = droite.querySelector("#form-compte");
+  if (f) {
+    const champ = n => f.querySelector(`[name="${n}"]`)?.closest("label");
+    if (creer) {
+      champ("siretSociete")?.parentElement.classList.remove("grille-2");   // SIRET puis raison sociale, l'un sous l'autre
+      for (const [n, t] of [["prenom", "Prénom du représentant"], ["nom", "Nom du représentant"]]) {
+        const l = champ(n), txt = l && [...l.childNodes].find(x => x.nodeType === 3 && x.textContent.trim());
+        if (txt) txt.textContent = tr(t);
+      }
+      const apres = champ("prenom")?.parentElement, email = champ("email"), mdp = champ("mdp");
+      if (apres && email && mdp) apres.after(email, mdp);   // identifiants juste après le représentant, comme sur la maquette
+      const bouton = f.querySelector('button[type="submit"]');
+      if (bouton) bouton.innerHTML = `${tr("Créer mon espace professionnel")} ${FLECHE_PRO}`;
+    }
+    for (const [n, [ico, ex]] of Object.entries(CHAMPS_PRO)) {
+      const entree = f.querySelector(`[name="${n}"]`), l = entree?.closest("label");
+      if (!l) continue;
+      l.classList.add("avec-ico"); l.insertAdjacentHTML("beforeend", `<span class="ico-champ" aria-hidden="true">${icone(ico)}</span>`);
+      if (ex && creer && !entree.placeholder) entree.placeholder = tr(ex);
+    }
+    f.querySelectorAll("input[required], select[required]").forEach(c => {
+      const l = c.closest("label"); if (creer && l && !l.querySelector(".obligatoire")) l.insertAdjacentHTML("afterbegin", '<span class="obligatoire" aria-hidden="true">* </span>');
+    });
+  }
+  etroit.classList.add("accueil-inscription", "inscription-pro");
+  etroit.closest(".bloc")?.classList.add("bloc-pro");
+  etroit.append(tete, droite, suite);
+}
+
 function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "client", emailDefaut = "") {
   const creer = mode === "creer";
   const inscriptionCleaneur = creer && roleDefaut === "cleaneur", type = typeCleaneurVoulu();
@@ -374,6 +435,8 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
       ${REGLES.CONNEXION_APPLE ? `<button class="bouton plein bouton-apple" type="button" id="connexion-apple" style="margin-top:10px"><img src="/assets/img/logos/apple-blanc.png" alt="" width="18" height="18">Continuer avec Apple</button>` : ""}
     </form>`}</div></section>`;
   if (roleDefaut === "particulier") miseEnPageParticulier(vue, creer);
+  else if (roleDefaut === "entreprise") miseEnPageEntreprise(vue, creer);
+  document.body.classList.toggle("entete-nuit", roleDefaut === "entreprise");   // barre du haut bleu nuit sur cette page seulement
   traduire(vue);
   brancherVitrineHotellerie(vue); brancherVitrinePro(vue);
   vue.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => ecranConnexion(vue, b.dataset.mode, "", false, roleDefaut));

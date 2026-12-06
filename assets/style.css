@@ -4691,3 +4691,78 @@ body.mode-cleaneur .barre-espaces .onglets-compte a[style*="--c"] { background: 
 @media (max-width: 600px) { .ins-presentation .vitrine-points { grid-template-columns: minmax(0, 1fr); } .ins-formulaire { padding: 16px; } }
 .bloc:has(> .accueil-inscription) { padding-top: 26px; }
 .ins-formulaire .champ, .ins-formulaire label { margin-bottom: 0; }
+
+/* ================================================================== Espace Entreprise avant connexion (06/12/2026, deuxième maquette) :
+   fond clair légèrement bleuté, pan turquoise en bas à droite ; titre, photo des bureaux et quatre avantages à gauche ; formulaire à droite. */
+.bloc.bloc-pro { position: relative; isolation: isolate; overflow: hidden; padding-bottom: 64px;
+  background: radial-gradient(900px 520px at 8% 0%, #E8F4FA 0%, rgba(232,244,250,0) 70%), radial-gradient(700px 600px at 70% 30%, #EEF8F6 0%, rgba(238,248,246,0) 70%), #F9FCFD; }
+.bloc.bloc-pro::after { content: ""; position: absolute; z-index: -1; right: 0; bottom: 0; width: min(560px, 42%); height: 78%;
+  background: linear-gradient(160deg, #0E5560 0%, #0A3440 45%, #0F8E87 82%, #16C2A8 100%); clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.etroit.inscription-pro { width: min(1300px, 100% - 64px); grid-template-columns: minmax(0, 1.12fr) minmax(400px, .88fr); column-gap: 52px; row-gap: 22px;
+  grid-template-areas: "tete form" "suite form"; align-items: start; }
+.inscription-pro .ins-tete { grid-area: tete; padding-top: 18px; }
+.inscription-pro .ins-suite { grid-area: suite; display: flex; flex-direction: column; gap: 14px; }
+.inscription-pro .ins-formulaire { grid-area: form; position: static; padding: 18px 26px 28px; border: 1px solid #E4EEF1; border-radius: 26px; box-shadow: 0 40px 80px -40px rgba(4,32,42,.55); }
+.inscription-pro .surtitre { letter-spacing: .18em; color: #12A6A0; font-size: 13px; font-weight: 800; text-transform: uppercase; }
+.inscription-pro .titre-vitrine { font-size: clamp(32px, 3.5vw, 54px); line-height: 1.06; letter-spacing: -.025em; color: #0B2B36; margin: 14px 0 0; max-width: 680px; }
+.inscription-pro .trait-titre { display: block; width: 72px; height: 7px; border-radius: 99px; margin: 20px 0 18px; background: linear-gradient(90deg, #22C55E, #16C2A8); }
+.inscription-pro .ins-chapo { font-size: clamp(16px, 1.35vw, 20px); line-height: 1.5; color: #3D5560; max-width: 620px; margin: 0; }
+.inscription-pro .ins-photo { margin: 0; border-radius: 26px; overflow: hidden; box-shadow: 0 26px 50px -30px rgba(4,32,42,.6); }
+.inscription-pro .ins-photo img { display: block; width: 100%; aspect-ratio: 16 / 6.6; object-fit: cover; object-position: 50% 45%; }
+.inscription-pro .ins-avantages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.inscription-pro .vitrine-point { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: 20px; border: 1px solid #EDF3F5; background: #fff;
+  box-shadow: 0 16px 30px -24px rgba(4,32,42,.5); height: 100%; }
+.inscription-pro .vitrine-point .tuile-ico { flex: none; width: 52px; height: 52px; border-radius: 15px; }
+.inscription-pro .vitrine-point b { font-size: 17px; line-height: 1.2; color: #0B2B36; }
+.inscription-pro .vitrine-point p { margin: 5px 0 0; font-size: 14px; line-height: 1.45; color: #52666E; }
+.inscription-pro .ins-lancement { display: flex; align-items: center; gap: 10px; margin: 2px 0 0; padding: 11px 16px; border-radius: 14px; background: rgba(226,245,232,.85);
+  color: #1E6B3A; font-size: 14px; font-weight: 600; }
+.inscription-pro .ins-lancement .ico { flex: none; width: 20px; height: 20px; }
+/* Onglets : fond clair, onglet actif bleu canard */
+.onglets-pro { display: grid !important; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px; border-radius: 18px; background: #EEF4F6; margin: 0 0 22px !important; }
+.onglets-pro button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; border-radius: 14px; border: 0 !important; background: transparent;
+  color: #0B2B36; font-size: 17px; font-weight: 700; box-shadow: none !important; }
+.onglets-pro button .ico { width: 24px; height: 24px; }
+.onglets-pro button.choisi { background: linear-gradient(135deg, #0B4652, #0E6670) !important; color: #fff !important; box-shadow: 0 12px 24px -14px rgba(11,70,82,.9) !important; }
+.inscription-pro .ins-formulaire-titre { padding: 0 4px; margin-bottom: 18px; } .inscription-pro .ins-formulaire-titre b { font-size: 27px; letter-spacing: -.015em; color: #0B2B36; }
+.inscription-pro .ins-formulaire-titre .petit { font-size: 16px; }
+.inscription-pro #form-compte .champ { font-weight: 700; color: #0B2B36; font-size: 15.5px; }
+.inscription-pro #form-compte input:not([type=checkbox]):not([type=radio]), .inscription-pro #form-compte select { min-height: 52px; border-radius: 12px; border: 1.5px solid #DCE6EA; background: #fff; font-size: 16px; }
+.inscription-pro #form-compte input:focus, .inscription-pro #form-compte select:focus { border-color: #12A6A0; box-shadow: 0 0 0 4px rgba(18,166,160,.14); outline: 0; }
+.inscription-pro #form-compte input::placeholder { color: #8A9BA2; }
+.inscription-pro label.avec-ico { position: relative; }
+.inscription-pro label.avec-ico input { padding-left: 50px !important; }
+.inscription-pro .ico-champ { position: absolute; left: 16px; bottom: 15px; width: 22px; height: 22px; color: #44606A; pointer-events: none; }
+.inscription-pro .ico-champ .ico { width: 22px; height: 22px; }
+.inscription-pro #form-compte button[type=submit] { min-height: 58px; border-radius: 999px; font-size: 18px; display: flex; align-items: center; justify-content: center; gap: 12px;
+  background: linear-gradient(90deg, #22C55E 0%, #12A69A 55%, #0D6E74 100%); color: #fff; border: 0; box-shadow: 0 18px 30px -18px rgba(13,110,116,.9); }
+.inscription-pro #form-compte button[type=submit] .ico { width: 22px; height: 22px; }
+@media (max-width: 1000px) {
+  .etroit.inscription-pro { grid-template-columns: minmax(0, 1fr); grid-template-areas: "tete" "form" "suite"; width: min(680px, 100% - 28px); row-gap: 18px; }
+  .inscription-pro .ins-tete { padding-top: 0; }
+  .inscription-pro .titre-vitrine { margin-top: 8px; } .inscription-pro .trait-titre { margin: 14px 0 12px; }
+  .bloc.bloc-pro::after { width: 70%; height: 40%; }
+}
+@media (max-width: 600px) {
+  .inscription-pro .ins-avantages { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .inscription-pro .ins-formulaire { padding: 12px 16px 20px; border-radius: 22px; }
+  .inscription-pro .ins-formulaire-titre b { font-size: 22px; } .inscription-pro .ins-chapo { font-size: 15.5px; }
+  .onglets-pro button { font-size: 15px; min-height: 48px; gap: 7px; } .onglets-pro button .ico { width: 20px; height: 20px; }
+  .inscription-pro .ins-photo img { aspect-ratio: 16 / 9; }
+}
+/* Barre du haut bleu nuit (page Espace Entreprise seulement) */
+body.entete-nuit .entete:not(.menu-ouvert) { background: #0B2B36; border-bottom: 1px solid rgba(255,255,255,.08); }
+body.entete-nuit .entete:not(.menu-ouvert) .marque-nom, body.entete-nuit .entete:not(.menu-ouvert) .burger,
+body.entete-nuit .entete:not(.menu-ouvert) .lien-connexion, body.entete-nuit .entete:not(.menu-ouvert) .langues summary,
+body.entete-nuit .entete:not(.compacte) .nav a { color: #fff; }
+body.entete-nuit .entete:not(.menu-ouvert) .rappel-entete { background: rgba(255,255,255,.1) !important; border: 1px solid rgba(255,255,255,.22); }
+.inscription-pro .ins-photo img { height: clamp(220px, 20vw, 310px); aspect-ratio: auto; object-position: 50% 40%; }
+.inscription-pro .ins-formulaire #form-compte label.champ { margin-bottom: 16px; display: block; }
+.inscription-pro .ins-formulaire #form-compte label.champ input, .inscription-pro .ins-formulaire #form-compte label.champ select { margin-top: 7px; }
+.inscription-pro .ins-formulaire #form-compte .grille-2 { column-gap: 14px; }
+@media (max-width: 600px) { .inscription-pro .ins-photo img { height: 190px; } .inscription-pro .ins-formulaire #form-compte label.champ { margin-bottom: 13px; } }
+.etroit.inscription-pro { grid-template-rows: auto 1fr; }
+.inscription-pro .ins-suite { align-self: start; }
+.inscription-pro .ins-photo img { transform: scale(1.55); transform-origin: 100% 8%; object-position: 50% 12%; }   /* la photo a un pan de mur vide à gauche : on cadre sur les bureaux */
+@media (max-width: 1000px) { .etroit.inscription-pro { grid-template-rows: none; } }
+@media (max-width: 480px) { .onglets-pro button { white-space: nowrap; font-size: 14.5px; padding: 0 8px; } .onglets-pro button .ico { width: 18px; height: 18px; } }
