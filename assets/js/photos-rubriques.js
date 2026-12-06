@@ -26,4 +26,4 @@ const PHOTOS_ESPACES = {
   cleaneur: ["cleaner-independant", "72% 28%", "sombre"], societe: ["cleaner-societe", "70% 30%", "sombre"], cesu: ["cleaner-cesu", "72% 30%", "sombre"],
 };
 export const bandeauEspace = (espace, html) => { const p = PHOTOS_ESPACES[espace]; return p
-  ? `<div class="bandeau-espace ${p[2]}" style="--photo-fond:url('/assets/img/espaces/${p[0]}.webp');--cadrage:${p[1]}">${html}</div>` : html; };
+  ? `<div class="bandeau-espace ${p[2]}" style="--photo-fond:url('/assets/img/espaces/${p[0]}.webp?v=2');--cadrage:${p[1]}">${html}</div>` : html; };

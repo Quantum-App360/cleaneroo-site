@@ -348,7 +348,7 @@ function miseEnPageEntreprise(vue, creer) {
   tete.innerHTML = `<span class="surtitre">${tr("Espace client professionnel")}</span>
     <h1 class="titre-vitrine">${tr("Le nettoyage de vos locaux, organisé en quelques clics.")}</h1><span class="trait-titre" aria-hidden="true"></span>
     <p class="ins-chapo">${tr("Bureaux, commerces, cabinets ou entrepôts : planifiez, suivez et gérez vos prestations de nettoyage depuis un seul espace, simple et efficace.")}</p>`;
-  suite.innerHTML = `<figure class="ins-photo"><img src="/assets/img/espaces/client-entreprise.webp" alt="" width="1600" height="900" decoding="async"></figure>
+  suite.innerHTML = `<figure class="ins-photo"><img src="/assets/img/espaces/client-entreprise.webp?v=2" alt="" width="1600" height="900" decoding="async"></figure>
     <div class="ins-avantages">${AVANTAGES_PRO.map(([ico, t, d]) => `<div class="carte vitrine-point">${icone(ico, { tuile: true })}<div><b>${tr(t)}</b><p class="petit">${tr(d)}</p></div></div>`).join("")}</div>
     ${reservationsFermees() ? `<p class="ins-lancement">${icone("calendrier")}<span>${tr("Les réservations ouvriront prochainement. Créez dès maintenant votre espace et configurez vos établissements.")}</span></p>` : ""}`;
   while (etroit.firstChild) droite.append(etroit.firstChild);

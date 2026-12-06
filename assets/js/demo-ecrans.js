@@ -28,7 +28,7 @@ export const espaceDemo = type => ESPACES_DEMO.find(e => e.type === type) || ESP
 const PHOTOS = { particulier: "client-particulier", entreprise: "client-entreprise", hotellerie: "client-hotellerie", pro: "client-pro",
   cleaneur: "cleaner-independant", societe: "cleaner-societe", cesu: "cleaner-cesu" };
 export const photoEspace = (type, petite = true) => type === "visiteur" ? `/assets/img/client-accueil-780.webp`
-  : `/assets/img/espaces/${PHOTOS[type] || PHOTOS.particulier}${petite ? "-640" : ""}.webp`;
+  : `/assets/img/espaces/${PHOTOS[type] || PHOTOS.particulier}${petite ? "-640" : ""}.webp?v=2`;
 
 /** Espace Salarié CESU : pas de menu d'espace dans l'app, ses écrans sont listés ici (routes de emploi-cesu.js). */
 const ECRANS_CESU = [["#/emploi-cesu", "Mon espace Emploi CESU", "logement"], ["#/emploi-cesu/profil", "Mon profil d'emploi", "cleaneurs"],
