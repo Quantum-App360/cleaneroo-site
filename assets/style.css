@@ -4763,6 +4763,6 @@ body.entete-nuit .entete:not(.menu-ouvert) .rappel-entete { background: rgba(255
 @media (max-width: 600px) { .inscription-pro .ins-photo img { height: 190px; } .inscription-pro .ins-formulaire #form-compte label.champ { margin-bottom: 13px; } }
 .etroit.inscription-pro { grid-template-rows: auto 1fr; }
 .inscription-pro .ins-suite { align-self: start; }
-.inscription-pro .ins-photo img { transform: scale(1.55); transform-origin: 100% 8%; object-position: 50% 12%; }   /* la photo a un pan de mur vide à gauche : on cadre sur les bureaux */
+.inscription-pro .ins-photo img { object-position: 50% 55%; }   /* photo de bureaux vides (06/12/2026, image de Vincent) */
 @media (max-width: 1000px) { .etroit.inscription-pro { grid-template-rows: none; } }
 @media (max-width: 480px) { .onglets-pro button { white-space: nowrap; font-size: 14.5px; padding: 0 8px; } .onglets-pro button .ico { width: 18px; height: 18px; } }

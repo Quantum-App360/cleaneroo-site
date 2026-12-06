@@ -25,7 +25,7 @@ export const ESPACES_DEMO = [
 export const espaceDemo = type => ESPACES_DEMO.find(e => e.type === type) || ESPACES_DEMO[0];
 
 /** Photo de l'espace (images des espaces du 3 décembre 2026). */
-const PHOTOS = { particulier: "client-particulier", entreprise: "client-entreprise", hotellerie: "client-hotellerie", pro: "client-pro",
+const PHOTOS = { particulier: "client-particulier", entreprise: "client-entreprise-bureaux", hotellerie: "client-hotellerie", pro: "client-pro",
   cleaneur: "cleaner-independant", societe: "cleaner-societe", cesu: "cleaner-cesu" };
 export const photoEspace = (type, petite = true) => type === "visiteur" ? `/assets/img/client-accueil-780.webp`
   : `/assets/img/espaces/${PHOTOS[type] || PHOTOS.particulier}${petite ? "-640" : ""}.webp?v=2`;

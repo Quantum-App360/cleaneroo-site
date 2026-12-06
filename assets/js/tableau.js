@@ -179,14 +179,15 @@ const STATUTS_CLIENT = { VERIFICATION: "En vérification", PUBLIEE: "Recherche d
 const TEINTE_STATUT = { TERMINEE: "ok", ANNULEE: "neutre", A_VALIDER: "alerte", VERIFICATION: "info", PUBLIEE: "info" };
 const lienDemande = d => `#/demande/${encodeURIComponent(d.reference)}/${encodeURIComponent(d.jeton)}`;
 
-function accesRapides(fermees) {
+function accesRapides(fermees, ent = false) {
   const carte = (lien, ico, titre, texte, teinte, extra = "") => `<a class="acces-rapide" data-teinte-acces="${teinte}" href="${lien}" ${extra}>
     <span class="acces-ico">${icone(ico)}</span><span class="acces-texte"><b>${tr(titre)}</b><small>${tr(texte)}</small></span><i class="acces-fleche" aria-hidden="true">${FLECHE}</i></a>`;
   return `<nav class="acces-rapides" aria-label="${tr("Raccourcis")}">
     ${carte("#/reserver", "calendrier", "Réserver un ménage", fermees ? "Préparez votre demande : ouverture très bientôt." : "Choisissez la date, la durée et vos besoins.", "vert", "data-choisir-prestation")}
-    ${carte("#/mes-biens", "logement", "Gérer mes logements", "Ajoutez, modifiez ou désactivez un logement.", "bleu")}
+    ${ent ? carte("#/mes-biens", "bureaux", "Gérer mes établissements", "Ajoutez, modifiez ou désactivez un site.", "bleu")
+      : carte("#/mes-biens", "logement", "Gérer mes logements", "Ajoutez, modifiez ou désactivez un logement.", "bleu")}
     ${carte("#/favoris", "coeur", "Mes Cleaners favoris", "Retrouvez vos Cleaners de confiance.", "turquoise")}
-    ${carte("#/compte/particulier", "document", "Mes factures", "Consultez et téléchargez vos factures.", "lime", 'data-sous-voulu="factures"')}
+    ${carte(ent ? "#/compte/entreprise" : "#/compte/particulier", "document", "Mes factures", "Consultez et téléchargez vos factures.", "lime", 'data-sous-voulu="factures"')}
   </nav>`;
 }
 
@@ -281,12 +282,13 @@ export async function pageTableau(vue) {
   const lieux = biens.filter(l => l.ville || l.codePostal).slice(0, 8);
   decorTableau(true);
   const fermees = reservationsFermees();
+  const ent = profil?.espace === "entreprise";   // compte Entreprise : mêmes blocs, photo et mots des locaux professionnels
   if (!pro) vue.innerHTML = `<section class="tableau tableau-particulier"><div class="conteneur">
-    ${bandeauEspace("particulier", `<div class="tableau-entete"><div><span class="surtitre">${tr("Espace particulier")}</span>
+    ${bandeauEspace(ent ? "entreprise" : "particulier", `<div class="tableau-entete"><div><span class="surtitre">${tr(ent ? "Espace professionnel" : "Espace particulier")}</span>
         <h1>${tr("Bonjour")} ${esc(profil?.prenom || "")},</h1>
-        <p class="question-accueil">${tr("Réservez votre ménage en quelques clics et suivez vos interventions en toute simplicité.")}</p></div></div>`)}
+        <p class="question-accueil">${tr(ent ? "Planifiez et suivez le nettoyage de vos locaux en toute simplicité." : "Réservez votre ménage en quelques clics et suivez vos interventions en toute simplicité.")}</p></div></div>`)}
     ${carteAdresseManquante(profil, "particulier")}
-    ${accesRapides(fermees)}
+    ${accesRapides(fermees, ent)}
     <div class="tdb-ligne">${prochaineIntervention(d, d && prenoms[d.reference], rang, enDirect, fermees)}${reservationRapide(fermees, demandes, lieux)}</div>
     <div class="tdb-ligne">${dernieresReservations(demandes)}${blocConfiance()}</div>
     ${refaire.length && !fermees ? `<div class="refaire"><span class="petit muet">${tr("En un geste")} :</span>${refaire.map(x => `<button type="button" class="puce-refaire" data-refaire="${esc(x.reference)}">${icone(rubrique(x.rubrique_id).icone)}<span>${tr("Refaire")} · ${esc(rubrique(x.rubrique_id).nom)}</span></button>`).join("")}</div>` : ""}

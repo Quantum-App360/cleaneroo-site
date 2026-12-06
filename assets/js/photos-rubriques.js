@@ -22,7 +22,7 @@ export const bandeauRubrique = (id, html) => AVEC_PHOTO.has(id)
 /** Bandeau photo en tête des pages d'espace (3 décembre 2026). Hôtel ou camping et Conciergerie : en attente (Vincent). */
 // Photo, point de cadrage (visages gardés dans le bandeau) et style : clair côté client, sombre côté Cleaner (04/12/2026).
 const PHOTOS_ESPACES = {
-  particulier: ["client-particulier", "70% 35%", "clair"], entreprise: ["client-entreprise", "70% 22%", "clair"],
+  particulier: ["client-particulier", "70% 35%", "clair"], entreprise: ["client-entreprise-bureaux", "62% 50%", "clair"],
   cleaneur: ["cleaner-independant", "72% 28%", "sombre"], societe: ["cleaner-societe", "70% 30%", "sombre"], cesu: ["cleaner-cesu", "72% 30%", "sombre"],
 };
 export const bandeauEspace = (espace, html) => { const p = PHOTOS_ESPACES[espace]; return p

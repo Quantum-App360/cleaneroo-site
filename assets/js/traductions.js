@@ -6246,4 +6246,8 @@ export const T = [
   ["Ex. : contact@monentreprise.fr", "E.g. contact@mycompany.com", "Es.: contatto@lamiaazienda.it", "Ej.: contacto@miempresa.es"],
   ["10 caractères minimum", "At least 10 characters", "Almeno 10 caratteri", "Mínimo 10 caracteres"],
   ["Espace Entreprise (inscription)", "Business space (sign-up)", "Spazio aziende (iscrizione)", "Espacio empresa (inscripción)"],
+  ["Espace professionnel", "Business space", "Spazio professionale", "Espacio profesional"],
+  ["Planifiez et suivez le nettoyage de vos locaux en toute simplicité.", "Plan and track the cleaning of your premises with ease.", "Pianificate e seguite la pulizia dei vostri locali in tutta semplicità.", "Planifique y siga la limpieza de sus locales con total sencillez."],
+  ["Gérer mes établissements", "Manage my sites", "Gestire le mie sedi", "Gestionar mis establecimientos"],
+  ["Ajoutez, modifiez ou désactivez un site.", "Add, edit or deactivate a site.", "Aggiungete, modificate o disattivate una sede.", "Añada, modifique o desactive un establecimiento."],
 ];
