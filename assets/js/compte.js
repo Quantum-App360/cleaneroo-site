@@ -9,14 +9,14 @@ import { brancherFormulesCleaneur } from "./formules-cleaneur.js";
 import { afficherFactures } from "./factures.js";
 import { blocActivite } from "./activite.js";
 import { blocContrat } from "./dossier.js";
-import { blocAbonnementPro, brancherAbonnementPro } from "./abonnement-pro.js";
+import { blocAbonnementPro, brancherAbonnementPro, texteOffreConciergerieCourt } from "./abonnement-pro.js";
 import { blocEquipe } from "./equipe.js";
 import { installerSousOnglets } from "./sous-onglets.js";
 import { verrouillerPrestations } from "./prestations-cleaneur.js";
 import { verifierSiret, MESSAGES_SIRET, SIRET_REFUSE, ficheEntreprise } from "./siret-officiel.js";
 import { blocInvitationsPro, brancherInvitationsPro, blocCodeInvitation, brancherCodeInvitation } from "./invitations.js";
 import { RUBRIQUES, rubrique, TYPES_LOGEMENT, CATEGORIES_BIEN, categorieBien, typesDeCategorie, SECTEURS_ENTREPRISE } from "./catalogue.js";
-import { euros, dateLongue, heure, REGLES, sirenSiretValide, reservationsFermees } from "./regles.js";
+import { euros, dateLongue, heure, REGLES, sirenSiretValide, reservationsFermees, offreConciergerieOuverte } from "./regles.js";
 import { icone } from "./icones.js";
 import { VITRINES, vitrineEspace } from "./vitrine-espaces.js";
 import { vitrinePro, brancherVitrinePro, typeVitrinePro } from "./vitrine-pro.js";
@@ -368,6 +368,13 @@ function preparerFormulairePro(f, creer, cfg) {
   const champ = n => f.querySelector(`[name="${n}"]`)?.closest("label");
   if (creer) {
     champ("siretSociete")?.parentElement.classList.remove("grille-2");   // SIRET puis raison sociale, l'un sous l'autre
+    // Formulaire plus court (06/12/2026) : le code de parrainage s'ouvre sur demande, sauf s'il est déjà connu.
+    const parrain = f.querySelector('[name="code_parrain"]');
+    if (cfg.compact && parrain && !parrain.value) {
+      const l = parrain.closest("label"); l.hidden = true;
+      l.insertAdjacentHTML("beforebegin", `<button type="button" class="lien-bouton lien-parrain">${tr("J'ai un code de parrainage")}</button>`);
+      const b = l.previousElementSibling; b.onclick = () => { l.hidden = false; b.remove(); parrain.focus(); };
+    }
     for (const [n, t] of [["prenom", cfg.representant[0]], ["nom", cfg.representant[1]]]) {
       const l = champ(n), txt = l && [...l.childNodes].find(x => x.nodeType === 3 && x.textContent.trim());
       if (txt) txt.textContent = tr(t);
@@ -409,16 +416,17 @@ function miseEnPageTroisZones(vue, creer, c) {
   seg.querySelectorAll("[data-mode]").forEach(b => b.insertAdjacentHTML("afterbegin", icone(b.dataset.mode === "creer" ? "ajouter" : "equipe")));
   if (vitrine.nextElementSibling?.tagName === "P") vitrine.nextElementSibling.remove();
   const heros = vitrine.querySelector(".ht-heros"), onglets = heros?.querySelector(".ht-onglets");
-  if (heros) {
-    heros.hidden = true;
-    if (onglets) heros.insertAdjacentHTML("afterend", `<div class="ht-choix"><b>${tr(c.choix)}</b></div>`), heros.nextElementSibling.append(onglets);
-  }
+  if (heros) heros.hidden = true;
+  // Choix du type (Conciergerie/SCI, Hôtel/Camping) en haut de page (06/12/2026) : il pilote le contenu détaillé et le formulaire.
+  // Les vrais onglets restent dans le contenu détaillé (leurs branchements n'ont pas changé) ; ceux du haut les actionnent.
+  const choixHaut = onglets ? `<div class="choix-haut" role="tablist" aria-label="${tr(c.choix.replace(" :", ""))}">${[...onglets.querySelectorAll("button")]
+    .map(b => `<button type="button" role="tab" data-choix="${b.dataset.proType || b.dataset.htType}" aria-selected="${b.getAttribute("aria-selected")}">${b.textContent}</button>`).join("")}</div>` : "";
   const z = (cls, html) => { const d = document.createElement("div"); d.className = cls; d.innerHTML = html; return d; };
   const photo = z("hot-photo", `<img src="${c.photo[0]}" alt="${tr(c.photo[1])}" width="${c.photo[2]}" height="${c.photo[3]}">`);
-  const tete = z("ins-tete hot-tete", `<span class="surtitre">${tr(c.surtitre)}</span>
+  const tete = z("ins-tete hot-tete", `${choixHaut}<span class="surtitre">${tr(c.surtitre)}</span>
     <h1 class="titre-vitrine">${tr(c.titre[0])} <span class="titre-degrade">${tr(c.titre[1])}</span></h1>
     <p class="ins-chapo">${tr(c.chapo)}</p>
-    <span class="pastille-ouvertes">${icone("valide")} ${tr(c.pastille)}</span>`);
+    ${c.pastilleHtml ? c.pastilleHtml() : `<span class="pastille-ouvertes">${icone("valide")} ${tr(c.pastille)}</span>`}`);
   const plan = z(`hot-planning carte ${c.classePlan || ""}`, c.plan());
   const cartes = z("hot-avantages", c.avantages.map(([ico, t, d]) => `<div class="carte vitrine-point">${icone(ico, { tuile: true })}<div><b>${tr(t)}</b><p class="petit">${tr(d)}</p></div></div>`).join(""));
   const bandeau = c.bandeau() ? z(`hot-bandeau ${c.classeBandeau || ""}`, c.bandeau()) : null;
@@ -433,6 +441,16 @@ function miseEnPageTroisZones(vue, creer, c) {
   haut.append(...[photo, tete, plan, droite, cartes, bandeau].filter(Boolean));
   etroit.before(haut);
   etroit.classList.add("hot-detail");
+  if (onglets) {
+    const reel = t => onglets.querySelector(`[data-pro-type="${t}"], [data-ht-type="${t}"]`);
+    const caler = () => { const t = onglets.querySelector('[aria-selected="true"]'); const v = t?.dataset.proType || t?.dataset.htType;
+      haut.querySelectorAll("[data-choix]").forEach(x => x.setAttribute("aria-selected", String(x.dataset.choix === v)));
+      haut.querySelectorAll("[data-seulement]").forEach(x => { x.hidden = x.dataset.seulement !== v; }); };
+    haut.querySelectorAll("[data-choix]").forEach(b => b.onclick = () => { reel(b.dataset.choix)?.click(); caler(); });
+    onglets.addEventListener("click", () => setTimeout(caler));
+    haut.querySelector('#form-compte [name="proType"], #form-compte [name="hotellerieType"]')?.addEventListener("change", e => { reel(e.target.value)?.click(); caler(); });
+    caler();
+  }
   etroit.closest(".bloc")?.classList.add("bloc-pro", "bloc-hotel");
 }
 function miseEnPageHotellerie(vue, creer) {
@@ -449,7 +467,7 @@ function miseEnPageHotellerie(vue, creer) {
     avantages: AVANTAGES_HOTEL,
     bandeau: () => reservationsFermees() ? `<span class="hot-info" aria-hidden="true">i</span><span><b>${tr("Préparez votre espace dès aujourd'hui")}</b> <i aria-hidden="true">•</i> ${tr("Réservations prochainement disponibles")}</span>` : "",
     form: ["Créez votre espace Hôtellerie", "Préparez la gestion de vos chambres et de vos prestations.", "Connectez-vous pour retrouver vos chambres et vos prestations."],
-    formulaire: { representant: ["Prénom du responsable", "Nom du responsable"], bouton: "Créer mon espace Hôtellerie",
+    formulaire: { compact: true, representant: ["Prénom du responsable", "Nom du responsable"], bouton: "Créer mon espace Hôtellerie",
       exemples: { societe: ["commerce", "Ex. : Hôtel Le Bellevue"], email: ["message", "Ex. : contact@hotel-bellevue.fr"], hotellerieUnites: ["lit", "Ex. : 40"] } } });
 }
 
@@ -465,20 +483,19 @@ function miseEnPageConciergerie(vue, creer) {
     photo: ["/assets/img/espaces/conciergerie-salon-clair.webp", "Appartement de location saisonnière prêt pour les voyageurs", 1122, 1402],
     surtitre: "Espace conciergerie", titre: ["Tous vos logements.", "Une seule organisation."],
     chapo: "Planifiez vos ménages, suivez vos interventions et gérez l'ensemble de vos logements depuis une seule plateforme.", pastille: "Les inscriptions sont ouvertes",
+    // L'offre fondatrice, meilleur argument, en haut de page (06/12/2026) ; pour une SCI, la pastille « inscriptions ouvertes ».
+    pastilleHtml: () => offreConciergerieOuverte() ? `<span class="pastille-offre" data-seulement="conciergerie">${icone("cadeau")}<span><b>${tr("Offre Conciergerie fondatrice")}</b>${texteOffreConciergerieCourt()}</span></span>
+      <span class="pastille-ouvertes" data-seulement="sci" hidden>${icone("valide")} ${tr("Les inscriptions sont ouvertes")}</span>` : `<span class="pastille-ouvertes">${icone("valide")} ${tr("Les inscriptions sont ouvertes")}</span>`,
     plan: () => `<nav class="cg-menu" aria-hidden="true"><span class="choisi">${icone("calendrier")}${tr("Planning")}</span><span>${icone("logement")}${tr("Logements")}</span>
         <span>${icone("valide")}${tr("Interventions")}</span><span>${icone("message")}${tr("Messages")}</span></nav>
       <div class="cg-contenu"><header><span class="hot-planning-titre"><b>${tr("Planning des interventions")}</b></span><span class="hot-exemple">${tr("Exemple")}</span></header>
         <ul class="cg-lignes">${LIGNES_CONCIERGERIE.map(([nom, ville, jour, h, etat, lib]) => `<li><span class="cg-logement">${icone("logement", { tuile: true })}<span><b>${nom}</b><small>${ville}</small></span></span>
           <span class="cg-quand">${icone("calendrier")}${tr(jour)} · ${h}</span><span class="hot-etat hot-${etat}">${icone(etat === "fini" ? "valide" : "repeter")}${tr(lib)}</span></li>`).join("")}</ul>
         <p class="petit muet hot-legende">${tr("Illustration de l'écran Planning : aucune intervention réelle.")}</p></div>`,
-    avantages: AVANTAGES_CONCIERGERIE, classeBandeau: "cg-bandeau",
-    bandeau: () => `<div class="cg-bandeau-titre"><b>${tr("La solution pensée pour les conciergeries")}</b></div>
-      ${[["calendrier", "Un planning global", "Une vue d'ensemble claire de tous vos logements et de vos interventions."], ["photo", "Un suivi photo fiable", "Retrouvez les photos et comptes rendus de chaque intervention."],
-        ["message", "Une messagerie centralisée", "Échangez avec les intervenants et conservez vos conversations au même endroit."]]
-        .map(([ico, t, d]) => `<div class="cg-atout">${icone(ico, { tuile: true })}<span><b>${tr(t)}</b><small>${tr(d)}</small></span></div>`).join("")}
-      ${reservationsFermees() ? `<p class="cg-lancement">${tr("Les réservations ouvriront prochainement. Préparez dès maintenant votre espace Conciergerie.")}</p>` : ""}`,
+    avantages: AVANTAGES_CONCIERGERIE,
+    bandeau: () => reservationsFermees() ? `<span class="hot-info" aria-hidden="true">i</span><span>${tr("Les réservations ouvriront prochainement. Préparez dès maintenant votre espace Conciergerie.")}</span>` : "",
     form: ["Créez votre espace Conciergerie", "Inscrivez votre conciergerie et préparez la gestion de vos logements.", "Connectez-vous pour retrouver vos logements et vos interventions."],
-    formulaire: { representant: ["Prénom du responsable", "Nom du responsable"], bouton: "Créer mon espace Conciergerie",
+    formulaire: { compact: true, representant: ["Prénom du responsable", "Nom du responsable"], bouton: "Créer mon espace Conciergerie",
       exemples: { societe: ["commerce", "Ex. : Conciergerie du Lac"], email: ["message", "Ex. : contact@maconciergerie.fr"], proBiens: ["logement", "Ex. : 25"] } } });
 }
 

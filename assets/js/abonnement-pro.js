@@ -12,6 +12,8 @@ const NOMS = { t1: "1 à 5 logements", t2: "6 à 15 logements", t3: "16 à 40 lo
 const dateFr = d => new Date(d).toLocaleDateString(LOCALE, { timeZone: "Europe/Paris", day: "numeric", month: "long", year: "numeric" });
 /** Texte de présentation de l'offre (Espace Conciergerie, « Mon abonnement », accueil) tant que les inscriptions sont ouvertes. */
 export const texteOffreConciergerie = () => `${tr("Offre Conciergerie fondatrice : 3 mois offerts dès votre première intervention, 0 % de frais de service.")} ${tr("Inscription jusqu'au")} ${dateFr(finInscriptionOffreConciergerie())}.`;
+/** Version courte pour le haut de la page Conciergerie (06/12/2026). */
+export const texteOffreConciergerieCourt = () => `${tr("3 mois offerts dès votre première intervention, 0 % de frais de service.")} ${tr("Inscription jusqu'au")} ${dateFr(finInscriptionOffreConciergerie())}.`;
 export const texteBonusOffreConciergerie = () => tr("+1 mois si 3 de vos Cleaneurs nous rejoignent");
 
 /** Encart de l'offre « Conciergerie fondatrice » selon son état (null : rien à afficher). */

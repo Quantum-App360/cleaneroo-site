@@ -4903,3 +4903,23 @@ body.entete-nuit .entete:not(.menu-ouvert) .rappel-entete { background: rgba(255
   .etroit.inscription-pro:not(.inscription-hotel) .ins-photo { flex: 1 1 auto; position: relative; min-height: 260px; }
   .etroit.inscription-pro:not(.inscription-hotel) .ins-photo img { position: absolute; inset: 0; height: 100%; }
 }
+/* 06/12/2026 (conseils validés par Vincent) : même largeur pour tout le contenu, choix du type en haut, offre fondatrice en avant. */
+.etroit.hot-detail { width: min(1500px, 100% - 48px); }
+.hot-detail .ht-grille-3 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .hot-detail .ht-grille-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .etroit.hot-detail { width: min(680px, 100% - 28px); } .hot-detail .ht-grille-3 { grid-template-columns: minmax(0, 1fr); } }
+.choix-haut { display: inline-flex; gap: 4px; padding: 4px; border-radius: 14px; background: #EAF2F4; margin-bottom: 16px; }
+.choix-haut button { border: 0; background: transparent; padding: 8px 18px; border-radius: 10px; font-weight: 700; font-size: 15px; color: #3D5560; cursor: pointer; }
+.choix-haut button[aria-selected="true"] { background: #fff; color: #0B2B36; box-shadow: 0 4px 12px -6px rgba(4,32,42,.4); }
+.pastille-offre { display: inline-flex; align-items: flex-start; gap: 12px; margin-top: 18px; padding: 12px 16px; border-radius: 16px; background: #FFF5E2; border: 1px solid #F6DFB4; color: #5B3B00; font-size: 14.5px; line-height: 1.45; max-width: 560px; }
+.pastille-offre .ico { flex: none; width: 26px; height: 26px; color: #D98300; margin-top: 1px; }
+.pastille-offre b { display: block; color: #7A4A00; font-size: 15.5px; }
+.pastille-offre[hidden], .pastille-ouvertes[hidden] { display: none !important; }
+.lien-parrain { margin: -4px 0 12px; font-size: 14.5px; }
+.inscription-conciergerie .hot-bandeau { justify-self: stretch; justify-content: flex-start; font-size: 15px; border-radius: 16px; padding: 13px 18px; }
+.choix-haut { display: flex; width: max-content; }
+.ins-formulaire #form-compte label.champ[hidden] { display: none !important; }
+.hot-detail .ht-grille-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }   /* 3 photos et 9 outils : rangées complètes */
+@media (max-width: 1100px) { .hot-detail .ht-grille-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .hot-detail .ht-grille-3 { grid-template-columns: minmax(0, 1fr); } }
+.bloc.bloc-hotel::after { display: none; }   /* le contenu prend toute la largeur : plus de pan décoratif derrière */
