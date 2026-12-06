@@ -414,7 +414,7 @@ function miseEnPageHotellerie(vue, creer) {
   }
   const fermees = reservationsFermees();
   const z = (cls, html) => { const d = document.createElement("div"); d.className = cls; d.innerHTML = html; return d; };
-  const photo = z("hot-photo", `<img src="/assets/img/hotel-lit.webp" alt="${tr("Chambre d'hôtel préparée, lit fait avec du linge blanc")}" width="1000" height="667">`);
+  const photo = z("hot-photo", `<img src="/assets/img/espaces/hotel-chambre-claire.webp" alt="${tr("Chambre d'hôtel préparée, lit fait avec du linge blanc")}" width="1122" height="1402">`);
   const tete = z("ins-tete hot-tete", `<span class="surtitre">${tr("Espace hôtellerie")}</span>
     <h1 class="titre-vitrine">${tr("Vos chambres impeccables.")} <span class="titre-degrade">${tr("Une organisation simplifiée.")}</span></h1>
     <p class="ins-chapo">${tr("Planifiez les ménages, suivez les chambres et coordonnez vos interventions depuis un seul espace.")}</p>
