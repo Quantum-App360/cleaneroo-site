@@ -4886,3 +4886,12 @@ body.entete-nuit .entete:not(.menu-ouvert) .rappel-entete { background: rgba(255
 .inscription-conciergerie .hot-avantages .vitrine-point:nth-child(2) .tuile-ico, .inscription-conciergerie .cg-atout:nth-of-type(2) .tuile-ico { background: #E2F1F6 !important; }
 .inscription-conciergerie .hot-avantages .vitrine-point:nth-child(2) .tuile-ico .ico { color: #12819A; }
 .inscription-conciergerie .hot-photo img { object-position: 40% 55%; }
+/* 06/12/2026 (Vincent) : le bandeau remonte sous les quatre cartes, à gauche du formulaire, pour ne pas laisser de vide. */
+@media (min-width: 1001px) {
+  .etroit.inscription-hotel { grid-template-areas: "photo tete form" "photo plan form" "cartes cartes form" "bandeau bandeau form"; grid-template-rows: auto auto auto 1fr; }
+  .inscription-hotel .hot-bandeau { align-self: start; justify-self: stretch; justify-content: center; }
+  .hot-bandeau.cg-bandeau { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 16px; }
+  .cg-bandeau .cg-bandeau-titre { grid-column: 1 / -1; } .cg-bandeau-titre b { max-width: none; }
+  .cg-bandeau .cg-atout:nth-of-type(2) { border-left: 0; padding-left: 0; }
+}
+@media (min-width: 1001px) { .hot-bandeau.cg-bandeau { align-items: start; } }
