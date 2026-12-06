@@ -38,7 +38,7 @@ const ECRANS_CESU = [["#/emploi-cesu", "Mon espace Emploi CESU", "logement"], ["
 /** Visiteur pas connecté : les pages publiques (routes de app.js et liens de l'en-tête, entete.js). */
 const ECRANS_VISITEUR = [["#/", "Accueil", "logement"], ["#/prestations", "Nos prestations", "instantane"], ["#/estimer", "Estimer mon prix", "paiement"],
   ["#/comment-ca-marche", "Comment ça marche", "document"], ["#/devenir-cleaneur", "Devenir Cleaner", "cleaneurs"], ["#/qui-sommes-nous", "Qui sommes-nous ?", "equipe"],
-  ["#/compte/particulier", "Espace Particulier (inscription)", "logement"], ["#/compte/entreprise", "Espace Entreprise (inscription)", "bureaux"], ["#/compte/creer", "Créer mon espace", "ajouter"], ["#/compte", "Se connecter", "cle"]];
+  ["#/compte/particulier", "Espace Particulier (inscription)", "logement"], ["#/compte/entreprise", "Espace Entreprise (inscription)", "bureaux"], ["#/compte/hotellerie", "Espace Hôtellerie (inscription)", "lit"], ["#/compte/creer", "Créer mon espace", "ajouter"], ["#/compte", "Se connecter", "cle"]];
 
 /**
  * Écrans d'un espace : { nom, route, icone, onglet, espaceOnglet }.

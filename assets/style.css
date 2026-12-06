@@ -4766,3 +4766,76 @@ body.entete-nuit .entete:not(.menu-ouvert) .rappel-entete { background: rgba(255
 .inscription-pro .ins-photo img { object-position: 50% 55%; }   /* photo de bureaux vides (06/12/2026, image de Vincent) */
 @media (max-width: 1000px) { .etroit.inscription-pro { grid-template-rows: none; } }
 @media (max-width: 480px) { .onglets-pro button { white-space: nowrap; font-size: 14.5px; padding: 0 8px; } .onglets-pro button .ico { width: 18px; height: 18px; } }
+
+/* ================================================================== Espace Hôtellerie avant connexion (06/12/2026, maquette de Vincent) :
+   photo de chambre, présentation et aperçu du planning (illustration), formulaire à droite, quatre avantages, bandeau de lancement. */
+.etroit.inscription-hotel { width: min(1500px, 100% - 48px); grid-template-columns: minmax(0, .92fr) minmax(0, 1.15fr) minmax(380px, .93fr);
+  grid-template-areas: "photo tete form" "photo plan form" "cartes cartes form" "bandeau bandeau bandeau"; grid-template-rows: auto auto 1fr auto;
+  column-gap: 30px; row-gap: 22px; margin-bottom: 36px; }
+.inscription-hotel .hot-photo { grid-area: photo; border-radius: 30px; overflow: hidden; min-height: 520px; box-shadow: 0 30px 60px -36px rgba(4,32,42,.6); }
+.inscription-hotel .hot-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 62% 50%; display: block; }
+.inscription-hotel .hot-tete { grid-area: tete; padding-top: 8px; }
+.inscription-hotel .titre-vitrine { font-size: clamp(30px, 2.9vw, 46px); }
+.titre-degrade { background: linear-gradient(90deg, #0E8F9A 0%, #12A6A0 55%, #22C55E 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.inscription-hotel .ins-chapo { margin-top: 16px; }
+.pastille-ouvertes { display: inline-flex; align-items: center; gap: 9px; margin-top: 18px; padding: 9px 18px; border-radius: 999px; background: #DDF6E6; color: #146C35; font-weight: 800; font-size: 16px; }
+.pastille-ouvertes .ico { width: 21px; height: 21px; color: #fff; background: #22B35E; border-radius: 50%; padding: 3px; }
+.inscription-hotel .ins-formulaire { grid-area: form; }
+.hot-planning { grid-area: plan; position: relative; z-index: 2; margin-left: -110px; align-self: start; padding: 18px 20px 12px; border-radius: 24px; border: 1px solid #E6EEF1; background: #fff;
+  box-shadow: 0 30px 60px -30px rgba(4,32,42,.45); }
+.hot-planning header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.hot-planning-titre { display: inline-flex; align-items: center; gap: 12px; } .hot-planning-titre b { font-size: 20px; color: #0B2B36; }
+.hot-planning-titre .ico { width: 28px; height: 28px; color: #fff; background: linear-gradient(135deg, #12A6A0, #0E6670); border-radius: 8px; padding: 4px; }
+.hot-exemple { font-size: 12.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #8A5A00; background: #FFF1D6; border-radius: 999px; padding: 5px 11px; }
+.hot-planning table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.hot-planning th { text-align: left; font-size: 13.5px; color: #0B2B36; background: #F2F6F8; padding: 9px 12px; font-weight: 800; }
+.hot-planning th:first-child { border-radius: 10px 0 0 10px; } .hot-planning th:last-child { border-radius: 0 10px 10px 0; }
+.hot-planning td { padding: 10px 12px; border-bottom: 1px solid #EEF3F5; color: #3D5560; white-space: nowrap; }
+.hot-planning tr:last-child td { border-bottom: 0; }
+.hot-chambre { display: inline-flex; align-items: center; gap: 9px; color: #0B2B36; } .hot-chambre .ico { width: 20px; height: 20px; color: #52666E; }
+.hot-etat { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-weight: 700; font-size: 13.5px; }
+.hot-etat .ico { width: 16px; height: 16px; }
+.hot-preparer { background: #FFF0D6; color: #A45A00; } .hot-cours { background: #E3EEFF; color: #2457C5; } .hot-fini { background: #DDF6E6; color: #167A3C; }
+.hot-legende { margin: 8px 2px 0; font-size: 12.5px; }
+.hot-avantages { grid-area: cartes; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-self: start; }
+.hot-avantages .vitrine-point { flex-direction: column; gap: 12px; padding: 18px; }
+.hot-bandeau { grid-area: bandeau; justify-self: center; display: flex; align-items: center; gap: 14px; padding: 15px 30px; border-radius: 999px;
+  background: linear-gradient(90deg, rgba(221,246,240,.9), rgba(226,245,250,.9)); color: #0B2B36; font-size: 17px; text-align: left; }
+.hot-bandeau i { font-style: normal; margin: 0 6px; color: #12A6A0; }
+.hot-info { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #22C55E, #12A6A0); color: #fff; font-weight: 800; font-family: Georgia, serif; }
+.bloc.bloc-hotel::after { width: min(420px, 30%); height: 50%; opacity: .85; }
+.ht-choix { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; flex-wrap: wrap; } .ht-choix .ht-onglets { margin: 0; }
+.ht-choix .ht-onglets button { color: #0B2B36; }
+.etroit.hot-detail { position: relative; z-index: 1; }
+@media (max-width: 1280px) {
+  .etroit.inscription-hotel { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr) minmax(360px, 1fr); }
+  .hot-avantages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hot-planning { margin-left: -70px; } .hot-planning td, .hot-planning th { padding: 8px 8px; }
+}
+@media (max-width: 1100px) and (min-width: 1001px) { .hot-planning td:nth-child(2), .hot-planning th:nth-child(2) { display: none; } }
+@media (max-width: 1000px) {
+  .etroit.inscription-hotel { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "tete" "form" "photo" "plan" "cartes" "bandeau"; width: min(680px, 100% - 28px); }
+  .inscription-hotel .hot-photo { min-height: 0; } .inscription-hotel .hot-photo img { aspect-ratio: 16 / 10; height: auto; }
+  .hot-planning { margin: -60px 12px 0; overflow-x: auto; }
+  .hot-bandeau { border-radius: 20px; padding: 14px 18px; font-size: 15px; }
+}
+@media (max-width: 600px) {
+  .hot-avantages { grid-template-columns: minmax(0, 1fr); }
+  .hot-avantages .vitrine-point { flex-direction: row; }
+  .hot-planning { margin: -40px 6px 0; padding: 14px 12px 10px; } .hot-planning-titre b { font-size: 17px; }
+  .hot-planning td:nth-child(2), .hot-planning th:nth-child(2) { display: none; }
+  .hot-planning td, .hot-planning th { padding: 8px 6px; font-size: 13px; } .hot-etat { padding: 4px 8px; font-size: 12.5px; }
+  .pastille-ouvertes { font-size: 14.5px; }
+}
+.inscription-hotel .hot-photo { position: relative; }
+.inscription-hotel .hot-photo img { position: absolute; inset: 0; }
+.etroit.inscription-hotel { grid-template-columns: minmax(0, .85fr) minmax(0, 1.1fr) minmax(430px, .95fr); }
+.inscription-pro .onglets-pro button { white-space: nowrap; }
+.inscription-pro .ins-formulaire .grille-2 { align-items: end; }
+@media (max-width: 1280px) { .etroit.inscription-hotel { grid-template-columns: minmax(0, .85fr) minmax(0, 1.05fr) minmax(390px, 1fr); } }
+@media (max-width: 1000px) { .inscription-hotel .hot-photo img { position: static; } }
+.inscription-hotel .titre-vitrine { font-size: clamp(30px, 2.7vw, 42px); }
+.inscription-hotel .ins-formulaire-titre b { font-size: 25px; }
+.ht-heros[hidden] { display: none !important; }
+@media (max-width: 1000px) { .etroit.inscription-hotel { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1000px) { .hot-planning { margin: 0; } }

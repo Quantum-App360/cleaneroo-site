@@ -355,33 +355,91 @@ function miseEnPageEntreprise(vue, creer) {
   droite.insertAdjacentHTML("afterbegin", `<p class="ins-formulaire-titre"><b>${tr(creer ? "Créez votre espace professionnel" : "Heureux de vous revoir")}</b>
     <span class="petit muet">${tr(creer ? "Inscrivez votre entreprise et gérez facilement le nettoyage de vos locaux." : "Connectez-vous pour retrouver vos établissements et vos prestations.")}</span></p>`);
   droite.prepend(seg);
-  const f = droite.querySelector("#form-compte");
-  if (f) {
-    const champ = n => f.querySelector(`[name="${n}"]`)?.closest("label");
-    if (creer) {
-      champ("siretSociete")?.parentElement.classList.remove("grille-2");   // SIRET puis raison sociale, l'un sous l'autre
-      for (const [n, t] of [["prenom", "Prénom du représentant"], ["nom", "Nom du représentant"]]) {
-        const l = champ(n), txt = l && [...l.childNodes].find(x => x.nodeType === 3 && x.textContent.trim());
-        if (txt) txt.textContent = tr(t);
-      }
-      const apres = champ("prenom")?.parentElement, email = champ("email"), mdp = champ("mdp");
-      if (apres && email && mdp) apres.after(email, mdp);   // identifiants juste après le représentant, comme sur la maquette
-      const bouton = f.querySelector('button[type="submit"]');
-      if (bouton) bouton.innerHTML = `${tr("Créer mon espace professionnel")} ${FLECHE_PRO}`;
-    }
-    for (const [n, [ico, ex]] of Object.entries(CHAMPS_PRO)) {
-      const entree = f.querySelector(`[name="${n}"]`), l = entree?.closest("label");
-      if (!l) continue;
-      l.classList.add("avec-ico"); l.insertAdjacentHTML("beforeend", `<span class="ico-champ" aria-hidden="true">${icone(ico)}</span>`);
-      if (ex && creer && !entree.placeholder) entree.placeholder = tr(ex);
-    }
-    f.querySelectorAll("input[required], select[required]").forEach(c => {
-      const l = c.closest("label"); if (creer && l && !l.querySelector(".obligatoire")) l.insertAdjacentHTML("afterbegin", '<span class="obligatoire" aria-hidden="true">* </span>');
-    });
-  }
+  preparerFormulairePro(droite.querySelector("#form-compte"), creer, { representant: ["Prénom du représentant", "Nom du représentant"], bouton: "Créer mon espace professionnel" });
   etroit.classList.add("accueil-inscription", "inscription-pro");
   etroit.closest(".bloc")?.classList.add("bloc-pro");
   etroit.append(tete, droite, suite);
+}
+
+/** Formulaire des espaces professionnels (Entreprise, Hôtellerie) : mêmes champs et mêmes noms qu'avant ; on les ordonne comme sur
+ *  les maquettes, on ajoute icônes, exemples et astérisques. cfg : libellés du représentant, texte du bouton, exemples propres à l'espace. */
+function preparerFormulairePro(f, creer, cfg) {
+  if (!f) return;
+  const champ = n => f.querySelector(`[name="${n}"]`)?.closest("label");
+  if (creer) {
+    champ("siretSociete")?.parentElement.classList.remove("grille-2");   // SIRET puis raison sociale, l'un sous l'autre
+    for (const [n, t] of [["prenom", cfg.representant[0]], ["nom", cfg.representant[1]]]) {
+      const l = champ(n), txt = l && [...l.childNodes].find(x => x.nodeType === 3 && x.textContent.trim());
+      if (txt) txt.textContent = tr(t);
+    }
+    const apres = champ("prenom")?.parentElement, email = champ("email"), mdp = champ("mdp");
+    if (apres && email && mdp) apres.after(email, mdp);   // identifiants juste après le représentant, comme sur la maquette
+    const bouton = f.querySelector('button[type="submit"]');
+    if (bouton) bouton.innerHTML = `${tr(cfg.bouton)} ${FLECHE_PRO}`;
+  }
+  for (const [n, [ico, ex]] of Object.entries({ ...CHAMPS_PRO, ...(cfg.exemples || {}) })) {
+    const entree = f.querySelector(`[name="${n}"]`), l = entree?.closest("label");
+    if (!l || l.classList.contains("avec-ico") || entree.tagName === "SELECT") continue;
+    l.classList.add("avec-ico"); l.insertAdjacentHTML("beforeend", `<span class="ico-champ" aria-hidden="true">${icone(ico)}</span>`);
+    if (ex && creer && !entree.placeholder) entree.placeholder = tr(ex);
+  }
+  f.querySelectorAll("input[required], select[required]").forEach(c => {
+    const l = c.closest("label"); if (creer && l && !l.querySelector(".obligatoire")) l.insertAdjacentHTML("afterbegin", '<span class="obligatoire" aria-hidden="true">* </span>');
+  });
+}
+
+/**
+ * Page « Espace Hôtellerie » avant connexion (refonte du 06/12/2026, maquette de Vincent) : photo de chambre, présentation et aperçu
+ * du planning (illustration, signalée comme telle), formulaire à droite, quatre avantages, bandeau de lancement. Dessous, le contenu
+ * de toujours (choix Hôtel ou Camping, calculateur, prix, outils, questions) : rien n'est retiré.
+ */
+const AVANTAGES_HOTEL = [["lit", "Gestion des chambres", "Suivez l'état de vos chambres et organisez les rotations en toute simplicité."],
+  ["calendrier", "Planning centralisé", "Visualisez et planifiez vos ménages sur un planning unique."],
+  ["photo", "Suivi photo des interventions", "Consultez les photos et comptes rendus après chaque passage."],
+  ["cleaneurs", "Équipes et coordination", "Coordonnez les intervenants et centralisez les informations de vos prestations."]];
+const ETATS_PLANNING = { preparer: ["horloge", "À préparer"], cours: ["repeter", "En cours"], fini: ["valide", "Terminée"] };
+const LIGNES_PLANNING = [["101", "Ménage de départ", "preparer"], ["102", "Ménage de séjour", "cours"], ["103", "Ménage de départ", "fini"], ["104", "Préparation arrivée", "preparer"]];
+function miseEnPageHotellerie(vue, creer) {
+  const etroit = vue.querySelector(".bloc > .etroit"), vitrine = etroit?.querySelector("#ht-vitrine"), seg = etroit?.querySelector(".segments");
+  if (!etroit || !vitrine || !seg) return;
+  const bCreer = seg.querySelector('[data-mode="creer"]'); if (bCreer) seg.prepend(bCreer);
+  seg.classList.add("onglets-inscription", "onglets-pro");
+  seg.querySelectorAll("[data-mode]").forEach(b => b.insertAdjacentHTML("afterbegin", icone(b.dataset.mode === "creer" ? "ajouter" : "equipe")));
+  if (vitrine.nextElementSibling?.tagName === "P") vitrine.nextElementSibling.remove();
+  // Le contenu détaillé reste sous la refonte ; son ancien grand bandeau laisse la place, ses onglets Hôtel / Camping restent.
+  const heros = vitrine.querySelector(".ht-heros"), onglets = heros?.querySelector(".ht-onglets");
+  if (heros) {
+    heros.hidden = true;
+    if (onglets) heros.insertAdjacentHTML("afterend", `<div class="ht-choix"><b>${tr("Vous gérez :")}</b></div>`), heros.nextElementSibling.append(onglets);
+  }
+  const fermees = reservationsFermees();
+  const z = (cls, html) => { const d = document.createElement("div"); d.className = cls; d.innerHTML = html; return d; };
+  const photo = z("hot-photo", `<img src="/assets/img/hotel-lit.webp" alt="${tr("Chambre d'hôtel préparée, lit fait avec du linge blanc")}" width="1000" height="667">`);
+  const tete = z("ins-tete hot-tete", `<span class="surtitre">${tr("Espace hôtellerie")}</span>
+    <h1 class="titre-vitrine">${tr("Vos chambres impeccables.")} <span class="titre-degrade">${tr("Une organisation simplifiée.")}</span></h1>
+    <p class="ins-chapo">${tr("Planifiez les ménages, suivez les chambres et coordonnez vos interventions depuis un seul espace.")}</p>
+    <span class="pastille-ouvertes">${icone("valide")} ${tr("Inscriptions ouvertes")}</span>`);
+  const plan = z("hot-planning carte", `<header><span class="hot-planning-titre">${icone("calendrier")}<b>${tr("Planning des chambres")}</b></span>
+      <span class="hot-exemple">${tr("Exemple")}</span></header>
+    <table><thead><tr><th scope="col">${tr("Chambre")}</th><th scope="col">${tr("Date")}</th><th scope="col">${tr("Intervention")}</th><th scope="col">${tr("État")}</th></tr></thead>
+      <tbody>${LIGNES_PLANNING.map(([ch, inter, etat]) => `<tr><td><span class="hot-chambre">${icone("lit")}<b>${ch}</b></span></td><td>${tr("Aujourd'hui")}</td><td>${tr(inter)}</td>
+        <td><span class="hot-etat hot-${etat}">${icone(ETATS_PLANNING[etat][0])}${tr(ETATS_PLANNING[etat][1])}</span></td></tr>`).join("")}</tbody></table>
+    <p class="petit muet hot-legende">${tr("Illustration de votre futur planning : aucune réservation réelle.")}</p>`);
+  const cartes = z("hot-avantages", AVANTAGES_HOTEL.map(([ico, t, d]) => `<div class="carte vitrine-point">${icone(ico, { tuile: true })}<div><b>${tr(t)}</b><p class="petit">${tr(d)}</p></div></div>`).join(""));
+  const bandeau = fermees ? z("hot-bandeau", `<span class="hot-info" aria-hidden="true">i</span><span><b>${tr("Préparez votre espace dès aujourd'hui")}</b> <i aria-hidden="true">•</i> ${tr("Réservations prochainement disponibles")}</span>`) : null;
+  const droite = z("ins-formulaire", "");
+  [...etroit.childNodes].forEach(n => { if (n !== vitrine) droite.append(n); });
+  droite.insertAdjacentHTML("afterbegin", `<p class="ins-formulaire-titre"><b>${tr(creer ? "Créez votre espace Hôtellerie" : "Heureux de vous revoir")}</b>
+    <span class="petit muet">${tr(creer ? "Préparez la gestion de vos chambres et de vos prestations." : "Connectez-vous pour retrouver vos chambres et vos prestations.")}</span></p>`);
+  droite.prepend(seg);
+  preparerFormulairePro(droite.querySelector("#form-compte"), creer, { representant: ["Prénom du responsable", "Nom du responsable"], bouton: "Créer mon espace Hôtellerie",
+    exemples: { societe: ["commerce", "Ex. : Hôtel Le Bellevue"], email: ["message", "Ex. : contact@hotel-bellevue.fr"], hotellerieUnites: ["lit", "Ex. : 40"] } });
+  const haut = document.createElement("div");
+  haut.className = "etroit accueil-inscription inscription-pro inscription-hotel";
+  haut.append(...[photo, tete, plan, droite, cartes, bandeau].filter(Boolean));
+  etroit.before(haut);
+  etroit.classList.add("hot-detail");
+  etroit.closest(".bloc")?.classList.add("bloc-pro", "bloc-hotel");
 }
 
 function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "client", emailDefaut = "") {
@@ -436,7 +494,8 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
     </form>`}</div></section>`;
   if (roleDefaut === "particulier") miseEnPageParticulier(vue, creer);
   else if (roleDefaut === "entreprise") miseEnPageEntreprise(vue, creer);
-  document.body.classList.toggle("entete-nuit", roleDefaut === "entreprise");   // barre du haut bleu nuit sur cette page seulement
+  else if (roleDefaut === "hotellerie") miseEnPageHotellerie(vue, creer);
+  document.body.classList.toggle("entete-nuit", roleDefaut === "entreprise" || roleDefaut === "hotellerie");   // barre du haut bleu nuit sur cette page seulement
   traduire(vue);
   brancherVitrineHotellerie(vue); brancherVitrinePro(vue);
   vue.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => ecranConnexion(vue, b.dataset.mode, "", false, roleDefaut));
