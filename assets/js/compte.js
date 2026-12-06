@@ -297,6 +297,32 @@ function blocInscriptionCleaneur(type) {
 /** Mode Cleaner (02/12/2026, Vincent) : « Créer un compte » ne propose que les façons de travailler comme Cleaner. */
 const CHOIX_CLEANER = [["#/devenir-cleaneur/inscription/independant", "Cleaner indépendant", "cleaneurs", "Je travaille à mon compte, en auto-entrepreneur (SIRET)."],
   ["#/devenir-cleaneur/inscription/societe", "Société de nettoyage", "bureaux", "J'ai une entreprise avec des salariés."]];
+/**
+ * Page « Espace Particulier » avant connexion (refonte du 06/12/2026, maquette de Vincent) : deux zones côte à côte,
+ * la présentation (accroche, cinq avantages, photo) et le formulaire, visible sans défiler sur ordinateur.
+ * Les éléments du formulaire et ses branchements restent ceux de toujours : on ne fait que les placer.
+ */
+function miseEnPageParticulier(vue, creer) {
+  const etroit = vue.querySelector(".bloc > .etroit"), vitrine = etroit?.querySelector(".vitrine-espace"), seg = etroit?.querySelector(".segments");
+  if (!etroit || !vitrine || !seg) return;
+  // « Créer un compte » d'abord, puis « Se connecter ».
+  const bCreer = seg.querySelector('[data-mode="creer"]'); if (bCreer) seg.prepend(bCreer);
+  seg.classList.add("onglets-inscription");
+  const ouverture = vitrine.nextElementSibling?.tagName === "P" ? vitrine.nextElementSibling : null;
+  const gauche = document.createElement("div"), droite = document.createElement("div");
+  gauche.className = "ins-presentation"; droite.className = "ins-formulaire";
+  gauche.append(vitrine); if (ouverture) gauche.append(ouverture);
+  vitrine.querySelector(".vitrine-video")?.remove();   // la vidéo reste sur le tableau de bord : ici, l'inscription passe d'abord
+  while (etroit.firstChild) droite.append(etroit.firstChild);
+  droite.insertAdjacentHTML("afterbegin", `<p class="ins-formulaire-titre"><b>${tr(creer ? "Créez votre espace en 1 minute" : "Heureux de vous revoir")}</b>
+    <span class="petit muet">${tr(creer ? "Gratuit et sans engagement. Les champs marqués * sont obligatoires." : "Connectez-vous pour retrouver vos logements et vos réservations.")}</span></p>`);
+  etroit.classList.add("accueil-inscription");
+  etroit.append(gauche, droite);
+  droite.querySelectorAll("#form-compte input[required], #form-compte select[required]").forEach(c => {
+    const l = c.closest("label"); if (l && !l.querySelector(".obligatoire")) l.insertAdjacentHTML("afterbegin", '<span class="obligatoire" aria-hidden="true">* </span>');
+  });
+}
+
 function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "client", emailDefaut = "") {
   const creer = mode === "creer";
   const inscriptionCleaneur = creer && roleDefaut === "cleaneur", type = typeCleaneurVoulu();
@@ -347,6 +373,7 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
       ${REGLES.CONNEXION_GOOGLE ? `<button class="bouton secondaire plein bouton-google" type="button" id="connexion-google" style="margin-top:10px"><img src="/assets/img/logos/google.png" alt="" width="20" height="20">Continuer avec Google</button>` : ""}
       ${REGLES.CONNEXION_APPLE ? `<button class="bouton plein bouton-apple" type="button" id="connexion-apple" style="margin-top:10px"><img src="/assets/img/logos/apple-blanc.png" alt="" width="18" height="18">Continuer avec Apple</button>` : ""}
     </form>`}</div></section>`;
+  if (roleDefaut === "particulier") miseEnPageParticulier(vue, creer);
   traduire(vue);
   brancherVitrineHotellerie(vue); brancherVitrinePro(vue);
   vue.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => ecranConnexion(vue, b.dataset.mode, "", false, roleDefaut));

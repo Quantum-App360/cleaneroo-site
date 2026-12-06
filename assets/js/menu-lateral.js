@@ -21,7 +21,9 @@ const MESSAGES = ["#/messages", "Messages", "message"];
 /** Onglets de chaque espace (partie 2.1) : [lien, libellé, icône, rubrique de la page (sous-onglets.js) ou rien]. */
 export function entreesMenu(type, societe = aUneSociete()) {
   switch (type) {
-    case "particulier": return [["#/tableau", "Accueil", "logement"], ["#/mes-demandes", "Réservations", "calendrier"], MESSAGES, ["#/compte/particulier", "Mon compte", "equipe"]];
+    // Refonte de l'espace Particulier (06/12/2026) : mêmes rubriques que la maquette ; 5 onglets au plus pour la barre du téléphone.
+    case "particulier": return [["#/tableau", "Accueil", "logement"], ["#/mes-demandes", "Mes réservations", "calendrier"], ["#/mes-biens", "Mes logements", "cle"], MESSAGES,
+      ["#/compte/particulier", "Mon compte", "equipe"]];
     case "entreprise": return [["#/compte/entreprise", "Accueil", "logement", "accueil"], ["#/mes-demandes", "Réservations", "calendrier"], MESSAGES,
       ["#/compte/entreprise", "Mon compte", "equipe", "compte"]];
     case "pro": return [["#/compte/pro", "Aujourd'hui", "horloge", "aujourdhui"], ["#/compte/pro", "Planning", "calendrier", "planning"],
@@ -38,7 +40,8 @@ export function entreesMenu(type, societe = aUneSociete()) {
 export function entreesSecondaires(type) {
   const fin = [["#/notifications", "Notifications", "cloche"], ["#/aide", "Aide et assistance", "message"], ["#/compte", "Changer d'espace", "repeter"], ["#/", "Accueil Cleaneroo", "logement"]];
   switch (type) {
-    case "particulier": return [["#/favoris", "Mes Cleaneurs favoris", "coeur"], ["#/mes-biens", "Adresses et sites", "cle"], ...fin];
+    case "particulier": return [["#/reserver", "Réserver un ménage", "ajouter"], ["#/favoris", "Mes Cleaneurs favoris", "coeur"],
+      ["#/compte/particulier", "Mes factures", "document", "factures"], ...fin];
     case "entreprise": return [["#/favoris", "Mes Cleaneurs favoris", "coeur"], ["#/mes-biens", "Adresses et sites", "cle"], ["#/mes-demandes", "Réservations", "calendrier"], ...fin];
     case "pro": case "hotellerie": return [["#/mes-demandes", "Toutes les prestations", "calendrier"], MESSAGES, ["#/favoris", "Mes Cleaneurs favoris", "coeur"], ...fin];
     case "cleaneur": return [...(sansSiret() ? [["#/creer-micro-entreprise", "Créer ma micro-entreprise", "document"]] : []), ["#/comment-ca-marche", "Comment ça marche", "formation"], ...fin];
@@ -150,6 +153,7 @@ export function rendreMenuLateral(type, nomEspace) {
   const actif = entreeActive(entrees, location.hash, rubriqueCourante(type));
   const { a, b, h } = elements();
   a.hidden = false; b.hidden = false;
+  a.dataset.espace = type;   // style propre à l'espace (Particulier : menu bleu nuit, 06/12/2026)
   a.innerHTML = `${tuileEspace(type, "menu-lateral-espace")}<nav>${entrees.map(e => lienOnglet(e, actif, "")).join("")}</nav>
     <hr class="menu-separateur"><nav class="menu-secondaire">${secondaires.map(e => lienOnglet(e, secondaires.find(x => x[0] === location.hash.split("?")[0]) || null, "")).join("")}</nav>
     <div class="menu-lateral-bas"><button type="button" data-rappel>${icone("telephone")}<span>${tr("Être rappelé")}</span></button></div>`;

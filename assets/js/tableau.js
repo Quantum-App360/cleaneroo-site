@@ -8,7 +8,7 @@ import { reserverPourLogement, reserverAvecFavori, nomLogement, iconeBien, prere
 import { decorTableau } from "./commun.js";
 import { agendaParticulier } from "./agenda-particulier.js";
 import { rubrique } from "./catalogue.js";
-import { REGLES, euros, dateLongue, heure } from "./regles.js";
+import { REGLES, euros, dateLongue, heure, reservationsFermees } from "./regles.js";
 import { icone } from "./icones.js";
 import { traduire, tr, LOCALE } from "./langue.js";
 import { supabase, session, monProfil, demandesDuCompte, synchroniserBiens, ecouterDemandes, secteurCouvert } from "./donnees.js";
@@ -170,6 +170,81 @@ function brancherRechercheAccueil(vue, lieux) {
   dispo();
 }
 
+/* ------------------------------------------------------------------ Espace Particulier, refonte du 06/12/2026 (maquette de Vincent)
+   Bandeau d'accueil, quatre accès rapides, prochaine intervention, réservation rapide, dernières réservations, confiance.
+   Aucune donnée inventée : sans réservation, des états vides avec la bonne action ; réservations fermées, la préparation. */
+const FLECHE = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
+const STATUTS_CLIENT = { VERIFICATION: "En vérification", PUBLIEE: "Recherche d'un Cleaneur", CONFIRMEE: "Confirmée", EN_ROUTE: "Cleaneur en route",
+  SUR_PLACE: "Cleaneur sur place", EN_COURS: "En cours", A_VALIDER: "À valider", TERMINEE: "Terminée", ANNULEE: "Annulée" };
+const TEINTE_STATUT = { TERMINEE: "ok", ANNULEE: "neutre", A_VALIDER: "alerte", VERIFICATION: "info", PUBLIEE: "info" };
+const lienDemande = d => `#/demande/${encodeURIComponent(d.reference)}/${encodeURIComponent(d.jeton)}`;
+
+function accesRapides(fermees) {
+  const carte = (lien, ico, titre, texte, teinte, extra = "") => `<a class="acces-rapide" data-teinte-acces="${teinte}" href="${lien}" ${extra}>
+    <span class="acces-ico">${icone(ico)}</span><span class="acces-texte"><b>${tr(titre)}</b><small>${tr(texte)}</small></span><i class="acces-fleche" aria-hidden="true">${FLECHE}</i></a>`;
+  return `<nav class="acces-rapides" aria-label="${tr("Raccourcis")}">
+    ${carte("#/reserver", "calendrier", "Réserver un ménage", fermees ? "Préparez votre demande : ouverture très bientôt." : "Choisissez la date, la durée et vos besoins.", "vert", "data-choisir-prestation")}
+    ${carte("#/mes-biens", "logement", "Gérer mes logements", "Ajoutez, modifiez ou désactivez un logement.", "bleu")}
+    ${carte("#/favoris", "coeur", "Mes Cleaners favoris", "Retrouvez vos Cleaners de confiance.", "turquoise")}
+    ${carte("#/compte/particulier", "document", "Mes factures", "Consultez et téléchargez vos factures.", "lime", 'data-sous-voulu="factures"')}
+  </nav>`;
+}
+
+function prochaineIntervention(d, prenom, rang, enDirect, fermees) {
+  const tete = `<header class="bloc-titre">${icone("calendrier", { tuile: true })}<h2>${tr("Ma prochaine intervention")}</h2>${enDirect ? `<span class="pastille-etat"><i></i>${tr("En direct")}</span>` : ""}</header>`;
+  if (!d) return `<article class="carte bloc-tdb prochaine">${tete}<div class="etat-vide">${icone("instantane", { tuile: true })}
+    <div><b>${tr("Aucune intervention prévue")}</b><p class="muet">${tr(fermees ? "Les réservations ouvrent très bientôt. Préparez dès maintenant vos logements et vos préférences." : "Réservez votre premier ménage : le prix s'affiche tout de suite.")}</p>
+    <a class="bouton" href="${fermees ? "#/mes-biens" : "#/reserver"}" ${fermees ? "" : "data-choisir-prestation"}>${tr(fermees ? "Configurer mes logements" : "Réserver un ménage")}</a></div></div></article>`;
+  const r = rubrique(d.rubrique_id), dt = d.creneau ? new Date(d.creneau) : null, min = d.duree_min || d.minutes || 0;
+  const fin = dt && min ? new Date(dt.getTime() + min * 60000) : null;
+  const hm = x => x.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" });
+  return `<article class="carte bloc-tdb prochaine${enDirect ? " en-direct" : ""}">${tete}
+    <a class="intervention" href="${lienDemande(d)}">
+      <span class="date-bloc">${dt ? `<small>${esc(dt.toLocaleDateString(LOCALE, { weekday: "short" }))}</small><b>${dt.getDate()}</b><small>${esc(dt.toLocaleDateString(LOCALE, { month: "short" }))}</small>` : `<small>${tr("Date à fixer")}</small>`}</span>
+      <span class="intervention-corps"><b>${esc(r?.nom || tr("Votre prestation"))}</b>
+        <span class="petit">${icone("position")} ${esc([d.rue, d.ville].filter(Boolean).join(", "))}</span>
+        ${dt ? `<span class="petit">${icone("horloge")} ${min ? `${Math.floor(min / 60)} h${min % 60 ? ` ${String(min % 60).padStart(2, "0")}` : ""} · ` : ""}${hm(dt)}${fin ? ` – ${hm(fin)}` : ""}</span>` : ""}
+        <span class="petit muet">${esc(phrase(d, prenom))}</span></span>
+      <span class="intervention-cleaner">${prenom ? `<span class="avatar-initiale" aria-hidden="true">${esc(prenom.trim()[0] || "")}</span><b>${esc(prenom)}</b>` : `<span class="petit muet">${tr("Cleaneur en cours d'attribution")}</span>`}</span>
+      <i aria-hidden="true">${FLECHE}</i></a>
+    <ol class="frise compacte">${ETAPES_VIVANT.map(([, nom], i) => `<li class="${i < rang ? "fait" : i === rang ? "actif" : ""}"><span></span><b>${tr(nom)}</b></li>`).join("")}</ol>
+  </article>`;
+}
+
+function reservationRapide(fermees, demandes, lieux) {
+  const tete = `<header class="bloc-titre">${icone("instantane", { tuile: true })}<div><h2>${tr("Réservation rapide")}</h2>
+    <p class="petit muet">${tr(fermees ? "Disponible dès l'ouverture des réservations." : "Choisissez la prestation et l'adresse : nous cherchons un Cleaneur près de chez vous.")}</p></div></header>`;
+  if (fermees) return `<article class="carte bloc-tdb rapide">${tete}<div class="etat-vide compact">
+    <p class="muet">${tr("Les réservations ouvrent très bientôt. Vous serez prévenu(e) dès l'ouverture.")}</p>
+    <a class="bouton secondaire" href="#/mes-biens">${icone("logement")} ${tr("Préparer mes logements")}</a></div></article>`;
+  return `<article class="carte bloc-tdb rapide">${tete}<form class="recherche-accueil recherche-rapide" data-recherche-accueil novalidate>
+      ${champPrestation(rubriqueConseillee(demandes))}
+      <label class="champ"><span>${tr("Où ?")}</span>${lieux.length ? `<select name="lieu">${lieux.map((l, i) => `<option value="${i}">${esc(nomLogement(l))}</option>`).join("")}<option value="autre">${tr("Une autre adresse")}</option></select>` : ""}
+        <input name="adresse" type="text" autocomplete="street-address" maxlength="160" placeholder="${tr("Adresse ou ville")}"${lieux.length ? " hidden" : ""}></label>
+      <button type="submit" class="bouton">${tr("Réserver")} ${FLECHE}</button>
+      <p class="dispo-locale petit" data-dispo-locale aria-live="polite"></p>
+    </form></article>`;
+}
+
+function dernieresReservations(demandes) {
+  const l = [...demandes].sort((a, b) => new Date(b.creneau || b.cree_le) - new Date(a.creneau || a.cree_le)).slice(0, 4);
+  return `<article class="carte bloc-tdb dernieres"><header class="bloc-titre">${icone("calendrier", { tuile: true })}<h2>${tr("Mes dernières réservations")}</h2>
+      ${demandes.length ? `<a class="voir-tout" href="#/mes-demandes">${tr("Voir tout")} ${FLECHE}</a>` : ""}</header>
+    ${l.length ? `<ul class="liste-resa">${l.map(d => { const dt = d.creneau ? new Date(d.creneau) : null; return `<li><a href="${lienDemande(d)}">
+        ${icone("calendrier")}<b class="resa-date">${dt ? esc(dt.toLocaleDateString(LOCALE, { weekday: "short", day: "numeric", month: "short" })) : tr("Date à fixer")}</b>
+        <span class="resa-nom">${esc(rubrique(d.rubrique_id)?.nom || "")}</span>
+        <span class="resa-lieu petit">${icone("position")} ${esc(d.ville || "")}</span>
+        <span class="statut-resa ${TEINTE_STATUT[d.statut] || "info"}">${d.statut === "TERMINEE" ? icone("valide") : ""}${tr(STATUTS_CLIENT[d.statut] || d.statut)}</span>
+        <i aria-hidden="true">${FLECHE}</i></a></li>`; }).join("")}</ul>`
+      : `<div class="etat-vide compact">${icone("calendrier", { tuile: true })}<p class="muet">${tr("Vos réservations apparaîtront ici, avec leur suivi et leur compte rendu.")}</p></div>`}
+  </article>`;
+}
+
+const blocConfiance = () => `<article class="carte bloc-tdb confiance-tdb" style="--photo-confiance:url('/assets/img/rubriques/client-home-640.webp')">
+  <header class="bloc-titre">${icone("bouclier-coche", { tuile: true })}<h2>${tr("Des Cleaners vérifiés et de confiance")}</h2></header>
+  <ul>${["Profils vérifiés", "Paiement 100 % sécurisé", "Suivi en temps réel", "Service client à votre écoute"].map(x => `<li>${icone("valide")}${tr(x)}</li>`).join("")}</ul>
+</article>`;
+
 /* ------------------------------------------------------------------ Écran */
 let minuterie = null, arret = null;
 export function arreterTableau() { clearInterval(minuterie); minuterie = null; if (arret) arret(); arret = null; }
@@ -205,7 +280,32 @@ export async function pageTableau(vue) {
   // Adresses du compte avec leur position (recherche et disponibilité locale) : logements d'abord.
   const lieux = biens.filter(l => l.ville || l.codePostal).slice(0, 8);
   decorTableau(true);
-  vue.innerHTML = `<section class="tableau"><div class="conteneur">
+  const fermees = reservationsFermees();
+  if (!pro) vue.innerHTML = `<section class="tableau tableau-particulier"><div class="conteneur">
+    ${bandeauEspace("particulier", `<div class="tableau-entete"><div><span class="surtitre">${tr("Espace particulier")}</span>
+        <h1>${tr("Bonjour")} ${esc(profil?.prenom || "")},</h1>
+        <p class="question-accueil">${tr("Réservez votre ménage en quelques clics et suivez vos interventions en toute simplicité.")}</p></div></div>`)}
+    ${carteAdresseManquante(profil, "particulier")}
+    ${accesRapides(fermees)}
+    <div class="tdb-ligne">${prochaineIntervention(d, d && prenoms[d.reference], rang, enDirect, fermees)}${reservationRapide(fermees, demandes, lieux)}</div>
+    <div class="tdb-ligne">${dernieresReservations(demandes)}${blocConfiance()}</div>
+    ${refaire.length && !fermees ? `<div class="refaire"><span class="petit muet">${tr("En un geste")} :</span>${refaire.map(x => `<button type="button" class="puce-refaire" data-refaire="${esc(x.reference)}">${icone(rubrique(x.rubrique_id).icone)}<span>${tr("Refaire")} · ${esc(rubrique(x.rubrique_id).nom)}</span></button>`).join("")}</div>` : ""}
+    <!-- « Ce qui vous attend » (a-faire.js) se place tout seul sous le bandeau quand quelque chose attend le client. -->
+      <form class="carte besoin-tableau" data-besoin-tableau novalidate>
+        <span class="tuile-ia">${icone("instantane")}</span>
+        <label class="besoin-tableau-champ"><b>${tr("De quoi avez-vous besoin ?")}</b>
+          <input name="besoin" type="text" maxlength="400" placeholder="${esc(tr("Ex. : faire nettoyer mon canapé et mes vitres avant samedi"))}"></label>
+        <button type="submit" class="bouton">${tr("Analyser mon besoin")}</button>
+      </form>
+    ${demandes.length ? "" : guideVideo("client", "particulier")}
+    <div id="pass-entretien"></div>
+    ${demandes.length ? `<h2 class="titre-section" id="mon-agenda">${icone("calendrier", { tuile: true })}${tr("Mon agenda")}</h2>
+      <p class="petit" style="margin-top:0">${tr("Toutes vos prestations demandées, jour par jour. Sélectionnez un jour pour voir le détail.")}</p>
+      <div class="carte agenda-carte" id="agenda-particulier"></div>` : ""}
+    <div id="carnet-favoris"></div>
+    <p class="petit direct" style="margin-top:14px"><i></i>${tr("Mis à jour en temps réel")} · <a href="#/vitrine">${tr("Voir la page d'accueil du site")}</a></p>
+  </div></section>`;
+  else vue.innerHTML = `<section class="tableau"><div class="conteneur">
     ${bandeauEspace(pro ? "" : "particulier", `    <div class="tableau-entete">
       <div><span class="surtitre">${esc(new Date().toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long" }).replace(/^./, c => c.toUpperCase()))}</span>
         <h1>${tr("Bonjour")} ${esc(profil?.prenom || "")}</h1>
