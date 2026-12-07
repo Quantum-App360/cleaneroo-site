@@ -42,7 +42,7 @@ import { pageTableau, arreterTableau, pageFavoris } from "./tableau.js";
 import { compteRenduPieces } from "./controle-ecran.js";
 import { blocFormulesCleaneur, brancherFormulesCleaneur } from "./formules-cleaneur.js";
 import { blocQuiAttendent } from "./attente.js";
-import { exempleCleaneur, accrocheGain, tableauGain, reglesEnClair, etapesCleaneur, blocLancementCleaneur, pretACommencer, boutonPartagerCleaneur, pageConditionsCleaneurs } from "./devenir-cleaneur.js";
+import { exempleCleaneur, ligneExempleCleaneur, accrocheGain, tableauGain, reglesEnClair, etapesCleaneur, blocLancementCleaneur, pretACommencer, boutonPartagerCleaneur, pageConditionsCleaneurs } from "./devenir-cleaneur.js";
 import { blocEtat, blocEtapes, blocFrise, blocParcours, blocParcoursColonnes, brancherParcours, surveillerConnexion, bandeGaranties, logosPaiement, blocJustePrix, blocAvantApres, brancherAvantApres, sectionAvisPublics, remplirAvisPublics, installerRappel, encartAideRappel, bandeauLancement, pageChargement, decorTableau, surveillerFormulaire, envoiRobot, CONTIENT_LIEN, afficherToast } from "./commun.js";
 import "./fond-anime.js";
 import "./oeil.js";
@@ -528,16 +528,21 @@ const missionsCleaner = () => `<section class="bloc bloc-doux missions-cleaner">
 
 function pageDevenir() {
   const ex = exempleCleaneur();
+  // Haut de page (07/12/2026, Vincent) : surtitre, promesse en titre, ligne chiffrée calculée (jamais écrite à la main), bouton visible
+  // sans défiler à 375 px ; « Partager à un Cleaner » est en bas de page et sur l'écran qui suit l'inscription.
+  const lancement = REGLES.LANCEMENT_DATE;
   return `<section class="fond-cleaneroo heros-cleaner" style="padding:32px 0 44px">${decor([[90, 20, 90], [4, 60, 60]], [])}
     <div class="conteneur"><span class="pastille-lancement sombre"><i></i>${tr("Inscriptions ouvertes · gratuites, sans engagement")}</span>
-      <h1>${tr("Devenir Cleaner")}</h1><div class="trait-corail"></div>
-      <p class="accroche-cleaner">${tr("Des missions de ménage près de chez vous, à votre rythme.")}</p>
-      <div class="etiquettes"><span class="etiquette">${tr("Vous choisissez vos missions")}</span><span class="etiquette">${tr("Paiement chaque semaine")}</span><span class="etiquette">${tr("Inscription en 3 minutes")}</span></div>
+      <p class="surtitre-cleaner">${tr("Devenir Cleaner")}</p>
+      <h1>${tr("Des missions de ménage près de chez vous, à votre rythme.")}</h1><div class="trait-corail"></div>
+      ${ligneExempleCleaneur(ex)}
+      <div class="etiquettes"><span class="etiquette">${tr("Vous choisissez vos missions")}</span><span class="etiquette">${tr("Payé chaque vendredi")}</span><span class="etiquette">${tr("Compte créé en 3 minutes")}</span></div>
       <div class="cta-cleaner"><a class="bouton" href="#/devenir-cleaneur/inscription">${tr("Je deviens Cleaner")} ›</a>
-        <button type="button" class="lien-bouton" data-defiler-gain>${tr("Combien je gagne ?")}</button></div>
+        <button type="button" class="lien-bouton" data-defiler-gain>${tr("Combien je gagne ?")}</button>
+        <p class="choix-siret"><span data-siret-libelle>${tr("Avec ou sans SIRET :")}</span> <span class="liens-siret"><a href="#/compte/cleaneur/independant">${tr("Indépendant")}</a><span data-lien-cesu style="visibility:hidden"> · <a href="#/devenir-cleaneur/cesu">${tr("Salarié(e) CESU")}</a></span></span></p></div>
       <div class="ville-ouverte">${icone("position")}<div><b>${tr("Votre inscription ouvre votre ville")}</b>
-        <span>${tr("Cleaneroo ouvre les réservations ville par ville, là où des Cleaners vérifiés sont référencés. En vous inscrivant, vous rendez votre ville disponible pour les clients, et vous êtes prévenu(e) dès les premières demandes près de chez vous.")}</span></div></div>
-      <div class="partage-cleaneur partage-discret">${boutonPartagerCleaneur()}</div></div></section>
+        <span>${tr("Cleaneroo ouvre les réservations ville par ville, là où des Cleaners vérifiés sont référencés. En vous inscrivant, vous rendez votre ville disponible pour les clients, et vous êtes prévenu(e) dès les premières demandes près de chez vous.")}</span>
+        ${lancement ? `<span class="periode-lancement">${tr("Période de lancement :")} ${esc(lancement)}</span>` : ""}</div></div></div></section>
   <section class="bloc dv-statut"><div class="conteneur">
     ${titreSection(tr("Comment voulez-vous travailler ?"), tr("Indépendant, société de nettoyage ou salarié(e) chez des particuliers : chacun son parcours, gratuit et sans engagement."), tr("Votre statut"))}
     ${blocChoixCleaneur()}
@@ -552,7 +557,8 @@ function pageDevenir() {
   <section class="bloc dv-regles"><div class="conteneur">${reglesEnClair()}</div></section>
   <section class="bloc bloc-doux dv-etapes"><div class="conteneur">${etapesCleaneur()}</div></section>
   ${missionsCleaner()}
-  <section class="bloc dv-final"><div class="conteneur"><div data-acces-cleaneur data-acces-defaut>${pretACommencer()}</div></div></section>`;
+  <section class="bloc dv-final"><div class="conteneur"><div data-acces-cleaneur data-acces-defaut>${pretACommencer()}</div>
+    <div class="partage-cleaneur partage-final">${boutonPartagerCleaneur()}</div></div></section>`;
 }
 
 const pageTexte = (titre, html) => `<section class="bloc"><div class="etroit"><h1>${titre}</h1><div class="trait-corail"></div>${html}</div></section>`;
@@ -802,6 +808,8 @@ async function afficherPage() {
   // Pages d'inscription et de connexion (06/12/2026) : pas de barre « Être rappelé » en bas du téléphone, qui gênait la saisie ;
   // le bouton reste dans la barre du haut (icône téléphone sur mobile, bouton sur ordinateur).
   document.body.classList.toggle("sans-barre-rappel", route === "compte" || route === "inscription");
+  // Page Devenir Cleaner (07/12/2026) : pas de bandeau « Inscriptions Cleaner ouvertes » au-dessus, doublon de la pastille du haut de page.
+  document.body.classList.toggle("page-devenir", route === "devenir-cleaneur" && !param);
   // Pages qui attendent le serveur : animation de chargement pendant l'attente.
   if (route === "messages") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); await pageMessages(vue, chemin.split("/").slice(1).join("/")); return; }
   if (route === "notifications") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); await pageNotifications(vue, param); return; }
@@ -950,6 +958,7 @@ async function afficherPage() {
   brancherParcours(vue);
   brancherDesignSystem(vue);
   if (vue.querySelector("[data-carte-cesu]")) import("./emploi-cesu.js").then(m => m.brancherCarteCesu(vue)).catch(() => {});
+  if (vue.querySelector("[data-lien-cesu]")) import("./emploi-cesu.js").then(m => m.brancherLienCesu(vue)).catch(() => {});
   window.scrollTo(0, 0);
 }
 

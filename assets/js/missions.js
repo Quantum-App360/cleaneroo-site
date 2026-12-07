@@ -497,7 +497,7 @@ function carteMission(m) {
     ${m.rubrique_id === "hospitality" && ["CONFIRMEE", "EN_ROUTE", "SUR_PLACE", "EN_COURS"].includes(m.statut) ? `<a class="bouton plein" style="margin-top:8px" href="#/tournee-etablissement/m/${esc(m.reference)}">${icone("logement")} ${tr("Ma tournée dans l'établissement")}</a>` : ""}
     ${m.remarque ? `<p class="petit" style="margin:4px 0 0">« ${esc(m.remarque)} »</p>` : ""}
     ${blocBriefIA(m)}
-    ${m.urgence ? `<p class="petit" style="margin:6px 0 0;color:var(--succes);font-weight:700">${icone("alerte")} ${tr("Mission de renfort : 0 % de commission, vous touchez 100 % du prix")}</p>` : ""}
+    ${m.urgence ? `<p class="petit" style="margin:6px 0 0;color:var(--succes);font-weight:700">${icone("alerte")} ${tr("Mission de renfort : 0 % de commission, vous gardez tout le prix, hors frais de paiement")}</p>` : ""}
     ${m.statut === "CONFIRMEE" ? `<div class="confirmation-mission">${(m.etapes || {}).confirme ? `<span class="tampon vert">✓ Mission confirmée</span>`
       : `<button type="button" class="bouton secondaire" data-confirmer="${esc(m.reference)}">${icone("valide")} Je confirme ma venue</button>`}
       <button type="button" class="lien-bouton" style="color:var(--erreur)" data-annuler-mission="${esc(m.reference)}">Annuler la mission</button></div>` : ""}

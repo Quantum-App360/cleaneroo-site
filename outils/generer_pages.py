@@ -258,7 +258,7 @@ try:
     ch = json.loads(_sp.run(["node", "outils/chiffres_cleaneur.mjs"], check=True, capture_output=True, text=True).stdout)
 except Exception as x:
     raise SystemExit(f"Chiffres de la page Cleaneur non calculés : {x}")
-titre_c = f"Devenir Cleaneur · Jusqu'à {ch['horaireAvant']}/h avant cotisations · Cleaneroo"
+titre_c = f"Devenir Cleaner · Jusqu'à {ch['horaireAvant']}/h avant cotisations · Cleaneroo"   # nom affiché « Cleaner » (07/12/2026)
 desc_c = (f"Missions de ménage près de chez vous, en autoentrepreneur. Libre d'accepter, sans minimum ni exclusivité. "
           f"Première mission accompagnée sans commission" + (f", {ch['moisPro']} mois de formule Pro offerts." if ch["offreOuverte"] else "."))
 # Offre de lancement terminée : la page doit être régénérée (VERSION + ce script) pour que l'aperçu ne la promette plus.

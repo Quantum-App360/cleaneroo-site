@@ -5,6 +5,7 @@ import { traduire, tr, LOCALE } from "./langue.js";
 import { supabase } from "./donnees.js";
 
 const pct = pb => `${pb / 100} %`;
+const eurosRonds = c => euros(c).replace(/,00\s*€$/, " €");
 /** Ligne d'avantage ou d'inconvénient : texte, ou [texte, montant, texte] (le montant ne se traduit pas). */
 const ligne = x => (Array.isArray(x) ? `${tr(x[0])} ${x[1]} ${tr(x[2])}` : tr(x));
 
@@ -80,7 +81,10 @@ export function brancherFormulesCleaneur(racine, p = null, recharger = () => {})
     // Le Cleaneur déclare à l'URSSAF le prix total des missions : les cotisations se calculent sur le chiffre d'affaires, pas sur le versé.
     const cot = Math.round(c * REGLES.URSSAF_SERVICES_PCT / 100);
     const apres = v => `<span class="ligne-apres petit">${tr("après cotisations URSSAF :")} <b>${euros(v - cot)}</b></span>`;
-    sortie.innerHTML = `<span>${tr("Pour")} <b>${euros(c)}</b> ${tr("de missions par mois, vous percevez :")}</span>
+    // 07/12/2026 (Vincent) : au-delà de la franchise de TVA des services (rapportée au mois), les montants ci-dessous ne valent plus tels quels.
+    const franchise = REGLES.MICRO.FRANCHISE_TVA_SERVICES_C;
+    const tva = c > franchise / 12 ? `<span class="note-tva" role="note">${tr("Au-delà de")} ${eurosRonds(franchise)} ${tr("par an, vous devenez redevable de la TVA : ces montants ne s'appliquent plus tels quels.")}</span>` : "";
+    sortie.innerHTML = `${tva}<span>${tr("Pour")} <b>${euros(c)}</b> ${tr("de missions par mois, vous percevez :")}</span>
       <span class="ligne-calcul"><span>${tr("Gratuit")}</span><b>${euros(g)}</b></span>${apres(g)}
       <span class="ligne-calcul${pr > g ? " meilleur" : ""}"><span>${tr("Pro (abonnement déduit)")}</span><b>${euros(pr)}</b></span>${apres(pr)}
       ${offert ? `<span class="ligne-calcul meilleur"><span>${tr("Pro offert")}</span><b>${euros(revenuCleaneurC(c, "pro", true))}</b></span>${apres(revenuCleaneurC(c, "pro", true))}` : ""}

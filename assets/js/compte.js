@@ -6,6 +6,7 @@ import { blocParrainage, brancherParrainage, champCodeParrain, oublierCodeParrai
 import { surveiller } from "./sons.js";
 import { chercherAdresse } from "./cartes.js";
 import { brancherFormulesCleaneur } from "./formules-cleaneur.js";
+import { boutonPartagerCleaneur } from "./devenir-cleaneur.js";
 import { afficherFactures } from "./factures.js";
 import { blocActivite } from "./activite.js";
 import { blocContrat } from "./dossier.js";
@@ -673,6 +674,7 @@ export function ecranCompteExistant(vue, email, roleDefaut, statuts) {
 /** Nouvelle adresse : plus qu'une étape. Le lien de l'e-mail connecte directement (retourEmail) et ouvre l'espace créé. */
 export function ecranConfirmerEmail(vue, email, roleDefaut, apres = "") {
   // apres : page à ouvrir une fois l'e-mail confirmé (pré-inscription Emploi CESU : "emploi-cesu", 02/12/2026).
+  // 07/12/2026 (Vincent) : un Cleaner qui vient de s'inscrire (ou un(e) salarié(e) CESU) peut tout de suite partager l'inscription à un autre Cleaner.
   const cleaneur = roleDefaut === "cleaneur";
   window.scrollTo(0, 0);
   vue.innerHTML = `<section class="bloc"><div class="etroit">${titre(tr("Plus qu'une étape : confirmez votre e-mail"))}
@@ -687,7 +689,8 @@ export function ecranConfirmerEmail(vue, email, roleDefaut, apres = "") {
       <div class="boutons-inscription"><button type="button" class="bouton secondaire plein" data-renvoyer>${tr("Renvoyer l'e-mail")}</button>
         <button type="button" class="lien-bouton" data-changer>${tr("Modifier mon adresse e-mail")}</button>
         <button type="button" class="lien-bouton" data-deja>${tr("J'ai confirmé : me connecter")}</button></div>
-      <p class="note" data-message hidden></p></div></div></section>`;
+      <p class="note" data-message hidden></p>
+      ${cleaneur || apres === "emploi-cesu" ? `<div class="partage-cleaneur partage-inscription">${boutonPartagerCleaneur()}</div>` : ""}</div></div></section>`;
   traduire(vue);
   const b = vue.querySelector("[data-renvoyer]"), m = vue.querySelector("[data-message]");
   const attendre = s => { b.disabled = true; const t = setInterval(() => { if (!b.isConnected) return clearInterval(t);

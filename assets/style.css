@@ -5162,3 +5162,38 @@ body.entete-nuit:not(.mode-cleaneur) .entete:not(.menu-ouvert) .haut-app-espace 
   .assistant-fenetre .saisie-assistant { position: sticky; bottom: 12px; background: var(--surface); } }
 .conteneur.qsn-question:not(:has(.qsn-societe)) { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 480px) { .bouton[data-position] { padding-inline: 14px; gap: 6px; flex: 0 0 auto !important; } }   /* « Ma position » entier sur téléphone */
+
+/* ================================================================== Devenir Cleaner, haut de page (07/12/2026, Vincent) : pas de bandeau
+   de lancement (doublon de la pastille), surtitre, promesse en titre, ligne chiffrée, bouton « Je deviens Cleaner » visible sans défiler à 375 px. */
+body.page-devenir #lancement { display: none; }
+.heros-cleaner .surtitre-cleaner { margin: 0 0 8px; font-size: 13px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #5BE3A6; }
+.heros-cleaner h1 { max-width: 660px; font-size: clamp(28px, 3.7vw, 46px); line-height: 1.1; margin: 0; }
+.heros-cleaner .ligne-exemple { margin: 0 0 16px; max-width: 620px; }
+.heros-cleaner .lien-exemple { all: unset; cursor: pointer; font-size: clamp(16px, 1.5vw, 18px); line-height: 1.45; color: #DCEBEE; text-shadow: 0 1px 8px rgba(0, 0, 0, .55); }
+.heros-cleaner .lien-exemple b { color: #fff; font-weight: 800; }
+.heros-cleaner .lien-exemple .aller { margin-left: 6px; color: #5BE3A6; font-weight: 800; }
+.heros-cleaner .lien-exemple:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.heros-cleaner .lien-exemple:focus-visible { outline: 2px solid #5BE3A6; outline-offset: 3px; border-radius: 4px; }
+.choix-siret { margin: 0; font-size: 14px; color: #DCEBEE; text-shadow: 0 1px 8px rgba(0, 0, 0, .55); }
+.cta-cleaner .choix-siret { flex-basis: 100%; margin-top: -4px; }
+.choix-siret .liens-siret { white-space: nowrap; }
+.choix-siret a { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.ville-ouverte .periode-lancement { display: block; margin-top: 8px; color: #fff; font-weight: 700; }
+.partage-final { justify-content: center; margin-top: 18px; }
+.partage-inscription { justify-content: center; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--separateur); }
+.note-tva { display: block; margin: 0 0 10px; padding: 9px 12px; border-radius: 10px; font-size: 13.5px; font-weight: 600; line-height: 1.4;
+  background: color-mix(in srgb, #F5A524 16%, transparent); border: 1px solid color-mix(in srgb, #F5A524 50%, transparent); }
+@media (max-width: 600px) {
+  .fond-cleaneroo.heros-cleaner { padding-top: 22px !important; }
+  .heros-cleaner .pastille-lancement { font-size: 12.5px; line-height: 1.3; padding: 5px 12px 5px 9px; margin-bottom: 10px; }
+  .heros-cleaner .surtitre-cleaner { font-size: 12px; margin-bottom: 6px; }
+  .heros-cleaner h1 { font-size: 28px; }
+  .heros-cleaner .trait-corail { display: none; }
+  .heros-cleaner .ligne-exemple { margin: 10px 0 12px; }
+  .heros-cleaner .lien-exemple { font-size: 15.5px; }
+  .heros-cleaner .etiquettes { gap: 6px; }
+  .heros-cleaner .etiquette { font-size: 12.5px; line-height: 1.3; padding: 4px 10px; gap: 5px; }
+  .heros-cleaner .cta-cleaner { margin-top: 14px; gap: 4px; justify-content: center; }
+  .cta-cleaner .choix-siret { order: 1; margin-top: 4px; text-align: center; }   /* sous le bouton, avant « Combien je gagne ? » */
+  .heros-cleaner .cta-cleaner > .lien-bouton { order: 2; min-height: 44px; }
+}

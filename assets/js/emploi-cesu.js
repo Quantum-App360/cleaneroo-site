@@ -108,6 +108,17 @@ export async function brancherCarteCesu(racine) {
   traduire(racine);
 }
 
+/** Haut de la page Devenir Cleaner (07/12/2026) : « Avec ou sans SIRET : Indépendant · Salarié(e) CESU ». Le lien CESU, dont la place
+ *  est réservée pour que rien ne bouge, n'apparaît que si le CESU est visible pour ce visiteur ; sinon la ligne dit « Avec SIRET : ». */
+export async function brancherLienCesu(racine) {
+  const lien = racine?.querySelector("[data-lien-cesu]");
+  if (!lien) return;
+  if (await cesuVisible()) { lien.style.visibility = ""; return; }
+  lien.remove();
+  const libelle = racine.querySelector("[data-siret-libelle]");
+  if (libelle) libelle.textContent = tr("Avec SIRET :");
+}
+
 /** « Mes espaces » de Mon compte : accès à l'espace Emploi CESU (ouvert ou à créer), seulement si le CESU est visible. */
 export async function brancherEspaceCesu(racine) {
   const boite = racine?.querySelector("[data-espace-cesu]");

@@ -937,9 +937,30 @@ egal("guide vidéo Cleaneur retiré (26/11, nouvelles vidéos à venir)", guideV
   const { CONTRAT_VERSION } = await import("./assets/js/dossier.js");
   const { REGLES: R } = await import("./assets/js/regles.js");
   egal("recrutement : plus de mission payée par Cleaneroo", /payée par Cleaneroo|rémunérée/.test(etapesCleaneur()), false);
-  egal("recrutement : première mission accompagnée à 100 %", etapesCleaneur().includes("100 % du prix"), true);
+  // 07/12/2026 (Vincent) : « vous touchez 100 % du prix » devient « vous gardez tout le prix, hors frais de paiement ».
+  egal("recrutement : première mission accompagnée sans commission, frais de paiement à part", etapesCleaneur().includes("vous gardez tout le prix, hors frais de paiement"), true);
+  const { reglesEnClair } = await import("./assets/js/devenir-cleaneur.js");
+  egal("recrutement : plus de « 100 % du prix » (étapes et règles)", /100 % du prix/.test(etapesCleaneur() + reglesEnClair()), false);
   egal("contrat 2026-12-d", CONTRAT_VERSION, "2026-12-d");
   egal("règles : plus de montant de mission test", "MISSION_TEST_C" in R, false);
+}
+// Haut de la page Devenir Cleaner (07/12/2026) : ligne chiffrée calculée (jamais écrite à la main), avertissement TVA du simulateur
+{
+  const { exempleCleaneur, ligneExempleCleaneur } = await import("./assets/js/devenir-cleaneur.js");
+  const { euros: eu, duree: du, REGLES: R } = await import("./assets/js/regles.js");
+  const ex = exempleCleaneur(), l = ligneExempleCleaneur(ex);
+  egal("devenir : ligne chiffrée = versé Pro après commission et frais de paiement", l.includes(eu(ex.pro.verseC - ex.pro.stripeC)), true);
+  egal("devenir : ligne chiffrée = durée de l'exemple", l.includes(du(ex.dureeMin)), true);
+  egal("devenir : la ligne chiffrée mène au tableau « Combien je gagne ? »", l.includes("data-defiler-gain"), true);
+  const { blocFormulesCleaneur, brancherFormulesCleaneur } = await import("./assets/js/formules-cleaneur.js");
+  const d = document.createElement("div"); d.hidden = true; d.innerHTML = blocFormulesCleaneur(); document.body.append(d); brancherFormulesCleaneur(d);
+  const curseur = d.querySelector("[data-ca]"), seuilMois = R.MICRO.FRANCHISE_TVA_SERVICES_C / 12;
+  curseur.value = String(Math.ceil(seuilMois / 100 / 50) * 50 + 50); curseur.oninput();
+  egal("simulateur : avertissement TVA au-delà de la franchise / 12", !!d.querySelector(".note-tva"), true);
+  egal("simulateur : montant de la franchise lu dans regles.js", d.querySelector(".note-tva")?.textContent.includes(eu(R.MICRO.FRANCHISE_TVA_SERVICES_C).replace(/,00\s*€$/, " €")), true);
+  curseur.value = String(Math.floor(seuilMois / 100 / 50) * 50); curseur.oninput();
+  egal("simulateur : pas d'avertissement TVA sous le seuil", !!d.querySelector(".note-tva"), false);
+  d.remove();
 }
 // Linge (26/11/2026, Michael) : avec un lavage, « Lancer et étendre le linge » est incluse, jamais facturée en double
 {

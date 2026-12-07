@@ -19,6 +19,11 @@ export function exempleCleaneur() {
   return { prixC: est.totalC, dureeMin: est.dureeMin, gratuit: gainCleaneur(est.totalC, est.dureeMin, "gratuit"), pro: gainCleaneur(est.totalC, est.dureeMin, "pro") };
 }
 
+/** Ligne chiffrée du haut de page (07/12/2026, Vincent) : durée de l'exemple et somme versée en formule Pro, après commission et
+ *  frais de paiement (même calcul que le tableau « Combien je gagne ? », jamais écrite à la main). Un clic descend jusqu'à ce tableau. */
+export const ligneExempleCleaneur = (ex = exempleCleaneur()) =>
+  `<p class="ligne-exemple"><button type="button" class="lien-exemple" data-defiler-gain>${tr("Exemple :")} ${duree(ex.dureeMin)} ${tr("de ménage,")} <b>${euros(ex.pro.verseC - ex.pro.stripeC)}</b> ${tr("versés sur votre compte.")}<span class="aller" aria-hidden="true">›</span></button></p>`;
+
 /** Accroche du titre : le taux horaire Pro avant cotisations de l'exemple ci-dessous (jamais écrit à la main). */
 export const accrocheGain = (ex = exempleCleaneur()) =>
   `${tr("Jusqu'à")} ${euros(ex.pro.horaireAvantC)}${tr("/h avant cotisations, calculé sur l'exemple ci-dessous")}`;
@@ -49,7 +54,7 @@ export function reglesEnClair() {
     ["calendrier", "Payé chaque vendredi", `${tr("Pour les missions validées par le client jusqu'au mercredi minuit (validation automatique")} ${REGLES.VALIDATION_AUTO_H} ${tr("h après la fin sans réclamation).")}`],
     ["horloge", "Fiabilité", `${tr("Annulation gratuite plus de 24 h avant. À moins de 24 h :")} ${euros(REGLES.PENALITE_24H_C)}. ${tr("À moins de 2 h ou absence :")} ${euros(REGLES.PENALITE_2H_C)} ${tr("ou")} ${REGLES.PENALITE_2H_PCT} % ${tr("du prix. Aucune pénalité en cas de force majeure justifiée sous 72 h.")} ${tr("Retenue sur vos versements suivants, au plus")} ${REGLES.RETENUE_MAX_PCT} % ${tr("de chacun.")}`],
     ["cle", "Client absent ou accès impossible", `${tr("Après")} ${REGLES.ATTENTE_ACCES_IMPOSSIBLE_MIN} ${tr("min d'attente, vous repartez avec")} ${REGLES.INDEMNITE_PCT} % ${tr("du prix")} (${euros(REGLES.INDEMNITE_MIN_C)} ${tr("à")} ${euros(REGLES.INDEMNITE_MAX_C)}).`],
-    ["repeter", "Missions de renfort", `${tr("Vous remplacez un Cleaneur qui a annulé au dernier moment : 0 % de commission, vous touchez 100 % du prix, et")} ${REGLES.RENFORT_AVANCE_MIN} ${tr("min d'avance sur les nouvelles missions pendant 24 h.")}`],
+    ["repeter", "Missions de renfort", `${tr("Vous remplacez un Cleaner qui a annulé au dernier moment : 0 % de commission, vous gardez tout le prix, hors frais de paiement, et")} ${REGLES.RENFORT_AVANCE_MIN} ${tr("min d'avance sur les nouvelles missions pendant 24 h.")}`],
     ["garantie", "Votre assurance", "Une RC Pro à votre nom, qui couvre vos activités, est obligatoire. Cleaneroo vous fournit les preuves photo de chaque mission en cas de sinistre."],
   ];
   return `<h2 class="titre-section">${icone("document", { tuile: true })}${tr("Les règles, en clair")}</h2>
@@ -65,7 +70,7 @@ export function etapesCleaneur() {
     tr("Préparer vos documents (pièce d'identité, SIRET, RC Pro, attestation de vigilance URSSAF)"),
     tr("Déposer votre dossier (zone, prestations ; chaque document vérifié avant activation)"),
     tr("Signer le contrat de prestataire (les modules de formation sont conseillés, gratuits et facultatifs)"),
-    tr("Réussir votre première mission accompagnée (une vraie mission chez un particulier, payée par le client : vous touchez 100 % du prix, sans commission)"),
+    tr("Réussir votre première mission accompagnée (une vraie mission chez un particulier, payée par le client, sans commission : vous gardez tout le prix, hors frais de paiement)"),
     tr("Choisir vos missions (prix et horaires proposés, libre d'accepter)"),
     tr("Être payé chaque vendredi (validation du client, commission prélevée, versement)"),
   ];
