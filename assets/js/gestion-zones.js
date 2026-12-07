@@ -7,6 +7,7 @@ import { supabase } from "./donnees.js";
 import { coordonnees } from "./cartes.js";
 import { rubrique } from "./catalogue.js";
 import { dateLongue } from "./regles.js";
+import { confirmer, annoncer } from "./gestion-dialogue.js";   // fenêtres maison du back-office (07/12/2026)
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ETATS = { en_attente: ["En attente", "", "Aucune publicité. Le site reste visible ; les clients s'inscrivent sur « Être prévenu »."],
@@ -69,9 +70,9 @@ export async function ecranZones(vue, titre) {
   vue.querySelectorAll("[data-zone]").forEach(carte => {
     const id = carte.dataset.zone, x = zones.find(y => y.id === id);
     carte.querySelector("[data-pause]").onclick = async e => { e.target.disabled = true; await supabase.from("zones").update({ en_pause: e.target.dataset.pause === "1" }).eq("id", id); recharger(); };
-    carte.querySelector("[data-supprimer-zone]").onclick = async () => { if (!confirm(`Supprimer la zone ${x.ville} ?`)) return; await supabase.from("zones").delete().eq("id", id); recharger(); };
+    carte.querySelector("[data-supprimer-zone]").onclick = async () => { if (!await confirmer({ titre: `Supprimer la zone ${x.ville} ?`, bouton: "Supprimer la zone", danger: true })) return; await supabase.from("zones").delete().eq("id", id); recharger(); };
     carte.querySelector("[data-prevenir]")?.addEventListener("click", async e => {
-      if (!confirm(`Prévenir les ${x.attentes} inscrit(s) « Être prévenu » de ${x.ville} ? Ceux qui ont un compte reçoivent une notification ; pour les autres, la liste s'affiche pour leur écrire.`)) return;
+      if (!await confirmer({ titre: `Prévenir les ${x.attentes} inscrit(s) de ${x.ville} ?`, texte: "Ceux qui ont un compte reçoivent une notification ; pour les autres, la liste s'affiche pour leur écrire.", bouton: "Prévenir" })) return;
       e.target.disabled = true;
       const { data, error } = await supabase.rpc("prevenir_zone", { p_zone: id });
       const zone = carte.querySelector("[data-liste-prevenus]");

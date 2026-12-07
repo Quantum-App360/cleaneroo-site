@@ -73,13 +73,15 @@ export function chiffres(p) {
 /** Actions prioritaires : chaque ligne ouvre la bonne rubrique avec le bon filtre. Vide = vraiment rien à faire. */
 export function actionsPrioritaires(p, c = chiffres(p)) {
   const a = [];
-  const ajout = (n, niveau, titre, detail, onglet, filtre) => { if (n) a.push({ n, niveau, titre, detail, onglet, filtre }); };
+  // bouton : le verbe affiché sur la ligne (07/12/2026, Vincent : « on ne sait pas quoi cliquer »).
+  const BOUTONS = { demandes: "Vérifier", litiges: "Traiter", verifier: "Vérifier", dossiers: "Voir", prelancement: "Voir", inscriptions: "Rappeler" };
+  const ajout = (n, niveau, titre, detail, onglet, filtre, bouton = BOUTONS[onglet] || "Voir") => { if (n) a.push({ n, niveau, titre, detail, onglet, filtre, bouton }); };
   ajout(c.demandesAVerifier, "urgent", `${c.demandesAVerifier} demande${c.demandesAVerifier > 1 ? "s" : ""} à vérifier`, "À contrôler puis mettre en ligne", "demandes", "VERIFICATION");
   ajout(c.litiges, "urgent", `${c.litiges} litige${c.litiges > 1 ? "s" : ""} ouvert${c.litiges > 1 ? "s" : ""}`, "Réponse attendue de Cleaneroo", "litiges");
-  ajout(c.aVerifierDossiers, "urgent", `${c.aVerifierDossiers} dossier${c.aVerifierDossiers > 1 ? "s" : ""} Cleaner à vérifier`, "Pièces envoyées, en attente de validation", "dossiers", "A_VERIFIER");
-  ajout(c.demandesAValider, "important", `${c.demandesAValider} prestation${c.demandesAValider > 1 ? "s" : ""} à valider par le client`, "Relancer le client si besoin", "demandes", "A_VALIDER");
+  ajout(c.aVerifierDossiers, "urgent", `${c.aVerifierDossiers} dossier${c.aVerifierDossiers > 1 ? "s" : ""} Cleaner à vérifier`, "Pièces envoyées : vérifier une à une, puis décider", "verifier");   // ouvre la vérification pas à pas (07/12/2026)
+  ajout(c.demandesAValider, "important", `${c.demandesAValider} prestation${c.demandesAValider > 1 ? "s" : ""} à valider par le client`, "Relancer le client si besoin", "demandes", "A_VALIDER", "Voir");
   ajout(c.aCorriger, "important", `${c.aCorriger} dossier${c.aCorriger > 1 ? "s" : ""} à corriger`, "Pièces refusées, le Cleaner doit les renvoyer", "dossiers", "REFUSE");
-  ajout(c.aCompleter, "important", `${c.aCompleter} dossier${c.aCompleter > 1 ? "s" : ""} Cleaner à compléter`, "Pièces ou informations manquantes : à relancer", "dossiers", "BROUILLON");
+  ajout(c.aCompleter, "important", `${c.aCompleter} dossier${c.aCompleter > 1 ? "s" : ""} Cleaner à compléter`, "Pièces ou informations manquantes : à relancer", "dossiers", "BROUILLON", "Relancer");
   if (c.secteursARecruter.length) ajout(c.secteursARecruter.length, "important",
     `${c.secteursARecruter.length} secteur${c.secteursARecruter.length > 1 ? "s" : ""} sans Cleaner validé`,
     `${c.secteursARecruter.slice(0, 3).map(s => s.ville).filter(Boolean).join(", ")} : des clients attendent`, "prelancement");

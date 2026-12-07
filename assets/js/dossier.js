@@ -134,7 +134,7 @@ export const ACTIVITES_RC_PRO = [["domicile", "Ménage à domicile"], ["locaux",
   ["textiles", "Textiles"], ["exterieurs", "Extérieurs et haute pression"], ["evenementiel", "Événementiel"], ["specialise", "Interventions spécialisées"], ["nautique", "Nautisme (bateaux)"]];
 
 /** Gestion : mission test, activités RC Pro et contrat d'un Cleaneur. */
-export async function blocDossierAdmin(boite, idCleaneur, recharger) {
+export async function blocDossierAdmin(boite, idCleaneur, recharger, { demanderMotif = null } = {}) {
   const { data: i } = await supabase.rpc("infos_dossier", { p_cleaneur: idCleaneur });
   if (!boite || !i) return;
   const act = i.rc_pro_activites;
@@ -148,7 +148,10 @@ export async function blocDossierAdmin(boite, idCleaneur, recharger) {
       <button class="bouton secondaire" data-enregistrer-activites style="margin-top:8px">Enregistrer les activités</button></div>`;
   boite.querySelectorAll("[data-test]").forEach(b => b.onclick = async () => {
     const reussie = b.dataset.test === "1";
-    const motif = reussie ? "" : prompt("Motif (visible par le Cleaneur) :", "Qualité insuffisante");
+    // Fenêtre maison du back-office si elle est fournie (07/12/2026), sinon celle du navigateur.
+    const motif = reussie ? "" : demanderMotif ? await demanderMotif({ titre: "Première mission à refaire", texte: "Le motif est visible par le Cleaner.",
+      motifs: ["Qualité insuffisante", "Retard important", "Consignes non respectées", "Client mécontent"], valeur: "", bouton: "Marquer à refaire", aide: "Motif (visible par le Cleaner)" })
+      : prompt("Motif (visible par le Cleaneur) :", "Qualité insuffisante");
     if (motif === null) return;
     await supabase.rpc("decider_mission_test", { p_cleaneur: idCleaneur, p_reussie: reussie, p_motif: motif || "" });
     recharger();

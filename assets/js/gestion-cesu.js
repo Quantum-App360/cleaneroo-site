@@ -5,6 +5,7 @@
 import { supabase, lienDocument, deciderDocument } from "./donnees.js";
 import { euros } from "./regles.js";
 import { CESU_AVANT_ACTIVER, ecartsReglages } from "./cesu.js";
+import { confirmer, demanderMotif, annoncer } from "./gestion-dialogue.js";   // fenêtres maison du back-office (07/12/2026)
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const date = d => (d ? new Date(d).toLocaleDateString("fr-FR") : "");
@@ -57,7 +58,7 @@ export async function ecranCesu(vue, titre, rebrancher = () => {}) {
   const recharger = () => ecranCesu(vue, titre, rebrancher);
   vue.querySelectorAll("[data-etat]").forEach(b => b.onclick = async () => {
     if (b.dataset.etat === g.etat) return;
-    if (b.dataset.etat === "off" && !confirm("Couper le service Emploi CESU ? Plus rien de CESU n'apparaîtra sur le site, même en aperçu.")) return;
+    if (b.dataset.etat === "off" && !await confirmer({ titre: "Couper le service Emploi CESU ?", texte: "Plus rien de CESU n'apparaîtra sur le site, même en aperçu.", bouton: "Couper le service", danger: true })) return;
     const { data, error: e } = await supabase.rpc("cesu_changer_etat", { p_etat: b.dataset.etat });
     if (e || data !== "ok") { vue.querySelector("[data-retour-etat]").textContent = e?.message || (String(data).startsWith("manque") ? `Refusé : points manquants ${String(data).slice(7)}.` : data); return; }
     recharger();
@@ -72,21 +73,21 @@ export async function ecranCesu(vue, titre, rebrancher = () => {}) {
     const ouvrir = e => { if (e.target.closest("button:not([data-fiche-ouvrir]), a")) return; ficheSalarie(vue.querySelector("[data-fiche]"), tr.dataset.ficheId); };
     tr.onclick = ouvrir; tr.onkeydown = e => { if (e.key === "Enter") ouvrir(e); };
   });
-  vue.querySelectorAll("[data-voir]").forEach(b => b.onclick = async () => { try { window.open(await lienDocument(b.dataset.voir), "_blank", "noopener"); } catch (e) { alert(e.message); } });
+  vue.querySelectorAll("[data-voir]").forEach(b => b.onclick = async () => { try { window.open(await lienDocument(b.dataset.voir), "_blank", "noopener"); } catch (e) { annoncer(`Document impossible à ouvrir : ${e.message}`, { erreur: true }); } });
   vue.querySelectorAll("[data-accepter-piece]").forEach(b => b.onclick = async () => {
-    if (!confirm("Pièce d'identité lisible, valide, et titulaire majeur(e) ?")) return;
-    try { await deciderDocument(b.dataset.accepterPiece, true, ""); recharger(); } catch (e) { alert(e.message); }
+    if (!await confirmer({ titre: "Accepter la pièce d'identité ?", texte: "Lisible, en cours de validité, et titulaire majeur(e).", bouton: "Accepter la pièce" })) return;
+    try { await deciderDocument(b.dataset.accepterPiece, true, ""); annoncer("Pièce acceptée"); recharger(); } catch (e) { annoncer(`Action impossible : ${e.message}`, { erreur: true }); }
   });
   vue.querySelectorAll("[data-valider]").forEach(b => b.onclick = async () => {
     const { data } = await supabase.rpc("cesu_valider_profil", { p_id: b.dataset.valider, p_valide: true, p_motif: "" });
-    if (data === "identite") return alert("La pièce d'identité doit d'abord être acceptée (rubrique Dossiers Cleaneurs).");
-    recharger();
+    if (data === "identite") return annoncer("La pièce d'identité doit d'abord être acceptée (bouton « Accepter la pièce »).", { erreur: true });
+    annoncer("Profil validé"); recharger();
   });
   vue.querySelectorAll("[data-refuser]").forEach(b => b.onclick = async () => {
-    const motif = prompt("Motif, communiqué au salarié (obligatoire) :");
-    if (!motif || !motif.trim()) return;
-    await supabase.rpc("cesu_valider_profil", { p_id: b.dataset.refuser, p_valide: false, p_motif: motif.trim() });
-    recharger();
+    const motif = await demanderMotif({ titre: "Refuser le profil", texte: "Le motif est communiqué au salarié.", motifs: ["Pièce d'identité illisible", "Pièce d'identité périmée", "Informations incomplètes"], bouton: "Refuser le profil", aide: "Motif (obligatoire)" });
+    if (!motif) return;
+    await supabase.rpc("cesu_valider_profil", { p_id: b.dataset.refuser, p_valide: false, p_motif: motif });
+    annoncer("Profil refusé, motif envoyé"); recharger();
   });
   rebrancher();
 }

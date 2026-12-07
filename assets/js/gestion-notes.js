@@ -4,6 +4,7 @@ import { supabase } from "./donnees.js";
 import { icone } from "./icones.js";
 import { ESPACES_DEMO, espaceDemo, APPAREILS } from "./demo-ecrans.js";
 import { SITUATIONS } from "./demo.js";
+import { confirmer, annoncer } from "./gestion-dialogue.js";   // fenêtres maison du back-office (07/12/2026)
 
 export const ETATS_NOTES = { a_faire: "À faire", en_cours: "En cours", corrige: "Corrigé" };
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -49,14 +50,14 @@ export async function ecranNotes(vue, titre) {
   vue.querySelectorAll("[data-filtre-note]").forEach(b => b.onclick = () => { filtre = b.dataset.filtreNote; ecranNotes(vue, titre); });
   vue.querySelectorAll("[data-etat-note]").forEach(s => s.onchange = async () => {
     const { error: e } = await supabase.from("notes_demo").update({ etat: s.value }).eq("id", s.dataset.etatNote);
-    if (e) alert("Changement impossible : " + e.message); else ecranNotes(vue, titre);
+    if (e) annoncer("Changement impossible : " + e.message, { erreur: true }); else ecranNotes(vue, titre);
   });
   vue.querySelectorAll("[data-supprimer-note]").forEach(b => b.onclick = async () => {
-    if (!confirm("Supprimer cette note (et sa capture) ?")) return;
+    if (!await confirmer({ titre: "Supprimer cette note ?", texte: "La note et sa capture sont effacées.", bouton: "Supprimer", danger: true })) return;
     const n = notes.find(x => x.id === b.dataset.supprimerNote);
     if (n?.capture) await supabase.storage.from("notes-demo").remove([n.capture]);
     const { error: e } = await supabase.from("notes_demo").delete().eq("id", n.id);
-    if (e) alert("Suppression impossible : " + e.message); else ecranNotes(vue, titre);
+    if (e) annoncer("Suppression impossible : " + e.message, { erreur: true }); else ecranNotes(vue, titre);
   });
 }
 export { ESPACES_DEMO };

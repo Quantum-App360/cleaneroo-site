@@ -28,7 +28,7 @@ export async function alertesAdmin() {
   return (data || []).slice().sort((a, b) => (a.lu - b.lu) || (new Date(b.cree_le) - new Date(a.cree_le)));
 }
 
-export async function ecranAccueil(vue, { aller, actif = () => true }) {
+export async function ecranAccueil(vue, { aller, actif = () => true, ouvrirAlerte = null, libelleAlerte = () => "", chercher = null }) {
   vue.innerHTML = `<div class="bo-accueil"><div class="bo-accueil-centre"><span class="bo-accueil-date">Chargement…</span></div></div>`;
   const [profil, alertes, p] = await Promise.all([monProfil().catch(() => null), alertesAdmin().catch(() => []), chargerPilotage()]);
   if (!actif()) return null;
@@ -46,16 +46,18 @@ export async function ecranAccueil(vue, { aller, actif = () => true }) {
   const carte = n => { const [rub, teinte, ico] = rubriqueAlerte(n);
     return `<a class="bo-notif ${teinte}${n.lu ? "" : " non-lue"}${n.niveau === "urgent" && !n.lu ? " urgente" : ""}" href="#" data-notif="${esc(n.id)}" data-rubrique="${rub}">
       <span class="bo-notif-haut"><span class="bo-notif-ico">${icone(ico)}</span><span class="bo-notif-quand">${quand(n.cree_le)}</span></span>
-      <b>${esc(n.titre)}</b>${n.texte ? `<span class="bo-notif-texte">${esc(n.texte)}</span>` : ""}</a>`; };
-  const chiffre = (val, lib, onglet, filtre, teinte = "") => `<button type="button" class="bo-verre bo-chiffre" data-aller="${onglet}" data-filtre="${filtre || ""}"><b class="${teinte}">${v(val)}</b><span>${lib}</span></button>`;
+      <b>${esc(n.titre)}</b>${n.texte ? `<span class="bo-notif-texte">${esc(n.texte)}</span>` : ""}
+      ${libelleAlerte(n) ? `<span class="bo-notif-aller">${esc(libelleAlerte(n))} ›</span>` : ""}</a>`; };
+  const chiffre = (val, lib, onglet, filtre, teinte = "") => `<button type="button" class="bo-verre bo-chiffre" data-aller="${onglet}" data-filtre="${filtre || ""}"><b class="${teinte}">${v(val)}</b><span>${lib}</span><span class="bo-chiffre-voir" aria-hidden="true">Voir ›</span></button>`;
   vue.innerHTML = `<div class="bo-accueil">
     <div class="bo-accueil-grille">
       <div class="bo-accueil-centre">
         <span class="bo-accueil-date">${esc(date)}</span>
         <h1>Bonjour ${esc(profil?.prenom || "")}</h1>
         <p class="bo-accueil-phrase">${phrase}</p>
+        ${chercher ? `<button type="button" class="bo-verre bo-accueil-recherche" data-chercher>${icone("recherche")}<span>Rechercher un Cleaner, un client ou une demande</span><kbd>/</kbd></button>` : ""}
         <div class="bo-chiffres">
-          ${chiffre(c.clients, `client${c.clients > 1 ? "s" : ""} inscrit${c.clients > 1 ? "s" : ""}`, "prelancement")}
+          ${chiffre(c.clients, `client${c.clients > 1 ? "s" : ""} inscrit${c.clients > 1 ? "s" : ""}`, "comptes", "client")}
           ${chiffre(c.cleaners, `Cleaner${c.cleaners > 1 ? "s" : ""} inscrit${c.cleaners > 1 ? "s" : ""}`, "dossiers", "TOUS")}
           ${chiffre(c.valides, `Cleaner${c.valides > 1 ? "s" : ""} validé${c.valides > 1 ? "s" : ""}`, "dossiers", "VALIDE", "vert")}
           ${chiffre(c.secteursPrets, `secteur${c.secteursPrets > 1 ? "s" : ""} prêt${c.secteursPrets > 1 ? "s" : ""} à ouvrir`, "prelancement", "", c.secteursPrets ? "vert" : "corail")}
@@ -72,7 +74,7 @@ export async function ecranAccueil(vue, { aller, actif = () => true }) {
       <section class="bo-verre bo-afaire" aria-labelledby="titre-afaire">
         <h2 id="titre-afaire">À faire${actions.length ? `<span class="bo-pastille-corail">${actions.length}</span>` : ""}</h2>
         ${actions.length ? `<ul>${actions.map((a, i) => `<li><button type="button" class="bo-action ${a.niveau}" data-action="${i}">
-            <span class="bo-action-point" aria-hidden="true"></span><span class="bo-action-texte"><b>${esc(a.titre)}</b><span>${esc(a.detail)}</span></span><span aria-hidden="true">›</span></button></li>`).join("")}</ul>`
+            <span class="bo-action-point" aria-hidden="true"></span><span class="bo-action-texte"><b>${esc(a.titre)}</b><span>${esc(a.detail)}</span></span><span class="bo-action-bouton">${esc(a.bouton || "Voir")} ›</span></button></li>`).join("")}</ul>`
           : `<p class="bo-afaire-vide">${icone("valide")} Tout est à jour. Les nouvelles demandes, dossiers et rappels apparaîtront ici.</p>`}
       </section>
     </div>
@@ -83,16 +85,20 @@ export async function ecranAccueil(vue, { aller, actif = () => true }) {
     </section>
   </div>`;
   vue.querySelectorAll("[data-aller]").forEach(b => b.onclick = e => { e.preventDefault(); aller(b.dataset.aller, b.dataset.filtre || null); });
+  vue.querySelector("[data-chercher]")?.addEventListener("click", () => chercher());
   vue.querySelectorAll("[data-action]").forEach(b => b.onclick = () => { const a = actions[Number(b.dataset.action)]; aller(a.onglet, a.filtre || null); });
   vue.querySelectorAll("[data-notif]").forEach(a => a.onclick = async e => {
     e.preventDefault();
     await supabase.from("notifications").update({ lu: true }).eq("id", a.dataset.notif).then(() => null, () => null);
-    if (a.dataset.rubrique) aller(a.dataset.rubrique); else ecranAccueil(vue, { aller, actif });
+    // 07/12/2026 : la notification ouvre la personne ou l'élément concerné (fiche), plus seulement la rubrique.
+    const n = alertes.find(x => String(x.id) === a.dataset.notif);
+    if (ouvrirAlerte && n) return ouvrirAlerte(n);
+    if (a.dataset.rubrique) aller(a.dataset.rubrique); else ecranAccueil(vue, { aller, actif, ouvrirAlerte, libelleAlerte, chercher });
   });
   vue.querySelector("[data-tout-lu]")?.addEventListener("click", async () => {
     const ids = nonLues.map(n => n.id);
     if (ids.length) await supabase.from("notifications").update({ lu: true }).in("id", ids).then(() => null, () => null);
-    ecranAccueil(vue, { aller, actif });
+    ecranAccueil(vue, { aller, actif, ouvrirAlerte, libelleAlerte, chercher });
   });
   return { nonLues: nonLues.length, actions: actions.length };
 }

@@ -9,6 +9,7 @@ import { supabase } from "./donnees.js";
 import { rubrique } from "./catalogue.js";
 import { icone } from "./icones.js";
 import { esc } from "./commun.js";
+import { annoncer } from "./gestion-dialogue.js";   // messages maison du back-office (07/12/2026)
 
 const ETATS = { fiche: "Fiche", questions: "Questions", validation_humaine: "Validation humaine", erreur: "Erreur" };
 const TYPES = [["objet", "Objets"], ["matiere", "Matières"], ["code_etiquette", "Étiquettes"], ["salissure", "Salissures"], ["avertissement", "Avertissements"], ["equipement", "Équipements"], ["regle", "Règles"]];
@@ -81,7 +82,7 @@ export async function ecranIA(vue, titre, rebrancher) {
     e.preventDefault();
     const { data: u } = await supabase.auth.getUser();
     const { error: er } = await supabase.from("analyses_ia").update({ traite_le: new Date().toISOString(), traite_par: u?.user?.id ?? null, note_admin: f.note.value.trim() || null }).eq("id", f.dataset.traiter);
-    if (er) alert(er.message); else ecranIA(vue, titre, rebrancher);
+    if (er) annoncer(`Enregistrement impossible : ${er.message}`, { erreur: true }); else { annoncer("Analyse marquée comme traitée"); ecranIA(vue, titre, rebrancher); }
   });
   const lireJson = (f) => { try { const v = JSON.parse(f.json.value); if (!v || typeof v !== "object" || Array.isArray(v)) throw 0; return v; } catch { f.querySelector("[data-err]").textContent = "Contenu invalide : vérifiez le JSON (accolades, guillemets, virgules)."; return null; } };
   vue.querySelectorAll("[data-k]").forEach(f => f.onsubmit = async e => {

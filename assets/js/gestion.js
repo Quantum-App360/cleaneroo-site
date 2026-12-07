@@ -14,6 +14,8 @@ import { icone } from "./icones.js";
 import { euros, duree, heure, dateLongue } from "./regles.js";
 import { ecranAccueil, alertesAdmin, rubriqueAlerte } from "./gestion-accueil.js";
 import { chargerPilotage, chiffres, GROUPES_DEMANDES, groupeDemande, manquesDossier, actionDossier } from "./gestion-pilotage.js";
+import { annoncer, confirmer, demanderMotif, confirmerEnTapant } from "./gestion-dialogue.js";
+import { ouvrirRecherche, brancherRaccourciRecherche, sourcesRecherche, chercher, oublierRecherche } from "./gestion-recherche.js";
 
 const vue = document.getElementById("vue");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -52,6 +54,10 @@ async function demarrer() {
   const logo = document.querySelector(".bo-logo");
   if (logo) { logo.href = "gestion.html"; logo.setAttribute("aria-label", "Accueil du back-office"); logo.onclick = e => { e.preventDefault(); aller("accueil"); }; }
   cloche.onclick = () => aller("notifications");
+  // Recherche globale (07/12/2026) : bouton en haut, touche « / » ou Ctrl+K.
+  const chercherBt = document.getElementById("bo-chercher");
+  if (chercherBt) { chercherBt.innerHTML = `${icone("recherche")}<span>Rechercher</span><kbd>/</kbd>`; chercherBt.onclick = () => ouvrirRecherche({ ouvrir: ouvrirResultat }); }
+  brancherRaccourciRecherche(ouvrirResultat);
   const { data: moi } = await supabase.from("profils").select("prenom, nom").eq("id", data.session.user.id).maybeSingle();
   document.getElementById("bo-avatar").textContent = (moi?.prenom || data.session.user.email || "A").trim().charAt(0).toUpperCase();
   // Nom de l'administrateur (02/12/2026, Vincent) : « Prénom NOM », menu Mon compte / Se déconnecter.
@@ -76,10 +82,12 @@ async function demarrer() {
 }
 /** Va à une rubrique (ou à l'accueil) depuis l'accueil, le menu ou une notification. */
 function aller(id, f = null) {
+  if (id === "verifier") { window.scrollTo(0, 0); return lancerVerification(); }   // file des dossiers à vérifier (07/12/2026)
   onglet = id;
   if (id === "demandes") filtre = f || null;
   if (id === "dossiers") { filtreDossiers = f || null; rechercheDossiers = ""; affichesDossiers = 50; }
   if (id === "inscriptions") filtreInscriptions = f || "TOUS";
+  if (id === "comptes") { filtreComptes = f || "TOUS"; rechercheComptes = ""; }
   liste(); window.scrollTo(0, 0);
 }
 
@@ -122,11 +130,11 @@ let onglet = "accueil";
 
 /** Rubriques du back-office : identifiant, nom, icône. */
 const RUBRIQUES_BO = [["prelancement", "Préparation du lancement", "equipe"], ["ouverture", "Ouverture des réservations", "cle"], ["demandes", "Demandes", "calendrier"], ["inscriptions", "Formulaires et rappels", "avis"], ["dossiers", "Dossiers Cleaners", "cleaneurs"], ["carte", "Carte des Cleaners", "position"], ["cesu", "Salariés CESU", "document"],
-  ["litiges", "Litiges", "garantie"], ["controle", "Contrôle : selfies et avertissements", "photo"], ["support", "Support", "telephone"], ["secteurs", "Villes où recruter", "position"], ["zones", "Zones et partenaires", "position"], ["risques", "Risques de contournement", "garantie"], ["visites", "Visites", "instantane"], ["ia", "Cleaneroo AI", "instantane"], ["tarifs", "Tarifs", "paiement"], ["connexions", "Connexions logiciels", "logement"], ["comptes", "Tous les comptes", "equipe"], ["notifications", "Notifications", "cloche"], ["moncompte", "Mon compte", "equipe"],
+  ["litiges", "Litiges", "garantie"], ["controle", "Selfies et avertissements", "photo"], ["support", "Support", "telephone"], ["secteurs", "Villes où recruter", "position"], ["zones", "Zones et partenaires", "position"], ["risques", "Risques de contournement", "garantie"], ["visites", "Visites", "instantane"], ["ia", "Cleaneroo AI", "instantane"], ["tarifs", "Tarifs", "paiement"], ["connexions", "Connexions logiciels", "logement"], ["comptes", "Tous les comptes", "equipe"], ["notifications", "Notifications", "cloche"], ["moncompte", "Mon compte", "equipe"],
   ["corriger", "À corriger (démo)", "document"]];
 /** Menu du haut (2 décembre 2026) : 5 groupes ; le menu de gauche liste les rubriques du groupe ouvert. */
 const GROUPES = [["accueil", "Aujourd'hui", ["accueil", "notifications", "moncompte"]], ["operations", "Demandes", ["demandes", "litiges", "support"]],
-  ["cleaners", "Cleaners", ["dossiers", "carte", "controle", "secteurs", "cesu"]], ["clients", "Clients", ["comptes", "inscriptions", "zones", "connexions", "visites"]],
+  ["cleaners", "Cleaners", ["dossiers", "carte", "secteurs", "controle", "cesu"]], ["clients", "Clients", ["comptes", "inscriptions", "zones", "visites", "connexions"]],
   ["reglages", "Réglages", ["prelancement", "ouverture", "tarifs", "ia", "risques", "corriger"]]];
 /** Rubriques déjà passées au style sombre (les autres suivront). */
 const RUBRIQUES_SOMBRES = RUBRIQUES_BO.map(x => x[0]);   // toutes les rubriques (harmonisation du 02/12/2026)
@@ -156,7 +164,8 @@ function dessinerNav() {
   document.body.classList.toggle("bo-fond-photo", onglet === "accueil");
   document.querySelector(".bo")?.classList.toggle("bo-sombre", RUBRIQUES_SOMBRES.includes(onglet));
   const badge = { demandes: compteurs.aVerifier, inscriptions: compteurs.rappels, dossiers: compteurs.dossiers, litiges: compteurs.litiges };
-  nav.innerHTML = `<div class="bo-marque">${nomGroupe}</div>` + RUBRIQUES_BO.filter(([id]) => rubs.includes(id)).map(([id, nom, ico]) => `<button type="button" data-onglet="${id}" class="${onglet === id ? "choisi" : ""}">
+  // Menu de gauche dans l'ordre du groupe (07/12/2026) : la rubrique la plus utile en premier.
+  nav.innerHTML = `<div class="bo-marque">${nomGroupe}</div>` + rubs.map(id => RUBRIQUES_BO.find(r => r[0] === id)).filter(Boolean).map(([id, nom, ico]) => `<button type="button" data-onglet="${id}" class="${onglet === id ? "choisi" : ""}">
     ${icone(ico)}<span>${nom}</span>${badge[id] ? `<span class="badge ${id === "inscriptions" ? "calme" : ""}">${badge[id]}</span>` : ""}</button>`).join("");
   nav.querySelectorAll("[data-onglet]").forEach(bt => bt.onclick = () => { onglet = bt.dataset.onglet; liste(); window.scrollTo(0, 0); });
 }
@@ -174,7 +183,28 @@ function dessinerKpi() {
 }
 /** Titre de la rubrique ouverte (remplace l'ancienne rangée d'onglets, le menu est à gauche). */
 const ongletsHtml = () => "";
-const titreBO = () => `<h1 class="bo-titre">${RUBRIQUES_BO.find(r => r[0] === onglet)?.[1] || "Back-office"}</h1><div class="trait-corail"></div>`;
+/** À quoi sert chaque rubrique, en une phrase sous son titre (07/12/2026, Vincent : « on ne sait pas où aller »). */
+const DESCRIPTIONS = {
+  demandes: "Les réservations des clients, de la vérification à la validation. Cliquez une ligne pour ouvrir la demande.",
+  litiges: "Les signalements des clients après une prestation : réponse attendue sous 72 h.",
+  support: "Les questions des clients et des Cleaners, et leurs conversations avec l'équipe.",
+  dossiers: "Les Cleaners inscrits : vérifier leurs pièces, relancer, valider. Cliquez une ligne pour ouvrir sa fiche.",
+  carte: "Où sont les Cleaners et la zone que chacun couvre.",
+  secteurs: "Les villes où des clients attendent un Cleaner : où recruter d'abord.",
+  controle: "Les photos du jour à comparer à la pièce d'identité, et les avertissements (au 3e : banni).",
+  cesu: "Les salariés à domicile (CESU) : vérifier, valider, régler le service.",
+  comptes: "Tous les comptes du site. Cliquez une ligne pour ouvrir la fiche : demandes, logements, messages.",
+  inscriptions: "Les formulaires remplis sans compte : demandes de rappel, liste d'attente.",
+  zones: "Les zones où l'on démarche, et les partenaires.", visites: "La fréquentation du site.",
+  connexions: "Les conciergeries qui veulent relier leur logiciel de gestion.",
+  prelancement: "Les inscrits et les secteurs, avant l'ouverture des réservations.",
+  ouverture: "Ce qui manque pour ouvrir les réservations, et l'interrupteur.",
+  tarifs: "Les prix du catalogue, publiés pour les nouvelles demandes.", ia: "L'activité de Cleaneroo AI.",
+  risques: "Les signaux de contournement de la plateforme.", corriger: "Les notes posées sur les écrans de la démo.",
+  notifications: "Toutes les alertes : un clic ouvre la personne ou la demande concernée.",
+  moncompte: "Votre nom, votre téléphone, votre e-mail de connexion et votre mot de passe.",
+};
+const titreBO = () => `<h1 class="bo-titre">${RUBRIQUES_BO.find(r => r[0] === onglet)?.[1] || "Back-office"}</h1><div class="trait-corail"></div>${DESCRIPTIONS[onglet] ? `<p class="bo-description">${DESCRIPTIONS[onglet]}</p>` : ""}`;
 const brancherOnglets = () => { dessinerNav(); vue.querySelectorAll("[data-onglet]").forEach(bt => bt.onclick = () => { onglet = bt.dataset.onglet; liste(); }); };
 
 /** Demandes de connexion directe à un logiciel de gestion (page « Importer mes logements », 20/11/2026). */
@@ -231,20 +261,21 @@ async function listeInscriptions() {
   brancherOnglets();
   document.getElementById("export").onclick = csv;
   vue.querySelectorAll("[data-spam]").forEach(bt => bt.onclick = async () => {
-    if (!confirm("Supprimer définitivement cette inscription (spam) ?")) return;
+    if (!await confirmer({ titre: "Supprimer ce formulaire ?", texte: "Il est effacé définitivement (spam).", bouton: "Supprimer", danger: true })) return;
     bt.disabled = true;
     const { error } = await supabase.from("inscriptions").delete().eq("id", bt.dataset.spam);
-    if (error) { alert(error.message); bt.disabled = false; return; }
-    listeInscriptions();
+    if (error) { annoncer(`Suppression impossible : ${error.message}`, { erreur: true }); bt.disabled = false; return; }
+    annoncer("Formulaire supprimé"); listeInscriptions();
   });
   // Validation d'un dossier Cleaneur : une place de l'offre de lancement est attribuée (ordre de validation).
   vue.querySelectorAll("[data-valider]").forEach(bt => bt.onclick = async () => {
     const oui = bt.dataset.valeur === "oui";
-    if (!confirm(oui ? "Valider ce dossier ? Une place de l'offre de lancement lui est attribuée." : "Annuler la validation de ce dossier ?")) return;
+    if (!await confirmer(oui ? { titre: "Valider cette inscription ?", texte: "Une place de l'offre de lancement lui est attribuée.", bouton: "Valider" }
+      : { titre: "Annuler la validation ?", bouton: "Annuler la validation", danger: true, annuler: "Garder" })) return;
     bt.disabled = true;
     const { error } = await supabase.rpc("valider_dossier_cleaneur", { inscription: bt.dataset.valider, valide: oui });
-    if (error) { alert(error.message); bt.disabled = false; return; }
-    listeInscriptions();
+    if (error) { annoncer(`Action impossible : ${error.message}`, { erreur: true }); bt.disabled = false; return; }
+    annoncer(oui ? "Inscription validée" : "Validation annulée"); listeInscriptions();
   });
 }
 
@@ -317,7 +348,13 @@ async function listeDossiers() {
       <td class="bo-m-plein">${d.dossier === "VALIDE" && !m.infos.length ? `<span class="bo-ok">Complet</span>` : manque.length ? `<span class="bo-manque">${esc(manque.slice(0, 3).join(", "))}${manque.length > 3 ? ` +${manque.length - 3}` : ""}</span>` : `<span class="bo-ok">Rien</span>`}${m.refusees.length ? `<span class="bo-sous">refusé : ${esc(m.refusees.join(", "))}</span>` : ""}</td>
       <td class="bo-m-plein"><span class="bo-action-ligne ${act === "verifier" ? "urgent" : act ? "important" : ""}">${esc(texteAction)}</span></td>
       <td class="bo-actions">${act === "verifier" ? `<button type="button" class="bo-mini" data-verifier="${d.id}">Vérifier les pièces</button>` : act === "relancer" ? `<button type="button" class="bo-mini" data-relancer="${d.id}">Relancer</button>` : ""}<button type="button" class="bo-icone" data-ecrire="${d.id}" aria-label="Écrire à ${esc(d.prenom || "ce Cleaner")}" title="Écrire">${icone("message")}</button></td></tr>`; };
+  // File de vérification (07/12/2026) : un bouton clair en tête de liste, le plus ancien dossier d'abord.
+  const fileVerif = tous.filter(d => !d.cesu && d.dossier === "A_VERIFIER").sort((a, b) => new Date(a.dossier_soumis_le || a.cree_le) - new Date(b.dossier_soumis_le || b.cree_le));
+  const depuis = fileVerif[0] ? Math.max(0, Math.floor((Date.now() - new Date(fileVerif[0].dossier_soumis_le || fileVerif[0].cree_le)) / 864e5)) : 0;
   vue.innerHTML = `${titreBO()}
+    ${fileVerif.length ? `<div class="bo-appel-action"><span class="bo-appel-ico">${icone("garantie")}</span>
+      <div><b>${fileVerif.length} dossier${fileVerif.length > 1 ? "s" : ""} à vérifier</b><span>${depuis ? `Le plus ancien attend depuis ${depuis} jour${depuis > 1 ? "s" : ""}` : "Envoyé aujourd'hui"} · pièce par pièce, avec les points à contrôler</span></div>
+      <button type="button" class="bo-bouton-plein" id="lancer-verif">Commencer la vérification ›</button></div>` : ""}
     <div class="bo-barre">
       <div class="bo-filtres" role="tablist">${FILTRES.map(([id, nom]) => `<button type="button" data-filtre-dossier="${id}" class="${filtreDossiers === id ? "choisi" : ""}">${nom}<b>${id === "TOUS" ? data.length : n(id)}</b></button>`).join("")}</div>
       <label class="bo-recherche">${icone("recherche")}<input type="search" id="recherche-dossiers" placeholder="Nom, e-mail, ville, téléphone, SIRET" value="${esc(rechercheDossiers)}" aria-label="Rechercher un Cleaner"></label>
@@ -339,12 +376,13 @@ async function listeDossiers() {
   vue.querySelector("#tri-dossiers").onchange = e => { triDossiers = e.target.value; listeDossiers(); };
   vue.querySelector("#type-dossiers").onchange = e => { typeDossiers = e.target.value; listeDossiers(); };
   vue.querySelector("#plus-dossiers")?.addEventListener("click", () => { affichesDossiers += 50; listeDossiers(); });
+  vue.querySelector("#lancer-verif")?.addEventListener("click", () => lancerVerification());
   vue.querySelector("#voir-tous-dossiers")?.addEventListener("click", () => { filtreDossiers = "TOUS"; rechercheDossiers = ""; listeDossiers(); });
   const ouvrir = (tr, e) => {
     if (e.target.closest("[data-stop]")) return;
     const d = data.find(x => x.id === tr.dataset.dossier);
     if (d?.cesu) return ficheCesuDansDossiers(d, !!e.target.closest("[data-verifier]"));
-    if (e.target.closest("[data-verifier]")) return detailDossier(d, { pieces: true });
+    if (e.target.closest("[data-verifier]")) return lancerVerification(d);
     if (e.target.closest("[data-relancer]")) return detailDossier(d, { messagerie: true, brouillon: messageRelance(d, manquesDossier(d, docs)) });
     detailDossier(d, { messagerie: !!e.target.closest("[data-ecrire]") });
   };
@@ -419,63 +457,192 @@ export async function blocMessagerieCleaneur(zone, d, ouvrir, brouillon = "") {
   form.texte.addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) form.requestSubmit(); });
 }
 
-async function detailDossier(d, { messagerie = false, pieces = false, brouillon = "" } = {}) {
-  const docs = await documentsDe(d.id).catch(() => []);
-  vue.innerHTML = `<button class="lien-bouton" id="retour">‹ Tous les dossiers</button>
-    <h1>${esc(d.prenom)} ${esc(d.nom)}</h1><div class="trait-corail"></div>
-    <p class="muet">Compte créé le ${dateLongue(new Date(d.cree_le))} · <span class="tampon">${ETAT_DOSSIER[d.dossier]}</span>${d.valide_le ? ` · validé le ${dateLongue(new Date(d.valide_le))}` : ""}</p>
-    <div class="carte"><dl class="detail-demande" style="margin:0">
-      <dt>Contact</dt><dd><a href="mailto:${esc(d.email)}">${esc(d.email)}</a>${d.telephone ? ` · <a href="tel:${esc(d.telephone)}">${esc(d.telephone)}</a>` : ""}</dd>
-      <dt>Secteur</dt><dd>${esc(d.code_postal)} ${esc(d.ville)} · ${d.zone_km} km</dd>
-      <dt>SIRET</dt><dd>${d.siret ? `${esc(d.siret)} · <a href="https://annuaire-entreprises.data.gouv.fr/etablissement/${esc(d.siret)}" target="_blank" rel="noopener">vérifier dans l'annuaire des entreprises</a>` : "—"}</dd>
-      <dt>Contrôle officiel du SIRET</dt><dd id="controle-siret">${d.siret ? "Vérification sur le registre officiel…" : "Aucun SIRET renseigné."}</dd>
-      <dt>Prestations</dt><dd>${(d.prestations || []).map(id => esc(rubrique(id)?.nom || id)).join(", ") || "—"}</dd>
-      ${d.dossier_motif ? `<dt>Motif envoyé</dt><dd>${esc(d.dossier_motif)}</dd>` : ""}
-    </dl></div>
-    <div id="messagerie-cleaneur"></div>
-    <div id="dossier-admin"></div>
-    <h2 style="margin-top:20px" id="documents-dossier">Documents</h2>
-    ${docs.map(x => `<div class="carte" style="margin-bottom:10px"><b>${NOM_DOC[x.type] || x.type}</b> <span class="tampon">${{ A_VERIFIER: "À vérifier", ACCEPTE: "Accepté", REFUSE: "Refusé" }[x.statut]}</span>
-      <div class="petit">déposé le ${dateLongue(new Date(x.cree_le))}${x.expire_le ? ` · valable jusqu'au ${new Date(x.expire_le).toLocaleDateString("fr-FR")}` : ""}${x.motif ? ` · ${esc(x.motif)}` : ""}</div>
-      ${AIDE_CONTROLE[x.type] ? `<p class="petit" style="margin:6px 0 0">${AIDE_CONTROLE[x.type]}</p>` : ""}
-      <div class="boutons" style="margin-top:8px"><button class="bouton secondaire" data-voir="${esc(x.chemin)}">Voir</button>
-        ${x.statut !== "ACCEPTE" ? `<button class="bouton secondaire" data-doc-ok="${x.id}">Accepter</button>` : ""}
-        ${x.statut !== "REFUSE" ? `<button class="bouton danger" data-doc-non="${x.id}">Refuser</button>` : ""}</div></div>`).join("") || `<p class="muet">Aucun document déposé.</p>`}
-    <div class="boutons" style="margin-top:14px">
-      ${d.dossier !== "VALIDE" ? `<button class="bouton" id="valider">Valider le dossier (offre de lancement)</button>` : `<button class="bouton secondaire" id="invalider">Annuler la validation</button>`}
-      ${d.dossier !== "REFUSE" ? `<button class="bouton danger" id="refuser">Demander une correction</button>` : ""}
-    </div>`;
+/* Vérification pas à pas (07/12/2026, Vincent : « on ne sait pas comment vérifier des profils ») : la file des dossiers « À vérifier »,
+ * du plus ancien au plus récent ; d = un dossier précis (bouton de sa ligne ou de sa fiche). Écran : gestion-verification.js. */
+async function lancerVerification(d = null) {
+  onglet = "dossiers"; dessinerNav();
+  vue.innerHTML = `${titreBO()}<p class="bo-pied">Chargement du dossier…</p>`;
+  const tous = await dossiersCleaneurs().catch(() => []);
+  const file = tous.filter(x => x.dossier === "A_VERIFIER").sort((a, b) => new Date(a.dossier_soumis_le || a.cree_le) - new Date(b.dossier_soumis_le || b.cree_le));
+  const cible = d ? (tous.find(x => x.id === d.id) || d) : file[0];
+  if (!cible) { annoncer("Aucun dossier à vérifier pour l'instant."); filtreDossiers = "TOUS"; return listeDossiers(); }
+  const { ecranVerification } = await import("./gestion-verification.js");
+  if (onglet !== "dossiers") return;
+  await ecranVerification(vue, cible, {
+    restants: file.filter(x => x.id !== cible.id).length,
+    retour: () => { filtreDossiers = null; listeDossiers(); window.scrollTo(0, 0); },
+    fiche: x => { detailDossier(x); window.scrollTo(0, 0); },
+    suivant: () => { lancerVerification(); window.scrollTo(0, 0); },
+  });
+}
+
+/* Ouvrir une fiche depuis la recherche, une notification ou une liste (07/12/2026, lot 2). */
+async function ouvrirResultat(r) {
+  window.scrollTo(0, 0);
+  if (r.type === "cleaner") {
+    const d = (await dossiersCleaneurs().catch(() => [])).find(x => x.id === r.id);
+    if (d) return detailDossier(d);
+    const c = (await salariesCesu().catch(() => [])).find(x => x.id === r.id);
+    if (c) { onglet = "dossiers"; dessinerNav(); return ficheCesuDansDossiers(c, false); }
+    return ouvrirFicheClient(r.item);
+  }
+  if (r.type === "client") return ouvrirFicheClient(r.item);
+  if (r.type === "demande") {
+    const { data } = await supabase.from("demandes").select("*").eq("id", r.id).maybeSingle().then(x => x, () => ({ data: null }));
+    if (data) { onglet = "demandes"; dessinerNav(); return detail(data); }
+    annoncer("Cette demande n'a pas pu s'ouvrir.", { erreur: true }); return;
+  }
+  if (r.type === "formulaire") return aller("inscriptions", r.item?.type || "TOUS");
+}
+async function ouvrirFicheClient(compte) {
+  onglet = "comptes"; dessinerNav();
+  const { ficheClient } = await import("./gestion-fiche-client.js");
+  if (onglet !== "comptes") return;
+  await ficheClient(vue, compte, {
+    retour: () => { listeComptes(); window.scrollTo(0, 0); },
+    ouvrirDemande: d => { onglet = "demandes"; dessinerNav(); detail(d); window.scrollTo(0, 0); },
+    messagerie: (zone, personne, ouvrir) => blocMessagerieCleaneur(zone, personne, ouvrir),
+    apresSuppression: () => { oublierRecherche(); listeComptes(); },
+  });
+  window.scrollTo(0, 0);
+}
+/** Ce qu'ouvre une notification, dit sur sa ligne. */
+const cibleAlerte = n => { const t = `${n.titre || ""} ${n.texte || ""}`;
+  return n.reference ? "Voir la demande" : /dossier/i.test(n.titre || "") && /vérifier|envoy/i.test(n.titre || "") ? "Vérifier le dossier"
+    : /cesu/i.test(t) ? "Voir la fiche CESU" : /client|adresse|inscri|compte|rappel/i.test(n.titre || "") && (n.texte || "").includes(" · ") ? "Voir la fiche" : ""; };
+/** Notification → la personne concernée (07/12/2026). Les alertes n'ont pas d'identifiant : la personne est retrouvée par le nom
+ *  écrit au début du texte (« Lanto R · Particulier · … ») ; un seul résultat → sa fiche, sinon la recherche déjà tapée. */
+async function ouvrirAlerte(n) {
+  const titre = `${n.titre || ""}`, texte = `${n.texte || ""}`;
+  if (n.reference) {
+    const { data } = await supabase.from("demandes").select("*").eq("reference", n.reference).maybeSingle().then(x => x, () => ({ data: null }));
+    if (data) { onglet = "demandes"; dessinerNav(); window.scrollTo(0, 0); return detail(data); }
+  }
+  if (/dossier/i.test(titre) && /vérifier|envoy/i.test(titre)) return aller("verifier");
+  const qui = texte.split(" · ")[0].trim();
+  if (/cesu/i.test(`${titre} ${texte}`)) {
+    const c = qui ? (await salariesCesu().catch(() => [])).filter(x => chercher(qui, { cleaners: [x] }).length) : [];
+    if (c.length === 1) { onglet = "dossiers"; dessinerNav(); window.scrollTo(0, 0); return ficheCesuDansDossiers(c[0], false); }
+    return aller("cesu");
+  }
+  if (qui && qui.length >= 3 && /client|adresse|inscri|compte|rappel/i.test(titre)) {
+    const personnes = chercher(qui, await sourcesRecherche(), 20).filter(r => r.type === "client" || r.type === "cleaner");
+    if (personnes.length === 1) return ouvrirResultat(personnes[0]);
+    return ouvrirRecherche({ q: qui, ouvrir: ouvrirResultat });
+  }
+  const [rub] = rubriqueAlerte(n);
+  return rub ? aller(rub) : aller("notifications");
+}
+
+/* Fiche Cleaner (07/12/2026, lot 2) : en-tête avec l'action qui compte (vérifier, relancer, écrire), puis quatre onglets :
+ * Dossier (pièces), Profil (contact, secteur, SIRET, contrat, première mission, RC Pro), Missions, Messages. */
+async function detailDossier(d, { messagerie = false, pieces = false, brouillon = "", ongletFiche = "" } = {}) {
+  onglet = "dossiers"; dessinerNav();
+  const [docs, missions] = await Promise.all([documentsDe(d.id).catch(() => []),
+    supabase.from("demandes").select("*").eq("cleaneur_id", d.id).order("creneau", { ascending: false }).limit(200).then(r => r.data || [], () => [])]);
+  const m = manquesDossier(d, docs);
+  const ouvert = ongletFiche || (messagerie || brouillon ? "messages" : "dossier");
+  const etatPiece = { A_VERIFIER: "À vérifier", ACCEPTE: "Conforme", REFUSE: "À refaire" };
+  const classePiece = { A_VERIFIER: "A_VERIFIER", ACCEPTE: "VALIDE", REFUSE: "REFUSE" };
+  const relancable = ["BROUILLON", "REFUSE"].includes(d.dossier);
+  const principal = d.dossier === "A_VERIFIER" ? `<button type="button" class="bo-bouton-plein" data-act="verifier">Vérifier le dossier ›</button>`
+    : relancable ? `<button type="button" class="bo-bouton-plein" data-act="relancer">${icone("message")} Relancer ${esc(d.prenom || "")}</button>`
+    : `<button type="button" class="bo-bouton-plein" data-act="ecrire">${icone("message")} Écrire</button>`;
+  const secondaire = d.dossier === "A_VERIFIER" || relancable ? `<button type="button" class="bo-bouton-verre" data-act="ecrire">${icone("message")} Écrire</button>` : "";
+  const quand = x => x.creneau ? new Date(x.creneau).toLocaleDateString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit", year: "2-digit" }) : "Flexible";
+  const pieceLigne = x => `<li class="bo-piece"><span class="bo-etat ${classePiece[x.statut] || "BROUILLON"}">${etatPiece[x.statut] || x.statut}</span>
+      <span class="bo-piece-texte"><b>${esc(NOM_DOC[x.type] || x.type)}</b><small>Déposée le ${new Date(x.cree_le).toLocaleDateString("fr-FR")}${x.expire_le ? ` · valable jusqu'au ${new Date(x.expire_le).toLocaleDateString("fr-FR")}` : ""}${x.motif ? ` · motif : ${esc(x.motif)}` : ""}</small></span>
+      <span class="bo-piece-actions"><button type="button" class="bo-mini" data-voir="${esc(x.chemin)}">Voir</button>
+        ${x.statut !== "ACCEPTE" ? `<button type="button" class="bo-mini" data-doc-ok="${x.id}">Conforme</button>` : ""}
+        ${x.statut !== "REFUSE" ? `<button type="button" class="bo-mini danger" data-doc-non="${x.id}">À refaire</button>` : ""}</span></li>`;
+  const manque = [...m.pieces.filter(x => !m.refusees.includes(x)).map(x => `${x} : non déposée`), ...m.refusees.map(x => `${x} : à refaire`), ...m.infos.map(x => `${x} manquant`)];
+  vue.innerHTML = `<nav class="bo-fil" aria-label="Vous êtes ici"><button type="button" data-act="liste">Dossiers Cleaners</button><span aria-hidden="true">›</span><b>${esc(`${d.prenom || ""} ${d.nom || ""}`.trim() || d.email)}</b></nav>
+    <header class="bo-fiche-tete">
+      <div class="bo-fiche-identite"><span class="bo-fiche-avatar" aria-hidden="true">${esc((d.prenom || d.email || "?").charAt(0).toUpperCase())}</span>
+        <div><h1>${esc(`${d.prenom || ""} ${d.nom || ""}`.trim() || "Sans nom")}</h1>
+          <p class="bo-fiche-infos"><span class="bo-etat ${d.dossier}">${ETAT_DOSSIER[d.dossier] || "À compléter"}</span> Cleaner indépendant · ${esc(d.ville || "ville non renseignée")}${d.code_postal ? ` (${esc(d.code_postal)})` : ""}${d.zone_km ? ` · ${d.zone_km} km` : ""}</p>
+          <p class="bo-fiche-infos"><a href="mailto:${esc(d.email)}">${esc(d.email)}</a>${d.telephone ? ` · <a href="tel:${esc(d.telephone)}">${esc(d.telephone)}</a>` : ""} · inscrit le ${new Date(d.cree_le).toLocaleDateString("fr-FR")}${d.valide_le ? ` · validé le ${new Date(d.valide_le).toLocaleDateString("fr-FR")}` : ""}</p></div></div>
+      <div class="bo-fiche-actions">${principal}${secondaire}</div>
+    </header>
+    ${d.dossier_motif && d.dossier !== "VALIDE" ? `<p class="bo-motif-actuel">Correction demandée : ${esc(d.dossier_motif)}</p>` : ""}
+    <div class="bo-onglets-fiche" role="tablist" aria-label="Fiche du Cleaner">
+      ${[["dossier", `Dossier · ${docs.length} pièce${docs.length > 1 ? "s" : ""}`], ["profil", "Profil"], ["missions", `Missions · ${missions.length}`], ["messages", "Messages"]]
+        .map(([id, nom]) => `<button type="button" role="tab" data-onglet-fiche="${id}" aria-selected="${id === ouvert}" class="${id === ouvert ? "choisi" : ""}">${nom}</button>`).join("")}</div>
+    <section class="bo-panneau" data-panneau="dossier" ${ouvert === "dossier" ? "" : "hidden"}>
+      ${docs.length && d.dossier !== "A_VERIFIER" ? `<div class="bo-appel-action calme"><span class="bo-appel-ico">${icone("garantie")}</span>
+        <div><b>Vérifier les pièces une à une</b><span>Chaque pièce à côté de ses points de contrôle, puis la décision</span></div>
+        <button type="button" class="bo-bouton-verre" data-act="verifier">Revoir les pièces ›</button></div>` : ""}
+      ${manque.length && d.dossier !== "VALIDE" ? `<div class="bo-manques"><b>Ce qui manque</b><ul>${manque.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+      ${docs.length ? `<ul class="bo-pieces">${docs.map(pieceLigne).join("")}</ul>` : `<div class="bo-vide-bloc"><p><b>Aucune pièce déposée.</b></p><p>${esc(d.prenom || "Le Cleaner")} dépose ses pièces depuis son espace, rubrique « Mon dossier ».</p></div>`}
+      <details class="bo-replie bo-plus-actions"><summary>Autres actions sur le dossier</summary>
+        <div class="bo-plus-actions-boutons">${d.dossier !== "VALIDE" ? `<button type="button" class="bo-bouton-verre" id="valider">Valider sans vérifier pièce par pièce</button>` : `<button type="button" class="bo-bouton-verre" id="invalider">Annuler la validation</button>`}
+          ${d.dossier !== "REFUSE" ? `<button type="button" class="bo-bouton-verre bo-danger" id="refuser">Demander une correction</button>` : ""}</div></details>
+    </section>
+    <section class="bo-panneau" data-panneau="profil" ${ouvert === "profil" ? "" : "hidden"}>
+      <div class="carte"><dl class="detail-demande" style="margin:0">
+        <dt>Contact</dt><dd><a href="mailto:${esc(d.email)}">${esc(d.email)}</a>${d.telephone ? ` · <a href="tel:${esc(d.telephone)}">${esc(d.telephone)}</a>` : " · téléphone non renseigné"}</dd>
+        <dt>Secteur</dt><dd>${d.code_postal || d.ville ? `${esc(d.code_postal)} ${esc(d.ville)} · ${d.zone_km || "?"} km` : "non renseigné"}</dd>
+        <dt>SIRET</dt><dd>${d.siret ? `${esc(d.siret)} · <a href="https://annuaire-entreprises.data.gouv.fr/etablissement/${esc(d.siret)}" target="_blank" rel="noopener">voir dans l'annuaire des entreprises</a>` : "non renseigné"}</dd>
+        <dt>Registre officiel</dt><dd id="controle-siret">${d.siret ? "Vérification sur le registre officiel…" : "Aucun SIRET renseigné."}</dd>
+        <dt>Prestations</dt><dd>${(d.prestations || []).map(id => esc(rubrique(id)?.nom || id)).join(", ") || "aucune"}</dd>
+      </dl></div>
+      <div id="dossier-admin"></div>
+    </section>
+    <section class="bo-panneau" data-panneau="missions" ${ouvert === "missions" ? "" : "hidden"}>
+      ${missions.length ? `<div class="bo-tableau-boite"><table class="bo-tableau"><thead><tr><th>Statut</th><th>Date</th><th>Service</th><th>Client</th><th>Ville</th><th></th></tr></thead><tbody>
+        ${missions.map(x => `<tr data-mission="${x.id}" tabindex="0"><td><span class="bo-etat D-${groupeDemande(x.statut)}">${STATUTS[x.statut] || x.statut}</span></td><td>${quand(x)}</td>
+          <td>${esc(rubrique(x.rubrique_id)?.nom || x.rubrique_id)}<span class="bo-sous">${esc(x.reference)}</span></td><td>${esc(`${x.prenom || ""} ${x.nom || ""}`.trim() || "–")}</td><td>${esc(x.ville || "–")}</td>
+          <td class="bo-actions"><span class="bo-chevron" aria-hidden="true">›</span></td></tr>`).join("")}</tbody></table></div>`
+        : `<div class="bo-vide-bloc"><p><b>Aucune mission pour l'instant.</b></p><p>Les missions acceptées par ${esc(d.prenom || "ce Cleaner")} apparaîtront ici.</p></div>`}
+    </section>
+    <section class="bo-panneau" data-panneau="messages" ${ouvert === "messages" ? "" : "hidden"}><div id="messagerie-cleaneur"></div></section>`;
+  const panneau = id => {
+    vue.querySelectorAll("[data-onglet-fiche]").forEach(b => { const ok = b.dataset.ongletFiche === id; b.classList.toggle("choisi", ok); b.setAttribute("aria-selected", String(ok)); });
+    vue.querySelectorAll("[data-panneau]").forEach(p => { p.hidden = p.dataset.panneau !== id; });
+    if (id === "messages") vue.querySelector("#messagerie")?.setAttribute("open", "");
+  };
+  vue.querySelectorAll("[data-onglet-fiche]").forEach(b => b.onclick = () => panneau(b.dataset.ongletFiche));
+  if (!pieces) window.scrollTo(0, 0);
+  const recharger = async (ongletApres = "") => { const liste = await dossiersCleaneurs().catch(() => []); const n = liste.find(x => x.id === d.id);
+    const actuel = vue.querySelector("[data-onglet-fiche].choisi")?.dataset.ongletFiche; n ? detailDossier(n, { ongletFiche: ongletApres || actuel }) : listeDossiers(); };
+  const ecrire = async (texte = "") => { panneau("messages"); await blocMessagerieCleaneur(vue.querySelector("#messagerie-cleaneur"), d, true, texte); };
+  vue.querySelectorAll("[data-act]").forEach(b => b.onclick = () => ({ liste: () => listeDossiers(), verifier: () => lancerVerification(d),
+    relancer: () => ecrire(messageRelance(d, m)), ecrire: () => ecrire() })[b.dataset.act]());
   if (d.siret) verifierSiret(d.siret, d.prenom, d.nom).then(v => {
     const c = vue.querySelector("#controle-siret"); if (!c) return;
     const icones = { verifie: icone("valide"), non_diffusible: icone("alerte"), indisponible: icone("horloge") };
     c.innerHTML = `${icones[v.etat] || icone("alerte")} ${esc(MESSAGES_SIRET[v.etat] || v.etat)}${v.nomOfficiel ? ` · <b>${esc(v.nomOfficiel)}</b>` : ""}`;
   });
-  const recharger = async () => { const liste = await dossiersCleaneurs().catch(() => []); const n = liste.find(x => x.id === d.id); n ? detailDossier(n) : listeDossiers(); };
-  document.getElementById("retour").onclick = listeDossiers;
-  blocDossierAdmin(document.getElementById("dossier-admin"), d.id, recharger);
-  blocMessagerieCleaneur(document.getElementById("messagerie-cleaneur"), d, messagerie, brouillon).then(() => {
-    if (pieces) (document.getElementById("documents-dossier") || document.getElementById("messagerie-cleaneur"))?.scrollIntoView({ behavior: "smooth", block: "start" });
-  });
-  vue.querySelectorAll("[data-voir]").forEach(b => b.onclick = async () => { const f = window.open("", "_blank"); try { f.location = await lienDocument(b.dataset.voir); } catch { f?.close(); } });
-  vue.querySelectorAll("[data-doc-ok]").forEach(b => b.onclick = async () => { await deciderDocument(b.dataset.docOk, true).catch(e => alert(e.message)); recharger(); });
+  blocDossierAdmin(document.getElementById("dossier-admin"), d.id, () => recharger("profil"), { demanderMotif });
+  blocMessagerieCleaneur(vue.querySelector("#messagerie-cleaneur"), d, ouvert === "messages", brouillon);
+  vue.querySelectorAll("tr[data-mission]").forEach(tr => { const x = missions.find(y => y.id === tr.dataset.mission);
+    tr.onclick = () => { onglet = "demandes"; dessinerNav(); detail(x); window.scrollTo(0, 0); }; tr.onkeydown = e => { if (e.key === "Enter") tr.onclick(); }; });
+  vue.querySelectorAll("[data-voir]").forEach(b => b.onclick = async () => { const f = window.open("", "_blank"); try { f.location = await lienDocument(b.dataset.voir); } catch { f?.close(); annoncer("Document impossible à ouvrir pour l'instant.", { erreur: true }); } });
+  // Fenêtres maison (07/12/2026) à la place des fenêtres du navigateur ; un message confirme chaque action.
+  const erreur = e => annoncer(/sans_siret/.test(e?.message || "") ? "Ce Cleaner n'a pas encore de SIRET actif : il ne peut pas être validé." : `Action impossible : ${e?.message || "réessayez"}`, { erreur: true });
+  const { motifsRefus } = await import("./gestion-verification.js");
+  vue.querySelectorAll("[data-doc-ok]").forEach(b => b.onclick = async () => { try { await deciderDocument(b.dataset.docOk, true); annoncer("Pièce conforme"); } catch (e) { erreur(e); } recharger("dossier"); });
   vue.querySelectorAll("[data-doc-non]").forEach(b => b.onclick = async () => {
-    const motif = prompt("Motif du refus (visible par le Cleaneur) :", "Document illisible ou périmé");
+    const doc = docs.find(x => x.id === b.dataset.docNon);
+    const motif = await demanderMotif({ titre: `${NOM_DOC[doc?.type] || "Pièce"} à refaire`, texte: `Le motif s'affiche dans le dossier de ${esc(d.prenom || "ce Cleaner")}.`,
+      motifs: motifsRefus(doc?.type), bouton: "Marquer à refaire", aide: "Motif (visible par le Cleaner)" });
     if (motif === null) return;
-    await deciderDocument(b.dataset.docNon, false, motif).catch(e => alert(e.message)); recharger();
+    try { await deciderDocument(b.dataset.docNon, false, motif); annoncer("Pièce marquée à refaire"); } catch (e) { erreur(e); } recharger("dossier");
   });
   document.getElementById("valider")?.addEventListener("click", async () => {
-    if (!confirm("Valider ce dossier ? Tous ses documents sont acceptés et une place de l'offre de lancement lui est attribuée.")) return;
-    await deciderDossier(d.id, true).catch(e => alert(e.message)); recharger();
+    if (!await confirmer({ titre: `Valider le dossier de ${d.prenom || "ce Cleaner"} ?`, texte: "Toutes ses pièces sont acceptées et il ou elle peut recevoir des missions. Pour contrôler pièce par pièce, utilisez plutôt « Vérifier le dossier ».", bouton: "Valider le dossier" })) return;
+    try { await deciderDossier(d.id, true); annoncer("Dossier validé"); } catch (e) { erreur(e); } recharger();
   });
   document.getElementById("invalider")?.addEventListener("click", async () => {
-    if (!confirm("Annuler la validation ? Le dossier repasse « À corriger ».")) return;
-    await deciderDossier(d.id, false, "Validation annulée par l'équipe Cleaneroo.").catch(e => alert(e.message)); recharger();
+    if (!await confirmer({ titre: "Annuler la validation ?", texte: "Le dossier repasse « À corriger » : le Cleaner ne reçoit plus de missions tant qu'il n'est pas revalidé.", bouton: "Annuler la validation", danger: true, annuler: "Garder validé" })) return;
+    try { await deciderDossier(d.id, false, "Validation annulée par l'équipe Cleaneroo."); annoncer("Validation annulée"); } catch (e) { erreur(e); } recharger();
   });
   document.getElementById("refuser")?.addEventListener("click", async () => {
-    const motif = prompt("Que doit corriger le Cleaneur ? (visible dans son espace)", "");
+    const motif = await demanderMotif({ titre: "Demander une correction", texte: `Le texte s'affiche dans le dossier de ${esc(d.prenom || "ce Cleaner")} (« Mon dossier »).`, bouton: "Demander la correction", aide: "Ce qu'il faut corriger" });
     if (!motif) return;
-    await deciderDossier(d.id, false, motif).catch(e => alert(e.message)); recharger();
+    try { await deciderDossier(d.id, false, motif); annoncer("Correction demandée"); } catch (e) { erreur(e); } recharger();
   });
+  if (pieces) vue.querySelector(".bo-pieces")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 /* Ouverture des réservations (24/11/2026) : interrupteur unique, à la place de la date du 31 décembre 2026.
@@ -497,7 +664,8 @@ async function ecranOuverture() {
       : `<button type="button" class="bouton plein" data-ouvrir="oui" ${liste.length ? "disabled" : ""}>Ouvrir les réservations</button>`}</div>`;
   vue.querySelector("[data-ouvrir]").onclick = async e => {
     const oui = e.currentTarget.dataset.ouvrir === "oui";
-    if (!confirm(oui ? "Ouvrir les réservations et les paiements à tous ?" : "Fermer les réservations ? Plus aucune réservation ni aucun paiement ne sera possible.")) return;
+    if (!await confirmer(oui ? { titre: "Ouvrir les réservations ?", texte: "Les réservations et les paiements s'ouvrent à tous les clients.", bouton: "Ouvrir les réservations" }
+      : { titre: "Fermer les réservations ?", texte: "Plus aucune réservation ni aucun paiement ne sera possible.", bouton: "Fermer les réservations", danger: true })) return;
     const { data, error: err } = await supabase.rpc("ouvrir_reservations", { p_oui: oui });
     if (err || data !== "ok") { vue.querySelector("#erreur-ouverture").textContent = data?.startsWith?.("manque") ? "Il manque encore des informations (voir ci-dessus)." : "Échec : réessayez."; return; }
     ecranOuverture();
@@ -570,7 +738,7 @@ async function listeSupport() {
   vue.querySelectorAll("[data-rep-support]").forEach(f => f.onsubmit = async e => {
     e.preventDefault();
     const { error: er } = await supabase.rpc("repondre_support", { p_id: f.dataset.repSupport, p_statut: f.statut.value, p_reponse: f.reponse.value.trim() });
-    if (er) alert(er.message); else listeSupport();
+    if (er) annoncer(`Envoi impossible : ${er.message}`, { erreur: true }); else { annoncer("Réponse enregistrée et envoyée"); listeSupport(); }
   });
 }
 
@@ -601,11 +769,11 @@ async function listeLitiges() {
   brancherOnglets();
   vue.querySelectorAll("[data-decider-litige]").forEach(f => f.onsubmit = async e => {
     e.preventDefault();
-    if (!f.decision.value.trim()) { alert("Indiquez le motif de la décision : il est envoyé au client."); return; }
+    if (!f.decision.value.trim()) { annoncer("Indiquez le motif de la décision : il est envoyé au client.", { erreur: true }); f.decision.focus(); return; }
     f.querySelector("[type=submit]").disabled = true;
     const { error } = await supabase.rpc("decider_litige", { p_id: f.dataset.deciderLitige, p_statut: f.statut.value, p_decision: f.decision.value.trim(),
       p_montant_c: Math.round((Number(f.montant.value) || 0) * 100) });
-    if (error) { alert(error.message); f.querySelector("[type=submit]").disabled = false; return; }
+    if (error) { annoncer(`Décision impossible : ${error.message}`, { erreur: true }); f.querySelector("[type=submit]").disabled = false; return; }
     listeLitiges();
   });
 }
@@ -630,7 +798,7 @@ async function liste() {
   const charge = chargerCompteurs().catch(() => null);
   dessinerNav();
   if (onglet === "accueil") {
-    const r = await ecranAccueil(vue, { aller, actif: () => onglet === "accueil" });
+    const r = await ecranAccueil(vue, { aller, actif: () => onglet === "accueil", ouvrirAlerte, libelleAlerte: cibleAlerte, chercher: () => ouvrirRecherche({ ouvrir: ouvrirResultat }) });
     majClocheBO(r?.nonLues);
     return;
   }
@@ -684,19 +852,19 @@ async function listeComptes() {
     && (!q || `${c.email} ${c.prenom || ""} ${c.nom || ""}`.toLowerCase().includes(q)));
   const date = d => d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "–";
   vue.innerHTML = `${titreBO()}
-    <p class="bo-explication">Tous les comptes créés sur le site. <b>Supprimer</b> efface le compte et ses données personnelles : l'adresse e-mail peut ensuite être réutilisée pour une nouvelle inscription. Les demandes et messages passés sont conservés, sans nom. Les comptes administrateurs ne peuvent pas être supprimés ici.</p>
+
     <div class="bo-barre">
       <div class="bo-filtres">${FILTRES_C.map(([id, nom, nb]) => `<button type="button" data-filtre-compte="${id}" class="${filtreComptes === id ? "choisi" : ""}">${nom}<b>${nb}</b></button>`).join("")}</div>
       <label class="bo-recherche">${icone("recherche")}<input type="search" id="recherche-comptes" placeholder="E-mail ou nom" value="${esc(rechercheComptes)}" aria-label="Rechercher un compte"></label>
     </div>
     ${visibles.length ? `<div class="bo-tableau-boite"><table class="bo-tableau">
       <thead><tr><th>Compte</th><th>Rôle</th><th>Connexion</th><th>Créé le</th><th>Dernière visite</th><th>Demandes</th><th></th></tr></thead><tbody>
-      ${visibles.map(c => `<tr>
+      ${visibles.map(c => `<tr data-compte="${c.id}" tabindex="0">
         <td><b>${esc(c.email || "–")}</b>${(c.prenom || c.nom) ? `<span class="bo-sous">${esc(`${c.prenom || ""} ${c.nom || ""}`.trim())}</span>` : ""}</td>
         <td>${ROLE_COMPTE[c.role] || "Sans profil"}</td>
         <td>${c.fournisseur === "google" ? "Google" : c.fournisseur === "apple" ? "Apple" : "E-mail"}${c.email_confirme ? "" : ` <span class="bo-etat A_VERIFIER">Non confirmé</span>`}</td>
         <td>${date(c.cree_le)}</td><td>${date(c.derniere_connexion)}</td><td>${c.nb_demandes || 0}</td>
-        <td class="bo-actions">${c.role === "admin" ? `<span class="bo-sous">Protégé</span>` : `<button type="button" class="bo-mini danger" data-supprimer-compte="${c.id}" data-email="${esc(c.email || "")}" data-demandes="${c.nb_demandes || 0}">Supprimer</button>`}</td></tr>`).join("")}</tbody></table></div>
+        <td class="bo-actions">${c.role === "admin" ? `<span class="bo-sous">Protégé</span>` : `<button type="button" class="bo-mini danger" data-supprimer-compte="${c.id}" data-email="${esc(c.email || "")}" data-demandes="${c.nb_demandes || 0}">Supprimer</button>`}<span class="bo-chevron" aria-hidden="true">›</span></td></tr>`).join("")}</tbody></table></div>
       <p class="bo-pied">${visibles.length} ${visibles.length > 1 ? "comptes" : "compte"} affiché${visibles.length > 1 ? "s" : ""} sur ${comptes.length}</p>`
       : `<div class="bo-vide-bloc"><p><b>Aucun compte ne correspond.</b></p><p>${comptes.length} comptes en tout.</p></div>`}`;
   brancherOnglets();
@@ -704,15 +872,18 @@ async function listeComptes() {
   const champ = document.getElementById("recherche-comptes");
   let minuteur;
   champ.oninput = () => { clearTimeout(minuteur); minuteur = setTimeout(() => { rechercheComptes = champ.value; listeComptes().then(() => { const c = document.getElementById("recherche-comptes"); c?.focus(); c?.setSelectionRange(c.value.length, c.value.length); }); }, 250); };
-  vue.querySelectorAll("[data-supprimer-compte]").forEach(bt => bt.onclick = async () => {
+  // Ligne = la fiche de la personne (07/12/2026) : Cleaner → fiche Cleaner, sinon fiche client.
+  vue.querySelectorAll("tr[data-compte]").forEach(tr => { const ouvrir = e => { if (e.target.closest("[data-supprimer-compte], a")) return;
+      const c = comptes.find(x => x.id === tr.dataset.compte); ouvrirResultat({ type: c?.role === "cleaneur" ? "cleaner" : "client", id: c?.id, item: c }); };
+    tr.onclick = ouvrir; tr.onkeydown = e => { if (e.key === "Enter") ouvrir(e); }; });
+  vue.querySelectorAll("[data-supprimer-compte]").forEach(bt => bt.onclick = async e => {
+    e.stopPropagation();
     const email = bt.dataset.email, nb = +bt.dataset.demandes;
-    const saisie = prompt(`Supprimer définitivement le compte ${email} ?\n\nSon profil, ses documents et ses logements seront effacés. Cette action est irréversible.${nb ? `\nSes ${nb} demande(s) resteront dans l'historique, sans nom.` : ""}\n\nPour confirmer, tapez l'adresse e-mail du compte :`);
-    if (saisie === null) return;
-    if (saisie.trim().toLowerCase() !== email.toLowerCase()) { alert("L'adresse saisie ne correspond pas : rien n'a été supprimé."); return; }
+    if (!await confirmerEnTapant({ titre: `Supprimer le compte ${email} ?`, texte: `Son profil, ses documents et ses logements seront effacés. C'est définitif.${nb ? ` Ses ${nb} demande(s) resteront dans l'historique, sans nom.` : ""}`, attendu: email })) return;
     bt.disabled = true; bt.textContent = "Suppression…";
     const { error } = await supabase.rpc("admin_supprimer_compte", { p_id: bt.dataset.supprimerCompte });
-    if (error) { alert(error.message); bt.disabled = false; bt.textContent = "Supprimer"; return; }
-    listeComptes();
+    if (error) { annoncer(`Suppression impossible : ${error.message}`, { erreur: true }); bt.disabled = false; bt.textContent = "Supprimer"; return; }
+    annoncer(`Compte ${email} supprimé`); oublierRecherche(); listeComptes();
   });
 }
 
@@ -778,48 +949,110 @@ async function listeDemandes() {
   vue.querySelectorAll("tr[data-id]").forEach(tr => { tr.onclick = e => ouvrir(tr, e); tr.onkeydown = e => { if (e.key === "Enter") ouvrir(tr, e); }; });
 }
 
+/* Fiche demande (07/12/2026, lot 4 ; Vincent : « on ne sait pas quoi cliquer ») : le déroulé de la prestation, le client et le
+ * Cleaner avec leur fiche, et seulement les actions utiles à l'étape où elle en est. Les étapes de la mission (en route, sur place,
+ * début, fin) sont posées par l'appli du Cleaner ; l'avance manuelle reste possible, à part, pour les cas exceptionnels. */
+const FRISE = [["VERIFICATION", "Reçue"], ["PUBLIEE", "En ligne"], ["CONFIRMEE", "Cleaner trouvé"], ["EN_ROUTE", "En route"], ["SUR_PLACE", "Sur place"],
+  ["EN_COURS", "Ménage en cours"], ["A_VALIDER", "À valider par le client"], ["TERMINEE", "Terminée"]];
 async function detail(d) {
-  const r = rubrique(d.rubrique_id);
-  const det = d.details || {};
-  const acces = d.acces || {};
+  if (!d) return listeDemandes();
+  onglet = "demandes"; dessinerNav();
+  const r = rubrique(d.rubrique_id) || { nom: d.rubrique_id || "Prestation", icone: "calendrier", taches: [] };
+  const det = d.details || {}, acces = d.acces || {}, et = d.etapes || {};
   const datePassee = d.statut === "VERIFICATION" && d.creneau && new Date(d.creneau) < new Date();
-  const urls = await Promise.all((d.photos || []).map(async p => (await supabase.storage.from("photos-demandes").createSignedUrl(p, 3600)).data?.signedUrl));
+  const [urls, cleaners] = await Promise.all([
+    Promise.all((d.photos || []).map(async p => (await supabase.storage.from("photos-demandes").createSignedUrl(p, 3600)).data?.signedUrl).map(x => x.catch(() => null))),
+    d.cleaneur_id ? dossiersCleaneurs().catch(() => []) : Promise.resolve([])]);
+  const cleaner = cleaners.find(x => x.id === d.cleaneur_id) || null;
   const taches = (r.taches || []).filter(t => (det.taches || []).includes(t.id)).map(t => t.nom);
-  vue.innerHTML = `<button class="lien-bouton" id="retour">‹ Toutes les demandes</button>
-    <h1>${icone(r.icone)} ${r.nom}</h1><div class="trait-corail"></div>
-    <p class="muet">${esc(d.reference)} · reçue le ${dateLongue(new Date(d.cree_le))} · <span class="tampon">${STATUTS[d.statut]}</span></p>
-    <div class="carte"><dl class="detail-demande" style="margin:0">
-      <dt>Client</dt><dd>${esc(d.prenom)} ${esc(d.nom)} · <a href="tel:${esc(d.telephone)}">${esc(d.telephone)}</a> · <a href="mailto:${esc(d.email)}">${esc(d.email)}</a> · espace ${esc(d.espace)}</dd>
-      <dt>Adresse</dt><dd>${esc(d.rue)}, ${esc(d.code_postal)} ${esc(d.ville)}</dd>
-      <dt>Créneau</dt><dd>${d.creneau ? `${dateLongue(new Date(d.creneau))} à ${heure(new Date(d.creneau).getHours())}` : "Flexible (7 jours)"} · ${d.choix_cleaneur === "directe" ? "réservation directe" : "candidatures"}</dd>
-      <dt>Accès</dt><dd>${ACCUEIL[d.accueil] || d.accueil}${acces.nom ? ` · ${esc(acces.nom)} ${esc(acces.telephone)}` : ""}${acces.emplacement ? ` · ${esc(acces.emplacement)}` : ""}${acces.code ? ` · code : ${esc(acces.code)}` : ""}</dd>
-      <dt>Estimation</dt><dd>${d.sur_devis ? "Sur devis" : euros(d.estimation_c)} · ${duree(d.duree_min)}${d.nombre_cleaneurs === 2 ? " · 2 Cleaneurs" : ""}${d.credit_impot_c ? ` · crédit d'impôt ${euros(d.credit_impot_c)}` : ""}</dd>
-      ${d.sur_devis ? "" : (() => { const frais = Number(det.fraisServiceC) || 0, remise = Number(d.remise_parrainage_c) || 0, cagnotte = Number(d.cagnotte_c) || 0;
-        return `<dt>Total à payer par le client</dt><dd>${euros(d.estimation_c + frais - remise - cagnotte)}${frais ? ` · dont frais de service ${euros(frais)} (${det.fraisServicePct || 0} %)` : ""}${remise ? ` · remise de parrainage −${euros(remise)}` : ""}${cagnotte ? ` · cagnotte −${euros(cagnotte)}` : ""}</dd>`; })()}
-      <dt>Détail</dt><dd>${(det.lignes || []).map(l => `${esc(l.libelle)} : ${euros(l.montantC)}`).join("<br>") || "—"}</dd>
-      ${taches.length ? `<dt>Tâches</dt><dd>${taches.map(esc).join(", ")}</dd>` : ""}
-      ${(det.tachesPerso || []).length ? `<dt>Demandes particulières</dt><dd>${det.tachesPerso.map(esc).join(" · ")}</dd>` : ""}
-      ${d.remarque ? `<dt>Précision du client</dt><dd>${esc(d.remarque)}</dd>` : ""}
-      ${urls.length ? `<dt>Photos</dt><dd class="photos-admin">${urls.filter(Boolean).map(u => `<a href="${u}" target="_blank"><img src="${u}" alt=""></a>`).join("")}</dd>` : ""}
-    </dl></div>
-    <label class="champ" style="margin-top:14px">Notes internes<textarea id="notes" rows="3">${esc(d.notes_admin)}</textarea></label>
-    <div class="boutons" style="margin-top:8px">
-      ${SUIVANT[d.statut] && !datePassee ? `<button class="bouton" id="avancer">Passer à « ${STATUTS[SUIVANT[d.statut]]} »</button>` : ""}
-      <button class="bouton secondaire" id="enregistrer">Enregistrer les notes</button>
-      ${!["TERMINEE", "ANNULEE"].includes(d.statut) ? `<button class="bouton danger" id="annuler">Annuler la demande</button>` : ""}
-    </div>
-    ${datePassee ? `<p class="erreur" style="margin-top:8px">La date de cette demande est déjà passée : elle ne peut plus être mise en ligne. Annulez-la (le client n'est pas facturé).</p>` : ""}
-`;
-  const maj = async champs => {
+  const heureDe = iso => iso ? new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+  const quandDe = d.creneau ? `${dateLongue(new Date(d.creneau))} à ${heure(new Date(d.creneau).getHours(), new Date(d.creneau).getMinutes())}` : "Flexible (7 jours)";
+  const frais = Number(det.fraisServiceC) || 0, remise = Number(d.remise_parrainage_c) || 0, cagnotte = Number(d.cagnotte_c) || 0;
+  const iActuel = FRISE.findIndex(([st]) => st === d.statut);
+  const heures = { VERIFICATION: d.cree_le, EN_ROUTE: et.en_route, SUR_PLACE: et.sur_place, EN_COURS: et.debut, A_VALIDER: et.fin };
+  const frise = d.statut === "ANNULEE" ? `<div class="bo-frise-annulee">${icone("alerte")} Demande annulée</div>`
+    : `<ol class="bo-frise">${FRISE.map(([st, lib], i) => `<li class="${i < iActuel ? "fait" : i === iActuel ? "actuelle" : ""}"><span class="bo-frise-point" aria-hidden="true">${i < iActuel ? "✓" : ""}</span>
+        <span>${lib}${heures[st] && i <= iActuel ? `<small>${heureDe(heures[st])}</small>` : ""}</span></li>`).join("")}</ol>`;
+  // L'action qui compte, selon l'étape.
+  const proche = d.creneau && new Date(d.creneau) - Date.now() < 48 * 36e5;
+  const conseil = { VERIFICATION: datePassee ? ["urgent", "La date est passée : la demande ne peut plus être mise en ligne. Annulez-la (le client n'est pas facturé)."] : ["urgent", "Vérifiez la demande (adresse, prestation, prix), puis mettez-la en ligne : les Cleaners du secteur la verront."],
+    PUBLIEE: proche ? ["urgent", "Moins de 48 h et toujours aucun Cleaner : relancez les Cleaners du secteur ou prévenez le client."] : ["", "En ligne : en attente qu'un Cleaner l'accepte."],
+    CONFIRMEE: ["", "Un Cleaner a accepté : la suite se fait dans son appli (en route, sur place, début, fin)."], EN_ROUTE: ["", "Le Cleaner est en route."], SUR_PLACE: ["", "Le Cleaner est sur place."],
+    EN_COURS: ["", "Ménage en cours."], A_VALIDER: ["important", "Ménage terminé : le client doit valider (validation automatique sans réclamation). Relancez-le si besoin."],
+    TERMINEE: ["", "Prestation terminée et validée."], ANNULEE: ["", "Demande annulée."] }[d.statut] || ["", ""];
+  const principal = d.statut === "VERIFICATION" && !datePassee ? `<button type="button" class="bo-bouton-plein" data-act="en-ligne">${icone("valide")} Mettre en ligne</button>`
+    : datePassee ? `<button type="button" class="bo-bouton-verre bo-danger" data-act="annuler">Annuler la demande</button>`
+    : d.statut === "A_VALIDER" ? `<button type="button" class="bo-bouton-plein" data-act="ecrire-client">${icone("message")} Relancer le client</button>` : "";
+  const nomClient = `${d.prenom || ""} ${d.nom || ""}`.trim() || "Client";
+  vue.innerHTML = `<nav class="bo-fil" aria-label="Vous êtes ici"><button type="button" data-act="liste">Demandes</button><span aria-hidden="true">›</span><b>${esc(d.reference)}</b></nav>
+    <header class="bo-fiche-tete">
+      <div class="bo-fiche-identite"><span class="bo-fiche-avatar demande" aria-hidden="true">${icone(r.icone || "calendrier")}</span>
+        <div><h1>${esc(r.nom)}</h1>
+          <p class="bo-fiche-infos"><span class="bo-etat D-${groupeDemande(d.statut)}">${STATUTS[d.statut] || d.statut}</span>${d.prelancement ? `<span class="bo-type">Pré-réservation</span>` : ""} ${esc(d.reference)} · ${esc(quandDe)}</p>
+          <p class="bo-fiche-infos">${esc(d.ville || "")}${d.code_postal ? ` (${esc(d.code_postal)})` : ""} · ${d.sur_devis ? "sur devis" : `${euros(d.estimation_c)} · ${duree(d.duree_min)}`}${d.nombre_cleaneurs === 2 ? " · 2 Cleaners" : ""} · reçue le ${new Date(d.cree_le).toLocaleDateString("fr-FR")}</p></div></div>
+      <div class="bo-fiche-actions">${principal}</div>
+    </header>
+    <p class="bo-conseil ${conseil[0]}">${conseil[1]}</p>
+    ${frise}
+    <div class="bo-demande-grille">
+      <div class="bo-demande-principal">
+        <section class="carte"><h2 class="bo-carte-titre">Prestation</h2><dl class="detail-demande" style="margin:0">
+          <dt>Créneau</dt><dd>${esc(quandDe)} · ${d.choix_cleaneur === "directe" ? "réservation directe" : "candidatures des Cleaners"}</dd>
+          <dt>Estimation</dt><dd>${d.sur_devis ? "Sur devis" : euros(d.estimation_c)} · ${duree(d.duree_min)}${d.credit_impot_c ? ` · crédit d'impôt ${euros(d.credit_impot_c)}` : ""}</dd>
+          ${d.sur_devis ? "" : `<dt>Total payé par le client</dt><dd>${euros(d.estimation_c + frais - remise - cagnotte)}${frais ? ` · dont frais de service ${euros(frais)} (${det.fraisServicePct || 0} %)` : ""}${remise ? ` · parrainage −${euros(remise)}` : ""}${cagnotte ? ` · cagnotte −${euros(cagnotte)}` : ""}</dd>`}
+          <dt>Détail</dt><dd>${(det.lignes || []).map(l => `${esc(l.libelle)} : ${euros(l.montantC)}`).join("<br>") || "—"}</dd>
+          ${taches.length ? `<dt>Tâches</dt><dd>${taches.map(esc).join(", ")}</dd>` : ""}
+          ${(det.tachesPerso || []).length ? `<dt>Demandes particulières</dt><dd>${det.tachesPerso.map(esc).join(" · ")}</dd>` : ""}
+          ${d.remarque ? `<dt>Précision du client</dt><dd>${esc(d.remarque)}</dd>` : ""}
+          ${urls.filter(Boolean).length ? `<dt>Photos</dt><dd class="photos-admin">${urls.filter(Boolean).map(u => `<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt=""></a>`).join("")}</dd>` : ""}
+        </dl></section>
+        <section class="carte"><h2 class="bo-carte-titre">Notes internes</h2>
+          <textarea id="notes" rows="3" aria-label="Notes internes (visibles seulement par l'équipe)" placeholder="Visibles seulement par l'équipe Cleaneroo">${esc(d.notes_admin)}</textarea>
+          <button type="button" class="bo-bouton-verre" data-act="notes" style="margin-top:8px">Enregistrer les notes</button></section>
+        <div id="messagerie-demande"></div>
+      </div>
+      <aside class="bo-demande-cote">
+        <section class="carte bo-personne"><h2 class="bo-carte-titre">Client</h2>
+          <b>${esc(nomClient)}</b><span class="bo-sous">espace ${esc(d.espace || "particulier")}</span>
+          ${d.telephone ? `<a href="tel:${esc(d.telephone)}">${esc(d.telephone)}</a>` : ""}${d.email ? `<a href="mailto:${esc(d.email)}">${esc(d.email)}</a>` : ""}
+          <div class="bo-personne-boutons">${d.client_id ? `<button type="button" class="bo-mini" data-act="fiche-client">Voir la fiche ›</button><button type="button" class="bo-mini" data-act="ecrire-client">Écrire</button>` : ""}</div></section>
+        <section class="carte bo-personne"><h2 class="bo-carte-titre">Cleaner</h2>
+          ${cleaner ? `<b>${esc(`${cleaner.prenom || ""} ${cleaner.nom || ""}`.trim())}</b><span class="bo-sous">${ETAT_DOSSIER[cleaner.dossier] || ""}${cleaner.ville ? ` · ${esc(cleaner.ville)}` : ""}</span>
+            ${cleaner.telephone ? `<a href="tel:${esc(cleaner.telephone)}">${esc(cleaner.telephone)}</a>` : ""}
+            <div class="bo-personne-boutons"><button type="button" class="bo-mini" data-act="fiche-cleaner">Voir la fiche ›</button><button type="button" class="bo-mini" data-act="ecrire-cleaner">Écrire</button></div>`
+            : d.cleaneur_id ? `<span class="bo-sous">Cleaner attribué (fiche introuvable)</span>` : `<span class="bo-manque">Aucun Cleaner pour l'instant</span>`}</section>
+        <section class="carte bo-personne"><h2 class="bo-carte-titre">Adresse et accès</h2>
+          <span>${esc(d.rue || d.adresse || "")}${d.rue || d.adresse ? "<br>" : ""}${esc(d.code_postal || "")} ${esc(d.ville || "")}</span>
+          <span class="bo-sous">${esc(ACCUEIL[d.accueil] || d.accueil || "")}${acces.nom ? ` · ${esc(acces.nom)} ${esc(acces.telephone || "")}` : ""}${acces.emplacement ? ` · ${esc(acces.emplacement)}` : ""}${acces.code ? ` · code : ${esc(acces.code)}` : ""}</span></section>
+        <details class="bo-replie bo-plus-actions"><summary>Autres actions</summary><div class="bo-plus-actions-boutons">
+          ${SUIVANT[d.statut] && !datePassee && d.statut !== "VERIFICATION" ? `<button type="button" class="bo-bouton-verre" data-act="avancer">Passer à « ${STATUTS[SUIVANT[d.statut]]} »</button>` : ""}
+          ${!["TERMINEE", "ANNULEE"].includes(d.statut) && !datePassee ? `<button type="button" class="bo-bouton-verre bo-danger" data-act="annuler">Annuler la demande</button>` : ""}
+          ${["TERMINEE", "ANNULEE"].includes(d.statut) ? `<span class="bo-sous">Aucune action : la demande est ${d.statut === "TERMINEE" ? "terminée" : "annulée"}.</span>` : ""}</div></details>
+      </aside>
+    </div>`;
+  const maj = async (champs, message) => {
     const { error } = await supabase.from("demandes").update(champs).eq("id", d.id);
-    if (error) return alert(messageErreur(error));
+    if (error) { annoncer(messageErreur(error), { erreur: true }); return; }
+    if (message) annoncer(message);
     const { data } = await supabase.from("demandes").select("*").eq("id", d.id).single();
-    detail(data);
+    oublierRecherche(); detail(data || { ...d, ...champs });
   };
-  document.getElementById("retour").onclick = liste;
-  document.getElementById("enregistrer").onclick = () => maj({ notes_admin: document.getElementById("notes").value });
-  document.getElementById("avancer")?.addEventListener("click", () => maj({ statut: SUIVANT[d.statut], notes_admin: document.getElementById("notes").value }));
-  document.getElementById("annuler")?.addEventListener("click", () => confirm("Annuler cette demande ?") && maj({ statut: "ANNULEE" }));
+  const notes = () => vue.querySelector("#notes")?.value ?? d.notes_admin;
+  const ecrire = personne => blocMessagerieCleaneur(vue.querySelector("#messagerie-demande"), personne, true);
+  const actions = {
+    liste: () => { listeDemandes(); window.scrollTo(0, 0); },
+    "en-ligne": async () => { if (await confirmer({ titre: "Mettre la demande en ligne ?", texte: "Elle devient visible des Cleaners du secteur, qui peuvent l'accepter.", bouton: "Mettre en ligne" })) maj({ statut: "PUBLIEE", notes_admin: notes() }, "Demande mise en ligne"); },
+    annuler: async () => { if (await confirmer({ titre: `Annuler la demande ${d.reference} ?`, texte: datePassee ? "La date est passée : le client n'est pas facturé." : "Le client et le Cleaner éventuel sont prévenus par l'application.", bouton: "Annuler la demande", danger: true, annuler: "Garder la demande" })) maj({ statut: "ANNULEE", notes_admin: notes() }, "Demande annulée"); },
+    avancer: async () => { if (await confirmer({ titre: `Passer à « ${STATUTS[SUIVANT[d.statut]]} » ?`, texte: "D'habitude, c'est l'appli du Cleaner qui fait avancer la mission. À utiliser seulement pour corriger un oubli.", bouton: "Passer à l'étape suivante" })) maj({ statut: SUIVANT[d.statut], notes_admin: notes() }, `Demande passée à « ${STATUTS[SUIVANT[d.statut]]} »`); },
+    notes: () => maj({ notes_admin: notes() }, "Notes enregistrées"),
+    "fiche-client": async () => { const c = ((await sourcesRecherche().catch(() => null))?.comptes || []).find(x => x.id === d.client_id);
+      ouvrirFicheClient(c || { id: d.client_id, prenom: d.prenom, nom: d.nom, email: d.email, role: "client" }); },
+    "fiche-cleaner": () => { detailDossier(cleaner); window.scrollTo(0, 0); },
+    "ecrire-client": () => ecrire({ id: d.client_id, prenom: d.prenom || "le client" }),
+    "ecrire-cleaner": () => ecrire(cleaner),
+  };
+  vue.querySelectorAll("[data-act]").forEach(b => b.onclick = () => actions[b.dataset.act]?.());
+  window.scrollTo(0, 0);
 }
 
 /** Notifications des administrateurs (02/12/2026) : toutes les alertes, non lues d'abord ; clic = lue + rubrique concernée. */
@@ -840,7 +1073,7 @@ async function ecranNotifications() {
       <button type="button" class="bo-plus${nonLues.length ? "" : " bo-plus-droite"}" id="essai-email" title="Les alertes partent aussi par e-mail à toute l'équipe">M'envoyer un e-mail d'essai</button></div>
     <p class="bo-explication" id="retour-essai" hidden></p>
     ${liste.length ? `<div class="bo-tableau-boite"><table class="bo-tableau"><thead><tr><th>Reçue</th><th>Notification</th><th>Rubrique</th><th></th></tr></thead><tbody>
-      ${liste.map(n => { const [rub] = rubriqueAlerte(n); const nom = RUBRIQUES_BO.find(x => x[0] === rub)?.[1] || "";
+      ${liste.map(n => { const [rub] = rubriqueAlerte(n); const nom = cibleAlerte(n) || RUBRIQUES_BO.find(x => x[0] === rub)?.[1] || "";
         return `<tr data-notif="${esc(n.id)}" data-rubrique="${rub}" tabindex="0"${n.lu ? ' class="bo-lue"' : ""}>
         <td class="bo-m-plein">${n.lu ? "" : `<span class="bo-point-nonlu" aria-label="non lue"></span>`}${quand(n.cree_le)}</td>
         <td class="bo-m-plein"><b>${esc(n.titre)}</b>${n.texte ? `<span class="bo-sous">${esc(n.texte)}</span>` : ""}</td>
@@ -862,7 +1095,7 @@ async function ecranNotifications() {
     const ouvrir = async e => {
       if (e.target.closest("[data-lu]")) { await marquer([tr.dataset.notif]); majClocheBO(); return ecranNotifications(); }
       await marquer([tr.dataset.notif]); majClocheBO();
-      if (tr.dataset.rubrique) aller(tr.dataset.rubrique);
+      ouvrirAlerte(toutes.find(x => String(x.id) === tr.dataset.notif) || {});
     };
     tr.onclick = ouvrir; tr.onkeydown = e => { if (e.key === "Enter") ouvrir(e); };
   });

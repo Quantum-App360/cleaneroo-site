@@ -1,0 +1,11 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='600' height='760' viewBox='0 0 600 760'>
+<defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#E9F1F3'/><stop offset='1' stop-color='#D5E3E7'/></linearGradient></defs>
+<rect width='600' height='760' fill='url(#g)'/>
+<path d='M300 150c-70 0-118 54-118 132 0 46 16 86 40 112 20 22 48 36 78 36s58-14 78-36c24-26 40-66 40-112 0-78-48-132-118-132z' fill='#B9887A'/>
+<path d='M178 262c-6-92 54-150 122-150 76 0 132 50 128 150-20-38-52-62-92-70-30 24-84 36-158 70z' fill='#3E2C27'/>
+<circle cx='256' cy='292' r='9' fill='#2B2120'/><circle cx='344' cy='292' r='9' fill='#2B2120'/>
+<path d='M268 360c18 14 46 14 64 0' stroke='#7A4E44' stroke-width='7' fill='none' stroke-linecap='round'/>
+<path d='M92 760c14-150 96-228 208-228s194 78 208 228z' fill='#2B6E7E'/>
+<path d='M262 520l38 54 38-54' fill='#E9F1F3'/>
+<text x='300.0' y='380.0' font-family='Helvetica, Arial, sans-serif' font-size='66' font-weight='800' fill='#C2452A' fill-opacity='.13' text-anchor='middle' transform='rotate(-24 300.0 380.0)'>SPÉCIMEN · DÉMO</text><text x='300.0' y='736' font-family='Helvetica, Arial, sans-serif' font-size='18' fill='#fff' text-anchor='middle'>Photo dessinée · démonstration Cleaneroo</text>
+</svg>

@@ -962,6 +962,45 @@ egal("guide vidéo Cleaneur retiré (26/11, nouvelles vidéos à venir)", guideV
   egal("simulateur : pas d'avertissement TVA sous le seuil", !!d.querySelector(".note-tva"), false);
   d.remove();
 }
+// Back-office : vérification pas à pas d'un dossier Cleaner (07/12/2026)
+{
+  const V = await import("./assets/js/gestion-verification.js");
+  const doc = (type, statut = "A_VERIFIER", jours = 0, motif = "") => ({ id: `${type}-${jours}`, type, statut, motif, cree_le: new Date(Date.UTC(2026, 11, 1 + jours)).toISOString(), chemin: `x/${type}.jpg` });
+  const d = { prenom: "Ana", nom: "Test", siret: "12345678900060", telephone: "06", ville: "Gap", prestations: ["home"] };
+  const e1 = V.etapesVerification([doc("siret"), doc("identite", "REFUSE", 0, "flou"), doc("identite", "A_VERIFIER", 2), doc("sap")]);
+  egal("vérification : 5 pièces obligatoires dans l'ordre, puis les facultatives", e1.map(e => e.type).join(","), "identite,photo_identite,siret,urssaf,rc_pro,sap");
+  egal("vérification : la pièce la plus récente de chaque type", e1[0].doc.statut, "A_VERIFIER");
+  egal("vérification : pièce non déposée = « manquante »", V.etatEtape(e1[1]), "manquante");
+  const b1 = V.bilanVerification(e1, d);
+  egal("vérification : pas de validation tant qu'une pièce reste à vérifier", b1.peutValider, false);
+  const toutes = V.etapesVerification(V.ORDRE_PIECES.map(t => doc(t, "ACCEPTE")));
+  egal("vérification : tout conforme + SIRET = validable", V.bilanVerification(toutes, d).peutValider, true);
+  egal("vérification : sans SIRET, pas de validation", V.bilanVerification(toutes, { ...d, siret: "" }).peutValider, false);
+  const e2 = V.etapesVerification([...["identite", "photo_identite", "siret"].map(t => doc(t, "ACCEPTE")), doc("rc_pro", "REFUSE", 0, "Date de fin dépassée")]);
+  const t2 = V.texteCorrection(e2, d);
+  egal("vérification : la correction cite la pièce refusée et son motif", t2.includes("Assurance RC Pro : à refaire (Date de fin dépassée)"), true);
+  egal("vérification : la correction cite la pièce non déposée", t2.includes("Attestation de vigilance URSSAF : à déposer"), true);
+  egal("vérification : motif limité à 500 caractères", V.texteCorrection(e2, d).length <= 500, true);
+  egal("vérification : points de contrôle avec le SIRET du dossier", V.pointsControle("siret", d).some(p => p.includes("123 456 789 00060")), true);
+  egal("vérification : motifs de refus prêts pour chaque pièce", V.ORDRE_PIECES.every(t => V.motifsRefus(t).length >= 4), true);
+  egal("vérification : message de correction en liste", V.messageCorrection(d, "A ; B").includes("- A\n- B"), true);
+}
+// Back-office : recherche globale (07/12/2026)
+{
+  const R = await import("./assets/js/gestion-recherche.js");
+  const src = { cleaners: [{ id: "c1", prenom: "Ana", nom: "Martin", email: "ana@x.fr", telephone: "06 12 34 56 78", ville: "Embrun", code_postal: "05200", siret: "12345678900060", dossier: "A_VERIFIER" }],
+    comptes: [{ id: "c1", prenom: "Ana", nom: "Martin", email: "ana@x.fr", role: "cleaneur" }, { id: "k1", prenom: "Paul", nom: "Durand", email: "paul@x.fr", role: "client", nb_demandes: 2 }],
+    demandes: [{ id: "d1", reference: "CLN-42", statut: "PUBLIEE", rubrique_id: "home", prenom: "Paul", nom: "Durand", ville: "Gap", code_postal: "05000" }],
+    formulaires: [{ id: "f1", type: "rappel", prenom: "Marc", nom: "T", telephone: "0601020304", ville: "Gap" }] };
+  egal("recherche : sans accents ni majuscules", R.chercher("ANA", src)[0]?.id, "c1");
+  egal("recherche : un Cleaner n'apparaît qu'une fois (pas aussi comme compte)", R.chercher("ana", src).length, 1);
+  egal("recherche : téléphone tapé avec ou sans espaces", R.chercher("0612345678", src)[0]?.type, "cleaner");
+  egal("recherche : par référence de demande", R.chercher("cln-42", src)[0]?.type, "demande");
+  egal("recherche : client puis ses demandes", R.chercher("paul", src).map(r => r.type).join(","), "client,demande");
+  egal("recherche : formulaire de rappel", R.chercher("marc gap", src)[0]?.type, "formulaire");
+  egal("recherche : tous les mots doivent correspondre", R.chercher("ana gap", src).length, 0);
+  egal("recherche : vide = aucun résultat", R.chercher("  ", src).length, 0);
+}
 // Linge (26/11/2026, Michael) : avec un lavage, « Lancer et étendre le linge » est incluse, jamais facturée en double
 {
   const { etapesDe: ed } = await import("./assets/js/estimation.js");
@@ -1238,9 +1277,12 @@ egal("guide vidéo Cleaneur retiré (26/11, nouvelles vidéos à venir)", guideV
   egal("Démo : adresse d'un cadre", E.adresseEcran("pro", "volume", E.ecransEspace("pro")[1]), "/index.html?demo=pro&situation=volume&cadre=1&onglet=planning&espace=pro#/compte/pro");
   egal("Démo : 5 situations", Object.keys(D.SITUATIONS).join(","), "nouveau,verification,actif,volume,probleme");
   const nv = D.baseDemo("nouveau"), vo = D.baseDemo("volume"), pb = D.baseDemo("probleme"), ve = D.baseDemo("verification");
-  egal("Démo : tout juste inscrit = aucun logement ni demande", `${nv.biens.length}/${nv.demandes.length}/${nv.documents_cleaneur.length}`, "0/0/0");
+  // Pièces du Cleaner de la démo (les autres sont celles des Cleaners fictifs du back-office, 07/12/2026).
+  const siennes = base => base.documents_cleaneur.filter(x => x.cleaneur_id === D.profilDemo("cleaneur").id);
+  egal("Démo : tout juste inscrit = aucun logement ni demande", `${nv.biens.length}/${nv.demandes.length}/${siennes(nv).length}`, "0/0/0");
+  egal("Démo : back-office fictif = 2 dossiers à vérifier avec leurs pièces", nv.cleaneurs_admin.filter(c => c.dossier === "A_VERIFIER").length === 2 && nv.documents_cleaneur.some(x => x.cleaneur_id === "demo-c-ana"), true);
   egal("Démo : gros volume = conciergerie de 200 logements", vo.biens.filter(b => b.espace_demo === "pro").length, 203);
-  egal("Démo : vérification = demandes en vérification, pièces à vérifier", ve.demandes.every(d => d.statut === "VERIFICATION") && ve.documents_cleaneur.every(d => d.statut === "A_VERIFIER"), true);
+  egal("Démo : vérification = demandes en vérification, pièces à vérifier", ve.demandes.every(d => d.statut === "VERIFICATION") && siennes(ve).every(d => d.statut === "A_VERIFIER"), true);
   egal("Démo : problème = litige et paiement refusé", pb.demandes.some(d => d.litige_demo) && pb.notifications.some(n => n.titre === "Paiement refusé"), true);
   egal("Démo : Cleaner en vérification", D.profilDemo("cleaneur", "verification").dossier, "A_VERIFIER");
   egal("Démo : Cleaner suspendu dans la situation problème", !!D.profilDemo("cleaneur", "probleme").banni_le, true);

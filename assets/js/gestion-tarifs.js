@@ -6,6 +6,7 @@ import { REGLES, euros } from "./regles.js";
 import { RUBRIQUES, ELEMENTS_TEXTILES, formulesPour, packsPour, TYPES_LIEU } from "./catalogue.js";
 import { calculer, entreeEstimation } from "./estimation.js";
 import { appliquerTarifs, valeursDuCode, versionTarifs, chargerTarifs } from "./tarifs.js";
+import { confirmer, annoncer } from "./gestion-dialogue.js";   // fenêtres maison du back-office (07/12/2026)
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const eur = c => (Math.round(c) / 100).toFixed(2).replace(/\.00$/, "");
@@ -125,7 +126,7 @@ export async function ecranTarifs(vue, titre) {
   f.onsubmit = async e => {
     e.preventDefault();
     if (!brouillon || pub.disabled) return;
-    if (!confirm("Publier ces tarifs ? Ils s'appliquent tout de suite aux nouvelles demandes.")) return;
+    if (!await confirmer({ titre: "Publier ces tarifs ?", texte: "Ils s'appliquent tout de suite aux nouvelles demandes ; les demandes déjà enregistrées gardent leur prix.", bouton: "Publier" })) return;
     pub.disabled = true;
     const { data, error } = await supabase.rpc("publier_tarifs", { p_donnees: brouillon, p_note: f.note.value.trim() });
     if (error || !data) { res.insertAdjacentHTML("beforeend", `<p class="erreur">Publication refusée : ${esc(error?.message || "droits d'administration requis")}</p>`); pub.disabled = false; return; }
@@ -134,9 +135,9 @@ export async function ecranTarifs(vue, titre) {
   };
   vue.querySelectorAll("[data-revenir]").forEach(b => b.onclick = async () => {
     const h = historique.find(x => String(x.version) === b.dataset.revenir);
-    if (!h || !confirm(`Republier la version ${h.version} ? Elle devient une nouvelle version en vigueur.`)) return;
+    if (!h || !await confirmer({ titre: `Republier la version ${h.version} ?`, texte: "Elle devient une nouvelle version en vigueur.", bouton: "Republier" })) return;
     const { error } = await supabase.rpc("publier_tarifs", { p_donnees: h.donnees, p_note: `Retour à la version ${h.version}` });
-    if (error) { alert(error.message); return; }
+    if (error) { annoncer(`Publication refusée : ${error.message}`, { erreur: true }); return; }
     await chargerTarifs(supabase); ecranTarifs(vue, titre);
   });
 }

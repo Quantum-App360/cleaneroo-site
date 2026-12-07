@@ -1,0 +1,19 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='856' height='540' viewBox='0 0 856 540'>
+<defs><linearGradient id='f' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#E4F2F6'/><stop offset='1' stop-color='#F6EFE4'/></linearGradient></defs>
+<rect width='856' height='540' rx='28' fill='url(#f)' stroke='#9DB7BF' stroke-width='3'/>
+<rect x='0' y='0' width='856' height='70' rx='28' fill='#2B6E7E'/><rect x='0' y='40' width='856' height='30' fill='#2B6E7E'/>
+<text x='34' y='46' font-family='Helvetica, Arial, sans-serif' font-size='26' font-weight='800' fill='#fff' letter-spacing='2'>PIÈCE D'IDENTITÉ · SPÉCIMEN</text>
+<rect x='34' y='100' width='210' height='262' rx='14' fill='#CFDDE2' stroke='#8FA9B1' stroke-width='2'/>
+<circle cx='139' cy='200' r='52' fill='#8FA9B1'/><path d='M59 352c8-72 48-104 80-104s72 32 80 104z' fill='#8FA9B1'/>
+<g font-family='Helvetica, Arial, sans-serif' fill='#24414A'>
+<text x='280' y='122' font-size='17' fill='#5E7880'>NOM</text><text x='280' y='152' font-size='30' font-weight='800'>DÉMO</text>
+<text x='280' y='196' font-size='17' fill='#5E7880'>PRÉNOMS</text><text x='280' y='226' font-size='28' font-weight='700'>SPÉCIMEN</text>
+<text x='280' y='270' font-size='17' fill='#5E7880'>NÉ(E) LE</text><text x='280' y='298' font-size='24' font-weight='700'>01.01.1990</text>
+<text x='560' y='270' font-size='17' fill='#5E7880'>VALABLE JUSQU'AU</text><text x='560' y='298' font-size='24' font-weight='700'>01.01.2032</text>
+<text x='280' y='342' font-size='17' fill='#5E7880'>N° DU DOCUMENT</text><text x='280' y='370' font-size='24' font-weight='700' letter-spacing='3'>DEMO12345</text>
+</g>
+<rect x='34' y='400' width='788' height='74' rx='10' fill='#fff' fill-opacity='.6'/>
+<text x='52' y='432' font-family='Courier New, monospace' font-size='21' fill='#3D5A62' letter-spacing='3'>IDFRADEMO&lt;&lt;SPECIMEN&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</text>
+<text x='52' y='460' font-family='Courier New, monospace' font-size='21' fill='#3D5A62' letter-spacing='3'>DEMO12345&lt;&lt;9001011F3201015&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</text>
+<text x='428.0' y='270.0' font-family='Helvetica, Arial, sans-serif' font-size='95' font-weight='800' fill='#C2452A' fill-opacity='.13' text-anchor='middle' transform='rotate(-24 428.0 270.0)'>SPÉCIMEN · DÉMO</text><text x='428.0' y='522' font-family='Helvetica, Arial, sans-serif' font-size='15' fill='#6B7F86' text-anchor='middle'>Document fictif · démonstration Cleaneroo · aucune valeur</text>
+</svg>

@@ -140,6 +140,44 @@ function biensEnVolume() {
     codePostal: "05000", ville: "Gap", surface: 18 + (i % 4) * 4, chambres: 1, sdb: 1, espace_demo: "hotellerie" }));
   return [...pro, ...hotel];
 }
+/** Back-office fictif (07/12/2026) : quelques Cleaners en attente pour essayer la vérification pas à pas. Leurs pièces sont des
+ *  spécimens dessinés (assets/img/demo), marqués « SPÉCIMEN · DÉMO » : aucune donnée réelle. Seul l'espace admin les voit. */
+const PIECES_DEMO = { identite: "demo/doc-identite.svg", photo_identite: "demo/doc-photo.svg", siret: "demo/doc-siret.svg", urssaf: "demo/doc-urssaf.pdf", rc_pro: "demo/doc-rc-pro.svg" };
+function cleanersAdminDemo() {
+  const c = (id, prenom, ville, code_postal, dossier, extra = {}) => ({ id, prenom, nom: "Démo", email: `${prenom.toLowerCase().normalize("NFD").replace(/[^a-z]/g, "")}.demo@exemple.fr`,
+    telephone: "0600000000", code_postal, ville, siret: "12345678900060", prestations: ["home", "rental"], zone_km: 20, dossier, dossier_motif: "", dossier_soumis_le: null,
+    valide_le: null, cree_le: jour(-8), contrat_signe_le: jour(-3), rc_pro_activites: null, ...extra });
+  return [
+    c("demo-c-ana", "Ana", "Embrun", "05200", "A_VERIFIER", { dossier_soumis_le: jour(-2, 18), cree_le: jour(-6) }),
+    c("demo-c-hugo", "Hugo", "Gap", "05000", "A_VERIFIER", { dossier_soumis_le: jour(-1, 11), cree_le: jour(-4), prestations: ["home", "windows"], contrat_signe_le: null }),
+    c("demo-c-lea", "Léa", "Briançon", "05100", "BROUILLON", { telephone: "", siret: "", prestations: [], contrat_signe_le: null, cree_le: jour(-9) }),
+    c("demo-c-sami", "Sami", "Savines-le-Lac", "05160", "REFUSE", { dossier_soumis_le: jour(-8, 9), cree_le: jour(-12), dossier_motif: "Assurance RC Pro : à refaire (Date de fin dépassée)" }),
+  ];
+}
+/** Comptes et alertes du back-office fictif (07/12/2026) : pour essayer la recherche, les fiches et les notifications. */
+function comptesAdminDemo(base) {
+  const nb = id => (base.demandes || []).filter(d => d.client_id === id || d.cleaneur_id === id).length;
+  const compte = (id, prenom, role, extra = {}) => ({ id, email: `${prenom.toLowerCase().normalize("NFD").replace(/[^a-z]/g, "")}.demo@exemple.fr`, role, prenom, nom: "Démo",
+    cree_le: jour(-15), derniere_connexion: jour(-1, 18), email_confirme: true, fournisseur: "email", nb_demandes: nb(id), ...extra });
+  return [compte(ID, "Camille", "client", { email: "camille.demo@exemple.fr", cree_le: jour(-20), derniere_connexion: jour(0, 8) }),
+    compte("demo-client-paul", "Paul", "client", { cree_le: jour(-3), derniere_connexion: jour(-3, 10) }),
+    compte("demo-client-ines", "Inès", "client", { cree_le: jour(-2), email_confirme: false, derniere_connexion: null, fournisseur: "google" }),
+    ...(base.cleaneurs_admin || cleanersAdminDemo()).map(c => compte(c.id, c.prenom, "cleaneur", { email: c.email, cree_le: c.cree_le })),
+    compte("demo-admin", "Admin", "admin", { email: "admin.demo@exemple.fr", cree_le: jour(-30) })];
+}
+const ALERTES_ADMIN_DEMO = () => [
+  { id: "demo-a1", destinataire: ID, espace: "client", type: "alerte", niveau: "urgent", titre: "Adresse client à vérifier", lu: false, archivee_le: null, reference: null, cree_le: jour(0, 7),
+    texte: "Paul D · Conciergerie · Embrun (05200) · adresse non localisée : couverture par un Cleaner à vérifier à la main" },
+  { id: "demo-a2", destinataire: ID, espace: "client", type: "alerte", niveau: "urgent", titre: "Client sans Cleaner à proximité", lu: false, archivee_le: null, reference: null, cree_le: jour(-1, 16),
+    texte: "Inès D · Briançon (05100) · Entreprise · Cleaner le plus proche à 48 km : Cleaner à référencer dans ce secteur" }];
+function piecesAdminDemo() {
+  const p = (cleaneur_id, type, statut = "A_VERIFIER", motif = "") => ({ id: `demo-p-${cleaneur_id.slice(7)}-${type}`, cleaneur_id, type, statut, motif, cree_le: jour(-2, 17), expire_le: null, chemin: PIECES_DEMO[type] });
+  return [...["identite", "photo_identite", "siret", "urssaf", "rc_pro"].map(t => p("demo-c-ana", t)),
+    ...["identite", "photo_identite", "siret", "rc_pro"].map(t => p("demo-c-hugo", t)),   // Hugo : attestation URSSAF pas encore déposée
+    p("demo-c-lea", "identite"),
+    ...["identite", "photo_identite", "siret", "urssaf"].map(t => p("demo-c-sami", t, "ACCEPTE")), p("demo-c-sami", "rc_pro", "REFUSE", "Date de fin dépassée")];
+}
+
 /** Base fictive commune à tous les espaces affichés dans l'onglet, selon la situation choisie. */
 export function baseDemo(situation = "actif") {
   const vide = situation === "nouveau";
@@ -168,11 +206,14 @@ export function baseDemo(situation = "actif") {
   if (situation === "probleme") notifications.push(
     { id: "demo-n2", destinataire: ID, espace: "client", type: "paiement", niveau: "urgent", titre: "Paiement refusé", texte: "Votre banque a refusé le paiement de la réservation DEMO-104. Mettez à jour votre moyen de paiement.", cree_le: jour(0, 7), lu: false, archivee_le: null, reference: "DEMO-104" },
     { id: "demo-n3", destinataire: ID, espace: "cleaneur", type: "alerte", niveau: "urgent", titre: "Compte suspendu", texte: "Votre compte Cleaner est suspendu après un nouvel avertissement. Contactez le support.", cree_le: jour(-1, 18), lu: false, archivee_le: null, reference: null });
+  notifications.push(...ALERTES_ADMIN_DEMO());   // alertes du back-office fictif (lues seulement par l'espace admin)
   const statutDoc = situation === "verification" ? "A_VERIFIER" : "ACCEPTE";   // statuts réels : A_VERIFIER, ACCEPTE, REFUSE (compte.js)
   return {
     biens: biens.map(b => ({ id: b.id, client_id: ID, espace_demo: b.espace_demo, donnees: b })),
     demandes, notifications,
-    documents_cleaneur: vide ? [] : ["identite", "siret", "rc_pro", "urssaf", "photo_identite"].map((type, i) => ({ id: `demo-doc${i}`, cleaneur_id: ID, type, statut: statutDoc, motif: "", cree_le: jour(-15), expire_le: jour(300), chemin: "demo" })),
+    documents_cleaneur: [...(vide ? [] : ["identite", "siret", "rc_pro", "urssaf", "photo_identite"].map((type, i) => ({ id: `demo-doc${i}`, cleaneur_id: ID, type, statut: statutDoc, motif: "", cree_le: jour(-15), expire_le: jour(300), chemin: "demo" }))),
+      ...piecesAdminDemo()],
+    cleaneurs_admin: cleanersAdminDemo(),
     periodes_fermees: [], factures: [], avis: [], messages: [],
   };
 }
@@ -212,6 +253,7 @@ export function clientDemo() {
     mes_avertissements: S === "probleme" && cleaner ? { banni: true, nombre: 3, maximum: 2 } : { banni: false, nombre: 0 },
   };
   const visible = (table, r) => {
+    if (table === "documents_cleaneur" && DEMO !== "admin") return r.cleaneur_id === ID;   // « Mon dossier » : ses pièces seulement
     const e = espacesVus();
     if (!e || !("espace_demo" in r)) return true;
     if (table === "biens" || table === "demandes") return e.includes(r.espace_demo);
@@ -239,7 +281,7 @@ export function clientDemo() {
       get(o, k) {
         if (k === "then") return (ok, ko) => {
           if (op) { appliquer(table, op, valeur, filtres); signalerEcriture(table); return Promise.resolve({ data: null, error: null }).then(ok, ko); }
-          const rows = table === "profils" ? [JSON.parse(JSON.stringify(P))] : JSON.parse(JSON.stringify(lignes(lireBase(), table, filtres)));
+          const rows = table === "profils" ? (filtres.some(([c, v]) => c === "id" && String(v) !== String(P.id)) ? [] : [JSON.parse(JSON.stringify(P))]) : JSON.parse(JSON.stringify(lignes(lireBase(), table, filtres)));
           return Promise.resolve(unique ? { data: rows[0] ?? null, error: null } : { data: rows, error: null, count: rows.length }).then(ok, ko);
         };
         if (k === "single" || k === "maybeSingle") return () => { unique = true; return q; };
@@ -256,8 +298,17 @@ export function clientDemo() {
   const DYNAMIQUES = {
     reservations_ouvertes: () => reservationsDemo(),
     // Back-office fictif : le Cleaner de la démo est le seul Cleaner inscrit.
-    dossiers_cleaneurs: () => [{ ...profilDemo("cleaneur", S), email: "cleaner.demo@cleaneroo.fr", nb_documents: 5 }],
-    mes_notifications: () => lireBase().notifications.filter(n => DEMO === "tout" || n.espace === (cleaner ? "cleaneur" : "client")),
+    dossiers_cleaneurs: () => [{ ...profilDemo("cleaneur", S), email: "cleaner.demo@cleaneroo.fr", nb_documents: 5 }, ...(DEMO === "admin" ? lireBase().cleaneurs_admin || cleanersAdminDemo() : [])],
+    infos_dossier: a => { const c = (lireBase().cleaneurs_admin || []).find(x => x.id === a?.p_cleaneur);
+      return { mission_test: "A_PLANIFIER", mission_test_motif: "", rc_pro_activites: c ? c.rc_pro_activites : ["domicile", "vitres"],
+        contrat_version: (c ? c.contrat_signe_le : true) ? "2026-12-d" : null, contrat_signe_le: c ? c.contrat_signe_le : jour(-18) }; },
+    mes_notifications: () => lireBase().notifications.filter(n => (DEMO === "admin" || !String(n.id).startsWith("demo-a")) && (DEMO === "tout" || n.espace === (cleaner ? "cleaneur" : "client"))),
+    admin_liste_comptes: () => DEMO === "admin" ? comptesAdminDemo(lireBase()) : [],
+    // Back-office fictif : chiffres de l'accueil et points d'ouverture, comme en vrai avant le lancement (07/12/2026).
+    tableau_prelancement: () => DEMO === "admin" ? { totaux: { particulier: 2, entreprise: 1, cleaneur: 5 }, dossiers: {},
+      jours: Array.from({ length: 30 }, (_, i) => ({ jour: jour(i - 29).slice(0, 10), clients: i % 9 === 3 ? 1 : 0, cleaneurs: i % 7 === 2 ? 1 : 0 })),
+      secteurs: [{ ville: "Briançon", clients: 1, attente: 1, valides: 0, en_cours: 0 }, { ville: "Gap", clients: 1, attente: 0, valides: 1, en_cours: 0 }], incidents: [], sentinelle: { le: jour(0, 6), ok: true } } : null,
+    manques_ouverture: () => DEMO === "admin" ? ["raison_sociale", "siret", "stripe"] : [],
     missions_disponibles: () => cleaner && P.dossier === "VALIDE" && S !== "probleme" ? lireBase().demandes.filter(d => d.statut === "PUBLIEE" && !d.cleaneur_id) : [],
     mes_missions: () => cleaner && S !== "probleme" ? lireBase().demandes.filter(d => d.cleaneur_id === ID && !["TERMINEE", "ANNULEE"].includes(d.statut)) : [],
     suivi_demande: a => lireBase().demandes.filter(d => d.reference === a?.p_reference),
@@ -294,11 +345,25 @@ export function clientDemo() {
       if (nom === "prendre_mission") return { data: majDemande(args?.p_reference, { cleaneur_id: ID, statut: "CONFIRMEE" }) ? "ok" : "deja_prise", error: null };
       if (nom === "avancer_mission") { majDemande(args?.p_reference, { statut: args?.p_statut }); return { data: "ok", error: null }; }
       if (nom in DYNAMIQUES) return { data: copie(DYNAMIQUES[nom](args)), error: null };
+      if (DEMO === "admin" && ["decider_document", "decider_dossier_cleaneur", "definir_activites_rc_pro"].includes(nom)) {
+        const T = lireBase(); T.cleaneurs_admin = T.cleaneurs_admin || cleanersAdminDemo();
+        if (nom === "decider_document") { const x = (T.documents_cleaneur || []).find(r => r.id === args?.p_id);
+          if (x) { x.statut = args.p_accepte ? "ACCEPTE" : "REFUSE"; x.motif = args.p_accepte ? "" : String(args.p_motif || "").slice(0, 500); } }
+        const c = T.cleaneurs_admin.find(r => r.id === (args?.p_id || args?.p_cleaneur));
+        if (nom === "decider_dossier_cleaneur" && c) {
+          if (args.p_valide && !String(c.siret || "")) return { data: null, error: { message: "sans_siret" } };
+          Object.assign(c, { dossier: args.p_valide ? "VALIDE" : "REFUSE", dossier_motif: args.p_valide ? "" : String(args.p_motif || "").slice(0, 500), valide_le: args.p_valide ? new Date().toISOString() : null });
+          if (args.p_valide) for (const r of T.documents_cleaneur || []) if (r.cleaneur_id === c.id && r.statut === "A_VERIFIER") Object.assign(r, { statut: "ACCEPTE", motif: "" });
+        }
+        if (nom === "definir_activites_rc_pro" && c) c.rc_pro_activites = args?.p_activites || null;
+        sauver(T, "documents_cleaneur");   // pas de message « simulée » : la décision se voit tout de suite à l'écran
+        return { data: null, error: null };
+      }
       if (/^(proposer|reserver|payer|annuler|signer|soumettre|envoyer|marquer|tout_|maj_|enregistrer|ajouter|supprimer|creer|valider|decider|noter)/.test(nom)) { signalerEcriture(); return { data: "ok", error: null }; }
       if (nom in RPC) return { data: copie(RPC[nom]), error: null };
       return { data: /^(mes_|missions|liste|demandes_|mon_historique|avis_|admin_)/.test(nom) ? [] : null, error: null };
     },
-    storage: { from: () => ({ upload: async () => { signalerEcriture(); return { data: { path: "demo" }, error: null }; }, createSignedUrl: async () => ({ data: { signedUrl: "/assets/img/logo-complet-nuit.png" }, error: null }),
+    storage: { from: () => ({ upload: async () => { signalerEcriture(); return { data: { path: "demo" }, error: null }; }, createSignedUrl: async chemin => ({ data: { signedUrl: /^demo\/[\w.-]+$/.test(chemin || "") ? `/assets/img/${chemin}` : "/assets/img/logo-complet-nuit.png" }, error: null }),
       getPublicUrl: () => ({ data: { publicUrl: "/assets/img/logo-complet-nuit.png" } }), remove: async () => ({ error: null }) }) },
     functions: { invoke: async () => ({ data: {}, error: null }) },
     channel: () => { const c = { on: () => c, subscribe: () => c, unsubscribe: () => {} }; return c; }, removeChannel: () => {},
