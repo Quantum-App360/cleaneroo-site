@@ -6,10 +6,11 @@
 // La date, l'heure et la fréquence sont reprises telles quelles dans la réservation ; le prix exact se calcule à l'étape suivante.
 import { RUBRIQUES, rubrique, FREQUENCES } from "./catalogue.js";
 import { afficherCarte, chercherAdresse, maPosition, adresseDe } from "./cartes.js";
-import { secteurCouvert, secteursPublics, rejoindreAttente, cleaneursPublics, reputationCleaneur, renfortsDe } from "./donnees.js";
+import { secteurCouvert, secteursPublics, rejoindreAttente, cleaneursPublics, reputationCleaneur, renfortsDe, cleaneurForme } from "./donnees.js";
 import { blocReputation } from "./reputation.js";
 import { preremplir, reserverAvecCleaneur } from "./reserver.js";
 import { badgeNiveau } from "./niveaux.js";
+import { imgBadge } from "./badges-visuels.js";
 import { blocEtat, afficherToast } from "./commun.js";
 import { icone } from "./icones.js";
 import { reservationsFermees, REGLES, dateCourte } from "./regles.js";
@@ -55,7 +56,7 @@ const joursTxt = c => (c.prochains_jours || []).slice(0, 4).map(j => `<span clas
 /** Carte courte d'un Cleaneur dans la liste des résultats. */
 export const carteCleaneur = c => `<button type="button" class="carte-cleaneur-mini" data-fiche="${esc(c.cleaneur_id)}" aria-haspopup="dialog">
     <span class="avatar-cleaneur" aria-hidden="true">${esc((c.prenom || "?").charAt(0).toUpperCase())}</span>
-    <span class="corps"><b>${esc(nomCleaneur(c))}${c.pro ? ` <span class="badge marque">Pro</span>` : ""}</b>
+    <span class="corps"><b>${esc(nomCleaneur(c))}${c.pro ? ` <span class="badge marque">${imgBadge("pro", 16)}Pro</span>` : ""}</b>
       <span class="petit">${noteTxt(c)} · ${c.realisees} ${tr(c.realisees > 1 ? "prestations" : "prestation")} · ${distanceTxt(c)}</span>
       ${(c.prochains_jours || []).length ? `<span class="jours-cleaneur">${joursTxt(c)}</span>` : ""}</span>
     <span class="aller" aria-hidden="true">›</span></button>`;
@@ -70,7 +71,7 @@ function ficheCleaneur(c, rubriqueId) {
       <button type="button" class="lien-bouton fiche-fermer" data-fermer-fiche>${tr("Fermer")}</button>
       <header class="fiche-tete"><span class="avatar-cleaneur grand" aria-hidden="true">${esc((c.prenom || "?").charAt(0).toUpperCase())}</span>
         <div><h2 id="titre-fiche">${esc(nomCleaneur(c))}</h2>
-          <p class="fiche-badges">${c.pro ? `<span class="badge marque">${tr("Cleaneur Pro")}</span>` : ""}${badgeNiveau(c.niveau)}<span class="badge succes">${icone("garantie")} ${tr("Dossier vérifié")}</span></p></div></header>
+          <p class="fiche-badges">${c.pro ? `<span class="badge marque">${imgBadge("pro")}${tr("Cleaneur Pro")}</span>` : ""}${badgeNiveau(c.niveau)}<span class="badge succes">${imgBadge("verifie")} ${tr("Dossier vérifié")}</span></p></div></header>
       <div class="fiche-chiffres">
         <div><b>${c.note ? String(c.note).replace(".", ",") : "–"}</b><span>${c.note ? `${c.nb_avis} ${tr("avis")}` : tr("Pas encore d'avis")}</span></div>
         <div><b>${c.realisees}</b><span>${tr(c.realisees > 1 ? "prestations réalisées" : "prestation réalisée")}</span></div>
@@ -207,7 +208,13 @@ export function brancherCarteClient(vue) {
     renfortsDe(c.cleaneur_id).catch(() => 0).then(n => {
       const b = fiche.querySelector(".fiche-badges");
       if (!n || !b?.isConnected) return;
-      b.insertAdjacentHTML("beforeend", `<span class="badge corail" title="${tr("Missions de renfort : a remplacé un autre Cleaneur au dernier moment")}">${icone("repeter")} ${tr("Renfort")} · ${n}</span>`);
+      b.insertAdjacentHTML("beforeend", `<span class="badge corail" title="${tr("Missions de renfort : a remplacé un autre Cleaneur au dernier moment")}">${imgBadge("renfort")} ${tr("Renfort")} · ${n}</span>`);
+    });
+    // Badge « Formé » (08/12/2026) : Socle Cleaneroo validé (fonction cleaneur_forme ; absente : rien d'affiché).
+    cleaneurForme(c.cleaneur_id).catch(() => false).then(oui => {
+      const b = fiche.querySelector(".fiche-badges");
+      if (!oui || !b?.isConnected) return;
+      b.insertAdjacentHTML("beforeend", `<span class="badge forme" title="${tr("Formation Socle Cleaneroo validée : méthode, produits, sécurité, relation client")}">${imgBadge("forme")} ${tr("Formé")}</span>`);
     });
     // Réputation détaillée (lot 7) : répartition, critères, satisfaction, avis récents.
     reputationCleaneur(c.cleaneur_id).catch(() => null).then(rep => {

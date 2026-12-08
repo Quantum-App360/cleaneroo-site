@@ -50,7 +50,7 @@ export async function pageBadge(vue, code) {
   const photos = Array.isArray(b.photos) ? b.photos : [];
   vue.innerHTML = `<section class="bloc badge-page"><div class="etroit">
     <div class="carte badge-controle${etat !== "actif" ? " inactif" : ""}">
-      <img src="/assets/img/logo-marque.svg?v=3" alt="" width="88" height="88">
+      ${etat === "actif" ? `<img class="img-badge-logement" src="/assets/img/badges/logement-256.webp" alt="" width="104" height="104">` : `<img src="/assets/img/logo-marque.svg?v=3" alt="" width="88" height="88">`}
       ${enteteBadge(b)}
       ${etat === "actif" ? `<div class="badge-chiffres">
         <div><b>${b.menages_90j}</b><span>${tr("ménages contrôlés en 90 jours")}</span></div>

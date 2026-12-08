@@ -3,6 +3,7 @@
 import { REGLES, euros, dateLongue, revenuCleaneurC, seuilRentabiliteProC, finOffreLancement, joursOffreLancement } from "./regles.js";
 import { traduire, tr, LOCALE } from "./langue.js";
 import { supabase } from "./donnees.js";
+import { imgBadge } from "./badges-visuels.js";
 
 const pct = pb => `${pb / 100} %`;
 const eurosRonds = c => euros(c).replace(/,00\s*€$/, " €");
@@ -51,7 +52,7 @@ export function blocFormulesCleaneur(p = null) {
       ${joursOffreLancement() > 0 ? `<span class="petit">${tr("Plus que")} ${joursOffreLancement()} ${tr("jours pour s'inscrire · sans limite de places")}</span>` : ""}</div>` : ""}
     <div class="cartes-formules">${formulesCleaneur().map(([id, nom, prix, com, plus, moins]) => `
       <div class="formule-cleaneur${id === "pro" ? " pro" : ""}${actuelle === id ? " actuelle" : ""}">
-        ${id === "pro" ? `<span class="badge-formule">${tr("Badge Pro")}</span>` : ""}
+        ${id === "pro" ? `<span class="badge-formule">${imgBadge("pro", 18)}${tr("Badge Pro")}</span>` : ""}
         <b class="nom-formule">${tr(nom)}</b>
         <span class="prix-formule">${prix}</span>
         <span class="commission">${tr("Commission")} <b>${com}</b></span>

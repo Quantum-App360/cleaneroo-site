@@ -5242,3 +5242,10 @@ body.page-devenir #lancement { display: none; }
 .socle-accueil h2 { margin: 2px 0 4px; font-size: 20px; }
 .socle-accueil .petit { margin: 0 0 10px; }
 .socle-accueil .boutons { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 0; }
+/* Badges illustrés (08/12/2026) : image à gauche du libellé, nette en petit. */
+.img-badge { display: inline-block; vertical-align: middle; flex: none; object-fit: contain; }
+.badge .img-badge, .badge-niveau .img-badge, .badge-formule .img-badge { margin: -3px 5px -3px -4px; }
+.fiche-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fiche-badges .badge { display: inline-flex; align-items: center; }
+.badge.forme { background: color-mix(in srgb, #04BEE5 16%, transparent); color: var(--texte); }
+.badge-controle .img-badge-logement { display: block; margin: 0 auto 10px; filter: drop-shadow(0 6px 16px rgba(4, 190, 229, .25)); }

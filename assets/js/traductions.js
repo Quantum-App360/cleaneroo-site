@@ -6379,4 +6379,6 @@ export const T = [
   ["Utile pour :", "Useful for:", "Utile per:", "Útil para:"],
   ["Toutes les missions de vos prestations", "All jobs for the services you offer", "Tutte le missioni dei tuoi servizi", "Todas las misiones de tus servicios"],
   ["Conseillées pour les prestations de votre profil :", "Recommended for the services in your profile:", "Consigliate per i servizi del tuo profilo:", "Recomendadas para los servicios de tu perfil:"],
+  ["Formé", "Trained", "Formato", "Formado"],
+  ["Formation Socle Cleaneroo validée : méthode, produits, sécurité, relation client", "Cleaneroo foundation training passed: method, products, safety, customer relations", "Formazione Base Cleaneroo superata: metodo, prodotti, sicurezza, rapporto con il cliente", "Formación Base Cleaneroo superada: método, productos, seguridad, relación con el cliente"],
 ];

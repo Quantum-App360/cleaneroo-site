@@ -4,9 +4,10 @@
 import { supabase } from "./donnees.js";
 import { REGLES } from "./regles.js";
 import { tr, traduire } from "./langue.js";
+import { imgBadge, imageNiveau } from "./badges-visuels.js";
 
 /** Badge du niveau (rien pour le niveau de départ). */
-export const badgeNiveau = n => { if (!(n > 0)) return ""; styles(); return `<span class="badge-niveau n${n}">${REGLES.NIVEAUX[n].icone} ${tr(REGLES.NIVEAUX[n].nom)}</span>`; };
+export const badgeNiveau = n => { if (!(n > 0)) return ""; styles(); return `<span class="badge-niveau n${n}">${imgBadge(imageNiveau(n), 20) || REGLES.NIVEAUX[n].icone} ${tr(REGLES.NIVEAUX[n].nom)}</span>`; };
 
 /** Section « Mon niveau Cleaneroo » du tableau de bord du Cleaneur. */
 export async function blocNiveau(boite) {
@@ -26,8 +27,8 @@ export async function blocNiveau(boite) {
         <div class="jauge-niveau"><i style="width:${Math.min(100, Math.round(100 * n.missions / suivant.missions))}%"></i></div>`
         : `<p class="petit" style="margin:10px 0 0">${tr("Félicitations : vous avez atteint le plus haut niveau.")}</p>`}
     </div>
-    <div class="grille-niveaux">${N.map((x, i) => `<div class="carte niveau-carte ${i === n.niveau ? "actuel" : ""}">
-      <b>${x.icone} ${tr(x.nom)}</b><span class="petit">${i ? `${x.missions} ${tr("missions")} · ${tr("note")} ≥ ${String(x.note).replace(".", ",")}` : tr("Dès votre première mission")}</span>
+    <div class="grille-niveaux">${N.map((x, i) => `<div class="carte niveau-carte ${i === n.niveau ? "actuel" : i < n.niveau ? "atteint" : ""}">
+      ${imageNiveau(i) ? imgBadge(imageNiveau(i), 56, "img-niveau") : ""}<b>${imageNiveau(i) ? "" : x.icone} ${tr(x.nom)}</b><span class="petit">${i ? `${x.missions} ${tr("missions")} · ${tr("note")} ≥ ${String(x.note).replace(".", ",")}` : tr("Dès votre première mission")}</span>
       <ul>${x.avantages.map(a => `<li>${tr(a)}</li>`).join("")}</ul></div>`).join("")}</div>`;
   traduire(boite);
 }
@@ -65,7 +66,7 @@ function styles() {
   s.textContent = `.tete-niveau{display:flex;flex-direction:column;gap:2px}.tete-niveau b{font-size:1.15rem}
     .jauge-niveau{height:8px;border-radius:99px;background:rgba(31,138,128,.12);overflow:hidden}.jauge-niveau i{display:block;height:100%;background:var(--primaire,#1F8A80)}
     .grille-niveaux{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:10px}
-    .niveau-carte{margin:0;display:flex;flex-direction:column;gap:2px}.niveau-carte.actuel{outline:2px solid var(--primaire,#1F8A80)}.niveau-carte ul{margin:6px 0 0;padding-left:18px;font-size:.88rem}
+    .niveau-carte{margin:0;display:flex;flex-direction:column;gap:2px}.niveau-carte.actuel{outline:2px solid var(--primaire,#1F8A80)}.niveau-carte:not(.actuel):not(.atteint) .img-niveau{filter:grayscale(.85);opacity:.55}.img-niveau{margin:0 0 6px}.niveau-carte ul{margin:6px 0 0;padding-left:18px;font-size:.88rem}
     .objectif-niveau{margin:10px 0 0;font-size:1rem}
     .criteres-niveau{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;margin-top:12px}
     .criteres-niveau div{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;font-size:.88rem}
