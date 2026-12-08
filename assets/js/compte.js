@@ -933,7 +933,9 @@ function blocDossier(p, docs) {
       // Documents liés à une activité (08/12/2026, Vincent) : d'abord la question oui/non, le justificatif seulement si « oui ».
       if (d.question) {
         if (!modifiable && !liste.length) return "";
-        const oui = liste.length > 0 || reponseDossier(d.type) === "oui";
+        // Réponse enregistrée en base (colonnes traite_nuisibles / declare_sap, outils/base-dossier-questions.sql), sinon sur l'appareil.
+        const enBase = typeof p[d.colonne] === "boolean" ? p[d.colonne] : null;
+        const oui = liste.length > 0 || (d.type === "sap" && !!p.sap_numero) || (enBase ?? reponseDossier(d.type) === "oui");
         return `<div class="question-dossier" style="border-top:1px solid var(--separateur);padding:12px 0" data-question-doc="${d.type}">
           <b>${tr(d.question)}</b>
           <div class="oui-non" role="radiogroup">${["non", "oui"].map(v => `<label><input type="radio" name="q-${d.type}" value="${v}" ${(v === "oui") === oui ? "checked" : ""} ${liste.length || !modifiable ? "disabled" : ""}><span>${tr(v === "oui" ? "Oui" : "Non")}</span></label>`).join("")}</div>
@@ -987,6 +989,8 @@ function brancherDossier(vue, p) {
   vue.querySelectorAll("[data-question-doc] input[type=radio]").forEach(r => r.onchange = () => {
     const q = r.closest("[data-question-doc]");
     reponseDossier(q.dataset.questionDoc, r.value);
+    const colonne = DOCUMENTS_CLEANEUR.find(d => d.type === q.dataset.questionDoc)?.colonne;
+    if (colonne) majProfil({ [colonne]: r.value === "oui" }).catch(() => null);   // colonne absente : la réponse reste sur l'appareil
     q.querySelector("[data-si-oui]").hidden = r.value !== "oui";
     majEnvoiDossier(vue);
   });

@@ -328,7 +328,7 @@ export async function monProfil() {
   if (error) throw new Error(error.message);
   return data ? { ...data, email: s.user.email } : null;
 }
-const CHAMPS_PROFIL = ["prenom", "nom", "telephone", "civilite", "qualite", "siret_societe", "code_postal", "ville", "siret", "societe", "prestations", "zone_km", "zone_lat", "zone_lon", "espace", "disponibilites", "adresse", "sap_numero", "sap_date", "micro_demande_le", "raison_sociale"];
+const CHAMPS_PROFIL = ["prenom", "nom", "telephone", "civilite", "qualite", "siret_societe", "code_postal", "ville", "siret", "societe", "prestations", "zone_km", "zone_lat", "zone_lon", "espace", "disponibilites", "adresse", "sap_numero", "sap_date", "micro_demande_le", "raison_sociale", "traite_nuisibles", "declare_sap"];
 export async function majProfil(champs) {
   const s = await session();
   const maj = Object.fromEntries(Object.entries(champs).filter(([k]) => CHAMPS_PROFIL.includes(k)));
@@ -363,9 +363,9 @@ export const DOCUMENTS_CLEANEUR = [
   { type: "rc_pro", nom: "Assurance RC Pro", aide: "Attestation d'assurance responsabilité civile professionnelle en cours de validité.", obligatoire: true },
   { type: "urssaf", nom: "Attestation de vigilance URSSAF", aide: "À télécharger sur votre espace URSSAF, de moins de 6 mois.", obligatoire: true },
   { type: "certibiocide", nom: "Certibiocide « nuisibles »", aide: "Obligatoire pour la dératisation et la désinsectisation.", obligatoire: false,
-    question: "Traitez-vous les nuisibles (dératisation, désinsectisation) ?", siOui: "Obligatoire pour ces interventions : ajoutez-le ici." },
+    colonne: "traite_nuisibles", question: "Traitez-vous les nuisibles (dératisation, désinsectisation) ?", siOui: "Obligatoire pour ces interventions : ajoutez-le ici." },
   { type: "sap", nom: "Déclaration « services à la personne » (SAP)", aide: "Facultative : elle permet à vos clients particuliers de bénéficier de 50 % de crédit d'impôt (ménage, vitres, textiles au domicile). Récépissé de déclaration SAP (nova.entreprises.gouv.fr).", obligatoire: false,
-    question: "Êtes-vous déclaré « services à la personne » (SAP) ?", siOui: "Ajoutez votre récépissé de déclaration SAP : vos clients particuliers profitent alors de 50 % de crédit d'impôt." },
+    colonne: "declare_sap", question: "Êtes-vous déclaré « services à la personne » (SAP) ?", siOui: "Ajoutez votre récépissé de déclaration SAP : vos clients particuliers profitent alors de 50 % de crédit d'impôt." },
 ];
 export async function mesDocuments() {
   const { data, error } = await supabase.from("documents_cleaneur").select("*").order("cree_le", { ascending: false });
