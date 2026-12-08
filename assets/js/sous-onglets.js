@@ -12,7 +12,7 @@ const GROUPES = {
   // Cleaneur : Société · Accueil · Agenda · Mon compte (les Messages sont une page). Avant : Ma société · Aujourd'hui · Missions · Gains · Profil.
   cleaneur: { onglets: [["societe", "Société"], ["aujourdhui", "Accueil"], ["missions", "Agenda"], ["compte", "Mon compte"]],
     alias: { gains: "compte", profil: "compte" }, defaut: "aujourdhui", details: "compte",
-    regles: [["#liste-compte-app, .encart-installation", "compte"], ["#espace-societe", "societe"], ["#espace-salarie", "aujourdhui"], ["#cleaneur-aujourdhui", "aujourdhui"], ["#cleaneur-missions", "missions"],
+    regles: [["#liste-compte-app, .encart-installation, .dossier-en-avant, #ma-formule", "compte"], ["#espace-societe", "societe"], ["#espace-salarie", "aujourdhui"], ["#cleaneur-aujourdhui", "aujourdhui"], ["#cleaneur-missions", "missions"],
       ["#cleaneur-profil", "compte"], ["#cleaneur-gains", "compte"], ["#activer-societe", "compte"],
       ["#mon-activite, #formules-cleaneur, [data-factures], .parrainage, .bloc-parrainage", "compte"], ["#bloc-invitation, #comment-cleaneur", "compte"], ["#vitrine-pro", "societe"]] },
   // Particulier : le compte en trois rubriques (l'accueil est #/tableau, les réservations #/mes-demandes).
@@ -85,6 +85,9 @@ function listeCompte(c, espace, choisir) {
       <span class="tuile-ligne" style="background:${coul}">${icone(ic)}</span><span class="libelle-ligne">${tr(t)}</span><span class="chevron" aria-hidden="true">›</span></a>`).join("")
     + `<button type="button" class="ligne-compte-app sortie" data-sortie><span class="tuile-ligne" style="background:#C4343F">${icone("agrandir")}</span><span class="libelle-ligne">${tr("Se déconnecter")}</span></button>`;
   c.prepend(d);
+  // Dossier Cleaner pas encore validé (08/12/2026) : il passe avant la liste, tout en haut de « Mon compte ».
+  const dossier = c.querySelector(":scope > .dossier-en-avant");
+  if (dossier) d.before(dossier);
   encartInstallation(d);
   if (espace === "particulier") d.previousElementSibling?.classList.contains("encart-installation") && (d.previousElementSibling.dataset.toujours = "1");
   d.addEventListener("click", e => {

@@ -280,8 +280,15 @@ export async function pageEspace(vue, id) {
 }
 
 /** Section « Mes espaces » de Mon compte : espaces ouverts, puis ceux à ajouter (vers leur présentation). */
-export function blocMesEspaces(p, ouverts) {
+export function blocMesEspaces(p, ouverts, { discret = false } = {}) {
   const manquants = ESPACES.filter(x => !ouverts.includes(x));
+  // Espace Cleaner (08/12/2026, Vincent) : les autres espaces ne sont pas mis en avant, une ligne repliée en bas de page suffit.
+  if (discret) return `<details class="mes-espaces discret" id="mes-espaces">
+    <summary>${tr("Autres espaces Cleaneroo")}</summary>
+    <p class="petit muet">${tr("Avec le même compte, vous pouvez aussi réserver un ménage pour vous ou gérer des logements.")}</p>
+    <ul class="liens-espaces">${ouverts.length > 1 ? ouverts.filter(x => x !== "cleaneur").map(x => `<li><a href="#/compte/${x}">${tr(NOMS[x])} ›</a></li>`).join("") : ""}
+      ${manquants.map(x => `<li><a href="#/espace/${x}">${tr(NOMS[x])} ›</a></li>`).join("")}<li data-espace-cesu hidden></li></ul>
+  </details>`;
   return `<div class="carte mes-espaces" id="mes-espaces" style="margin-top:16px">
     <h2 style="margin:0 0 8px;font-size:18px">${icone("equipe")} ${tr("Mes espaces")}</h2>
     <div class="espaces-ouverts">${ouverts.map(x => `<a class="tampon" href="#/compte/${x}">${tr(NOMS[x])}</a>`).join(" ")}</div>

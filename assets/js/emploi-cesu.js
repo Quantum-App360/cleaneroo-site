@@ -125,6 +125,7 @@ export async function brancherEspaceCesu(racine) {
   if (!boite || !(await cesuVisible())) return;
   const d = await rpc("cesu_mon_espace").catch(() => null);
   const ouvert = !!d?.profil && d.profil.statut !== "RETIRE";
+  if (boite.closest(".discret")) { boite.outerHTML = `<li><a href="${ouvert ? "#/emploi-cesu" : "#/devenir-cleaneur/cesu"}">${tr("Emploi CESU")} ›</a></li>`; traduire(racine); return; }
   boite.outerHTML = `<a class="carte ligne-compte" href="${ouvert ? "#/emploi-cesu" : "#/devenir-cleaneur/cesu"}">${icone("document", { tuile: true })}
     <div class="corps"><b>${tr("Emploi CESU")}</b><p class="petit" style="margin:2px 0 0">${tr(ouvert ? "Ouvrir mon espace Emploi CESU." : "Salarié(e) chez des particuliers, sans SIRET. Gratuit pour vous.")}</p></div><span class="aller" aria-hidden="true">›</span></a>`;
   traduire(racine);

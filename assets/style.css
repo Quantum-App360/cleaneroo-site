@@ -5197,3 +5197,32 @@ body.page-devenir #lancement { display: none; }
   .cta-cleaner .choix-siret { order: 1; margin-top: 4px; text-align: center; }   /* sous le bouton, avant « Combien je gagne ? » */
   .heros-cleaner .cta-cleaner > .lien-bouton { order: 2; min-height: 44px; }
 }
+
+/* Espace Cleaner, Mon compte (08/12/2026, Vincent) : le dossier en tête tant qu'il n'est pas validé, les autres espaces en discret. */
+.dossier-en-avant { margin: 0 0 14px; border: 1.5px solid color-mix(in srgb, var(--corail, #FA8C66) 70%, transparent);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--corail, #FA8C66) 12%, var(--surface)), var(--surface) 70%); }
+.dossier-en-avant.envoye { border-color: color-mix(in srgb, var(--succes) 55%, transparent);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--succes) 10%, var(--surface)), var(--surface) 70%); }
+.dossier-en-avant-haut { display: flex; align-items: center; gap: 12px; }
+.dossier-en-avant-haut .corps { flex: 1; min-width: 0; }
+.dossier-en-avant-haut h2 { margin: 2px 0 0; font-size: 21px; }
+.dossier-en-avant-haut .tampon { margin: 0; flex: none; }
+.dossier-en-avant .phrase-dossier { margin: 0 0 10px; }
+.liste-ajouts { list-style: none; padding: 0; margin: 0 0 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+.ajout-dossier { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 10px 12px; border-radius: 12px; cursor: pointer;
+  border: 1px solid var(--separateur); background: color-mix(in srgb, var(--fond) 55%, transparent); color: var(--texte); font: inherit; text-align: left; }
+.ajout-dossier:hover { border-color: var(--primaire); }
+.ajout-dossier .ico { width: 20px; height: 20px; color: var(--corail-texte, #FA8C66); flex: none; }
+.ajout-dossier .nom-ajout { flex: 1; font-weight: 600; font-size: 15px; }
+.ajout-dossier .action-ajout { color: var(--primaire); font-weight: 700; font-size: 14px; white-space: nowrap; }
+.dossier-en-avant .bouton.plein { margin: 0 0 12px; }
+.depot-dossier > summary { cursor: pointer; font-weight: 700; color: var(--primaire); padding: 6px 0; }
+.depot-dossier #dossier { border: 0; background: none; box-shadow: none; padding: 0; }
+.depot-dossier #dossier > div:first-child { display: none; }
+.surligne-dossier { outline: 2px solid var(--primaire); outline-offset: 4px; border-radius: 10px; transition: outline-color .4s; }
+.mes-espaces.discret { margin-top: 18px; padding: 0 4px; }
+.mes-espaces.discret > summary { cursor: pointer; font-size: 14px; color: var(--texte2); font-weight: 600; }
+.mes-espaces.discret .petit { margin: 8px 0 6px; }
+.liens-espaces { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; }
+.liens-espaces a { color: var(--texte2); }
+@media (max-width: 520px) { .dossier-en-avant-haut h2 { font-size: 19px; } .liste-ajouts { grid-template-columns: 1fr; } }

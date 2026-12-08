@@ -103,7 +103,8 @@ export function styles() {
   .profil-a-completer summary::-webkit-details-marker { display: none; }
   .profil-a-completer .compte { color: var(--corail-texte); }
   .profil-a-completer .jauge { margin: 10px 0 0; }
-  .offre-tdb { background: color-mix(in srgb, var(--succes) 10%, var(--surface)); font-size: 22px; }
+  .gratuit-tdb { background: color-mix(in srgb, var(--succes) 10%, var(--surface)); border-color: color-mix(in srgb, var(--succes) 40%, transparent); }
+  .gratuit-tdb > .ico { width: 26px; height: 26px; color: var(--succes); flex: none; }
   .dispo-urgence { cursor: pointer; align-items: center; }
   .point-dispo { width: 12px; height: 12px; border-radius: 50%; background: var(--texte3); flex: none; }
   .point-dispo.actif { background: var(--succes); box-shadow: 0 0 0 5px color-mix(in srgb, var(--succes) 25%, transparent); }
@@ -203,7 +204,6 @@ function blocLancementCleaneur(p, docs) {
 }
 
 export function tableauDeBord(p, docs, miennes, dispo, t, vue = "aujourdhui", recherche = true) {
-  const etapes = preparationCleaneur(p, docs), faites = etapes.filter(e => e[1]).length, prochaine = etapes.find(e => !e[1]);
   const commission = (t?.formule === "pro" ? REGLES.COMMISSION_PRO_PB : REGLES.COMMISSION_GRATUIT_PB) / 100;
   const offre = new Date() <= finOffreLancement() || (t?.pro_offert_jusqu && new Date(t.pro_offert_jusqu) > new Date());
   const dispoJusqu = t?.dispo_urgence_jusqu ? new Date(t.dispo_urgence_jusqu) : null;
@@ -215,12 +215,9 @@ export function tableauDeBord(p, docs, miennes, dispo, t, vue = "aujourdhui", re
     <p class="petit" style="margin:4px 0 8px">${icone("equipe")} ${tr("Client fidèle : dès le 3e ménage avec un même client, votre commission passe à")} <b>${t?.formule === "pro" ? 9 : 15} %</b>.</p>
     ${t?.nb_avis ? `<p class="petit" style="margin:0">${icone("avis")} ${String(t.note_moyenne).replace(".", ",")} / 5 · ${t.nb_avis} ${tr(t.nb_avis > 1 ? "avis" : "avis")}${t.pourboires_c ? ` · ${tr("pourboires :")} ${euros(t.pourboires_c)}` : ""}</p>` : ""}
     ` : ""}
-    ${p.role === "admin" || vue !== "profil" ? "" : `<details class="carte profil-a-completer"${faites < etapes.length ? "" : ""}><summary><span>${icone("cleaneurs")} <b>${faites === etapes.length ? tr("Profil complet") : tr("Complétez votre profil")}</b></span><b class="compte">${faites}/${etapes.length}</b></summary>
-      <div class="jauge"><span style="width:${Math.round(faites / etapes.length * 100)}%"></span></div>
-      ${prochaine ? `<p class="petit" style="margin:4px 0 0">${tr("Prochaine étape :")} ${tr(prochaine[0])}</p>` : ""}
-      <ul class="liste-preparation" style="margin-top:10px">${etapes.map(([e, ok]) => `<li class="${ok ? "fait" : ""}"><span class="coche" aria-hidden="true">${ok ? "✓" : ""}</span><span>${e}</span></li>`).join("")}</ul></details>`}
-    ${offre && gains ? `<a class="carte ligne-compte offre-tdb" href="#formules-cleaneur" data-aller="formules-cleaneur">${icone("cadeau")}
-      <div class="corps"><b>${REGLES.OFFRE_LANCEMENT_MOIS} ${tr("mois Cleaneur Pro offerts")}</b><p class="petit" style="margin:2px 0 0">${tr("Pour tous les Cleaneurs inscrits jusqu'au")} ${esc(dateLongue(finOffreLancement()))} · ${tr("commission de")} ${REGLES.COMMISSION_PRO_PB / 100} % ${tr("au lieu de")} ${REGLES.COMMISSION_GRATUIT_PB / 100} %</p></div><span class="aller" aria-hidden="true">›</span></a>` : ""}
+    ${gains ? `<a class="carte ligne-compte gratuit-tdb" href="#ma-formule" data-aller="ma-formule">${icone("valide")}
+      <div class="corps"><b>${tr("Vous pouvez toujours travailler gratuitement")}</b><p class="petit" style="margin:2px 0 0">${tr("Sans abonnement ni engagement : 0 € par mois. Cleaneroo prend seulement une commission sur les missions réalisées.")}${offre
+        ? ` ${tr("Bonus de lancement : la formule Pro vous est offerte 3 mois à partir de votre première mission, puis vous restez en Gratuit si vous ne choisissez rien.")}` : ""}</p></div><span class="aller" aria-hidden="true">›</span></a>` : ""}
     ${auj && !(reservationsFermees() && p.role !== "admin") ? `<label class="carte ligne-compte dispo-urgence"><span class="point-dispo${dispoJusqu ? " actif" : ""}"></span>
       <div class="corps"><b>Disponible pour une urgence ?</b><p class="petit" style="margin:2px 0 0">${dispoJusqu
         ? `${tr("Vous recevez en priorité les missions urgentes jusqu'à")} ${heure(dispoJusqu.getHours(), dispoJusqu.getMinutes())}`

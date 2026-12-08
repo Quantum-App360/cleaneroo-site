@@ -761,6 +761,53 @@ export function preparationCleaneur(p, docs) {
   ];
 }
 
+/* « Mon dossier Cleaner » en tête de « Mon compte » (08/12/2026, Vincent) : ce qui reste à ajouter, chaque ligne mène au bon champ
+ * ou au bon document ; le dépôt des documents est juste en dessous. Plus de « Complétez votre profil » séparé. */
+const CIBLES_DOSSIER = {
+  "Téléphone": "profil:telephone", "Adresse (code postal et ville)": "profil:code_postal", "Numéro SIRET": "profil:siret",
+  "Prestations proposées": "profil:prestation", "Pièce d'identité": "doc:identite", "Justificatif SIRET": "doc:siret",
+  "Assurance RC Pro": "doc:rc_pro", "Attestation de vigilance URSSAF": "doc:urssaf",
+};
+function dossierEnAvant(p, docs, dossier) {
+  const etapes = preparationCleaneur(p, docs), faites = etapes.filter(e => e[1]).length;
+  const manque = etapes.filter(([e, ok]) => !ok && CIBLES_DOSSIER[e]);
+  const envoye = p.dossier === "A_VERIFIER", refuse = p.dossier === "REFUSE";
+  const ligne = ([e]) => { const doc = CIBLES_DOSSIER[e].startsWith("doc:");
+    return `<li><button type="button" class="ajout-dossier" data-cible-dossier="${CIBLES_DOSSIER[e]}">${icone(doc ? "document" : "cleaneurs")}
+      <span class="nom-ajout">${tr(e)}</span><span class="action-ajout">${tr(doc ? "Ajouter" : "Renseigner")} ›</span></button></li>`; };
+  return `<div class="carte dossier-en-avant${envoye ? " envoye" : ""}" id="mon-dossier-cleaner">
+    <div class="dossier-en-avant-haut">${icone("document", { tuile: true })}
+      <div class="corps">${envoye ? "" : `<span class="surtitre">${tr("À faire en premier")}</span>`}<h2>${tr("Mon dossier Cleaneur")}</h2></div>
+      <span class="tampon${envoye ? " vert" : ""}">${tr(envoye ? "En vérification" : refuse ? "À corriger" : "À compléter")}</span></div>
+    <div class="demarrage-jauge"><div class="jauge"><span style="width:${Math.round(faites / etapes.length * 100)}%"></span></div><b>${faites}/${etapes.length}</b></div>
+    <p class="petit phrase-dossier">${envoye ? tr("Dossier envoyé : Cleaneroo le vérifie et vous prévient par e-mail. Vous n'avez rien d'autre à faire.")
+      : manque.length ? `${tr("Il vous reste")} <b>${manque.length}</b> ${tr(manque.length > 1 ? "éléments à ajouter pour recevoir des missions :" : "élément à ajouter pour recevoir des missions :")}`
+      : tr("Tout est prêt : envoyez votre dossier pour vérification.")}</p>
+    ${manque.length && !envoye ? `<ul class="liste-ajouts">${manque.map(ligne).join("")}</ul>` : ""}
+    ${!envoye && !manque.length ? `<button type="button" class="bouton plein" data-cible-dossier="envoyer">${tr("Envoyer mon dossier")}</button>` : ""}
+    <details class="depot-dossier"${refuse ? " open" : ""}><summary>${tr(envoye ? "Voir mes documents" : "Déposer mes documents")}</summary><div style="margin-top:12px">${dossier}</div></details>
+  </div>`;
+}
+/** Lignes « à ajouter » : ouvre le bloc qui contient le champ ou le document, y défile et le met en valeur. */
+export function brancherDossierEnAvant(vue) {
+  const carte = vue.querySelector("#mon-dossier-cleaner");
+  if (!carte) return;
+  carte.addEventListener("click", e => {
+    const b = e.target.closest("[data-cible-dossier]");
+    if (!b) return;
+    const [genre, nom] = b.dataset.cibleDossier.split(":");
+    const cible = genre === "profil" ? vue.querySelector(`#form-profil [name="${nom}"]`)
+      : genre === "doc" ? vue.querySelector(`#dossier [data-doc="${nom}"]`)?.closest("#dossier > div")
+      : vue.querySelector("#envoyer-dossier") || vue.querySelector("#contrat-prestataire");
+    if (!cible) return;
+    for (let d = cible.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
+    const bloc = genre === "profil" ? cible.closest(".champ, label, fieldset") || cible : cible;
+    bloc.scrollIntoView({ behavior: "smooth", block: "center" });
+    bloc.classList.add("surligne-dossier"); setTimeout(() => bloc.classList.remove("surligne-dossier"), 2400);
+    if (genre === "profil") setTimeout(() => cible.focus({ preventScroll: true }), 450);
+  });
+}
+
 export function ongletCleaneur(p, docs, { dossier, profil }) {
   if (p.role === "client") return `${guideVideo("cleaneur", "devenir")}<div class="carte mise-en-avant"><span class="surtitre">Espace Cleaneur</span>
       <h2 style="margin:6px 0 4px">Devenez Cleaneur en auto-entrepreneur</h2>
@@ -772,11 +819,14 @@ export function ongletCleaneur(p, docs, { dossier, profil }) {
   const admin = p.role === "admin";
   // Salarié d'une société (16 novembre 2026) : ses missions, son selfie et son employeur ; ni marché, ni formule, ni dossier d'indépendant.
   const salarie = !!p.employeur_id;
+  // 08/12/2026 (Vincent) : tant que le dossier n'est pas validé, il passe en tête de « Mon compte » avec ce qui reste à ajouter.
+  const enAvant = !salarie && !admin && p.dossier !== "VALIDE";
   return `${admin ? `<p style="margin:0 0 10px"><span class="tampon">Accès administrateur</span></p>` : ""}
+    ${enAvant ? dossierEnAvant(p, docs, dossier) : ""}
     ${blocSalarie(p)}${blocSociete(p)}
     <div id="missions-cleaneur">${chargeur("Chargement de vos missions…")}</div>
-    ${salarie ? "" : `<h2 class="titre-section">${icone("paiement", { tuile: true })}Ma formule</h2>
-    ${blocFormulesCleaneur(p)}`}
+    ${salarie ? "" : `<details class="carte" id="ma-formule"><summary><b>${tr("Ma formule")}</b> <span class="petit muet">· ${tr("Gratuit par défaut, l'option Pro si vous la choisissez")}</span></summary>
+    ${blocFormulesCleaneur(p)}</details>`}
     <details class="carte" id="comment-cleaneur"><summary>Comment se déroule une mission (rappel)</summary>
     ${guideVideo("cleaneur", "cleaneur")}
     <ol class="deroule-mission">
@@ -786,8 +836,8 @@ export function ongletCleaneur(p, docs, { dossier, profil }) {
       <li><b>Je coche mes tâches</b><span class="petit">Pièce par pièce : photo avant, tâches, photo après, contrôle par IA.</span></li>
       <li><b>Mission terminée</b><span class="petit">Le client valide, le paiement est versé.</span></li>
     </ol></details>
-    ${salarie ? "" : admin ? `<details class="carte"><summary>Essayer le dépôt de documents (comme un Cleaneur)</summary><div style="margin-top:12px">${dossier}</div></details>`
-      : `<details class="carte" ${p.dossier === "VALIDE" ? "" : "open"}><summary>Mon dossier Cleaneur</summary><div style="margin-top:12px">${dossier}</div></details>`}
+    ${salarie || enAvant ? "" : admin ? `<details class="carte"><summary>Essayer le dépôt de documents (comme un Cleaneur)</summary><div style="margin-top:12px">${dossier}</div></details>`
+      : `<details class="carte"><summary>Mon dossier Cleaneur</summary><div style="margin-top:12px">${dossier}</div></details>`}
     ${salarie ? "" : blocActiverSociete(p)}
     ${salarie ? "" : `<details class="carte"><summary>Mon profil et mon périmètre</summary>${profil}</details>`}`;
 }
