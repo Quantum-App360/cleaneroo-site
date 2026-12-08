@@ -1,5 +1,6 @@
 -- Couverture d'un client par un Cleaner : mesurer depuis la ZONE D'INTERVENTION du Cleaner, pas depuis l'adresse de son entreprise
--- (8 décembre 2026, constaté sur la carte : adresse de l'entreprise à Marseille, secteur d'intervention à Briançon, 5 km).
+-- (8 décembre 2026, décision de Vincent : « c'est l'adresse renseignée par le Cleaner qui prime pour sa zone d'intervention, pas son
+-- adresse de SIRET, car souvent elle n'est plus à jour ». Constaté : adresse du SIRET à Marseille, ville saisie Briançon, 5 km).
 -- Avant : coalesce(adresse_lat, zone_lat) → le Cleaner « couvrait » Marseille 13011 (où il ne reçoit aucune mission) et pas Briançon.
 -- Les missions, elles, utilisent déjà zone_lat / zone_lon : ce correctif aligne les alertes « Client sans Cleaner à proximité »
 -- sur ce que les Cleaners reçoivent vraiment. L'adresse de l'entreprise ne sert plus que si aucune zone n'est enregistrée.

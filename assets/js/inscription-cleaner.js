@@ -130,8 +130,9 @@ function etapeVous() {
     <div class="grille-2"><label class="champ">${tr("Prénom")}<input name="prenom" maxlength="80" autocomplete="given-name" value="${esc(etat.prenom)}" required></label>
       <label class="champ">${tr("Nom")}<input name="nom" maxlength="80" autocomplete="family-name" value="${esc(etat.nom)}" required></label></div>
     <label class="champ">${tr("Téléphone mobile")}<input type="tel" name="telephone" maxlength="20" autocomplete="tel" value="${esc(etat.telephone)}" required></label>
-    <div class="grille-2"><label class="champ">${tr("Code postal où vous intervenez")}<input name="cp" inputmode="numeric" maxlength="5" autocomplete="off" value="${esc(etat.cp || etat.cpEntreprise)}" required></label>
-      <label class="champ">${tr("Ville où vous intervenez")}<input name="ville" maxlength="100" autocomplete="off" value="${esc(etat.ville || etat.communeEntreprise)}" required></label></div>
+    <p class="petit muet">${tr("Indiquez la ville où vous travaillez vraiment : c'est elle qui fixe votre zone de missions, pas l'adresse de votre SIRET (souvent ancienne).")}</p>
+    <div class="grille-2"><label class="champ">${tr("Code postal où vous intervenez")}<input name="cp" inputmode="numeric" maxlength="5" autocomplete="off" value="${esc(etat.cp)}" required></label>
+      <label class="champ">${tr("Ville où vous intervenez")}<input name="ville" maxlength="100" autocomplete="off" value="${esc(etat.ville)}" required></label></div>
     <div class="ic-zone"><p class="ic-zone-titre"><b>${tr("Votre zone d'intervention")}</b><small>${tr("Jusqu'à quelle distance acceptez-vous de vous déplacer ? Vous ne recevrez que les missions de cette zone. Vous pourrez la changer à tout moment.")}</small></p>
       <div class="ic-km" role="radiogroup" aria-label="${esc(tr("Votre zone d'intervention"))}">${REGLES.ZONES_KM.filter(k => k <= 50).map(k => `<label><input type="radio" name="zoneKm" value="${k}" ${Number(etat.zoneKm) === k ? "checked" : ""}><span>${k} km</span></label>`).join("")}</div>
       <div class="ic-carte-zone" data-carte-zone hidden></div><p class="petit muet" data-legende-zone></p></div>
@@ -332,7 +333,7 @@ export function friseSuite(enCreation = false) {
     <ol class="ic-frise">${etapes.map(([t, d, ok]) => `<li class="${ok ? "faite" : ""}"><span>${ok ? "✓" : ""}</span><div><b>${tr(t)}</b><small>${tr(d)}</small></div></li>`).join("")}</ol></div>`;
 }
 
-/* Étape 2 : aperçu de la zone d'intervention sur une carte (cercle autour de la ville choisie, sinon de l'adresse). */
+/* Étape 2 : aperçu de la zone d'intervention sur une carte (cercle autour de la ville saisie par le Cleaner). */
 let carteZone = null;
 async function brancherZone(vue, f) {
   const boite = vue.querySelector("[data-carte-zone]"), legende = vue.querySelector("[data-legende-zone]");
@@ -343,7 +344,7 @@ async function brancherZone(vue, f) {
     if (k !== cle) {
       cle = k;
       centre = /^[0-9]{5}$/.test(cp) && ville.length > 1 ? await chercherAdresse(ville, cp).catch(() => null) : null;
-      if (!centre && etat.adrLat) centre = { lat: etat.adrLat, lon: etat.adrLon, ville: etat.communeEntreprise };
+      // 08/12/2026 (Vincent) : la zone se calcule autour de la ville saisie, jamais autour de l'adresse du SIRET.
     }
     if (!centre || !boite.isConnected) { boite.hidden = true; legende.textContent = ""; return; }
     try {
