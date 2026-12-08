@@ -1,3 +1,4 @@
+-- APPLIQUÉ en production le 8 décembre 2026 (10 h 24), à la demande de Vincent : colonnes créées (boolean).
 -- Dossier Cleaner (8 décembre 2026, décision de Vincent) : les justificatifs liés à une activité sont demandés seulement si le Cleaner
 -- répond « oui » : « Traitez-vous les nuisibles ? » (Certibiocide) et « Êtes-vous déclaré services à la personne ? » (récépissé SAP).
 -- Ces deux colonnes gardent sa réponse en base (sinon elle reste sur son appareil). Le Cleaner ne peut modifier que ces deux colonnes-là.

@@ -1,3 +1,4 @@
+-- APPLIQUÉ en production le 8 décembre 2026 (10 h 25), à la demande de Vincent : contrôle « true » sur les deux fonctions.
 -- Couverture d'un client par un Cleaner : mesurer depuis la ZONE D'INTERVENTION du Cleaner, pas depuis l'adresse de son entreprise
 -- (8 décembre 2026, décision de Vincent : « c'est l'adresse renseignée par le Cleaner qui prime pour sa zone d'intervention, pas son
 -- adresse de SIRET, car souvent elle n'est plus à jour ». Constaté : adresse du SIRET à Marseille, ville saisie Briançon, 5 km).
