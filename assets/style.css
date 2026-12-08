@@ -5226,3 +5226,12 @@ body.page-devenir #lancement { display: none; }
 .liens-espaces { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; }
 .liens-espaces a { color: var(--texte2); }
 @media (max-width: 520px) { .dossier-en-avant-haut h2 { font-size: 19px; } .liste-ajouts { grid-template-columns: 1fr; } }
+/* Dossier Cleaner : documents liés à une activité posés en question oui/non (08/12/2026). */
+.oui-non { display: flex; gap: 8px; margin: 8px 0 0; }
+.oui-non label { position: relative; }
+.oui-non input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.oui-non span { display: inline-flex; align-items: center; justify-content: center; min-width: 84px; min-height: 42px; padding: 0 16px; border-radius: 12px;
+  border: 1px solid var(--separateur); font-weight: 700; color: var(--texte2); }
+.oui-non input:checked + span { background: var(--primaire); border-color: var(--primaire); color: var(--fond); }
+.oui-non input:focus-visible + span { outline: 2px solid var(--primaire); outline-offset: 2px; }
+.oui-non input:disabled + span { opacity: .75; }

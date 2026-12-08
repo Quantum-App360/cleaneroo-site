@@ -930,6 +930,22 @@ function blocDossier(p, docs) {
     <p class="petit" style="margin:0 0 10px">Photographiez chaque document avec votre téléphone (bien à plat, lisible en entier) ou ajoutez un fichier PDF.</p>
     ${DOCUMENTS_CLEANEUR.map(d => {
       const liste = docs.filter(x => x.type === d.type);
+      // Documents liés à une activité (08/12/2026, Vincent) : d'abord la question oui/non, le justificatif seulement si « oui ».
+      if (d.question) {
+        if (!modifiable && !liste.length) return "";
+        const oui = liste.length > 0 || reponseDossier(d.type) === "oui";
+        return `<div class="question-dossier" style="border-top:1px solid var(--separateur);padding:12px 0" data-question-doc="${d.type}">
+          <b>${tr(d.question)}</b>
+          <div class="oui-non" role="radiogroup">${["non", "oui"].map(v => `<label><input type="radio" name="q-${d.type}" value="${v}" ${(v === "oui") === oui ? "checked" : ""} ${liste.length || !modifiable ? "disabled" : ""}><span>${tr(v === "oui" ? "Oui" : "Non")}</span></label>`).join("")}</div>
+          <div data-si-oui ${oui ? "" : "hidden"}><p class="petit" style="margin:8px 0 0"><b>${d.nom}</b> · ${tr(d.siOui)}</p>
+          ${liste.map(x => `<div class="petit" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px">
+            <button type="button" class="lien-bouton" style="padding:0;min-height:36px" data-voir="${esc(x.chemin)}">Voir le document</button>
+            <span class="tampon">${STATUT_DOC[x.statut] || esc(x.statut || "")}</span>${x.motif ? `<span class="erreur">${esc(x.motif)}</span>` : ""}
+            ${x.statut !== "ACCEPTE" && modifiable ? `<button type="button" class="lien-bouton" style="padding:0;min-height:36px;color:var(--erreur)" data-retirer="${x.id}">Retirer</button>` : ""}</div>`).join("")}
+          ${modifiable && d.type === "certibiocide" ? `<label class="champ petit" style="max-width:240px;margin-top:6px">${tr("Valable jusqu'au (facultatif)")}<input type="date" data-expire="${d.type}"></label>` : ""}
+          ${modifiable ? `<div class="boutons-photo"><label class="bouton secondaire">${icone("photo")} Scanner avec l'appareil photo<input type="file" accept="image/*" capture="environment" hidden data-doc="${d.type}"></label>
+          <label class="bouton secondaire">Choisir un fichier<input type="file" accept="image/*,application/pdf" hidden data-doc="${d.type}"></label></div>` : ""}</div></div>`;
+      }
       return `<div style="border-top:1px solid var(--separateur);padding:12px 0">
         <b>${d.nom}</b>${d.obligatoire ? "" : ` <span class="petit">(facultatif)</span>`}<div class="petit">${d.aide}</div>
         ${liste.map(x => `<div class="petit" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px">
@@ -944,13 +960,37 @@ function blocDossier(p, docs) {
     }).join("")}
     <div id="contrat-prestataire"></div>
     <p class="erreur" id="erreur-dossier" style="margin:6px 0 0"></p>
-    ${modifiable ? `<button type="button" class="bouton plein" id="envoyer-dossier" style="margin-top:8px" ${manquants.length ? "disabled" : ""}>Envoyer mon dossier pour vérification</button>
-      ${manquants.length ? `<p class="petit" style="margin:6px 0 0">Il manque : ${manquants.map(d => d.nom).join(", ")}.</p>` : ""}` : ""}
+    ${modifiable ? `<button type="button" class="bouton plein" id="envoyer-dossier" style="margin-top:8px" data-manquants="${esc(manquants.map(d => d.nom).join(", "))}" ${manquants.length ? "disabled" : ""}>Envoyer mon dossier pour vérification</button>
+      <p class="petit" style="margin:6px 0 0" data-il-manque>${manquants.length ? `Il manque : ${manquants.map(d => d.nom).join(", ")}.` : ""}</p>` : ""}
   </div>`;
+}
+
+/** Réponse oui/non à une question du dossier, gardée sur l'appareil tant que le justificatif n'est pas déposé. */
+function reponseDossier(type, valeur) {
+  try { if (valeur) localStorage.setItem(`cleaneroo-dossier-${type}`, valeur); return localStorage.getItem(`cleaneroo-dossier-${type}`); } catch { return null; }
+}
+/** « Oui » sans justificatif : le document devient obligatoire avant l'envoi du dossier. */
+function majEnvoiDossier(vue) {
+  const bouton = vue.querySelector("#envoyer-dossier"), texte = vue.querySelector("[data-il-manque]");
+  if (!bouton) return;
+  const manque = (bouton.dataset.manquants || "").split(", ").filter(Boolean);
+  vue.querySelectorAll("[data-question-doc]").forEach(q => {
+    const oui = q.querySelector('input[value="oui"]')?.checked, depose = q.querySelector("[data-voir]");
+    if (oui && !depose) manque.push(DOCUMENTS_CLEANEUR.find(d => d.type === q.dataset.questionDoc)?.nom || "");
+  });
+  bouton.disabled = manque.length > 0;
+  if (texte) texte.textContent = manque.length ? `${tr("Il manque :")} ${manque.join(", ")}.` : "";
 }
 
 function brancherDossier(vue, p) {
   blocContrat(vue.querySelector("#contrat-prestataire"), p);
+  vue.querySelectorAll("[data-question-doc] input[type=radio]").forEach(r => r.onchange = () => {
+    const q = r.closest("[data-question-doc]");
+    reponseDossier(q.dataset.questionDoc, r.value);
+    q.querySelector("[data-si-oui]").hidden = r.value !== "oui";
+    majEnvoiDossier(vue);
+  });
+  majEnvoiDossier(vue);
   const err = vue.querySelector("#erreur-dossier");
   vue.querySelectorAll("[data-doc]").forEach(inp => inp.onchange = async () => {
     const f = inp.files[0];
