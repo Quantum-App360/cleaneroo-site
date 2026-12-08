@@ -5235,3 +5235,10 @@ body.page-devenir #lancement { display: none; }
 .oui-non input:checked + span { background: var(--primaire); border-color: var(--primaire); color: var(--fond); }
 .oui-non input:focus-visible + span { outline: 2px solid var(--primaire); outline-offset: 2px; }
 .oui-non input:disabled + span { opacity: .75; }
+/* Socle Cleaneroo sur l'accueil du Cleaner (08/12/2026). */
+.socle-accueil { display: flex; gap: 14px; align-items: flex-start; margin: 0 0 16px; }
+.socle-accueil > .tuile-ico { flex: none; }
+.socle-accueil .corps { flex: 1; min-width: 0; }
+.socle-accueil h2 { margin: 2px 0 4px; font-size: 20px; }
+.socle-accueil .petit { margin: 0 0 10px; }
+.socle-accueil .boutons { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 0; }

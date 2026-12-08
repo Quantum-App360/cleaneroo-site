@@ -258,7 +258,7 @@ export const REGLES = {
   // Programme Cleaneur (12 novembre 2026, repris de Vincent ; calcul en base : niveau_de dans base-niveaux.sql, copie dans Regles.kt).
   // avance : minutes d'avance sur les missions des particuliers. Un niveau de moins si annulations > 5 % ou avertissement en cours.
   NIVEAUX: [
-    { id: "base", nom: "Cleaneur", icone: icone("termine"), missions: 0, note: 0, avance: 0, avantages: ["Toutes les missions de vos formations"] },
+    { id: "base", nom: "Cleaneur", icone: icone("termine"), missions: 0, note: 0, avance: 0, avantages: ["Toutes les missions de vos prestations"] },
     { id: "confirme", nom: "Confirmé", icone: icone("avis"), missions: 10, note: 4.6, avance: 5, avantages: ["Badge « Confirmé » visible des clients", "Missions des particuliers 5 min avant les autres"] },
     { id: "expert", nom: "Expert", icone: icone("avis"), missions: 30, note: 4.8, avance: 10, avantages: ["Badge « Expert » visible des clients", "Missions des particuliers 10 min avant les autres", "Missions des entreprises et conciergeries"] },
     { id: "elite", nom: "Élite", icone: icone("avis"), missions: 60, note: 4.9, avance: 15, avantages: ["Badge « Élite » visible des clients", "Missions des particuliers 15 min avant les autres", "Missions des entreprises et conciergeries", "Assistance prioritaire"] },

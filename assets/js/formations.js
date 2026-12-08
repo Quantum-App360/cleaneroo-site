@@ -7,7 +7,7 @@
 import { icone } from "./icones.js";
 import { supabase, deposerDocument } from "./donnees.js";
 import { rubrique } from "./catalogue.js";
-import { qualificationsRequises } from "./regles.js";
+import { qualificationsRequises, MODULES_EXIGES_PAR_LA_LOI } from "./regles.js";
 import { tr, traduire, langue } from "./langue.js";
 import { esc } from "./commun.js";
 
@@ -67,14 +67,14 @@ export async function blocFormations(boite) {
     <div class="carte teintee">
       <b>${validees} ${tr(validees > 1 ? "formations validées sur" : "formation validée sur")} ${cat.length}</b>
       <div class="jauge-formation"><i style="width:${Math.round(100 * validees / cat.length)}%"></i></div>
-      <p class="petit" style="margin:6px 0 0">${tr("Chaque formation débloque des missions. Sans elle, les missions concernées ne vous sont pas proposées.")}</p>
-      ${aFaire.length ? `<p class="petit" style="margin:10px 0 6px"><b>${tr("À faire pour les prestations de votre profil :")}</b></p>
+      <p class="petit" style="margin:6px 0 0">${tr("Gratuites et facultatives : elles vous donnent le badge « Formé ». Seul le Certibiocide « nuisibles », exigé par la loi, conditionne des missions.")}</p>
+      ${aFaire.length ? `<p class="petit" style="margin:10px 0 6px"><b>${tr("Conseillées pour les prestations de votre profil :")}</b></p>
         <div class="formations-a-faire">${aFaire.map(m => `<button type="button" class="bouton" data-formation="${m.id}">${ICONES[m.id] || ""} ${esc(textes(m).titre)}</button>`).join("")}</div>` : ""}
     </div>
     ${CATEGORIES.map(([c, nom]) => `<h3 class="sous-titre-formation">${tr(nom)}</h3>
       <div class="grille-formations">${cat.filter(m => m.categorie === c).map(m => `<button type="button" class="carte carte-formation" data-formation="${m.id}">
         <span class="icone-formation" aria-hidden="true">${ICONES[m.id] || icone("formation")}</span>
-        <span class="nom-formation"><b>${esc(textes(m).titre)}</b><small>${tr("Débloque :")} ${esc(debloque(m.id).join(" · ") || tr("missions avec cet équipement"))}</small></span>
+        <span class="nom-formation"><b>${esc(textes(m).titre)}</b><small>${tr(MODULES_EXIGES_PAR_LA_LOI.includes(m.id) ? "Exigée pour :" : "Utile pour :")} ${esc(debloque(m.id).join(" · ") || tr("missions avec cet équipement"))}</small></span>
         ${pastille(statut[m.id])}</button>`).join("")}</div>`).join("")}
     <dialog class="fenetre-formation" aria-labelledby="titre-formation"></dialog>`;
   traduire(boite);
@@ -92,7 +92,7 @@ function ouvrir(fenetre, m, statut, apres) {
       <button class="fermer" aria-label="${tr("Fermer")}">✕</button></form>
     <div class="corps-formation">
       <p>${esc(t.resume)}</p>
-      <p class="petit">${icone("cadenas")} ${tr("Débloque :")} ${esc(debloque(m.id).join(" · ") || tr("missions avec cet équipement"))} ${pastille(statut)}</p>
+      <p class="petit">${icone("cadenas")} ${tr(MODULES_EXIGES_PAR_LA_LOI.includes(m.id) ? "Exigée pour :" : "Utile pour :")} ${esc(debloque(m.id).join(" · ") || tr("missions avec cet équipement"))} ${pastille(statut)}</p>
       ${liste("Les bons gestes", icone("valide"), t.gestes, "gestes")}
       ${liste("Les bons produits", icone("stock"), t.produits, "produits")}
       ${liste("Sécurité", icone("alerte"), t.securite, "securite")}
@@ -105,6 +105,23 @@ function ouvrir(fenetre, m, statut, apres) {
   fenetre.querySelector(".corps-formation").querySelectorAll(".bloc-formation b, .petit").forEach(e => traduire(e));
   fenetre.showModal();
   fenetre.scrollTop = 0;
+}
+
+/** « Socle Cleaneroo » sur l'accueil du Cleaner (08/12/2026, Vincent) : tant qu'il n'est pas validé, une carte pour le suivre tout de suite.
+ *  Conseillé, jamais imposé (décision du 16/11/2026) : il donne le badge « Formé ». */
+export async function blocSocleAccueil(boite) {
+  if (!boite) return;
+  const [cat, etats] = await Promise.all([chargerFormations(), supabase.rpc("mes_formations").then(r => r.data || []).catch(() => [])]);
+  const m = cat.find(x => x.id === "socle"), statut = etats.find(e => e.module === "socle")?.statut;
+  if (!boite.isConnected || !m || statut === "VALIDEE") { if (boite.isConnected) boite.innerHTML = ""; return; }
+  const videos = (RESSOURCES.socle || []).filter(x => x[2] === "video");
+  boite.innerHTML = `<section class="carte socle-accueil">${icone("formation", { tuile: true })}
+    <div class="corps"><span class="surtitre">${tr("Formation conseillée")}</span><h2>${esc(textes(m).titre)}</h2>
+      <p class="petit">${tr("Gratuite, environ 10 minutes : une fiche à lire et un court questionnaire. Elle vous donne le badge « Formé », visible des clients.")}</p>
+      <div class="boutons"><button type="button" class="bouton" data-socle>${tr(statut === "ECHOUEE" ? "Refaire le questionnaire" : "Suivre la formation")}</button>
+      ${videos.map(([t, url]) => `<a class="lien-bouton" href="${url}" target="_blank" rel="noopener">▶ ${esc(tr(t))}</a>`).join("")}</div></div></section>`;
+  traduire(boite);
+  boite.querySelector("[data-socle]").onclick = () => ouvrirFormation(m, statut, () => setTimeout(() => blocSocleAccueil(boite), 900));
 }
 
 /** Ouvre la fiche d'un module (et son quiz) depuis n'importe quel écran. */

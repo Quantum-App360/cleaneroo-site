@@ -9,7 +9,7 @@ import { monParrainage, lienInviterClient } from "./parrainage.js";
 import { supabase, reduirePhoto, majProfil, mesDemandesPersonnelles, libererFavori, proposerProchainPassage, mesPropositionsPassage, inviterFavori, mesInvitationsFavori, alerteSecurite, plagesMissions } from "./donnees.js";
 import { positionAdresse, distanceKm } from "./suivi-live.js";
 import { blocNoterClients, remplirNotesClients, blocAvisRecus } from "./avis-clients.js";
-import { blocFormations } from "./formations.js";
+import { blocFormations, blocSocleAccueil } from "./formations.js";
 import { blocPeriodes } from "./periodes.js";
 import { blocNiveau } from "./niveaux.js";
 import { blocRetardCleaneur, brancherRetards } from "./retards.js";
@@ -764,6 +764,7 @@ export async function brancherMissions(vue, p) {
   <div id="cleaneur-aujourdhui" class="cleaneur-partie pilotage">
     ${urgent.length ? `<section class="niveau-tdb urgent" aria-labelledby="titre-urgent"><h2 class="titre-niveau" id="titre-urgent"><i class="pastille-niveau"></i>${tr("Urgent")}</h2>${urgent.join("")}</section>` : ""}
     ${avantLancement ? blocLancementCleaneur(p, docs) : chiffresDuJour(p, duJour, dispo, tableau)}
+    ${p.role === "admin" ? "" : `<div id="socle-accueil"></div>`}
     <div class="pilotage-colonnes"><div class="pilotage-principal">
     ${avantLancement ? "" : `<section class="niveau-tdb" aria-labelledby="titre-aujourdhui"><h2 class="titre-niveau" id="titre-aujourdhui">${tr("Ma journée")} <span class="date-niveau">${esc(dateLongue(new Date()))}</span></h2>
     ${p.employeur_id ? "" : tableauDeBord(p, docs, miennes, dispo, tableau, "aujourdhui", !duJour.length)}
@@ -852,6 +853,7 @@ ${p.employeur_id ? "" : `    <h2 class="titre-section" id="missions-disponibles"
   brancherTableau(boite, miennes, () => brancherMissions(vue, p));
   blocNoterClients(boite.querySelector("#noter-clients")).then(() => blocAvisRecus(boite.querySelector("#avis-recus")));
   if (p.role !== "admin") blocCeQuiMeManque(boite.querySelector("#ce-qui-manque"));
+  if (p.role !== "admin") blocSocleAccueil(boite.querySelector("#socle-accueil"));
   if (p.role !== "admin") { blocFormations(boite.querySelector("#formations-cleaneur")); blocPeriodes(boite.querySelector("#periodes-fermees")); blocNiveau(boite.querySelector("#niveau-cleaneur")); blocCreneaux(boite.querySelector("#creneaux-cleaneur"), p); }
   remplirNotesClients(boite);
   brancherRetards(boite);

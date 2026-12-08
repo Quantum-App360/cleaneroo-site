@@ -6371,4 +6371,12 @@ export const T = [
   ["Êtes-vous déclaré « services à la personne » (SAP) ?", "Are you registered for « personal services » (SAP)?", "Sei registrato per i « servizi alla persona » (SAP)?", "¿Estás declarado en « servicios a la persona » (SAP)?"],
   ["Ajoutez votre récépissé de déclaration SAP : vos clients particuliers profitent alors de 50 % de crédit d'impôt.", "Add your SAP registration receipt: your private clients then get a 50% tax credit.", "Aggiungi la ricevuta di dichiarazione SAP: i tuoi clienti privati beneficiano così del 50 % di credito d'imposta.", "Añade tu justificante de declaración SAP: tus clientes particulares disfrutan así de un 50 % de crédito fiscal."],
   ["Il manque :", "Missing:", "Manca:", "Falta:"],
+  ["Formation conseillée", "Recommended training", "Formazione consigliata", "Formación recomendada"],
+  ["Gratuite, environ 10 minutes : une fiche à lire et un court questionnaire. Elle vous donne le badge « Formé », visible des clients.", "Free, about 10 minutes: a sheet to read and a short quiz. It gives you the « Trained » badge, visible to clients.", "Gratuita, circa 10 minuti: una scheda da leggere e un breve questionario. Ti dà il badge « Formato », visibile ai clienti.", "Gratuita, unos 10 minutos: una ficha para leer y un breve cuestionario. Te da la insignia « Formado », visible para los clientes."],
+  ["Refaire le questionnaire", "Retake the quiz", "Rifai il questionario", "Repetir el cuestionario"],
+  ["Gratuites et facultatives : elles vous donnent le badge « Formé ». Seul le Certibiocide « nuisibles », exigé par la loi, conditionne des missions.", "Free and optional: they give you the « Trained » badge. Only the Certibiocide « pests » certificate, required by law, is needed for certain jobs.", "Gratuite e facoltative: ti danno il badge « Formato ». Solo il Certibiocide « infestanti », richiesto dalla legge, condiziona alcune missioni.", "Gratuitas y opcionales: te dan la insignia « Formado ». Solo el Certibiocide « plagas », exigido por la ley, condiciona algunas misiones."],
+  ["Exigée pour :", "Required for:", "Richiesta per:", "Exigida para:"],
+  ["Utile pour :", "Useful for:", "Utile per:", "Útil para:"],
+  ["Toutes les missions de vos prestations", "All jobs for the services you offer", "Tutte le missioni dei tuoi servizi", "Todas las misiones de tus servicios"],
+  ["Conseillées pour les prestations de votre profil :", "Recommended for the services in your profile:", "Consigliate per i servizi del tuo profilo:", "Recomendadas para los servicios de tu perfil:"],
 ];
