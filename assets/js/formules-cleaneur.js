@@ -37,7 +37,7 @@ export function formulesCleaneur() {
 }
 
 /** Offre de lancement pour ce compte : inscrit jusqu'au 31 janvier 2027 et 3 mois pas encore écoulés depuis la première mission. */
-const proOffert = p => !!p && !!p.cree_le && new Date(p.cree_le) <= finOffreLancement()
+export const proOffert = p => !!p && !!p.cree_le && new Date(p.cree_le) <= finOffreLancement()
   && (!p.pro_offert_jusqu || new Date(p.pro_offert_jusqu) > new Date());
 
 /** Bloc complet : offre de lancement, deux cartes, calcul. p : profil du Cleaneur connecté (null = visiteur). */

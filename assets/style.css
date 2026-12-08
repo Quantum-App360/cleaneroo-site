@@ -5249,3 +5249,17 @@ body.page-devenir #lancement { display: none; }
 .fiche-badges .badge { display: inline-flex; align-items: center; }
 .badge.forme { background: color-mix(in srgb, #04BEE5 16%, transparent); color: var(--texte); }
 .badge-controle .img-badge-logement { display: block; margin: 0 auto 10px; filter: drop-shadow(0 6px 16px rgba(4, 190, 229, .25)); }
+/* Espace Cleaner connecté (08/12/2026) : ses badges dans le bandeau, accueil sans colonne vide, téléphone plus compact. */
+.badges-moi { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0 !important; }
+.badge-moi { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px 3px 4px; border-radius: 999px; font-size: 13px; font-weight: 700;
+  background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .22); color: #fff; backdrop-filter: blur(6px); }
+.bandeau-espace.clair .badge-moi { background: #fff; color: var(--texte); border-color: var(--separateur); }
+.pilotage-principal > .lancement-cleaner:first-child { margin-top: 0; }
+.segments-missions button { white-space: nowrap; }
+@media (max-width: 600px) {
+  section.bloc:has(> .large-compte) { padding-top: 16px; }
+  .bandeau-espace.sombre { min-height: 230px; padding: 20px 18px; }
+  .bandeau-espace.sombre h1 { font-size: 30px; }
+}
+@media (max-width: 420px) { .segments-missions button { font-size: 13px; padding: 0 6px; } }
+@media (min-width: 1100px) { .pilotage-cote .tuiles-tdb.performance { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

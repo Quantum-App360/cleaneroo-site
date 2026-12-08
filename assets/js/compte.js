@@ -161,7 +161,7 @@ export async function pageCompte(vue, param) {
   vue.innerHTML = `<section class="bloc"><div class="etroit large-compte">
     ${bandeauEspace(onglet === "cleaneur" && (p.societe_equipe || (p.societe && p.siret_societe)) ? "societe" : onglet, `<span class="surtitre">${NOMS_ESPACES[onglet]}</span>
     ${titre(`Bonjour ${esc(p.prenom || "")}`.trim())}
-    <p><span class="tampon">${etiquette}</span> <span class="petit">${esc(p.email)}</span></p>`)}
+    <p><span class="tampon">${etiquette}</span> <span class="petit">${esc(p.email)}</span></p>${onglet === "cleaneur" && cleaneur && !p.employeur_id && !admin ? `<p class="badges-moi" data-badges-moi hidden></p>` : ""}`)}
     ${demande ? "" : carteAdresseManquante(p, onglet)}
     ${admin ? `<div class="carte teintee" style="margin-bottom:14px"><b>Espace administrateur</b>
       <p class="petit" style="margin:4px 0 10px">Demandes, inscriptions et dossiers des Cleaneurs (documents, validation).</p>
@@ -198,7 +198,7 @@ export async function pageCompte(vue, param) {
   blocEquipe(vue.querySelector("#equipe"), onglet === "pro", biens);   // Équipe et propriétaires   // onglet « Factures » de l'espace
   document.body.classList.remove("salarie");
   if (onglet === "cleaneur" && cleaneur) { brancherEspaceSociete(vue, p); brancherActiverSociete(vue, () => pageCompte(vue, "cleaneur")); brancherSalarie(vue, p, () => pageCompte(vue, "cleaneur")); }
-  if (onglet === "cleaneur" && cleaneur) { brancherDossier(vue, p); brancherDossierEnAvant(vue); brancherMissions(vue, p); brancherFormulesCleaneur(vue, p, () => pageCompte(vue, "cleaneur")); brancherCodeInvitation(vue); blocActivite(vue.querySelector("#mon-activite"), p); }
+  if (onglet === "cleaneur" && cleaneur) { brancherDossier(vue, p); brancherDossierEnAvant(vue); brancherMissions(vue, p); brancherFormulesCleaneur(vue, p, () => pageCompte(vue, "cleaneur")); brancherCodeInvitation(vue); blocActivite(vue.querySelector("#mon-activite"), p); import("./niveaux.js").then(m => m.badgesDuCleaneur(vue.querySelector("[data-badges-moi]"), p)).catch(() => null); }
   if (onglet === "entreprise") brancherSociete(vue, majProfil, () => pageCompte(vue, "entreprise"));
   brancherVitrine(vue, p, () => pageCompte(vue, onglet));   // vitrine des professionnels (23/11/2026)
   if (vue.querySelector("[data-espace-cesu]")) import("./emploi-cesu.js").then(m => m.brancherEspaceCesu(vue)).catch(() => {});   // Emploi CESU (01/12/2026), aperçu

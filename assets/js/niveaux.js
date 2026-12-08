@@ -5,6 +5,7 @@ import { supabase } from "./donnees.js";
 import { REGLES } from "./regles.js";
 import { tr, traduire } from "./langue.js";
 import { imgBadge, imageNiveau } from "./badges-visuels.js";
+import { proOffert } from "./formules-cleaneur.js";
 
 /** Badge du niveau (rien pour le niveau de départ). */
 export const badgeNiveau = n => { if (!(n > 0)) return ""; styles(); return `<span class="badge-niveau n${n}">${imgBadge(imageNiveau(n), 20) || REGLES.NIVEAUX[n].icone} ${tr(REGLES.NIVEAUX[n].nom)}</span>`; };
@@ -76,4 +77,22 @@ function styles() {
     .badge-niveau{display:inline-block;font-size:.78rem;font-weight:700;padding:2px 9px;border-radius:99px;background:#FFF4D6;color:#8A5B00;margin-left:6px;vertical-align:middle}
     .badge-niveau.n2{background:#E3F1FF;color:#1E5A96}.badge-niveau.n3{background:#F3E8FF;color:#6B2BA8}`;
   document.head.appendChild(s);
+}
+
+/** « Vos badges » dans le bandeau de l'espace Cleaner (08/12/2026) : ceux que les clients voient déjà sur sa fiche. */
+export async function badgesDuCleaneur(zone, p) {
+  if (!zone || !p) return;
+  const [niv, forms] = await Promise.all([supabase.rpc("mon_niveau").then(r => r.data, () => null), supabase.rpc("mes_formations").then(r => r.data || [], () => [])]);
+  if (!zone.isConnected) return;
+  const n = niv?.niveau || 0;
+  const liste = [
+    p.dossier === "VALIDE" && ["verifie", "Dossier vérifié"],
+    (p.formule_cleaneur === "pro" || proOffert(p)) && ["pro", proOffert(p) && p.formule_cleaneur !== "pro" ? "Pro offert" : "Cleaneur Pro"],
+    n > 0 && [imageNiveau(n), REGLES.NIVEAUX[n].nom],
+    forms.some(f => f.module === "socle" && f.statut === "VALIDEE") && ["forme", "Formé"],
+  ].filter(Boolean);
+  if (!liste.length) { zone.remove(); return; }
+  zone.innerHTML = liste.map(([id, nom]) => `<span class="badge-moi">${imgBadge(id, 28)}<span>${tr(nom)}</span></span>`).join("");
+  zone.hidden = false;
+  traduire(zone);
 }

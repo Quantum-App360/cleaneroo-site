@@ -210,8 +210,7 @@ export function tableauDeBord(p, docs, miennes, dispo, t, vue = "aujourdhui", re
   const conforme = p.dossier === "VALIDE";
   const auj = vue === "aujourdhui", gains = vue === "gains";
   return `<div class="tableau-cleaneur">
-    ${gains ? `<p class="petit" style="margin:0 0 8px">${icone("paiement")} ${tr("Prochain virement de vos paiements clients :")} <b>${esc(dateLongue(dateVersement()))}</b> · ${tr("chaque vendredi, pour les missions validées jusqu'au mercredi minuit.")}</p>
-    <span class="badge-niveau">★ ${tr("Niveau")} ${tr(niveauDe(t?.missions_terminees || 0))} · ${tr("commission")} ${commission} %</span>
+    ${gains ? `<span class="badge-niveau">★ ${tr("Niveau")} ${tr(niveauDe(t?.missions_terminees || 0))} · ${tr("commission")} ${commission} %</span>
     <p class="petit" style="margin:4px 0 8px">${icone("equipe")} ${tr("Client fidèle : dès le 3e ménage avec un même client, votre commission passe à")} <b>${t?.formule === "pro" ? 9 : 15} %</b>.</p>
     ${t?.nb_avis ? `<p class="petit" style="margin:0">${icone("avis")} ${String(t.note_moyenne).replace(".", ",")} / 5 · ${t.nb_avis} ${tr(t.nb_avis > 1 ? "avis" : "avis")}${t.pourboires_c ? ` · ${tr("pourboires :")} ${euros(t.pourboires_c)}` : ""}</p>` : ""}
     ` : ""}
@@ -763,9 +762,10 @@ export async function brancherMissions(vue, p) {
   boite.innerHTML = `
   <div id="cleaneur-aujourdhui" class="cleaneur-partie pilotage">
     ${urgent.length ? `<section class="niveau-tdb urgent" aria-labelledby="titre-urgent"><h2 class="titre-niveau" id="titre-urgent"><i class="pastille-niveau"></i>${tr("Urgent")}</h2>${urgent.join("")}</section>` : ""}
-    ${avantLancement ? blocLancementCleaneur(p, docs) : chiffresDuJour(p, duJour, dispo, tableau)}
-    ${p.role === "admin" ? "" : `<div id="socle-accueil"></div>`}
+    ${avantLancement ? "" : chiffresDuJour(p, duJour, dispo, tableau)}
     <div class="pilotage-colonnes"><div class="pilotage-principal">
+    ${avantLancement ? blocLancementCleaneur(p, docs) : ""}
+    ${p.role === "admin" ? "" : `<div id="socle-accueil"></div>`}
     ${avantLancement ? "" : `<section class="niveau-tdb" aria-labelledby="titre-aujourdhui"><h2 class="titre-niveau" id="titre-aujourdhui">${tr("Ma journée")} <span class="date-niveau">${esc(dateLongue(new Date()))}</span></h2>
     ${p.employeur_id ? "" : tableauDeBord(p, docs, miennes, dispo, tableau, "aujourdhui", !duJour.length)}
     ${duJour.map((m, i) => (i === 0 ? `<h3 class="sous-niveau">${tr("Prochaine action")}</h3>` : i === 1 ? `<h3 class="sous-niveau">${tr("Plus tard aujourd'hui")}</h3>` : "") + carteMission(m)).join("")}
@@ -804,7 +804,7 @@ export async function brancherMissions(vue, p) {
     <div data-segment="disponibles">
     ${blocSecteur(p, dispo)}
 ${p.employeur_id ? "" : `    <h2 class="titre-section" id="missions-disponibles">${icone("position", { tuile: true })}Missions disponibles</h2>
-    <p class="petit" style="margin-top:0">Missions en ligne pour les prestations que vous proposez et pour lesquelles vous êtes formé. Le premier Cleaneur qui la prend l'obtient.</p>
+    <p class="petit" style="margin-top:0">Missions en ligne pour les prestations que vous proposez et que votre assurance couvre. Le premier Cleaneur qui la prend l'obtient.</p>
     <p class="petit" style="margin-top:0">${tr("Les plus proches et celles qui comblent vos trous de planning d'abord.")}</p>
     ${blocListeCarte(dispo.length)}
     ${dispo.length ? dispo.map(carteDisponible).join("") : vide("Aucune mission disponible pour l'instant.", p.dossier === "VALIDE" || p.role === "admin" ? "" : "Votre dossier doit être validé pour voir et prendre des missions.")}
