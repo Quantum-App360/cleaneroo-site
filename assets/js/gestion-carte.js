@@ -13,7 +13,22 @@ const ETATS = {
 const TYPES = { independant: "Indépendant", societe: "Société", salarie: "Salarié d'une société", cesu: "Salarié CESU" };
 const ETAT_CESU = { INCOMPLET: "brouillon", EN_VERIFICATION: "a_verifier", VALIDE: "valide", RETIRE: "refuse" };
 const ALERTES = { siret_doublon: "SIRET déjà utilisé", telephone_doublon: "téléphone déjà utilisé", adresse_differente: "adresse différente du registre",
-  en_creation: "pas encore de SIRET", siret_absent: "SIRET manquant ou faux", registre_autre_nom: "SIRET à un autre nom" };
+  en_creation: "pas encore de SIRET", siret_absent: "SIRET manquant ou faux", registre_autre_nom: "SIRET à un autre nom",
+  // 08/12/2026 : les contrôles du registre faits à l'inscription, dits en clair (avant : « registre_non_controle »).
+  registre_non_controle: "SIRET pas contrôlé au registre à l'inscription", registre_indisponible: "registre indisponible à l'inscription",
+  registre_introuvable: "SIRET introuvable au registre", registre_ferme: "entreprise fermée au registre",
+  registre_non_diffusible: "diffusion restreinte au registre", registre_inconnu: "contrôle du registre inconnu" };
+const libelleAlerte = a => ALERTES[a] || String(a).replace(/^registre_/, "registre : ").replace(/_/g, " ");
+/** Distance en km entre l'adresse de l'entreprise et le centre de la zone d'intervention (null si l'une manque). */
+function ecartSecteur(c) {
+  if (c.precision_position !== "adresse" || c.zone_lat == null || c.zone_lon == null || c.lat == null) return null;
+  const r = x => x * Math.PI / 180, dLat = r(c.zone_lat - c.lat), dLon = r(c.zone_lon - c.lon);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(c.lat)) * Math.cos(r(c.zone_lat)) * Math.sin(dLon / 2) ** 2;
+  return Math.round(12742 * Math.asin(Math.sqrt(h)));
+}
+/** Alertes de la ligne, avec l'écart adresse / secteur au-delà de 30 km (08/12/2026, cas d'une adresse à Marseille et d'un secteur à Briançon). */
+const alertesDe = c => { const e = ecartSecteur(c);
+  return [...(c.alertes || []).map(libelleAlerte), ...(e != null && e > Math.max(30, c.zone_km || 0) ? [`adresse de l'entreprise à ${e} km du secteur d'intervention`] : [])]; };
 function etatDe(c) {
   if (c.dossier === "VALIDE") return "valide";
   if (c.dossier === "REFUSE") return "refuse";
@@ -55,9 +70,9 @@ export async function ecranCarte(vue, titre, ouvrirDossier = () => {}, rebranche
     <div class="bo-carte" id="bo-carte"></div>
     <div class="bo-carte-liste"><table class="tableau-simple"><tr><th>Cleaner</th><th>Type</th><th>Adresse</th><th>Zone</th><th>Dossier</th><th>À vérifier</th></tr>
       ${tous.map(c => `<tr data-ligne="${c.id}"><td><b>${esc(c.prenom)} ${esc(c.nom)}</b>${c.raison_sociale ? `<br><small>${esc(c.raison_sociale)}</small>` : ""}</td>
-        <td>${esc(TYPES[c.type] || c.type)}</td><td>${esc(c.adresse || `${c.code_postal} ${c.ville}`)}${c.precision_position === "commune" ? " <small class=\"muet\">(commune)</small>" : c.precision_position === "aucune" ? " <small class=\"erreur\">(non placé)</small>" : ""}</td>
+        <td>${esc(TYPES[c.type] || c.type)}</td><td>${esc(c.adresse || `${c.code_postal} ${c.ville}`)}${c.adresse && (c.ville || c.code_postal) ? `<br><small class="muet">intervient : ${esc(`${c.code_postal} ${c.ville}`.trim())}</small>` : ""}${c.precision_position === "commune" ? " <small class=\"muet\">(commune)</small>" : c.precision_position === "aucune" ? " <small class=\"erreur\">(non placé)</small>" : ""}</td>
         <td>${c.zone_km ?? "—"} km</td><td><span class="bo-pastille" style="background:${ETATS[c.etat][1]}"></span> ${ETATS[c.etat][0]}</td>
-        <td>${(c.alertes || []).map(a => esc(ALERTES[a] || a)).join(", ")}</td></tr>`).join("")}</table></div>`;
+        <td>${alertesDe(c).map(esc).join(", ")}</td></tr>`).join("")}</table></div>`;
   rebrancher();
   let L;
   try { L = await chargerLeaflet(); } catch { vue.querySelector("#bo-carte").innerHTML = `<p class="erreur" style="padding:16px">La carte n'a pas pu se charger.</p>`; return; }
@@ -76,10 +91,11 @@ export async function ecranCarte(vue, titre, ouvrirDossier = () => {}, rebranche
       const m = L.circleMarker([c.lat, c.lon], { radius: 9, color: c.cesu ? "#3D7FE8" : "#fff", weight: c.cesu ? 3 : 2, fillColor: coul, fillOpacity: 1, dashArray: c.precision_position === "commune" ? "3" : null })
         .bindPopup(`<div class="bo-popup"><b>${esc(c.prenom)} ${esc(c.nom)}</b>${c.raison_sociale ? `<br>${esc(c.raison_sociale)}` : ""}
           <p>${esc(TYPES[c.type] || c.type)} · ${ETATS[c.etat][0]}</p>
-          <p>${esc(c.adresse || `${c.code_postal} ${c.ville}`)}${c.precision_position === "commune" ? "<br><small>Position approximative (commune d'intervention)</small>" : ""}</p>
-          <p>Zone : ${c.zone_km ?? "—"} km${c.telephone ? ` · <a href="tel:${esc(c.telephone)}">${esc(c.telephone)}</a>` : ""}</p>
+          ${c.precision_position === "adresse" && c.adresse ? `<p><small>Adresse de l'entreprise</small><br>${esc(c.adresse)}</p>` : ""}
+          <p><small>Intervient</small><br>${esc(`${c.code_postal || ""} ${c.ville || ""}`.trim() || "commune non renseignée")} · ${c.zone_km ?? "—"} km${c.precision_position === "commune" ? "<br><small>Position approximative (commune d'intervention)</small>" : ""}</p>
+          ${c.telephone ? `<p><a href="tel:${esc(c.telephone)}">${esc(c.telephone)}</a></p>` : ""}
           ${c.siret ? `<p>SIRET ${esc(c.siret)}</p>` : ""}
-          ${(c.alertes || []).length ? `<p style="color:#D0485A">À vérifier : ${(c.alertes || []).map(a => esc(ALERTES[a] || a)).join(", ")}</p>` : ""}
+          ${alertesDe(c).length ? `<p style="color:#D0485A">À vérifier : ${alertesDe(c).map(esc).join(", ")}</p>` : ""}
           <button type="button" class="bouton petit-bouton" data-ouvrir="${c.id}">Ouvrir le dossier</button></div>`)
         .addTo(couche);
       marqueurs.set(c.id, m);
