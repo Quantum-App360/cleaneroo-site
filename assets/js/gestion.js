@@ -14,6 +14,7 @@ import { icone } from "./icones.js";
 import { euros, duree, heure, dateLongue } from "./regles.js";
 import { ecranAccueil, alertesAdmin, rubriqueAlerte } from "./gestion-accueil.js";
 import { chargerPilotage, chiffres, GROUPES_DEMANDES, groupeDemande, manquesDossier, actionDossier } from "./gestion-pilotage.js";
+import { poserBandeau } from "./gestion-bandeau.js";   // bandeau agent en tête des rubriques (09/12/2026)
 import { annoncer, confirmer, demanderMotif, confirmerEnTapant } from "./gestion-dialogue.js";
 import { ecranMessenger, filConversation, brancherSaisie, envoyerSupport, ouvrirAuRetour } from "./gestion-messenger.js";
 import { ouvrirRecherche, brancherRaccourciRecherche, sourcesRecherche, chercher, oublierRecherche } from "./gestion-recherche.js";
@@ -141,10 +142,12 @@ const GROUPES = [["accueil", "Aujourd'hui", ["accueil", "notifications", "moncom
 const RUBRIQUES_SOMBRES = RUBRIQUES_BO.map(x => x[0]);   // toutes les rubriques (harmonisation du 02/12/2026)
 const groupeDe = id => GROUPES.find(g => g[2].includes(id)) || GROUPES[0];
 let compteurs = {};
+let derniersChiffres = null;   // chiffres complets du pilotage, pour le bandeau agent
 /** Chiffres clés (en tête et pastilles du menu), relus à chaque changement de rubrique. */
 async function chargerCompteurs() {
   // Mêmes données et mêmes règles que l'accueil et les listes (gestion-pilotage.js).
   const c = chiffres(await chargerPilotage());
+  derniersChiffres = c;
   compteurs = { aVerifier: c.demandesAVerifier, litiges: c.litiges, dossiers: c.aVerifierDossiers, rappels: c.rappels,
     support: c.supportAValider, cesu: c.cesuAValider, ia: c.iaAReprendre, sansSecteur: c.sansSecteur };   // 09/12/2026
   dessinerNav(); dessinerKpi();
@@ -786,6 +789,13 @@ async function listeSecteurs() {
 
 async function liste() {
   const charge = chargerCompteurs().catch(() => null);
+  const ici = onglet;
+  await afficherRubrique(charge);
+  // Bandeau agent (09/12/2026) : posé quand les vrais chiffres sont chargés, seulement si on est resté sur la rubrique.
+  if (ici !== "accueil") charge.then(() => { if (onglet === ici) poserBandeau(vue, ici, derniersChiffres); });
+}
+
+async function afficherRubrique(charge) {
   dessinerNav();
   if (onglet === "accueil") {
     const r = await ecranAccueil(vue, { aller, actif: () => onglet === "accueil", ouvrirAlerte, libelleAlerte: cibleAlerte, chercher: () => ouvrirRecherche({ ouvrir: ouvrirResultat }) });
