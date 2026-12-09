@@ -863,12 +863,29 @@ async function listeComptes() {
   const n = r => comptes.filter(c => roleCompte(c) === r).length;
   const FILTRES_C = [["TOUS", "Tous", comptes.length], ["client", "Clients", n("client")], ["salarie_cesu", "Salariés CESU", n("salarie_cesu")], ["cleaneur", "Cleaners", n("cleaneur")], ["admin", "Admins", n("admin")],
     ...(comptes.some(c => c.compte_test) ? [["TEST", "Comptes de test", comptes.filter(c => c.compte_test).length]] : []), ["NON_CONFIRME", "E-mail non confirmé", comptes.filter(c => !c.email_confirme).length]];
+  // Clients rangés par situation (étape 4 de la maquette, 10/12/2026) : calculé sur les vrais comptes, comptes de test exclus.
+  const jours = d => d ? (Date.now() - new Date(d)) / 864e5 : Infinity;
+  const SEGMENTS = [["SEG_RELANCER", "À relancer", "Déjà réservé, plus de visite depuis 60 jours", "#F08A68", c => (c.nb_demandes || 0) > 0 && jours(c.derniere_connexion) > 60],
+    ["SEG_FIDELES", "Fidèles", "3 demandes ou plus", "#2BC4B4", c => (c.nb_demandes || 0) >= 3],
+    ["SEG_NOUVEAUX", "Nouveaux", "Compte créé il y a moins de 30 jours", "#7FB4F0", c => jours(c.cree_le) < 30],
+    ["SEG_SANS", "Jamais réservé", "Inscrits sans aucune demande", "#B9A6F0", c => !(c.nb_demandes || 0)],
+    ["SEG_NONCONF", "E-mail à confirmer", "Ne recevront pas nos messages", "#F2C27B", c => !c.email_confirme]];
+  const clientsReels = comptes.filter(c => roleCompte(c) === "client" && !c.compte_test);
+  const seg = SEGMENTS.find(x => x[0] === filtreComptes);
+  const dejaReserve = clientsReels.filter(c => (c.nb_demandes || 0) > 0).length;
+  const tauxR = clientsReels.length ? Math.round(dejaReserve / clientsReels.length * 100) : null;
+  const situations = `<section class="bo-agent" style="--agent:#2BC4B4" aria-label="Résumé de l'agent Fidélité">
+      <div class="bo-agent-anneau" role="img" aria-label="${tauxR === null ? "—" : tauxR + " %"} des clients ont déjà réservé"><i style="background:conic-gradient(var(--agent) 0 ${(tauxR || 0) * 3.6}deg, rgba(255,255,255,.08) ${(tauxR || 0) * 3.6}deg 360deg)"></i><span><b>${tauxR === null ? "—" : tauxR + " %"}</b><small>ont déjà réservé</small></span></div>
+      <div class="bo-agent-texte"><div class="bo-agent-nom"><i aria-hidden="true"></i>Agent Fidélité · en direct</div><p>${clientsReels.length} client${clientsReels.length > 1 ? "s" : ""}, ${dejaReserve} ${dejaReserve > 1 ? "ont" : "a"} déjà réservé.</p></div>
+      <div class="bo-agent-kpis">${SEGMENTS.slice(0, 3).map(x => `<div class="bo-agent-kpi"><b>${clientsReels.filter(x[4]).length}</b><span>${x[1].toLowerCase()}</span></div>`).join("")}</div></section>
+    <div class="bo-situations" role="group" aria-label="Clients par situation">${SEGMENTS.map(([id, nom, aide, col, f]) => `<button type="button" class="bo-situation ${filtreComptes === id ? "choisi" : ""}" data-filtre-compte="${id}" style="--c:${col}" aria-pressed="${filtreComptes === id}">
+      <b>${clientsReels.filter(f).length}</b><span class="bo-situation-nom">${nom}</span><span class="bo-situation-aide">${aide}</span></button>`).join("")}</div>`;
   const q = rechercheComptes.trim().toLowerCase();
-  const visibles = comptes.filter(c => (filtreComptes === "TOUS" || (filtreComptes === "NON_CONFIRME" ? !c.email_confirme : filtreComptes === "TEST" ? c.compte_test : roleCompte(c) === filtreComptes))
+  const visibles = (seg ? clientsReels.filter(seg[4]) : comptes).filter(c => (seg || filtreComptes === "TOUS" || (filtreComptes === "NON_CONFIRME" ? !c.email_confirme : filtreComptes === "TEST" ? c.compte_test : roleCompte(c) === filtreComptes))
     && (!q || `${c.email} ${c.prenom || ""} ${c.nom || ""}`.toLowerCase().includes(q)));
   const date = d => d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "–";
   vue.innerHTML = `${titreBO()}
-
+    ${situations}
     <div class="bo-barre">
       <div class="bo-filtres">${FILTRES_C.map(([id, nom, nb]) => `<button type="button" data-filtre-compte="${id}" class="${filtreComptes === id ? "choisi" : ""}">${nom}<b>${nb}</b></button>`).join("")}</div>
       <label class="bo-recherche">${icone("recherche")}<input type="search" id="recherche-comptes" placeholder="E-mail ou nom" value="${esc(rechercheComptes)}" aria-label="Rechercher un compte"></label>
