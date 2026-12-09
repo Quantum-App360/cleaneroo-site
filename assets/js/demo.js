@@ -163,7 +163,11 @@ function comptesAdminDemo(base) {
     compte("demo-client-paul", "Paul", "client", { cree_le: jour(-3), derniere_connexion: jour(-3, 10) }),
     compte("demo-client-ines", "Inès", "client", { cree_le: jour(-2), email_confirme: false, derniere_connexion: null, fournisseur: "google" }),
     ...(base.cleaneurs_admin || cleanersAdminDemo()).map(c => compte(c.id, c.prenom, "cleaneur", { email: c.email, cree_le: c.cree_le })),
-    compte("demo-admin", "Admin", "admin", { email: "admin.demo@exemple.fr", cree_le: jour(-30) })];
+    // 09/12/2026 : une salariée CESU (pas une cliente) et un compte de test, pour voir les filtres de « Tous les comptes ».
+    compte("demo-cesu-nora", "Nora", "client", { cree_le: jour(0, 9), salarie_cesu: true, cesu_statut: "EN_VERIFICATION" }),
+    compte("demo-test", "Essai", "client", { cree_le: jour(-25) }),
+    compte("demo-admin", "Admin", "admin", { email: "admin.demo@exemple.fr", cree_le: jour(-30) })]
+    .map(c => ({ salarie_cesu: false, cesu_statut: null, ...c, compte_test: (base.comptes_test || ["demo-test"]).includes(c.id) }));
 }
 const ALERTES_ADMIN_DEMO = () => [
   { id: "demo-a1", destinataire: ID, espace: "client", type: "alerte", niveau: "urgent", titre: "Adresse client à vérifier", lu: false, archivee_le: null, reference: null, cree_le: jour(0, 7),
@@ -305,7 +309,12 @@ export function clientDemo() {
     mes_notifications: () => lireBase().notifications.filter(n => (DEMO === "admin" || !String(n.id).startsWith("demo-a")) && (DEMO === "tout" || n.espace === (cleaner ? "cleaneur" : "client"))),
     admin_liste_comptes: () => DEMO === "admin" ? comptesAdminDemo(lireBase()) : [],
     // Back-office fictif : chiffres de l'accueil et points d'ouverture, comme en vrai avant le lancement (07/12/2026).
-    tableau_prelancement: () => DEMO === "admin" ? { totaux: { particulier: 2, entreprise: 1, cleaneur: 5 }, dossiers: {},
+    // 09/12/2026 : « À faire » complet (données fictives) et case « compte de test ».
+    a_faire_admin: () => DEMO === "admin" ? { cesu_a_valider: { n: 1 }, support_a_valider: { n: 1, echeance: jour(1, 10), en_retard: 0 }, ia_a_reprendre: { n: 2 },
+      valides_sans_secteur: { n: 1, noms: ["Marc D"] }, comptes_test: lireBase().comptes_test || ["demo-test"] } : null,
+    admin_marquer_test: a => { if (DEMO !== "admin") return false; const T = lireBase(); const l = new Set(T.comptes_test || ["demo-test"]);
+      a?.p_test ? l.add(a.p_id) : l.delete(a?.p_id); T.comptes_test = [...l]; sauver(T, "comptes_test"); return true; },
+    tableau_prelancement: () => DEMO === "admin" ? { totaux: { particulier: 2, entreprise: 1, cleaneur: 5, salarie_cesu: 1 }, comptes_test: lireBase().comptes_test || ["demo-test"], dossiers: {},
       jours: Array.from({ length: 30 }, (_, i) => ({ jour: jour(i - 29).slice(0, 10), clients: i % 9 === 3 ? 1 : 0, cleaneurs: i % 7 === 2 ? 1 : 0 })),
       secteurs: [{ ville: "Briançon", clients: 1, attente: 1, valides: 0, en_cours: 0 }, { ville: "Gap", clients: 1, attente: 0, valides: 1, en_cours: 0 }], incidents: [], sentinelle: { le: jour(0, 6), ok: true } } : null,
     manques_ouverture: () => DEMO === "admin" ? ["raison_sociale", "siret", "stripe"] : [],

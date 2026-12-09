@@ -189,8 +189,10 @@
     .bo-etat { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 99px; white-space: nowrap; }
     .bo-etat::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
     .bo-etat.A_VERIFIER { background: rgba(240,106,74,.18); color: #FFB39E; } .bo-etat.REFUSE { background: rgba(233,162,59,.18); color: #FFD18A; }
+    .bo-etat.test { background: rgba(169,195,201,.14); color: #C9DADF; border: 1px dashed rgba(169,195,201,.5); }
     .bo-etat.BROUILLON { background: rgba(255,255,255,.08); color: #A9C3C9; } .bo-etat.VALIDE { background: rgba(47,211,154,.16); color: #7CE3C1; }
     .bo-actions { white-space: nowrap; text-align: right; }
+    .bo-actions.empile { white-space: normal; width: 1%; } .bo-actions.empile .bo-mini { display: block; width: 100%; margin: 3px 0; } .bo-actions.empile .bo-chevron { display: none; }
     .bo-icone { width: 34px; height: 34px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #D6E9E8; display: inline-grid; place-items: center; cursor: pointer; vertical-align: middle; }
     .bo-icone:hover { background: rgba(10,155,214,.25); color: #fff; } .bo-icone .ico { width: 16px; height: 16px; }
     .bo-chevron { margin-left: 8px; color: #7FA6AC; font-size: 20px; vertical-align: middle; }

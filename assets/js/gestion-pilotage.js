@@ -38,23 +38,30 @@ export function actionDossier(d, m) {
 /** Toutes les données du pilotage, en une fois. Chaque morceau qui échoue vaut null (affiché « – »), jamais un faux zéro. */
 export async function chargerPilotage() {
   const ok = p => p.then(r => (r && "error" in r ? (r.error ? null : r.data) : r), () => null);
-  const [tableau, demandes, dossiers, docs, inscriptions, litiges, ouvertes, manques] = await Promise.all([
+  const [tableau, demandes, dossiers, docs, inscriptions, litiges, ouvertes, manques, aFaire] = await Promise.all([
     ok(supabase.rpc("tableau_prelancement")),
-    ok(supabase.from("demandes").select("id, statut, creneau, cleaneur_id, cree_le").order("cree_le", { ascending: false }).limit(2000)),
+    ok(supabase.from("demandes").select("id, statut, creneau, client_id, cleaneur_id, cree_le").order("cree_le", { ascending: false }).limit(2000)),
     dossiersCleaneurs().catch(() => null),
     ok(supabase.from("documents_cleaneur").select("cleaneur_id, type, statut")),
     ok(supabase.from("inscriptions").select("id, type, valide_le, cree_le").limit(2000)),
     supabase.from("litiges").select("id", { count: "exact", head: true }).eq("statut", "OUVERT").then(r => r.error ? null : r.count, () => null),
     ok(supabase.rpc("reservations_ouvertes")),
     ok(supabase.rpc("manques_ouverture")),
+    ok(supabase.rpc("a_faire_admin")),   // 09/12/2026 : CESU à valider, support, Cleaneroo AI, Cleaners sans secteur (base-admin-chiffres-justes.sql)
   ]);
-  return { tableau, demandes, dossiers, docs: docs || [], inscriptions, litiges, ouvertes: ouvertes === true, manques: Array.isArray(manques) ? manques : null };
+  // Comptes de test (09/12/2026) : retirés de tout ce que le site compte lui-même (dossiers, pièces, demandes).
+  const test = new Set([...(aFaire?.comptes_test || []), ...(tableau?.comptes_test || [])]);
+  const horsTest = l => Array.isArray(l) && test.size ? l.filter(x => !test.has(x.id) && !test.has(x.cleaneur_id) && !test.has(x.client_id)) : l;
+  return { tableau, demandes: horsTest(demandes), dossiers: horsTest(dossiers), docs: horsTest(docs) || [], inscriptions, litiges, ouvertes: ouvertes === true,
+    manques: Array.isArray(manques) ? manques : null, aFaire, comptesTest: test };
 }
 
 /** Chiffres clés (mêmes règles partout). */
 export function chiffres(p) {
   const t = p.tableau || {}, tot = t.totaux || {};
-  const clients = p.tableau ? Object.entries(tot).filter(([k]) => k !== "cleaneur").reduce((s, [, n]) => s + n, 0) : null;
+  // Salariés CESU (09/12/2026) : comptés à part, jamais comme des clients.
+  const clients = p.tableau ? Object.entries(tot).filter(([k]) => k !== "cleaneur" && k !== "salarie_cesu").reduce((s, [, n]) => s + n, 0) : null;
+  const af = p.aFaire || {}, nb = x => (x ? x.n || 0 : null);
   const dem = p.demandes, nbDem = g => dem ? dem.filter(d => groupeDemande(d.statut) === g).length : null;
   const dos = p.dossiers, nbDos = e => dos ? dos.filter(d => (d.dossier || "BROUILLON") === e).length : null;
   const secteurs = t.secteurs || [];
@@ -67,6 +74,10 @@ export function chiffres(p) {
     secteursPrets: secteurs.filter(s => s.valides > 0 && s.attente > 0).length,
     secteursARecruter: secteurs.filter(s => s.attente > 0 && !(s.valides > 0)),
     rappels: p.inscriptions ? p.inscriptions.filter(i => i.type === "rappel").length : null,
+    salariesCesu: p.tableau ? tot.salarie_cesu || 0 : null,
+    cesuAValider: nb(af.cesu_a_valider), iaAReprendre: nb(af.ia_a_reprendre),
+    supportAValider: nb(af.support_a_valider), supportEcheance: af.support_a_valider?.echeance || null, supportRetard: af.support_a_valider?.en_retard || 0,
+    sansSecteur: nb(af.valides_sans_secteur), sansSecteurNoms: af.valides_sans_secteur?.noms || [],
   };
 }
 
@@ -74,11 +85,19 @@ export function chiffres(p) {
 export function actionsPrioritaires(p, c = chiffres(p)) {
   const a = [];
   // bouton : le verbe affiché sur la ligne (07/12/2026, Vincent : « on ne sait pas quoi cliquer »).
-  const BOUTONS = { demandes: "Vérifier", litiges: "Traiter", verifier: "Vérifier", dossiers: "Voir", prelancement: "Voir", inscriptions: "Rappeler" };
+  const BOUTONS = { demandes: "Vérifier", litiges: "Traiter", verifier: "Vérifier", dossiers: "Voir", prelancement: "Voir", inscriptions: "Rappeler", support: "Répondre", cesu: "Vérifier", ia: "Reprendre" };
   const ajout = (n, niveau, titre, detail, onglet, filtre, bouton = BOUTONS[onglet] || "Voir") => { if (n) a.push({ n, niveau, titre, detail, onglet, filtre, bouton }); };
   ajout(c.demandesAVerifier, "urgent", `${c.demandesAVerifier} demande${c.demandesAVerifier > 1 ? "s" : ""} à vérifier`, "À contrôler puis mettre en ligne", "demandes", "VERIFICATION");
   ajout(c.litiges, "urgent", `${c.litiges} litige${c.litiges > 1 ? "s" : ""} ouvert${c.litiges > 1 ? "s" : ""}`, "Réponse attendue de Cleaneroo", "litiges");
+  // 09/12/2026 : demandes de support (réponse promise sous 48 h), avec l'échéance la plus proche.
+  const echeance = c.supportEcheance ? new Date(c.supportEcheance).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+  ajout(c.supportAValider, c.supportRetard ? "urgent" : "important", `${c.supportAValider} demande${c.supportAValider > 1 ? "s" : ""} de support à valider`,
+    c.supportRetard ? `${c.supportRetard} en retard : l'échéance de réponse est dépassée` : `Réponse à donner avant le ${echeance}`, "support");
   ajout(c.aVerifierDossiers, "urgent", `${c.aVerifierDossiers} dossier${c.aVerifierDossiers > 1 ? "s" : ""} Cleaner à vérifier`, "Pièces envoyées : vérifier une à une, puis décider", "verifier");   // ouvre la vérification pas à pas (07/12/2026)
+  ajout(c.cesuAValider, "important", `${c.cesuAValider} salarié${c.cesuAValider > 1 ? "s" : ""} CESU à valider`, "Dossier complet : accepter la pièce d'identité, puis valider", "cesu");
+  ajout(c.iaAReprendre, "important", `${c.iaAReprendre} analyse${c.iaAReprendre > 1 ? "s" : ""} Cleaneroo AI à reprendre`, "Envoyées en validation humaine : répondre au client, puis marquer traité", "ia");
+  ajout(c.sansSecteur, "important", `${c.sansSecteur} Cleaner${c.sansSecteur > 1 ? "s" : ""} validé${c.sansSecteur > 1 ? "s" : ""} sans secteur`,
+    `${c.sansSecteurNoms.slice(0, 3).join(", ")} : ville d'intervention à renseigner, sinon aucune ville ne peut ouvrir grâce à ${c.sansSecteur > 1 ? "eux" : "lui"}`, "dossiers", "VALIDE");
   ajout(c.demandesAValider, "important", `${c.demandesAValider} prestation${c.demandesAValider > 1 ? "s" : ""} à valider par le client`, "Relancer le client si besoin", "demandes", "A_VALIDER", "Voir");
   ajout(c.aCorriger, "important", `${c.aCorriger} dossier${c.aCorriger > 1 ? "s" : ""} à corriger`, "Pièces refusées, le Cleaner doit les renvoyer", "dossiers", "REFUSE");
   ajout(c.aCompleter, "important", `${c.aCompleter} dossier${c.aCompleter > 1 ? "s" : ""} Cleaner à compléter`, "Pièces ou informations manquantes : à relancer", "dossiers", "BROUILLON", "Relancer");

@@ -144,13 +144,16 @@ let compteurs = {};
 async function chargerCompteurs() {
   // Mêmes données et mêmes règles que l'accueil et les listes (gestion-pilotage.js).
   const c = chiffres(await chargerPilotage());
-  compteurs = { aVerifier: c.demandesAVerifier, litiges: c.litiges, dossiers: c.aVerifierDossiers, rappels: c.rappels };
+  compteurs = { aVerifier: c.demandesAVerifier, litiges: c.litiges, dossiers: c.aVerifierDossiers, rappels: c.rappels,
+    support: c.supportAValider, cesu: c.cesuAValider, ia: c.iaAReprendre, sansSecteur: c.sansSecteur };   // 09/12/2026
   dessinerNav(); dessinerKpi();
 }
 function dessinerMenuHaut() {
   const menu = document.getElementById("bo-menu");
   if (!menu) return;
-  const badges = { operations: [(compteurs.aVerifier || 0) + (compteurs.litiges || 0), "corail"], cleaners: [compteurs.dossiers || 0, "corail"], clients: [compteurs.rappels || 0, "bleu"] };
+  const badges = { operations: [(compteurs.aVerifier || 0) + (compteurs.litiges || 0) + (compteurs.support || 0), "corail"],
+    cleaners: [(compteurs.dossiers || 0) + (compteurs.cesu || 0) + (compteurs.sansSecteur || 0), "corail"], clients: [compteurs.rappels || 0, "bleu"],
+    reglages: [compteurs.ia || 0, "bleu"] };
   const actif = groupeDe(onglet)[0];
   menu.innerHTML = GROUPES.map(([id, nom, rubs]) => `<button type="button" data-groupe="${id}" class="${id === actif ? "choisi" : ""}"${id === actif ? ' aria-current="page"' : ""}>${nom}${badges[id]?.[0] ? `<b class="bo-badge ${badges[id][1]}">${badges[id][0]}</b>` : ""}</button>`).join("");
   menu.querySelectorAll("[data-groupe]").forEach(b => b.onclick = () => aller(GROUPES.find(g => g[0] === b.dataset.groupe)[2][0]));
@@ -163,10 +166,11 @@ function dessinerNav() {
   document.querySelector(".bo")?.classList.toggle("bo-mode-accueil", onglet === "accueil");
   document.body.classList.toggle("bo-fond-photo", onglet === "accueil");
   document.querySelector(".bo")?.classList.toggle("bo-sombre", RUBRIQUES_SOMBRES.includes(onglet));
-  const badge = { demandes: compteurs.aVerifier, inscriptions: compteurs.rappels, dossiers: compteurs.dossiers, litiges: compteurs.litiges };
+  const badge = { demandes: compteurs.aVerifier, inscriptions: compteurs.rappels, dossiers: compteurs.dossiers, litiges: compteurs.litiges,
+    support: compteurs.support, cesu: compteurs.cesu, ia: compteurs.ia, carte: compteurs.sansSecteur };
   // Menu de gauche dans l'ordre du groupe (07/12/2026) : la rubrique la plus utile en premier.
   nav.innerHTML = `<div class="bo-marque">${nomGroupe}</div>` + rubs.map(id => RUBRIQUES_BO.find(r => r[0] === id)).filter(Boolean).map(([id, nom, ico]) => `<button type="button" data-onglet="${id}" class="${onglet === id ? "choisi" : ""}">
-    ${icone(ico)}<span>${nom}</span>${badge[id] ? `<span class="badge ${id === "inscriptions" ? "calme" : ""}">${badge[id]}</span>` : ""}</button>`).join("");
+    ${icone(ico)}<span>${nom}</span>${badge[id] ? `<span class="badge ${["inscriptions", "ia", "carte"].includes(id) ? "calme" : ""}">${badge[id]}</span>` : ""}</button>`).join("");
   nav.querySelectorAll("[data-onglet]").forEach(bt => bt.onclick = () => { onglet = bt.dataset.onglet; liste(); window.scrollTo(0, 0); });
 }
 function dessinerKpi() {
@@ -840,15 +844,18 @@ async function liste() {
  * des comptes de test pour réutiliser la même adresse e-mail. Fonctions SQL : outils/base-admin-comptes.sql. */
 let rechercheComptes = "", filtreComptes = "TOUS";
 const ROLE_COMPTE = { client: "Client", cleaneur: "Cleaner", admin: "Administrateur" };
+// 09/12/2026 : un salarié CESU n'est pas un client ; un compte de test est signalé et sort des chiffres.
+const roleCompte = c => c.salarie_cesu ? "salarie_cesu" : (c.role || "aucun");
 async function listeComptes() {
   const { data, error } = await supabase.rpc("admin_liste_comptes");
   if (onglet !== "comptes") return;
   if (error) { vue.innerHTML = `${titreBO()}<p class="erreur">${esc(error.message)}</p>`; return; }
   const comptes = data || [];
-  const n = r => comptes.filter(c => (c.role || "aucun") === r).length;
-  const FILTRES_C = [["TOUS", "Tous", comptes.length], ["client", "Clients", n("client")], ["cleaneur", "Cleaners", n("cleaneur")], ["admin", "Admins", n("admin")], ["NON_CONFIRME", "E-mail non confirmé", comptes.filter(c => !c.email_confirme).length]];
+  const n = r => comptes.filter(c => roleCompte(c) === r).length;
+  const FILTRES_C = [["TOUS", "Tous", comptes.length], ["client", "Clients", n("client")], ["salarie_cesu", "Salariés CESU", n("salarie_cesu")], ["cleaneur", "Cleaners", n("cleaneur")], ["admin", "Admins", n("admin")],
+    ...(comptes.some(c => c.compte_test) ? [["TEST", "Comptes de test", comptes.filter(c => c.compte_test).length]] : []), ["NON_CONFIRME", "E-mail non confirmé", comptes.filter(c => !c.email_confirme).length]];
   const q = rechercheComptes.trim().toLowerCase();
-  const visibles = comptes.filter(c => (filtreComptes === "TOUS" || (filtreComptes === "NON_CONFIRME" ? !c.email_confirme : (c.role || "aucun") === filtreComptes))
+  const visibles = comptes.filter(c => (filtreComptes === "TOUS" || (filtreComptes === "NON_CONFIRME" ? !c.email_confirme : filtreComptes === "TEST" ? c.compte_test : roleCompte(c) === filtreComptes))
     && (!q || `${c.email} ${c.prenom || ""} ${c.nom || ""}`.toLowerCase().includes(q)));
   const date = d => d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "–";
   vue.innerHTML = `${titreBO()}
@@ -861,10 +868,10 @@ async function listeComptes() {
       <thead><tr><th>Compte</th><th>Rôle</th><th>Connexion</th><th>Créé le</th><th>Dernière visite</th><th>Demandes</th><th></th></tr></thead><tbody>
       ${visibles.map(c => `<tr data-compte="${c.id}" tabindex="0">
         <td><b>${esc(c.email || "–")}</b>${(c.prenom || c.nom) ? `<span class="bo-sous">${esc(`${c.prenom || ""} ${c.nom || ""}`.trim())}</span>` : ""}</td>
-        <td>${ROLE_COMPTE[c.role] || "Sans profil"}</td>
+        <td>${c.salarie_cesu ? `Salarié CESU${c.cesu_statut === "EN_VERIFICATION" ? ` <span class="bo-etat A_VERIFIER">À valider</span>` : ""}` : ROLE_COMPTE[c.role] || "Sans profil"}${c.compte_test ? ` <span class="bo-etat test">Test</span>` : ""}</td>
         <td>${c.fournisseur === "google" ? "Google" : c.fournisseur === "apple" ? "Apple" : "E-mail"}${c.email_confirme ? "" : ` <span class="bo-etat A_VERIFIER">Non confirmé</span>`}</td>
         <td>${date(c.cree_le)}</td><td>${date(c.derniere_connexion)}</td><td>${c.nb_demandes || 0}</td>
-        <td class="bo-actions">${c.role === "admin" ? `<span class="bo-sous">Protégé</span>` : `<button type="button" class="bo-mini danger" data-supprimer-compte="${c.id}" data-email="${esc(c.email || "")}" data-demandes="${c.nb_demandes || 0}">Supprimer</button>`}<span class="bo-chevron" aria-hidden="true">›</span></td></tr>`).join("")}</tbody></table></div>
+        <td class="bo-actions empile">${c.role === "admin" ? `<span class="bo-sous">Protégé</span>` : `<button type="button" class="bo-mini" data-test-compte="${c.id}" data-test="${c.compte_test ? "1" : ""}" title="${c.compte_test ? "Remettre ce compte dans les chiffres" : "Exclure ce compte des chiffres et de la liste « À faire »"}">${c.compte_test ? "Retirer test" : "Test"}</button> <button type="button" class="bo-mini danger" data-supprimer-compte="${c.id}" data-email="${esc(c.email || "")}" data-demandes="${c.nb_demandes || 0}">Supprimer</button>`}<span class="bo-chevron" aria-hidden="true">›</span></td></tr>`).join("")}</tbody></table></div>
       <p class="bo-pied">${visibles.length} ${visibles.length > 1 ? "comptes" : "compte"} affiché${visibles.length > 1 ? "s" : ""} sur ${comptes.length}</p>`
       : `<div class="bo-vide-bloc"><p><b>Aucun compte ne correspond.</b></p><p>${comptes.length} comptes en tout.</p></div>`}`;
   brancherOnglets();
@@ -873,9 +880,21 @@ async function listeComptes() {
   let minuteur;
   champ.oninput = () => { clearTimeout(minuteur); minuteur = setTimeout(() => { rechercheComptes = champ.value; listeComptes().then(() => { const c = document.getElementById("recherche-comptes"); c?.focus(); c?.setSelectionRange(c.value.length, c.value.length); }); }, 250); };
   // Ligne = la fiche de la personne (07/12/2026) : Cleaner → fiche Cleaner, sinon fiche client.
-  vue.querySelectorAll("tr[data-compte]").forEach(tr => { const ouvrir = e => { if (e.target.closest("[data-supprimer-compte], a")) return;
-      const c = comptes.find(x => x.id === tr.dataset.compte); ouvrirResultat({ type: c?.role === "cleaneur" ? "cleaner" : "client", id: c?.id, item: c }); };
+  vue.querySelectorAll("tr[data-compte]").forEach(tr => { const ouvrir = e => { if (e.target.closest("[data-supprimer-compte], [data-test-compte], a")) return;
+      const c = comptes.find(x => x.id === tr.dataset.compte);
+      if (c?.salarie_cesu) return aller("cesu");   // 09/12/2026 : un salarié CESU se gère dans « Salariés CESU »
+      ouvrirResultat({ type: c?.role === "cleaneur" ? "cleaner" : "client", id: c?.id, item: c }); };
     tr.onclick = ouvrir; tr.onkeydown = e => { if (e.key === "Enter") ouvrir(e); }; });
+  // Compte de test (09/12/2026) : bascule, puis les chiffres et les pastilles sont recalculés.
+  vue.querySelectorAll("[data-test-compte]").forEach(bt => bt.onclick = async e => {
+    e.stopPropagation();
+    const test = !bt.dataset.test;
+    bt.disabled = true;
+    const { error } = await supabase.rpc("admin_marquer_test", { p_id: bt.dataset.testCompte, p_test: test });
+    if (error) { annoncer(`Impossible : ${error.message}`, { erreur: true }); bt.disabled = false; return; }
+    annoncer(test ? "Compte marqué « test » : il sort des chiffres" : "Compte remis dans les chiffres");
+    oublierRecherche(); chargerCompteurs(); listeComptes();
+  });
   vue.querySelectorAll("[data-supprimer-compte]").forEach(bt => bt.onclick = async e => {
     e.stopPropagation();
     const email = bt.dataset.email, nb = +bt.dataset.demandes;

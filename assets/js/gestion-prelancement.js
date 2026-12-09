@@ -12,7 +12,9 @@ export async function ecranPrelancement(vue, titre, brancherOnglets) {
   const { data: t, error } = await supabase.rpc("tableau_prelancement");
   if (error || !t) { vue.innerHTML = `${titre}<p class="erreur">${esc(error?.message || "Indisponible")}</p>`; brancherOnglets(); return; }
   const totaux = t.totaux || {}, jours = t.jours || [], secteurs = t.secteurs || [], incidents = t.incidents || [];
-  const clients = Object.entries(totaux).filter(([k]) => k !== "cleaneur").reduce((s, [, n]) => s + n, 0);
+  // Salariés CESU et comptes de test (09/12/2026) : hors des clients ; les comptes de test sont déjà retirés par la base.
+  const clients = Object.entries(totaux).filter(([k]) => k !== "cleaneur" && k !== "salarie_cesu").reduce((s, [, n]) => s + n, 0);
+  const nbTest = (t.comptes_test || []).length;
   const max = Math.max(1, ...jours.map(j => j.clients + j.cleaneurs));
   const s = t.sentinelle;
   const prets = secteurs.filter(x => x.valides > 0 && x.attente > 0);
@@ -25,9 +27,11 @@ export async function ecranPrelancement(vue, titre, brancherOnglets) {
     <div class="bo-kpi" style="margin:12px 0">
       <div class="kpi"><b>${clients}</b><span>Clients inscrits</span></div>
       <div class="kpi"><b>${totaux.cleaneur || 0}</b><span>Cleaners inscrits</span></div>
+      <div class="kpi"><b>${totaux.salarie_cesu || 0}</b><span>Salariés CESU</span></div>
       <div class="kpi"><b>${(t.dossiers || {}).VALIDE || 0}</b><span>Cleaners validés</span></div>
       <div class="kpi ${prets.length ? "" : "alerte"}"><b>${prets.length}</b><span>Secteurs prêts à ouvrir</span></div>
     </div>
+    ${nbTest ? `<p class="petit muet" style="margin:-4px 0 12px">${nbTest} compte${nbTest > 1 ? "s" : ""} de test exclu${nbTest > 1 ? "s" : ""} de ces chiffres (rubrique « Tous les comptes »).</p>` : ""}
     <div class="grille-2">
       <div class="carte"><h2 style="margin:0 0 8px;font-size:17px">Clients par type</h2>
         ${["particulier", "entreprise", "pro", "hotellerie"].map(k => `<p class="petit" style="margin:4px 0">${NOMS[k]} : <b>${totaux[k] || 0}</b></p>`).join("")}</div>
