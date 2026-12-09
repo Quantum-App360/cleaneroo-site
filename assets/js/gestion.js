@@ -905,6 +905,12 @@ async function listeComptes() {
 /* Demandes (02/12/2026) : chaque statut est dans un seul filtre et « Toutes » = la somme ; une ligne par demande avec la date
  * de prestation, la ville, le client, le Cleaner attribué, le statut et la prochaine action. */
 let rechercheDemandes = "", affichesDemandes = 50;
+// Vue en colonnes (étape 2 de la maquette, 10/12/2026) : chaque demande avance de gauche à droite. La liste reste disponible.
+let vueDemandes = (() => { try { return localStorage.getItem("bo-vue-demandes") || "colonnes"; } catch { return "colonnes"; } })();
+const COLONNES_DEMANDES = [["VERIFICATION", "À vérifier", "#F08A68"], ["PUBLIEE", "En ligne, sans Cleaner", "#F2C27B"], ["CONFIRMEE", "Cleaner trouvé", "#7FB4F0"],
+  ["EN_COURS", "En cours", "#B9A6F0"], ["A_VALIDER", "À valider par le client", "#9FD9D2"], ["TERMINEE", "Terminées", "#2BC4B4"]];
+const depuis = iso => { const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 6e4));
+  return m < 60 ? `${m} min` : m < 48 * 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${Math.floor(m / 1440)} j`; };
 const ACTION_DEMANDE = d => {
   const passee = d.creneau && new Date(d.creneau) < new Date();
   const proche = d.creneau && new Date(d.creneau) - Date.now() < 48 * 36e5;
@@ -940,14 +946,35 @@ async function listeDemandes() {
       <td class="bo-m-cache">${d.cleaneur_id ? esc(noms[d.cleaneur_id] || "Attribué") : ["VERIFICATION", "PUBLIEE"].includes(d.statut) ? `<span class="bo-manque">Aucun</span>` : `<span class="bo-sous">–</span>`}</td>
       <td class="bo-m-plein"><span class="bo-action-ligne ${niv}">${esc(act)}</span></td>
       <td class="bo-actions bo-m-cache"><span class="bo-chevron" aria-hidden="true">›</span></td></tr>`; };
+  const pourColonnes = data.filter(d => !q || `${d.reference} ${d.prenom} ${d.nom} ${d.ville} ${d.code_postal} ${d.email} ${d.telephone} ${noms[d.cleaneur_id] || ""} ${rubrique(d.rubrique_id)?.nom || ""}`.toLowerCase().includes(q));
+  const carteDemande = (d, couleur) => { const r = rubrique(d.rubrique_id); const [niv, act] = ACTION_DEMANDE(d);
+    const attend = ["VERIFICATION", "PUBLIEE"].includes(d.statut);
+    return `<button type="button" class="bo-kb-carte ${niv}" data-id="${d.id}" style="--col:${couleur}">
+      <span class="bo-kb-haut"><span class="bo-kb-service">${esc(r?.nom || d.rubrique_id || "Prestation")}</span>${niv === "urgent" ? `<i class="bo-kb-alerte" aria-label="Urgent"></i>` : ""}</span>
+      <b>${esc(`${d.prenom || ""} ${d.nom || ""}`.trim() || "Client")}</b>
+      <span class="bo-kb-ligne">${esc(d.ville || "–")} · ${quand(d)}</span>
+      ${d.cleaneur_id ? `<span class="bo-kb-ligne">Cleaner : ${esc(noms[d.cleaneur_id] || "attribué")}</span>` : ""}
+      <span class="bo-kb-action">${attend ? `Reçue il y a ${depuis(d.cree_le)} · ` : ""}${esc(act)}</span></button>`; };
+  const colonnesHtml = () => `<div class="bo-kb" role="list">${COLONNES_DEMANDES.map(([g, nom, couleur]) => {
+      const tout = pourColonnes.filter(d => groupeDemande(d.statut) === g)
+        .sort((a, b) => g === "TERMINEE" ? new Date(b.creneau || b.cree_le) - new Date(a.creneau || a.cree_le) : new Date(a.creneau || "2999-01-01") - new Date(b.creneau || "2999-01-01"));
+      const montre = g === "TERMINEE" ? tout.slice(0, 12) : tout.slice(0, 60);
+      return `<section class="bo-kb-col" role="listitem" aria-label="${nom}" style="--col:${couleur}">
+        <header><span>${nom}</span><b>${tout.length}</b></header>
+        ${montre.map(d => carteDemande(d, couleur)).join("") || `<p class="bo-kb-vide">Rien ici.</p>`}
+        ${tout.length > montre.length ? `<p class="bo-kb-vide">+ ${tout.length - montre.length} dans la vue Liste</p>` : ""}</section>`; }).join("")}</div>
+    <p class="bo-pied">${pourColonnes.length} demande${pourColonnes.length > 1 ? "s" : ""}${q ? ` pour « ${esc(rechercheDemandes)} »` : ""} · les annulées sont dans la vue Liste.</p>`;
+  const bascule = `<div class="bo-bascule-vue" role="group" aria-label="Affichage des demandes">
+      <button type="button" data-vue="colonnes" class="${vueDemandes === "colonnes" ? "choisi" : ""}" aria-pressed="${vueDemandes === "colonnes"}">Colonnes</button>
+      <button type="button" data-vue="liste" class="${vueDemandes === "liste" ? "choisi" : ""}" aria-pressed="${vueDemandes === "liste"}">Liste</button></div>`;
   vue.innerHTML = `${titreBO()}
-    <div class="bo-barre">
-      <div class="bo-filtres">${GROUPES_DEMANDES.map(([id, nom]) => `<button type="button" data-filtre="${id}" class="${filtre === id ? "choisi" : ""}">${nom}<b>${parGroupe(id)}</b></button>`).join("")}
+    <div class="bo-barre">${bascule}
+      <div class="bo-filtres"${vueDemandes === "colonnes" ? " hidden" : ""}>${GROUPES_DEMANDES.map(([id, nom]) => `<button type="button" data-filtre="${id}" class="${filtre === id ? "choisi" : ""}">${nom}<b>${parGroupe(id)}</b></button>`).join("")}
         <button type="button" data-filtre="TOUTES" class="${filtre === "TOUTES" ? "choisi" : ""}">Toutes<b>${data.length}</b></button></div>
       <label class="bo-recherche">${icone("recherche")}<input type="search" id="recherche-demandes" placeholder="Référence, client, ville, Cleaner" value="${esc(rechercheDemandes)}" aria-label="Rechercher une demande"></label>
     </div>
     ${count > data.length ? `<p class="bo-pied">Les ${data.length} demandes les plus récentes sur ${count} sont chargées.</p>` : ""}
-    ${liste.length ? `<div class="bo-tableau-boite"><table class="bo-tableau bo-tableau-demandes">
+    ${vueDemandes === "colonnes" ? colonnesHtml() : liste.length ? `<div class="bo-tableau-boite"><table class="bo-tableau bo-tableau-demandes">
       <thead><tr><th>Statut</th><th>Prestation le</th><th>Service</th><th>Ville</th><th>Client</th><th>Cleaner</th><th>Prochaine action</th><th></th></tr></thead>
       <tbody>${liste.slice(0, affichesDemandes).map(ligne).join("")}</tbody></table></div>
       ${liste.length > affichesDemandes ? `<button type="button" class="bo-plus" id="plus-demandes">Afficher ${Math.min(50, liste.length - affichesDemandes)} de plus · ${liste.length} au total</button>` : `<p class="bo-pied">${liste.length} ${liste.length > 1 ? "demandes" : "demande"} · filtre « ${nomFiltre} »</p>`}`
@@ -962,6 +989,8 @@ async function listeDemandes() {
   champ.oninput = () => { clearTimeout(attente); attente = setTimeout(() => { rechercheDemandes = champ.value; const pos = champ.selectionStart; listeDemandes().then(() => { const c = vue.querySelector("#recherche-demandes"); c?.focus(); c?.setSelectionRange(pos, pos); }); }, 250); };
   const ouvrir = (tr, e) => { if (e.target.closest("[data-stop]")) return; detail(data.find(d => d.id === tr.dataset.id)); };
   vue.querySelectorAll("tr[data-id]").forEach(tr => { tr.onclick = e => ouvrir(tr, e); tr.onkeydown = e => { if (e.key === "Enter") ouvrir(tr, e); }; });
+  vue.querySelectorAll(".bo-kb-carte[data-id]").forEach(c => c.onclick = () => detail(data.find(d => d.id === c.dataset.id)));
+  vue.querySelectorAll("[data-vue]").forEach(bt => bt.onclick = () => { vueDemandes = bt.dataset.vue; try { localStorage.setItem("bo-vue-demandes", vueDemandes); } catch {} listeDemandes(); });
 }
 
 /* Fiche demande (07/12/2026, lot 4 ; Vincent : « on ne sait pas quoi cliquer ») : le déroulé de la prestation, le client et le
