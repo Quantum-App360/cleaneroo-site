@@ -144,7 +144,7 @@ function biensEnVolume() {
  *  spécimens dessinés (assets/img/demo), marqués « SPÉCIMEN · DÉMO » : aucune donnée réelle. Seul l'espace admin les voit. */
 const PIECES_DEMO = { identite: "demo/doc-identite.svg", photo_identite: "demo/doc-photo.svg", siret: "demo/doc-siret.svg", urssaf: "demo/doc-urssaf.pdf", rc_pro: "demo/doc-rc-pro.svg" };
 function cleanersAdminDemo() {
-  const c = (id, prenom, ville, code_postal, dossier, extra = {}) => ({ id, prenom, nom: "Démo", email: `${prenom.toLowerCase().normalize("NFD").replace(/[^a-z]/g, "")}.demo@exemple.fr`,
+  const c = (id, prenom, ville, code_postal, dossier, extra = {}) => (o => ({ ...o, bienvenue_le: new Date(new Date(o.cree_le).getTime() + 3 * 36e5).toISOString() }))({ id, prenom, nom: "Démo", email: `${prenom.toLowerCase().normalize("NFD").replace(/[^a-z]/g, "")}.demo@exemple.fr`,
     telephone: "0600000000", code_postal, ville, siret: "12345678900060", prestations: ["home", "rental"], zone_km: 20, dossier, dossier_motif: "", dossier_soumis_le: null,
     valide_le: null, cree_le: jour(-8), contrat_signe_le: jour(-3), rc_pro_activites: null, ...extra });
   return [

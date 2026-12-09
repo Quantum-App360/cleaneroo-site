@@ -100,7 +100,8 @@ export function actionsPrioritaires(p, c = chiffres(p)) {
     `${c.sansSecteurNoms.slice(0, 3).join(", ")} : ville d'intervention à renseigner, sinon aucune ville ne peut ouvrir grâce à ${c.sansSecteur > 1 ? "eux" : "lui"}`, "dossiers", "VALIDE");
   ajout(c.demandesAValider, "important", `${c.demandesAValider} prestation${c.demandesAValider > 1 ? "s" : ""} à valider par le client`, "Relancer le client si besoin", "demandes", "A_VALIDER", "Voir");
   ajout(c.aCorriger, "important", `${c.aCorriger} dossier${c.aCorriger > 1 ? "s" : ""} à corriger`, "Pièces refusées, le Cleaner doit les renvoyer", "dossiers", "REFUSE");
-  ajout(c.aCompleter, "important", `${c.aCompleter} dossier${c.aCompleter > 1 ? "s" : ""} Cleaner à compléter`, "Pièces ou informations manquantes : à relancer", "dossiers", "BROUILLON", "Relancer");
+  // 09/12/2026 (message de bienvenue) : simple information jusqu'au mois qui précède le démarrage, plus une action « Relancer ».
+  ajout(c.aCompleter, "info", `${c.aCompleter} dossier${c.aCompleter > 1 ? "s" : ""} Cleaner à compléter`, "Chacun a reçu un message de bienvenue avec ce qui lui manque : pas de relance avant le mois qui précède le démarrage", "dossiers", "BROUILLON", "Voir");
   if (c.secteursARecruter.length) ajout(c.secteursARecruter.length, "important",
     `${c.secteursARecruter.length} secteur${c.secteursARecruter.length > 1 ? "s" : ""} sans Cleaner validé`,
     `${c.secteursARecruter.slice(0, 3).map(s => s.ville).filter(Boolean).join(", ")} : des clients attendent`, "prelancement");

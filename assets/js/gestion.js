@@ -348,7 +348,7 @@ async function listeDossiers() {
       <td class="bo-m-plein"><b>${esc(`${d.prenom || ""} ${d.nom || ""}`.trim() || "Sans nom")}</b><span class="bo-sous">${esc(d.email)}${d.telephone ? ` · <a href="tel:${esc(d.telephone)}" data-stop>${esc(d.telephone)}</a>` : ""}</span>${micro.has(d.id) ? `<span class="bo-micro">Micro-entreprise en création</span>` : ""}</td>
       <td><span class="bo-type ${d.cesu ? "cesu" : ""}">${d.cesu ? "Salarié CESU" : "Indépendant"}</span></td>
       <td>${d.ville || d.code_postal ? `${esc(d.ville)} <span class="bo-sous">${esc(d.code_postal)} · ${d.zone_km || "?"} km</span>` : `<span class="bo-manque">non renseigné</span>`}</td>
-      <td class="bo-m-cache">${date(d.cree_le)}${d.dossier_soumis_le ? `<span class="bo-sous">envoyé ${date(d.dossier_soumis_le)}</span>` : ""}</td>
+      <td class="bo-m-cache">${date(d.cree_le)}${d.dossier_soumis_le ? `<span class="bo-sous">envoyé ${date(d.dossier_soumis_le)}</span>` : ""}${d.cesu ? "" : `<span class="bo-sous" title="Message de bienvenue (deux heures après la confirmation de l'e-mail)">bienvenue ${d.bienvenue_le ? date(d.bienvenue_le) : "–"}</span>`}</td>
       <td class="bo-m-plein">${d.dossier === "VALIDE" && !m.infos.length ? `<span class="bo-ok">Complet</span>` : manque.length ? `<span class="bo-manque">${esc(manque.slice(0, 3).join(", "))}${manque.length > 3 ? ` +${manque.length - 3}` : ""}</span>` : `<span class="bo-ok">Rien</span>`}${m.refusees.length ? `<span class="bo-sous">refusé : ${esc(m.refusees.join(", "))}</span>` : ""}</td>
       <td class="bo-m-plein"><span class="bo-action-ligne ${act === "verifier" ? "urgent" : act ? "important" : ""}">${esc(texteAction)}</span></td>
       <td class="bo-actions">${act === "verifier" ? `<button type="button" class="bo-mini" data-verifier="${d.id}">Vérifier les pièces</button>` : act === "relancer" ? `<button type="button" class="bo-mini" data-relancer="${d.id}">Relancer</button>` : ""}<button type="button" class="bo-icone" data-ecrire="${d.id}" aria-label="Écrire à ${esc(d.prenom || "ce Cleaner")}" title="Écrire">${icone("message")}</button></td></tr>`; };
@@ -366,7 +366,7 @@ async function listeDossiers() {
       <label class="bo-tri">Trier<select id="tri-dossiers">${[["envoi", "Priorité"], ["inscription", "Inscription récente"], ["nom", "Nom"], ["ville", "Ville"]].map(([v, l]) => `<option value="${v}" ${triDossiers === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
     </div>
     ${liste.length ? `<div class="bo-tableau-boite"><table class="bo-tableau">
-      <thead><tr><th>État</th><th>Cleaner</th><th>Type</th><th>Secteur</th><th>Inscrit le</th><th>Ce qui manque</th><th>Prochaine action</th><th>Actions</th></tr></thead>
+      <thead><tr><th>État</th><th>Cleaner</th><th>Type</th><th>Secteur</th><th>Inscrit le · bienvenue</th><th>Ce qui manque</th><th>Prochaine action</th><th>Actions</th></tr></thead>
       <tbody>${liste.slice(0, affichesDossiers).map(ligne).join("")}</tbody></table></div>
       ${liste.length > affichesDossiers ? `<button type="button" class="bo-plus" id="plus-dossiers">Afficher ${Math.min(50, liste.length - affichesDossiers)} de plus · ${liste.length} au total</button>` : `<p class="bo-pied">${liste.length} ${liste.length > 1 ? "dossiers" : "dossier"}</p>`}`
       : `<div class="bo-vide-bloc"><p><b>${q ? `Aucun Cleaner ne correspond à « ${esc(rechercheDossiers)} »` : `Aucun dossier dans « ${FILTRES.find(f => f[0] === filtreDossiers)[1]} »`}.</b></p>
