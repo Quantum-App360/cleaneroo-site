@@ -68,7 +68,11 @@ function brancherMenuCompte(actions) {
     const { deconnecter } = await import("./donnees.js");
     await deconnecter().catch(() => null);
     memoriserProfil(null);
-    location.assign("/#/");
+    // 09/12/2026 (Vincent : « je suis déconnecté, mais toujours affiché en haut à droite ») : déjà sur le site, changer seulement
+    // l'adresse ne rechargeait rien et l'en-tête gardait le compte. En-tête vidé tout de suite, puis page rechargée sans aucun état.
+    rendreEntete(null);
+    location.replace("/#/");
+    location.reload();
   });
 }
 
