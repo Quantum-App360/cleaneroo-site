@@ -8,6 +8,7 @@ import { supabase, majProfil, deposerDocument } from "./donnees.js";
 import { rubrique } from "./catalogue.js";
 import { REGLES, euros, dateLongue, heure, duree, sirenSiretValide, cleaneursRotation } from "./regles.js";
 import { icone } from "./icones.js";
+import { urlLogo } from "./vitrine.js";
 import { tr, traduire, LOCALE } from "./langue.js";
 import { esc, chargeur } from "./commun.js";
 import { chargerFormations, textes } from "./formations.js";
@@ -97,7 +98,7 @@ export async function brancherEspaceSociete(vue, p) {
         <p class="petit">${icone("cleaneurs")} ${qui(m)} · ${tr("Besoin")} : ${besoin(m)} ${tr(besoin(m) > 1 ? "Cleaneurs" : "Cleaneur")}</p></div>
       ${attribuer && m.statut === "CONFIRMEE" ? `<button type="button" class="bouton petit" data-attribuer="${esc(m.reference)}">${tr(m.chef_id ? "Modifier" : "Attribuer")}</button>` : ""}</div>`; };
 
-  const RUBRIQUES = [["tableau", "Tableau de bord", "instantane"], ["planning", "Planning", "calendrier"], ["missions", "Missions", "termine"], ["equipe", "Équipe", "cleaneurs"], ["activite", "Activité", "paiement"]];
+  const RUBRIQUES = [["tableau", "Tableau de bord", "instantane"], ["planning", "Planning", "calendrier"], ["missions", "Missions", "termine"], ["equipe", "Équipe", "cleaneurs"], ["activite", "Activité", "paiement"], ["vitrine", "Ma vitrine", "commerce"]];
   const tableauDeBord = () => `
     <div class="tuiles-chiffres tuiles-societe">
       <div class="tuile-chiffre"><b>${missions.filter(m => duJour(m) && ACTIVES.includes(m.statut)).length}</b><span>${tr("Missions aujourd'hui")}</span></div>
@@ -173,15 +174,20 @@ export async function brancherEspaceSociete(vue, p) {
     <div class="carte"><table class="tableau-simple"><thead><tr><th>${tr("Salarié")}</th><th>${tr("Terminées")}</th><th>${tr("À venir")}</th><th>${tr("Note")}</th></tr></thead>
       <tbody>${actifs.map(s => `<tr><td>${esc(s.prenom)} ${esc(s.nom)}</td><td>${s.missions_terminees}</td><td>${s.missions_a_venir}</td><td>${s.note ? `★ ${String(s.note).replace(".", ",")}` : "—"}</td></tr>`).join("") || `<tr><td colspan="4" class="muet">${tr("Aucun salarié actif.")}</td></tr>`}</tbody></table></div>
     <p class="petit">${tr("Les factures sont émises au nom de votre société (rubrique « Activité » de votre espace). Vous restez l'employeur de vos salariés : contrats, salaires et déclarations restent à votre charge.")}</p>`;
-  const contenu = { tableau: tableauDeBord, planning, missions: missionsOnglet, equipe, activite };
+  // « Ma vitrine » (09/12/2026, Vincent : « en onglet, pas dans le défilement de la page ») : l'éditeur de vitrine de la page
+  // (#vitrine-pro, compte.js) ne s'affiche que dans cet onglet.
+  const contenu = { tableau: tableauDeBord, planning, missions: missionsOnglet, equipe, activite, vitrine: () => "" };
   if (!contenu[rubriqueSociete]) rubriqueSociete = "tableau";
+  // Logo de la vitrine en fond du bandeau (09/12/2026, Vincent).
+  const logo = p.vitrine?.logo ? urlLogo(p.vitrine.logo) : "";
 
-  boite.innerHTML = `<div class="entete-pro carte entete-societe"><div><span class="surtitre">${tr("Ma société")}</span>
+  boite.innerHTML = `<div class="entete-pro carte entete-societe${logo ? " avec-logo" : ""}"${logo ? ` style="--logo-societe:url('${esc(logo)}')"` : ""}><div><span class="surtitre">${tr("Ma société")}</span>
       <h2 style="margin:6px 0 2px">${esc(p.societe || tr("Votre société"))}</h2>
       <p class="petit" style="margin:0">${tr("Prenez les missions, attribuez-les à vos salariés et suivez votre équipe en direct.")}</p></div></div>
     <nav class="onglets-biens onglets-societe">${RUBRIQUES.map(([id, nom, ico]) => `<button type="button" class="${id === rubriqueSociete ? "actif" : ""}" data-rubrique-societe="${id}">${icone(ico)}<span>${tr(nom)}</span>${id === "missions" && aAttribuer.length ? `<em>${aAttribuer.length}</em>` : ""}</button>`).join("")}</nav>
     <div class="contenu-societe">${contenu[rubriqueSociete]()}</div>`;
   traduire(boite);
+  vue.querySelector("#vitrine-pro")?.toggleAttribute("hidden", rubriqueSociete !== "vitrine");
   if (rubriqueSociete === "activite") afficherActivitePeriode(boite.querySelector("#activite-periode"), { p, missions, salaries, tableau });
   boite.querySelectorAll("[data-rubrique-societe]").forEach(b => b.onclick = () => { memoriserRubrique(b.dataset.rubriqueSociete); brancherEspaceSociete(vue, p); });
   dispatchEvent(new CustomEvent("cleaneroo:rubrique-societe", { detail: { id: rubriqueSociete } }));

@@ -9,7 +9,7 @@ import { supabase, reduirePhoto } from "./donnees.js";
 import { tr, traduire } from "./langue.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const urlLogo = chemin => chemin ? supabase.storage.from("vitrines").getPublicUrl(chemin).data.publicUrl : "";
+export const urlLogo = chemin => chemin ? supabase.storage.from("vitrines").getPublicUrl(chemin).data.publicUrl : "";
 /** SIRET de la société (ou de l'entreprise) : sert à lire la date de création dans le registre officiel. */
 const siretVitrine = p => [p.siret_societe, p.siret].map(x => String(x || "").replace(/\D/g, "")).find(x => x.length === 14) || "";
 /** Logo : fond blanc (les PNG transparents ne deviennent pas noirs en JPEG), 400 px au plus. */

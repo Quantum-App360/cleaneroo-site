@@ -2683,7 +2683,7 @@ a.statut-choix { color: inherit; text-decoration: none; }
 
 /* 23/11/2026 : vitrines des professionnels, photo d'identité du Cleaneur, boutons d'arrivée */
 .vitrine-carte { display: flex; gap: 14px; align-items: flex-start; margin: 8px 0; }
-.vitrine-logo { width: 56px; height: 56px; border-radius: 16px; object-fit: cover; flex: none; background: var(--creux); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; color: var(--primaire); }
+.vitrine-logo { width: 56px; height: 56px; border-radius: 16px; object-fit: contain; flex: none; background: var(--creux); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; color: var(--primaire); }
 .vitrine-carte .surtitre { display: block; }
 .vitrine-edition { display: flex; gap: 14px; align-items: flex-start; }
 .vitrine-logo-choix { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
@@ -5277,3 +5277,14 @@ body.mode-cleaneur .entete-pro.entete-societe h2 { color: #fff; font-size: clamp
 body.mode-cleaneur .entete-pro.entete-societe .surtitre { color: #7CE3C1; }
 body.mode-cleaneur .entete-pro.entete-societe .petit { color: rgba(255,255,255,.82); }
 #espace-societe { scroll-margin-top: 84px; }
+/* Logo de la vitrine en fond du bandeau « Ma société » (09/12/2026, Vincent) : le logo à droite, un fondu garde le texte lisible. */
+body .entete-pro.entete-societe.avec-logo, body.mode-cleaneur .entete-pro.entete-societe.avec-logo {
+  min-height: 150px; align-content: center; background-color: #16303A;
+  background-image: linear-gradient(90deg, #16303A 0%, #16303A 45%, rgba(22,48,58,.75) 62%, rgba(22,48,58,0) 82%), var(--logo-societe);
+  background-repeat: no-repeat; background-position: 0 0, right center; background-size: 100% 100%, auto 100%; }
+body .entete-pro.entete-societe.avec-logo h2, body .entete-pro.entete-societe.avec-logo .petit { color: #fff; text-shadow: 0 1px 10px rgba(0,0,0,.35); }
+body .entete-pro.entete-societe.avec-logo .surtitre { color: #7CE3C1; }
+#vitrine-pro[hidden] { display: none !important; }
+@media (max-width: 700px) {
+  body .entete-pro.entete-societe.avec-logo { background-image: linear-gradient(90deg, rgba(22,48,58,.96) 0%, rgba(22,48,58,.85) 60%, rgba(22,48,58,.55) 100%), var(--logo-societe); background-size: 100% 100%, auto 100%; }
+}
