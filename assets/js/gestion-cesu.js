@@ -15,6 +15,18 @@ const ETATS = { off: "Coupé : rien de CESU n'existe sur le site", apercu: "Aper
 const STATUTS = { INCOMPLET: "Incomplet", EN_VERIFICATION: "À vérifier", VALIDE: "Validé", RETIRE: "Retiré" };
 const SIGNALEMENTS = { salaire_non_recu: "Salaire non reçu", desaccord_heures: "Désaccord sur les heures", declaration_retard: "Déclaration en retard", autre: "Autre" };
 
+/* Circuit des salariés CESU (étape 3 de la maquette, 10/12/2026) : où en sont les profils, et l'activité qui en découle. Vraies données. */
+function circuitCesu(g) {
+  const p = g.profils || [], n = st => p.filter(x => x.statut === st).length, c = g.compteurs || {};
+  const E = [["Profil incomplet", n("INCOMPLET"), "Pièces ou informations à envoyer", "#7FB4F0"], ["À vérifier", n("EN_VERIFICATION"), "Décision humaine de l'équipe", "#F08A68"],
+    ["Validés", n("VALIDE"), "Visibles des particuliers", "#2BC4B4"], ["Contrats en cours", c.contrats ?? 0, `${c.offres ?? 0} offre${(c.offres ?? 0) > 1 ? "s" : ""} publiée${(c.offres ?? 0) > 1 ? "s" : ""}`, "#B9A6F0"],
+    ["Déclarations en retard", c.retards ?? 0, (c.retards ?? 0) ? "À relancer auprès du particulier" : "Aucun retard", (c.retards ?? 0) ? "#E5603A" : "#9FD9D2"]];
+  const total = Math.max(1, ...E.map(e => e[1]));
+  return `<div class="bo-parcours" role="group" aria-label="Circuit des salariés CESU">${E.map(([nom, k, aide, col], i) => `<div class="bo-parcours-etape" style="--c:${col};cursor:default">
+    <span class="bo-parcours-num">0${i + 1}</span><b>${k}</b><span class="bo-parcours-nom">${nom}</span><span class="bo-parcours-aide">${esc(aide)}</span>
+    <span class="bo-parcours-jauge"><i style="width:${Math.round(k / total * 100)}%"></i></span></div>`).join('<span class="bo-parcours-fleche" aria-hidden="true">›</span>')}</div>`;
+}
+
 export async function ecranCesu(vue, titre, rebrancher = () => {}) {
   const { data: g, error } = await supabase.rpc("cesu_gestion");
   if (error || !g) {
@@ -25,6 +37,7 @@ export async function ecranCesu(vue, titre, rebrancher = () => {}) {
   const ecarts = ecartsReglages(r);
   vue.innerHTML = `${titre}
     <p class="muet">Le particulier est l'employeur ; Cleaneroo met en relation et ne verse aucun salaire. Gratuit pour le salarié.</p>
+    ${circuitCesu(g)}
     <h2 class="titre-section" style="margin-top:6px">Salariés inscrits (${(g.profils || []).length})</h2>
     <p class="petit">Cliquez sur une personne pour voir ses coordonnées, ce qui manque à son dossier, et la relancer.</p>
     <div data-fiche></div>

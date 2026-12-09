@@ -320,6 +320,18 @@ function messageRelance(d, m) {
   const manque = [...m.refusees.map(x => `${x} (à renvoyer)`), ...m.pieces.filter(x => !m.refusees.includes(x)), ...m.infos];
   return `Bonjour ${d.prenom || ""},\n\nVotre dossier Cleaneroo est presque prêt. ${manque.length ? `Il manque encore : ${manque.join(", ")}.` : "Il ne reste qu'à l'envoyer pour vérification."}\nVous pouvez le compléter depuis votre espace Cleaner, rubrique « Mon compte ».\n\nÀ bientôt,\nL'équipe Cleaneroo`;
 }
+/* Parcours des Cleaners (étape 3 de la maquette, 10/12/2026) : les 4 étapes d'un dossier, avec le nombre de Cleaners à chacune.
+ * Un clic choisit le même filtre que les boutons de la liste. Vraies données uniquement. */
+function parcoursDossiers(data, n, actif) {
+  const total = data.length || 0;
+  const sansSecteur = data.filter(d => d.dossier === "VALIDE" && !(d.ville || d.code_postal)).length;
+  const ETAPES = [["BROUILLON", "Inscription en cours", "Pièces ou informations à envoyer", "#7FB4F0"], ["A_VERIFIER", "Pièces envoyées", "À vérifier par l'équipe", "#F08A68"],
+    ["REFUSE", "À corriger", "Une pièce a été refusée", "#F2C27B"], ["VALIDE", "Validés", sansSecteur ? `${sansSecteur} sans ville d'intervention` : "Prêts à recevoir des demandes", "#2BC4B4"]];
+  return `<div class="bo-parcours" role="group" aria-label="Parcours des Cleaners">${ETAPES.map(([id, nom, aide, c], i) => { const k = n(id);
+    return `<button type="button" class="bo-parcours-etape ${actif === id ? "choisi" : ""}" data-filtre-dossier="${id}" style="--c:${c}" aria-pressed="${actif === id}">
+      <span class="bo-parcours-num">0${i + 1}</span><b>${k}</b><span class="bo-parcours-nom">${nom}</span><span class="bo-parcours-aide">${aide}</span>
+      <span class="bo-parcours-jauge"><i style="width:${total ? Math.round(k / total * 100) : 0}%"></i></span></button>`; }).join('<span class="bo-parcours-fleche" aria-hidden="true">›</span>')}</div>`;
+}
 async function listeDossiers() {
   let data;
   try { data = await dossiersCleaneurs(); } catch (e) { vue.innerHTML = `${titreBO()}<p class="erreur">${esc(e.message)}</p>`; brancherOnglets(); return; }
@@ -363,6 +375,7 @@ async function listeDossiers() {
     ${fileVerif.length ? `<div class="bo-appel-action"><span class="bo-appel-ico">${icone("garantie")}</span>
       <div><b>${fileVerif.length} dossier${fileVerif.length > 1 ? "s" : ""} à vérifier</b><span>${depuis ? `Le plus ancien attend depuis ${depuis} jour${depuis > 1 ? "s" : ""}` : "Envoyé aujourd'hui"} · pièce par pièce, avec les points à contrôler</span></div>
       <button type="button" class="bo-bouton-plein" id="lancer-verif">Commencer la vérification ›</button></div>` : ""}
+    ${parcoursDossiers(data, n, filtreDossiers)}
     <div class="bo-barre">
       <div class="bo-filtres" role="tablist">${FILTRES.map(([id, nom]) => `<button type="button" data-filtre-dossier="${id}" class="${filtreDossiers === id ? "choisi" : ""}">${nom}<b>${id === "TOUS" ? data.length : n(id)}</b></button>`).join("")}</div>
       <label class="bo-recherche">${icone("recherche")}<input type="search" id="recherche-dossiers" placeholder="Nom, e-mail, ville, téléphone, SIRET" value="${esc(rechercheDossiers)}" aria-label="Rechercher un Cleaner"></label>
