@@ -259,7 +259,7 @@ export function clientDemo() {
       : { formule: "gratuit", missions_terminees: 4, nb_avis: 3, note_moyenne: 4.8, pourboires_c: 1500, gains_mois_c: 31200, dispo_urgence_jusqu: null }) : null,
     mes_salaries: DEMO === "societe" && S !== "nouveau" ? Array.from({ length: S === "volume" ? 12 : 2 }, (_, i) => ({ id: `demo-s${i + 1}`,
       prenom: ["Inès", "Karim", "Lucie", "Hugo", "Sarah", "Malik", "Emma", "Théo", "Nora", "Yanis", "Julie", "Adam"][i], nom: "Démo",
-      statut: S === "verification" && i === 1 ? "INVITE" : "ACTIF", formations: ["socle"], telephone: `060000000${i % 10}` })) : [],
+      statut: S === "verification" && i === 1 ? "INVITE" : "ACTIF", formations: ["socle"], telephone: `060000000${i % 10}`, missions_a_venir: [3, 1, 2, 0][i % 4], missions_terminees: [12, 5, 8, 2][i % 4] })) : [],
     cesu_mon_espace: DEMO === "cesu" ? { profil: { statut: { nouveau: "INCOMPLET", verification: "EN_VERIFICATION", probleme: "RETIRE" }[S] || "VALIDE",
       motif: S === "probleme" ? "Profil retiré après un signalement : contactez le support." : "", code_postal: "05000", ville: "Gap", rayon_km: 15, creneaux: {}, taches: S === "nouveau" ? [] : ["menage", "repassage"],
       experience_ans: 2, presentation: S === "nouveau" ? "" : "Sérieuse et discrète, j'aime le travail bien fait." }, charte: "cesu-salarie-2026-12-a", identite: null, plancher_net_c: 1090, contrats: [], mois: [], recommandations: [] } : null,

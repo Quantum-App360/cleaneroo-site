@@ -5267,3 +5267,13 @@ body.page-devenir #lancement { display: none; }
 .choix-email-notif { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--separateur); border-radius: 14px; background: var(--surface); cursor: pointer; }
 .choix-email-notif input { width: 20px; height: 20px; accent-color: var(--primaire); flex: none; }
 .choix-email-notif > span { display: flex; flex-direction: column; gap: 2px; }
+
+/* « Ma société » dans l'espace Cleaner sombre (09/12/2026, Vincent : « la rubrique Ma société n'est pas apparente ») : le bandeau
+   gardait le texte à l'encre du logo (prévu pour le dégradé clair) sur la carte sombre, donc illisible. Texte clair, liseré vert. */
+body.mode-cleaneur .entete-pro.entete-societe {
+  background: linear-gradient(135deg, rgba(18,162,52,.30), rgba(15,163,150,.16) 55%, rgba(10,155,214,.10)), #16303A;
+  border: 1px solid rgba(124,227,193,.28); color: #fff; }
+body.mode-cleaneur .entete-pro.entete-societe h2 { color: #fff; font-size: clamp(26px, 2.4vw, 34px); letter-spacing: -.02em; }
+body.mode-cleaneur .entete-pro.entete-societe .surtitre { color: #7CE3C1; }
+body.mode-cleaneur .entete-pro.entete-societe .petit { color: rgba(255,255,255,.82); }
+#espace-societe { scroll-margin-top: 84px; }

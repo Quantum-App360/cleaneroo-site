@@ -23,7 +23,16 @@ const STATUTS_SALARIE = { INVITE: ["Invité", "gris"], A_VERIFIER: ["Identité �
 const LIEN = code => `https://cleaneroo.fr/#/rejoindre/${code}`;
 /** Cleaneurs nécessaires pour une mission : 2 au-delà de 6 h, plus pour une rotation d'hôtel ou de camping. */
 const besoin = m => Math.max(m.nombre_cleaneurs || 1, m.rubrique_id === "hospitality" ? cleaneursRotation(m.duree_min || 0) : 1);
-let rubriqueSociete = "tableau";
+let rubriqueSociete = (() => { try { return localStorage.getItem("cleaneroo-rubrique-societe") || "tableau"; } catch { return "tableau"; } })();
+// 09/12/2026 (Vincent : « je veux à gauche un onglet Mes effectifs ») : le menu de gauche ouvre une rubrique précise de la société.
+const memoriserRubrique = id => { rubriqueSociete = id; try { localStorage.setItem("cleaneroo-rubrique-societe", id); } catch { /* rien */ } };
+addEventListener("cleaneroo:aller-rubrique-societe", e => {
+  const id = e.detail?.id; if (!id) return;
+  memoriserRubrique(id);
+  document.querySelector(`#espace-societe [data-rubrique-societe="${id}"]`)?.click();
+  // Depuis le menu de gauche : on arrive directement sur la société, pas en haut de la page de l'espace.
+  setTimeout(() => document.querySelector("#espace-societe")?.scrollIntoView({ block: "start" }), 80);
+});
 /** Période affichée dans « Activité » : par défaut la semaine en cours (jour de référence null = aujourd'hui). */
 const periodeActivite = { type: "semaine", jour: null };
 
@@ -165,6 +174,7 @@ export async function brancherEspaceSociete(vue, p) {
       <tbody>${actifs.map(s => `<tr><td>${esc(s.prenom)} ${esc(s.nom)}</td><td>${s.missions_terminees}</td><td>${s.missions_a_venir}</td><td>${s.note ? `★ ${String(s.note).replace(".", ",")}` : "—"}</td></tr>`).join("") || `<tr><td colspan="4" class="muet">${tr("Aucun salarié actif.")}</td></tr>`}</tbody></table></div>
     <p class="petit">${tr("Les factures sont émises au nom de votre société (rubrique « Activité » de votre espace). Vous restez l'employeur de vos salariés : contrats, salaires et déclarations restent à votre charge.")}</p>`;
   const contenu = { tableau: tableauDeBord, planning, missions: missionsOnglet, equipe, activite };
+  if (!contenu[rubriqueSociete]) rubriqueSociete = "tableau";
 
   boite.innerHTML = `<div class="entete-pro carte entete-societe"><div><span class="surtitre">${tr("Ma société")}</span>
       <h2 style="margin:6px 0 2px">${esc(p.societe || tr("Votre société"))}</h2>
@@ -173,7 +183,8 @@ export async function brancherEspaceSociete(vue, p) {
     <div class="contenu-societe">${contenu[rubriqueSociete]()}</div>`;
   traduire(boite);
   if (rubriqueSociete === "activite") afficherActivitePeriode(boite.querySelector("#activite-periode"), { p, missions, salaries, tableau });
-  boite.querySelectorAll("[data-rubrique-societe]").forEach(b => b.onclick = () => { rubriqueSociete = b.dataset.rubriqueSociete; brancherEspaceSociete(vue, p); });
+  boite.querySelectorAll("[data-rubrique-societe]").forEach(b => b.onclick = () => { memoriserRubrique(b.dataset.rubriqueSociete); brancherEspaceSociete(vue, p); });
+  dispatchEvent(new CustomEvent("cleaneroo:rubrique-societe", { detail: { id: rubriqueSociete } }));
   // Attribuer une mission : chef d'équipe et équipiers
   boite.querySelectorAll("[data-attribuer]").forEach(b => b.onclick = () => fenetreAttribution(missions.find(m => m.reference === b.dataset.attribuer), actifs, p, recharger, titreModule));
   // Inviter, renvoyer le lien, retirer

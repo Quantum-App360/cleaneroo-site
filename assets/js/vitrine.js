@@ -10,6 +10,17 @@ import { tr, traduire } from "./langue.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const urlLogo = chemin => chemin ? supabase.storage.from("vitrines").getPublicUrl(chemin).data.publicUrl : "";
+/** SIRET de la société (ou de l'entreprise) : sert à lire la date de création dans le registre officiel. */
+const siretVitrine = p => [p.siret_societe, p.siret].map(x => String(x || "").replace(/\D/g, "")).find(x => x.length === 14) || "";
+/** Logo : fond blanc (les PNG transparents ne deviennent pas noirs en JPEG), 400 px au plus. */
+async function logoJpeg(fichier) {
+  const img = await createImageBitmap(fichier);
+  const r = Math.min(1, 400 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(img.width * r)); c.height = Math.max(1, Math.round(img.height * r));
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+  return new Promise((ok, ko) => c.toBlob(b => b ? ok(b) : ko(new Error("image")), "image/jpeg", 0.88));
+}
 const initiales = nom => String(nom || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(m => m[0].toUpperCase()).join("");
 
 /** Carte de présentation d'une vitrine (lecture seule). */
@@ -30,10 +41,11 @@ export function blocVitrine(p) {
     <p class="petit" style="margin-top:0">${tr("Ce que voient les Cleaneurs (ou vos clients) avant de travailler avec vous : logo, nom, ville et quelques mots. Pas de numéro, d'e-mail ni de site : ils sont masqués automatiquement, tout passe par Cleaneroo.")}</p>
     <form class="carte" id="form-vitrine" novalidate>
       <div class="vitrine-edition"><label class="vitrine-logo-choix">${v.logo ? `<img class="vitrine-logo" src="${esc(urlLogo(v.logo))}" alt="">` : `<span class="vitrine-logo vide">＋</span>`}
-        <span class="petit">${tr("Logo")}</span><input type="file" accept="image/*" hidden data-logo></label>
+        <span class="petit">${tr("Logo")}</span><input type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif" hidden data-logo></label>
         <div style="flex:1"><label class="champ">${tr("Nom commercial")}<input name="nom" maxlength="80" value="${esc(v.nom || p.societe || "")}"></label>
           <div class="grille-2"><label class="champ">${tr("Ville")}<input name="ville" maxlength="60" value="${esc(v.ville || p.ville || "")}"></label>
-            <label class="champ">${tr("En activité depuis (année)")}<input name="depuis" inputmode="numeric" maxlength="4" value="${esc(v.depuis || "")}"></label></div></div></div>
+            <label class="champ">${tr("En activité depuis (année)")}<input name="depuis" inputmode="numeric" maxlength="4" value="${esc(v.depuis || "")}"${siretVitrine(p) ? " readonly" : ""}>
+              <small class="petit muet" data-depuis-source>${siretVitrine(p) ? tr("Recherche dans le registre officiel…") : ""}</small></label></div></div></div>
       <label class="champ">${tr("Taille (ex. : 12 biens gérés, 8 salariés)")}<input name="effectif" maxlength="40" value="${esc(v.effectif || "")}"></label>
       <label class="champ">${tr("Présentation (400 caractères)")}<textarea name="description" maxlength="400" rows="4">${esc(v.description || "")}</textarea></label>
       <input type="hidden" name="logo" value="${esc(v.logo || "")}">
@@ -47,18 +59,35 @@ export function brancherVitrine(vue, p, recharger) {
   const f = vue.querySelector("#form-vitrine");
   if (!f) return;
   const err = f.querySelector("[data-erreur-vitrine]");
+  // 09/12/2026 (Vincent : « l'insertion du logo ne fonctionne pas ») : l'envoi demandait d'écraser un fichier existant (upsert),
+  // ce qui exige un droit de lecture sur le stockage que personne n'a : aucun logo n'était jamais enregistré. Nom unique, sans écrasement,
+  // puis la vitrine est enregistrée tout de suite pour garder le logo.
   f.querySelector("[data-logo]").onchange = async e => {
     const fichier = e.target.files?.[0]; if (!fichier) return;
     err.textContent = tr("Envoi du logo…");
+    let image;
+    try { image = await logoJpeg(fichier); } catch { err.textContent = tr("Ce format d'image n'est pas pris en charge : choisissez un logo en PNG ou en JPG."); e.target.value = ""; return; }
     try {
       const chemin = `${p.id}/logo-${Date.now()}.jpg`;
-      const { error } = await supabase.storage.from("vitrines").upload(chemin, await reduirePhoto(fichier, 400, 0.85), { contentType: "image/jpeg", upsert: true });
+      const { error } = await supabase.storage.from("vitrines").upload(chemin, image, { contentType: "image/jpeg", upsert: false, cacheControl: "31536000" });
       if (error) throw error;
       f.logo.value = chemin;
       f.querySelector(".vitrine-logo-choix .vitrine-logo").outerHTML = `<img class="vitrine-logo" src="${esc(urlLogo(chemin))}" alt="">`;
       err.textContent = "";
+      if (f.nom.value.trim()) f.requestSubmit(); else err.textContent = tr("Logo ajouté. Indiquez le nom commercial puis enregistrez la vitrine.");
     } catch { err.textContent = tr("Le logo n'a pas pu être envoyé. Réessayez."); }
+    e.target.value = "";
   };
+  // « En activité depuis » (09/12/2026, Vincent : « ça doit être tiré du Kbis ») : l'année de création inscrite au registre officiel
+  // des entreprises (INSEE et registre national des entreprises, la même source que le Kbis). Modifiable seulement si le registre ne répond pas.
+  const siret = siretVitrine(p), source = f.querySelector("[data-depuis-source]");
+  if (siret) import("./siret-officiel.js").then(m => m.consulterEntreprise(siret)).then(r => {
+    const annee = String(r?.fiche?.creeLe || "").slice(0, 4);
+    if (r?.etat === "ok" && /^\d{4}$/.test(annee)) {
+      f.depuis.value = annee; f.depuis.readOnly = true;
+      source.textContent = `${tr("Date de création au registre officiel des entreprises")} : ${new Date(r.fiche.creeLe).toLocaleDateString("fr-FR")}`;
+    } else { f.depuis.readOnly = false; source.textContent = tr("Registre officiel indisponible : indiquez l'année vous-même."); }
+  }).catch(() => { f.depuis.readOnly = false; source.textContent = tr("Registre officiel indisponible : indiquez l'année vous-même."); });
   f.onsubmit = async e => {
     e.preventDefault();
     if (!f.nom.value.trim()) { err.textContent = tr("Indiquez le nom commercial."); return; }

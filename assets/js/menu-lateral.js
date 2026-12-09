@@ -30,7 +30,8 @@ export function entreesMenu(type, societe = aUneSociete()) {
       ["#/compte/pro", "Logements", "cle", "biens"], ["#/compte/pro", "Ménages", "termine", "menages"], ["#/compte/pro", "Gestion", "document", "gestion"]];
     case "hotellerie": return [["#/compte/hotellerie", "Pilotage", "horloge", "aujourdhui"], ["#/compte/hotellerie", "Rotation", "repeter", "menages"],
       ["#/compte/hotellerie", "Hébergements", "location", "biens"], ["#/compte/hotellerie", "Qualité", "bouclier-coche", "qualite"], ["#/compte/hotellerie", "Gestion", "document", "gestion"]];
-    case "cleaneur": return [...(societe ? [["#/compte/cleaneur", "Société", "equipe", "societe"]] : []), ["#/compte/cleaneur", "Accueil", "logement", "aujourdhui"],
+    // « Mes effectifs » (09/12/2026, Vincent) : la rubrique « Équipe » de la société, directement depuis le menu de gauche (ordinateur).
+    case "cleaneur": return [...(societe ? [["#/compte/cleaneur", "Société", "equipe", "societe"], ["#/compte/cleaneur", "Mes effectifs", "cleaneurs", "societe", "equipe", "ordinateur"]] : []), ["#/compte/cleaneur", "Accueil", "logement", "aujourdhui"],
       ["#/compte/cleaneur", "Agenda", "calendrier", "missions"], MESSAGES, ["#/compte/cleaneur", "Mon compte", "cleaneurs", "compte"]];
     default: return [];
   }
@@ -71,7 +72,10 @@ export function entreeActive(entrees, hash, sous) {
   const ici = hash || "#/";
   const page = ici.split("?")[0];
   const avecSous = entrees.filter(e => e[3] && page.startsWith(e[0]));
-  if (avecSous.length) return avecSous.find(e => e[3] === sous) || avecSous[0];
+  if (avecSous.length) {
+    const memes = avecSous.filter(e => e[3] === sous);
+    return memes.find(e => e[4] && e[4] === rubriqueSocieteMenu) || memes.find(e => !e[4]) || memes[0] || avecSous[0];
+  }
   if (ici.startsWith("#/demande/") || ici.startsWith("#/reserver")) return entrees.find(e => e[0] === "#/mes-demandes") || null;
   return entrees.filter(e => !e[3] && (ici === e[0] || ici.startsWith(e[0] + "/"))).sort((a, b) => b[0].length - a[0].length)[0] || null;
 }
@@ -83,10 +87,12 @@ const aUneSociete = () => !!document.querySelector('.sous-onglets [data-sous-ong
 const espaceAffiche = type => type === "cleaneur" && aUneSociete() ? "societe" : type;
 
 let typeCourant = "visiteur";
+/** Rubrique affichée dans « Ma société » (societe.js), pour allumer « Société » ou « Mes effectifs ». */
+let rubriqueSocieteMenu = (() => { try { return localStorage.getItem("cleaneroo-rubrique-societe") || "tableau"; } catch { return "tableau"; } })();
 
 /** Un onglet : lien, icône, libellé, pastille des messages. */
 function lienOnglet(e, actif, classe) {
-  return `<a class="${classe}${e === actif ? " actif" : ""}" href="${e[0]}"${e[3] ? ` data-sous-menu="${e[3]}"` : ""}${e === actif ? ' aria-current="page"' : ""}>
+  return `<a class="${classe}${e === actif ? " actif" : ""}" href="${e[0]}"${e[3] ? ` data-sous-menu="${e[3]}"` : ""}${e[4] ? ` data-rubrique-menu="${e[4]}"` : ""}${e === actif ? ' aria-current="page"' : ""}>
     <span class="ico-onglet">${icone(e[2])}${e[0] === "#/messages" ? '<b class="menu-compteur" data-compteur-messages hidden></b>' : ""}${e[0] === "#/notifications" ? '<b class="menu-compteur pastille-cloche-notifs" hidden></b>' : ""}</span>
     <span class="libelle-onglet">${tr(e[1])}</span></a>`;
 }
@@ -125,6 +131,7 @@ function elements() {
       if (l.classList.contains("actif")) { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
       if (!sous) return;
       try { localStorage.setItem(`cleaneroo-sous-onglet-${typeCourant}`, sous); } catch { /* rien */ }
+      if (sous === "societe") dispatchEvent(new CustomEvent("cleaneroo:aller-rubrique-societe", { detail: { id: l.dataset.rubriqueMenu || "tableau" } }));
       const bouton = document.querySelector(`.sous-onglets [data-sous-onglet="${sous}"]`);
       if (bouton && ici.startsWith(href)) { e.preventDefault(); bouton.click(); window.scrollTo({ top: 0 }); }
     });
@@ -157,8 +164,10 @@ export function rendreMenuLateral(type, nomEspace) {
   a.innerHTML = `${tuileEspace(type, "menu-lateral-espace")}<nav>${entrees.map(e => lienOnglet(e, actif, "")).join("")}</nav>
     <hr class="menu-separateur"><nav class="menu-secondaire">${secondaires.map(e => lienOnglet(e, secondaires.find(x => x[0] === location.hash.split("?")[0]) || null, "")).join("")}</nav>
     <div class="menu-lateral-bas"><button type="button" data-rappel>${icone("telephone")}<span>${tr("Être rappelé")}</span></button></div>`;
-  b.style.setProperty("--n-onglets", entrees.length);
-  b.innerHTML = entrees.map(e => lienOnglet(e, actif, "onglet")).join("");
+  const enBas = entrees.filter(e => e[5] !== "ordinateur");   // la barre du téléphone garde 5 onglets au plus
+  b.style.setProperty("--n-onglets", enBas.length);
+  const actifBas = enBas.includes(actif) ? actif : enBas.find(e => actif && e[3] && e[3] === actif[3] && !e[4]) || null;
+  b.innerHTML = enBas.map(e => lienOnglet(e, actifBas, "onglet")).join("");
   h.innerHTML = `${tuileEspace(type, "haut-app-espace")}
     <span class="haut-app-actions"><a class="haut-app-bouton" href="#/notifications" aria-label="${tr("Notifications")}">${icone("cloche")}<b class="menu-compteur pastille-cloche-notifs" hidden></b></a>
     <a class="haut-app-bouton" href="#/" aria-label="${tr("Accueil Cleaneroo")}">${icone("logement")}</a></span>`;
@@ -183,6 +192,12 @@ async function compterMessages() {
   } catch { /* hors ligne : pas de compteur */ }
 }
 
+/** Rubrique de « Ma société » affichée (societe.js) : « Société » ou « Mes effectifs » s'allume. */
+addEventListener("cleaneroo:rubrique-societe", e => {
+  rubriqueSocieteMenu = e.detail?.id || "tableau";
+  if (document.body.classList.contains("avec-menu") && typeCourant === "cleaneur") dispatchEvent(new CustomEvent("cleaneroo:sous-onglet", { detail: { id: rubriqueCourante("cleaneur") || "societe" } }));
+});
+
 /** Changement de rubrique dans une page d'espace (sous-onglets.js) : les onglets suivent. */
 addEventListener("cleaneroo:sous-onglet", e => {
   if (!document.body.classList.contains("avec-menu")) return;
@@ -194,7 +209,8 @@ addEventListener("cleaneroo:sous-onglet", e => {
   }
   const actif = entreeActive(entrees, location.hash, sous);
   document.querySelectorAll(".menu-lateral nav:not(.menu-secondaire) a, .barre-onglets a").forEach(l => {
-    const oui = !!actif && l.getAttribute("href") === actif[0] && (l.dataset.sousMenu || "") === (actif[3] || "");
+    const dansBarre = !!l.closest(".barre-onglets");   // en bas, pas de « Mes effectifs » : « Société » reste allumé
+    const oui = !!actif && l.getAttribute("href") === actif[0] && (l.dataset.sousMenu || "") === (actif[3] || "") && (dansBarre || (l.dataset.rubriqueMenu || "") === (actif[4] || ""));
     l.classList.toggle("actif", oui); oui ? l.setAttribute("aria-current", "page") : l.removeAttribute("aria-current");
   });
 });
