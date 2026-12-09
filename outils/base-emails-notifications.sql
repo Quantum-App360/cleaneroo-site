@@ -6,7 +6,7 @@
 --      arrivent par e-mail avec un bouton vers le back-office (une seule fois : alerter_admins n'envoie plus son propre e-mail).
 --    - Chacun peut couper ces e-mails depuis la page Notifications (colonne profils.notif_email, oui par défaut).
 -- 2. Message écrit au support par un client ou un Cleaner : les administrateurs sont prévenus (cloche et e-mail). Avant, personne.
---    Réponse du support à un Cleaner : la notification va dans son espace Cleaneur (avant : espace client).
+--    (La réponse du support à un Cleaner arrivait déjà dans son espace Cleaneur : règle reprise telle quelle.)
 -- La clé Resend est lue dans le coffre de Supabase (Vault, nom « resend_cle »). Sans clé, rien ne part et rien ne casse.
 -- Rejouable. À exécuter dans l'éditeur SQL de Supabase.
 
@@ -94,7 +94,7 @@ begin
   if p_fil like 'support:%' then
     if r = 'support' then
       dest := substr(p_fil, 9)::uuid;
-      espace := case when exists (select 1 from public.profils p where p.id = dest and (p.role = 'cleaneur' or 'cleaneur' = any (coalesce(p.statuts, '{}'))))
+      espace := case when exists (select 1 from public.profils pr where pr.id = dest and (pr.espace = 'cleaneur' or 'cleaneur' = any (coalesce(pr.statuts, '{}'))))
                      then 'cleaneur' else 'client' end;
     else
       -- Message d'un client ou d'un Cleaner au support : chaque admin est prévenu (une fois tant que ce n'est pas lu).
