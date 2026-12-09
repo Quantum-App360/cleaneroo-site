@@ -1,3 +1,4 @@
+-- APPLIQUÉ en production le 9 décembre 2026 (10 h 25), à la demande de Vincent : déclencheur en place, 2 admins. Clé Resend (Vault « resend_cle ») à ranger par Vincent.
 -- Toutes les notifications partent aussi par e-mail (9 décembre 2026, demande de Vincent : « notif par mail pour tout le monde »).
 -- 1. Chaque ligne ajoutée dans public.notifications (missions, messages, paiements, avis, alertes de l'équipe…) envoie un e-mail
 --    à son destinataire, par Resend (noreply@cleaneroo.fr), avec un bouton qui ouvre le bon écran du site.
