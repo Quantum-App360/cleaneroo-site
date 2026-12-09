@@ -15,6 +15,7 @@ import { euros, duree, heure, dateLongue } from "./regles.js";
 import { ecranAccueil, alertesAdmin, rubriqueAlerte } from "./gestion-accueil.js";
 import { chargerPilotage, chiffres, GROUPES_DEMANDES, groupeDemande, manquesDossier, actionDossier } from "./gestion-pilotage.js";
 import { annoncer, confirmer, demanderMotif, confirmerEnTapant } from "./gestion-dialogue.js";
+import { ecranMessenger, filConversation, brancherSaisie, envoyerSupport, ouvrirAuRetour } from "./gestion-messenger.js";
 import { ouvrirRecherche, brancherRaccourciRecherche, sourcesRecherche, chercher, oublierRecherche } from "./gestion-recherche.js";
 
 const vue = document.getElementById("vue");
@@ -417,48 +418,35 @@ async function ficheCesuDansDossiers(d, verifier) {
 
 /* Messagerie avec le Cleaner (01/12/2026, Vincent) : la conversation « Cleaneroo · Support » de son compte (fil support:<id>,
  * outils/base-messagerie.sql), lue et écrite directement depuis son dossier. Il la retrouve dans « Messages » de son espace. */
-let minuterieMessagerie = null;
+let minuterieMessagerie = null;   // conversation affichée dans un dossier (une seule à la fois)
 export async function blocMessagerieCleaneur(zone, d, ouvrir, brouillon = "") {
   if (!zone) return;
-  clearInterval(minuterieMessagerie);
+  minuterieMessagerie?.arreter?.();
   const fil = `support:${d.id}`, qui = esc(d.prenom || "le Cleaner");
+  // 09/12/2026 : mêmes bulles que « Support » (gestion-messenger.js), Entrée envoie.
   zone.innerHTML = `<details class="carte messagerie-dossier" id="messagerie" ${ouvrir ? "open" : ""} style="margin-top:14px">
     <summary><b>${icone("message")} Messagerie avec ${qui}</b> <span class="petit" data-non-lus></span></summary>
-    <div class="fil-dossier" data-fil aria-live="polite"><p class="muet">Chargement…</p></div>
-    <form class="saisie-message" data-envoi autocomplete="off" style="margin-top:10px">
-      <textarea name="texte" rows="2" maxlength="2000" placeholder="Votre message à ${qui}…" aria-label="Votre message"></textarea>
-      <button class="bouton" type="submit">Envoyer</button></form>
-    <p class="petit muet" style="margin:6px 0 0">${qui} reçoit une notification et répond depuis « Messages » de son espace (conversation « Cleaneroo · Support »).
-      <a href="./#/messages/${encodeURIComponent(fil)}" target="_blank" rel="noopener">Ouvrir dans la messagerie</a></p>
-    <p class="erreur" data-erreur></p></details>`;
+    <div class="msgr-bulles msgr-bulles-dossier" data-fil aria-live="polite"><p class="msgr-chargement">Chargement…</p></div>
+    <form class="msgr-saisie" data-envoi autocomplete="off">
+      <textarea name="texte" rows="1" maxlength="2000" placeholder="Écrire à ${qui}…" aria-label="Votre message"></textarea>
+      <button type="submit" class="msgr-envoyer" aria-label="Envoyer"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6l-.02 6.53L15 12 3.38 13.87z"/></svg></button></form>
+    <p class="msgr-aide"><span class="erreur" data-erreur></span>Entrée pour envoyer · Maj + Entrée pour aller à la ligne · ${qui} reçoit une notification et un e-mail.
+      <button type="button" class="lien-bouton" data-vers-support>Ouvrir dans Support ›</button></p></details>`;
   const boite = zone.querySelector("[data-fil]"), form = zone.querySelector("[data-envoi]"), err = zone.querySelector("[data-erreur]");
-  const date = iso => new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  const charger = async () => {
-    if (!zone.isConnected) { clearInterval(minuterieMessagerie); return; }
-    const { data, error } = await supabase.rpc("messages_du_fil", { p_fil: fil });
-    if (error) { boite.innerHTML = `<p class="erreur">${esc(error.message)}</p>`; return; }
-    zone.querySelector("[data-non-lus]").textContent = data?.length ? `· ${data.length} message(s)` : "· aucun échange";
-    boite.innerHTML = (data || []).length ? data.map(m => `<div class="bulle-dossier ${m.role === "support" ? "de-moi" : ""}">
-        <span class="petit muet">${m.role === "support" ? "Cleaneroo" : qui} · ${date(m.cree_le)}</span>
-        ${m.texte ? `<p>${esc(m.texte)}</p>` : ""}${m.photo ? `<p class="petit">${icone("appareil-photo")} Photo jointe (visible dans la messagerie)</p>` : ""}</div>`).join("")
-      : `<p class="muet">Aucun message pour l'instant. Écrivez à ${qui} : il ou elle sera notifié(e).</p>`;
-    boite.scrollTop = boite.scrollHeight;
-  };
-  await charger();
-  minuterieMessagerie = setInterval(charger, 20000);
-  if (brouillon) { form.texte.value = brouillon; form.texte.rows = 7; }
+  const personne = { nom: `${d.prenom || ""} ${d.nom || ""}`.trim() || "Cleaner", cle: String(d.id) };
+  const conv = filConversation(boite, fil, personne, { apresLecture: data => {
+    zone.querySelector("[data-non-lus]").textContent = data.length ? `· ${data.length} message${data.length > 1 ? "s" : ""}` : "· aucun échange"; } });
+  minuterieMessagerie = conv;
+  zone.querySelector("[data-vers-support]").onclick = () => { ouvrirAuRetour(fil); aller("support"); };
+  await conv.charger(true);
+  if (brouillon) form.texte.value = brouillon;
+  brancherSaisie(form, async texte => {
+    err.textContent = "";
+    const e = await envoyerSupport(fil, texte);
+    if (e) { err.textContent = `${e} `; return false; }
+    await conv.charger(true); return true;
+  });
   if (ouvrir) { zone.scrollIntoView({ behavior: "smooth", block: "start" }); form.texte.focus(); }
-  form.onsubmit = async e => {
-    e.preventDefault();
-    const texte = form.texte.value.trim();
-    if (!texte) return;
-    const b = form.querySelector("button"); b.disabled = true; err.textContent = "";
-    const { data, error } = await supabase.rpc("envoyer_message", { p_fil: fil, p_texte: texte, p_photo: "" });
-    b.disabled = false;
-    if (error || data !== "ok") { err.textContent = error?.message || (data === "interdit" ? "Envoi refusé : ce compte n'a pas les droits d'administration." : "Envoi impossible, réessayez."); return; }
-    form.texte.value = ""; await charger();
-  };
-  form.texte.addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) form.requestSubmit(); });
 }
 
 /* Vérification pas à pas (07/12/2026, Vincent : « on ne sait pas comment vérifier des profils ») : la file des dossiers « À vérifier »,
@@ -712,16 +700,16 @@ async function listeVisites() {
   brancherOnglets();
 }
 
-/* Support (12 novembre 2026) : conversations « Cleaneroo · Support » ouvertes par les clients et les Cleaneurs. */
+/* Support (12 novembre 2026) : conversations « Cleaneroo · Support » ouvertes par les clients et les Cleaneurs.
+ * 09/12/2026 : les conversations s'ouvrent ici, façon Messenger (gestion-messenger.js), au lieu de la messagerie du site public. */
 async function listeSupport() {
-  const [{ data: fils, error }, { data: dem }] = await Promise.all([supabase.rpc("fils_support"),
-    supabase.from("demandes_support").select("*").order("echeance", { ascending: true }).limit(300)]);
+  const [{ data: dem }, dossiers] = await Promise.all([
+    supabase.from("demandes_support").select("*").order("echeance", { ascending: true }).limit(300).then(r => r, () => ({ data: [] })),
+    dossiersCleaneurs().catch(() => [])]);
   if (onglet !== "support") return;
-  if (error) { vue.innerHTML = `${titreBO()}<p class="erreur">${esc(error.message)}</p>`; brancherOnglets(); return; }
-  const data = fils || [];
   // Demandes à valider (assistant Cleaneroo, 20 novembre 2026) : réponse sous 48 h, notifiée au client.
   const attente = (dem || []).filter(d => ["A_VALIDER", "EN_COURS"].includes(d.statut));
-  const blocDemandes = `<h2 class="titre-section">Demandes à valider (${attente.length})</h2>
+  const blocDemandes = `<h2 class="titre-section" id="demandes-support">Demandes à valider (${attente.length})</h2>
     ${(dem || []).map(d => { const retard = ["A_VALIDER", "EN_COURS"].includes(d.statut) && new Date(d.echeance) < new Date();
       return `<details class="carte" style="margin-bottom:10px" ${["A_VALIDER", "EN_COURS"].includes(d.statut) ? "open" : ""}><summary><b>${esc(d.numero)}</b> · ${esc(d.categorie)} · ${esc(d.email)}
         <span class="tampon">${{ A_VALIDER: "À valider", EN_COURS: "En cours", RESOLUE: "Résolue", REFUSEE: "Refusée" }[d.statut]}</span>
@@ -730,20 +718,18 @@ async function listeSupport() {
         ${d.reponse ? `<p class="petit"><b>Réponse :</b> ${esc(d.reponse)}</p>` : ""}
         <form data-rep-support="${esc(d.id)}"><label class="champ">Réponse au client<textarea name="reponse" rows="3" maxlength="4000">${esc(d.reponse || "")}</textarea></label>
           <select name="statut">${[["EN_COURS", "En cours"], ["RESOLUE", "Résolue"], ["REFUSEE", "Refusée"]].map(([v, t]) => `<option value="${v}" ${d.statut === v ? "selected" : ""}>${t}</option>`).join("")}</select>
-          <button class="bouton" type="submit">Enregistrer et notifier</button> <a class="lien-bouton" href="mailto:${esc(d.email)}?subject=${encodeURIComponent(`Votre demande ${d.numero}`)}">Répondre par e-mail</a></form></details>`; }).join("") || `<p class="muet">Aucune demande pour l'instant.</p>`}
-    <h2 class="titre-section">Conversations</h2>`;
-  vue.innerHTML = `${titreBO()}${blocDemandes}
-    <p class="muet">${data.filter(f => f.non_lus).length} conversation(s) en attente de réponse · ${data.length} au total.</p>
-    ${data.length ? data.map(f => `<a class="carte" style="display:flex;justify-content:space-between;gap:12px;margin-bottom:10px;text-decoration:none;color:inherit" target="_blank" rel="noopener"
-      href="./#/messages/${encodeURIComponent(f.fil)}"><span><b>${esc([f.prenom, f.nom].filter(Boolean).join(" ") || "Compte supprimé")}</b><br><span class="petit">${esc(f.dernier || "")}</span></span>
-      <span class="petit">${new Date(f.dernier_le).toLocaleString("fr-FR")}${f.non_lus ? ` · <b style="color:var(--corail-texte)">${f.non_lus} non lu(s)</b>` : ""}</span></a>`).join("")
-      : `<p class="muet">Aucune conversation pour l'instant.</p>`}`;
+          <button class="bouton" type="submit">Enregistrer et notifier</button> <a class="lien-bouton" href="mailto:${esc(d.email)}?subject=${encodeURIComponent(`Votre demande ${d.numero}`)}">Répondre par e-mail</a></form></details>`; }).join("") || `<p class="muet">Aucune demande pour l'instant.</p>`}`;
+  vue.innerHTML = `${titreBO()}
+    ${attente.length ? `<p class="msgr-rappel">${icone("horloge")} ${attente.length} demande${attente.length > 1 ? "s" : ""} de l'assistant à valider sous 48 h. <button type="button" class="lien-bouton" data-vers-demandes>Les voir ›</button></p>` : ""}
+    <div data-messenger></div>${blocDemandes}`;
   brancherOnglets();
+  vue.querySelector("[data-vers-demandes]")?.addEventListener("click", () => vue.querySelector("#demandes-support")?.scrollIntoView({ behavior: "smooth" }));
   vue.querySelectorAll("[data-rep-support]").forEach(f => f.onsubmit = async e => {
     e.preventDefault();
     const { error: er } = await supabase.rpc("repondre_support", { p_id: f.dataset.repSupport, p_statut: f.statut.value, p_reponse: f.reponse.value.trim() });
     if (er) annoncer(`Envoi impossible : ${er.message}`, { erreur: true }); else { annoncer("Réponse enregistrée et envoyée"); listeSupport(); }
   });
+  await ecranMessenger(vue.querySelector("[data-messenger]"), { dossiers, versDossier: d => { detailDossier(d); window.scrollTo(0, 0); } });
 }
 
 /* Litiges et dommages (11 novembre 2026) : signalements des clients dans les 48 h, décision avec un motif. */

@@ -143,6 +143,17 @@ function biensEnVolume() {
 /** Back-office fictif (07/12/2026) : quelques Cleaners en attente pour essayer la vérification pas à pas. Leurs pièces sont des
  *  spécimens dessinés (assets/img/demo), marqués « SPÉCIMEN · DÉMO » : aucune donnée réelle. Seul l'espace admin les voit. */
 const PIECES_DEMO = { identite: "demo/doc-identite.svg", photo_identite: "demo/doc-photo.svg", siret: "demo/doc-siret.svg", urssaf: "demo/doc-urssaf.pdf", rc_pro: "demo/doc-rc-pro.svg" };
+/** Conversations fictives du back-office : [rôle, texte, jour relatif, heure]. */
+const FILS_ADMIN_DEMO = [
+  { fil: "support:demo-c-ana", prenom: "Ana", non_lus: 1, messages: [
+    ["support", "Bienvenue chez Cleaneroo, Ana : votre dossier est bien commencé. Le détail est dans votre messagerie.", -2, 20],
+    ["client", "Bonjour, merci ! J'ai envoyé mon attestation URSSAF, est-ce que c'est bon ?", -1, 9],
+    ["support", "Bonjour Ana, oui, elle est bien arrivée. Nous la vérifions aujourd'hui.", -1, 10],
+    ["client", "Super, merci pour votre retour", 0, 8]] },
+  { fil: "support:demo-c-hugo", prenom: "Hugo", non_lus: 0, messages: [
+    ["support", "Bonjour Hugo, il manque seulement votre photo d'identité pour compléter le dossier.", -3, 14],
+    ["client", "C'est fait, je viens de l'ajouter.", -3, 16]] },
+];
 function cleanersAdminDemo() {
   const c = (id, prenom, ville, code_postal, dossier, extra = {}) => (o => ({ ...o, bienvenue_le: new Date(new Date(o.cree_le).getTime() + 3 * 36e5).toISOString() }))({ id, prenom, nom: "Démo", email: `${prenom.toLowerCase().normalize("NFD").replace(/[^a-z]/g, "")}.demo@exemple.fr`,
     telephone: "0600000000", code_postal, ville, siret: "12345678900060", prestations: ["home", "rental"], zone_km: 20, dossier, dossier_motif: "", dossier_soumis_le: null,
@@ -301,6 +312,10 @@ export function clientDemo() {
   /** Missions et suivi : lus dans la base commune (une demande du client apparaît chez le Cleaner). */
   const DYNAMIQUES = {
     reservations_ouvertes: () => reservationsDemo(),
+    // Back-office fictif : conversations « Support » façon Messenger (09/12/2026), avec les Cleaners fictifs des dossiers.
+    fils_support: () => DEMO === "admin" ? FILS_ADMIN_DEMO.map(f => ({ fil: f.fil, prenom: f.prenom, nom: "Démo", dernier: f.messages.at(-1)[1], dernier_le: jour(f.messages.at(-1)[2], f.messages.at(-1)[3]), non_lus: f.non_lus })) : [],
+    messages_du_fil: a => { const f = DEMO === "admin" && FILS_ADMIN_DEMO.find(x => x.fil === a?.p_fil);
+      return f ? f.messages.map(([role, texte, j, h], i) => ({ id: `${f.fil}-${i}`, role, texte, photo: "", cree_le: jour(j, h), de_moi: role === "support" && i > 0 })) : RPC.messages_du_fil; },
     // Back-office fictif : le Cleaner de la démo est le seul Cleaner inscrit.
     dossiers_cleaneurs: () => [{ ...profilDemo("cleaneur", S), email: "cleaner.demo@cleaneroo.fr", nb_documents: 5 }, ...(DEMO === "admin" ? lireBase().cleaneurs_admin || cleanersAdminDemo() : [])],
     infos_dossier: a => { const c = (lireBase().cleaneurs_admin || []).find(x => x.id === a?.p_cleaneur);
