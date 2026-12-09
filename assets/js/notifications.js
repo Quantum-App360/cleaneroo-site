@@ -3,7 +3,7 @@
 // Notifications créées par la base à chaque étape (base-notifications.sql). Même écran dans l'appli (Notifications.kt).
 import { modeCleaneur } from "./mode.js";
 import { icone } from "./icones.js";
-import { supabase, monProfil, demandesDuCompte } from "./donnees.js";
+import { supabase, monProfil, demandesDuCompte, majProfil } from "./donnees.js";
 import { tr, traduire, LOCALE } from "./langue.js";
 import { esc } from "./commun.js";
 import { profilMemorise } from "./entete.js";
@@ -105,6 +105,8 @@ export async function pageNotifications(vue, espaceVoulu) {
       `<button type="button" class="puce${f === filtreChoisi ? " choisie" : ""}" aria-pressed="${f === filtreChoisi}" data-filtre-notif="${f}">${tr(t)} <span class="nb-filtre">${compte(f)}</span></button>`).join("")}</div>` : ""}
     <p class="actions-notifs">${archives ? `<a class="lien-bouton" href="${base}">‹ ${tr("Retour aux notifications")}</a>`
       : `${toutes.length ? `<button type="button" class="lien-bouton" id="tout-archiver">${tr("Tout archiver")}</button>` : ""}<a class="lien-bouton" href="${base}/archives">${icone("stock")} ${tr("Archives")}</a>`}</p>
+    ${!archives && typeof p.notif_email === "boolean" ? `<label class="choix-email-notif"><input type="checkbox" id="notif-email" ${p.notif_email ? "checked" : ""}>
+      <span><b>${tr("Recevoir aussi mes notifications par e-mail")}</b><span class="petit muet">${esc(p.email || "")}</span></span></label>` : ""}
     ${!archives && toutes.length ? `<p class="petit muet aide-glisser">${tr("Glissez une notification vers la gauche ou la droite pour l'archiver. Vous la retrouvez dans « Archives ».")}</p>` : ""}
     ${visibles.length ? groupes.map(([g, ns]) => `<h2 class="jour-notifs">${tr(g)}</h2><div class="liste-notifications">${ns.map(carte).join("")}</div>`).join("")
       : toutes.length ? `<div class="vide-compte"><p class="muet">${tr("Aucune notification dans cette catégorie.")}</p></div>`
@@ -112,6 +114,10 @@ export async function pageNotifications(vue, espaceVoulu) {
   </div></section>`;
   traduire(vue);
   styles();
+  vue.querySelector("#notif-email")?.addEventListener("change", async e => {
+    const coche = e.target.checked;
+    try { await majProfil({ notif_email: coche }); } catch { e.target.checked = !coche; }
+  });
   vue.querySelectorAll("[data-filtre-notif]").forEach(b => b.onclick = () => { filtreChoisi = b.dataset.filtreNotif; pageNotifications(vue, archives ? "archives" : espace); });
   const retirer = async (el) => {
     const id = el.dataset.id;

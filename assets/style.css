@@ -5263,3 +5263,7 @@ body.page-devenir #lancement { display: none; }
 }
 @media (max-width: 420px) { .segments-missions button { font-size: 13px; padding: 0 6px; } }
 @media (min-width: 1100px) { .pilotage-cote .tuiles-tdb.performance { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Notifications : recevoir aussi par e-mail (09/12/2026). */
+.choix-email-notif { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--separateur); border-radius: 14px; background: var(--surface); cursor: pointer; }
+.choix-email-notif input { width: 20px; height: 20px; accent-color: var(--primaire); flex: none; }
+.choix-email-notif > span { display: flex; flex-direction: column; gap: 2px; }

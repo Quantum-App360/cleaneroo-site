@@ -6382,4 +6382,5 @@ export const T = [
   ["Formé", "Trained", "Formato", "Formado"],
   ["Formation Socle Cleaneroo validée : méthode, produits, sécurité, relation client", "Cleaneroo foundation training passed: method, products, safety, customer relations", "Formazione Base Cleaneroo superata: metodo, prodotti, sicurezza, rapporto con il cliente", "Formación Base Cleaneroo superada: método, productos, seguridad, relación con el cliente"],
   ["Missions en ligne pour les prestations que vous proposez et que votre assurance couvre. Le premier Cleaneur qui la prend l'obtient.", "Jobs online for the services you offer and that your insurance covers. The first Cleaner to take a job gets it.", "Missioni online per i servizi che offri e coperti dalla tua assicurazione. Il primo Cleaner che la prende la ottiene.", "Misiones en línea para los servicios que ofreces y que cubre tu seguro. El primer Cleaner que la acepta se la queda."],
+  ["Recevoir aussi mes notifications par e-mail", "Also receive my notifications by email", "Ricevi anche le notifiche via e-mail", "Recibir también mis notificaciones por correo"],
 ];
