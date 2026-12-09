@@ -1,3 +1,4 @@
+-- APPLIQUÉ en production le 9 décembre 2026 (13 h 25), sur « publie » de Vincent : les 6 contrôles à true.
 -- Back-office : des chiffres justes et un accueil qui dit tout ce qui attend (9 décembre 2026, demande de Vincent,
 -- points 1, 2 et 5 de claude/revue-espace-admin-en-direct-9-decembre.md). Aucun prix n'est touché.
 --
@@ -16,6 +17,20 @@
 -- Écrit à partir des définitions EN BASE le 9/12 à 13 h 20 (tableau_prelancement en base contient les blocs hôtellerie et
 -- conciergeries, absents du dépôt : repris à l'identique). inscription_client et verifier_secteur_client sont modifiées en
 -- place (ajout d'une condition), sans réécrire le reste. Rejouable. Tout ou rien : si une étape échoue, rien n'est changé.
+
+-- Sécurité : les fonctions réécrites doivent être celles relues le 9/12 à 13 h 20 (ou déjà mises à jour par ce script).
+do $$
+declare v record;
+begin
+  for v in select * from (values ('tableau_prelancement', '1fd67158df52efbb70d1271bc1290209', 'salarie_cesu'),
+                                 ('risques_contournement', '4cca4c6f56f68e0fc7ad8060288a9e1d', 'pro_id'),
+                                 ('admin_liste_comptes', '5bc772272e569645a64f430a62c344d9', 'salarie_cesu')) t(nom, empreinte, marque) loop
+    if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+               where n.nspname = 'public' and p.proname = v.nom and md5(p.prosrc) <> v.empreinte and position(v.marque in p.prosrc) = 0) then
+      raise exception '% a changé en base depuis sa relecture : script arrêté, rien n''a été modifié', v.nom;
+    end if;
+  end loop;
+end $$;
 
 -- 0. Compte de test ---------------------------------------------------------------------------------------------------------
 alter table public.profils add column if not exists compte_test boolean not null default false;

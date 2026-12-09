@@ -178,6 +178,28 @@
   },
   {
    "id": "n17",
+   "source": "outils/base-emails-notifications.sql",
+   "fonction": "envoyer_message",
+   "moment": "",
+   "espace": "admin",
+   "type": "info",
+   "niveau": "important",
+   "titre": "Message au support : …",
+   "texte": ""
+  },
+  {
+   "id": "n18",
+   "source": "outils/base-emails-notifications.sql",
+   "fonction": "envoyer_message",
+   "moment": "",
+   "espace": "variable",
+   "type": "info",
+   "niveau": "important",
+   "titre": "Nouveau message",
+   "texte": ""
+  },
+  {
+   "id": "n19",
    "source": "outils/base-favori-invitation.sql",
    "fonction": "inviter_favori",
    "moment": "",
@@ -188,7 +210,7 @@
    "texte": "Inès aimerait revenir chez vous. En favori, ce Cleaneur voit vos prochaines demandes en premier. Vous pouvez l'ajouter depuis la prestation."
   },
   {
-   "id": "n18",
+   "id": "n20",
    "source": "outils/base-favori-invitation.sql",
    "fonction": "favori_accepte",
    "moment": "",
@@ -199,7 +221,7 @@
    "texte": "Votre client vous a ajouté à ses favoris : vous verrez ses prochaines demandes en premier."
   },
   {
-   "id": "n19",
+   "id": "n21",
    "source": "outils/base-favoris-choix.sql",
    "fonction": "prevenir_favoris",
    "moment": "",
@@ -210,7 +232,7 @@
    "texte": "Gap · réservée pour vous pendant 12 h, acceptez-la directement"
   },
   {
-   "id": "n20",
+   "id": "n22",
    "source": "outils/base-favoris-choix.sql",
    "fonction": "alerte_secteur",
    "moment": "",
@@ -221,7 +243,7 @@
    "texte": "… mission(s) à moins de 12 km. En passant à 12 km, vous en verriez … de plus : modifiez votre périmètre dans votre profil."
   },
   {
-   "id": "n21",
+   "id": "n23",
    "source": "outils/base-filet-vincent.sql",
    "fonction": "verifier_missions_urgence",
    "moment": "",
@@ -232,7 +254,7 @@
    "texte": "Répondez : en route, en retard ou empêché."
   },
   {
-   "id": "n22",
+   "id": "n24",
    "source": "outils/base-filet-vincent.sql",
    "fonction": "annuler_sans_remplacant",
    "moment": "",
@@ -243,7 +265,7 @@
    "texte": "Nous n'avons pas trouvé de remplaçant à temps : prestation annulée sans frais, 15 € offerts sur votre prochaine réservation."
   },
   {
-   "id": "n23",
+   "id": "n25",
    "source": "outils/base-horaires-sejour.sql",
    "fonction": "decaler_menage",
    "moment": "",
@@ -254,18 +276,7 @@
    "texte": ""
   },
   {
-   "id": "n24",
-   "source": "outils/base-lot7.sql",
-   "fonction": "envoyer_message",
-   "moment": "",
-   "espace": "variable",
-   "type": "info",
-   "niveau": "important",
-   "titre": "Nouveau message",
-   "texte": ""
-  },
-  {
-   "id": "n25",
+   "id": "n26",
    "source": "outils/base-lot7.sql",
    "fonction": "relance_documents",
    "moment": "",
@@ -276,7 +287,7 @@
    "texte": "Un de vos documents expire le 04/12/2026 : déposez la nouvelle version."
   },
   {
-   "id": "n26",
+   "id": "n27",
    "source": "outils/base-lot7.sql",
    "fonction": "rappeler_missions",
    "moment": "",
@@ -287,7 +298,7 @@
    "texte": "Votre Cleaneur arrive demain à 10 h 00. Pensez à l'accès au logement."
   },
   {
-   "id": "n27",
+   "id": "n28",
    "source": "outils/base-lot7.sql",
    "fonction": "rappeler_missions",
    "moment": "",
@@ -298,7 +309,7 @@
    "texte": "Gap à 10 h 00. Vérifiez l'accès et le matériel à prévoir."
   },
   {
-   "id": "n28",
+   "id": "n29",
    "source": "outils/base-ma-demande-compte.sql",
    "fonction": "traiter_attentes",
    "moment": "",
@@ -309,7 +320,7 @@
    "texte": "Un Cleaneur vérifié intervient maintenant à Gap. Vous avez la priorité pendant 24 h : choisissez votre créneau."
   },
   {
-   "id": "n29",
+   "id": "n30",
    "source": "outils/base-notifications.sql",
    "fonction": "notifier_etape",
    "moment": "PUBLIEE",
@@ -320,7 +331,7 @@
    "texte": "Les Cleaneurs de votre secteur peuvent la prendre."
   },
   {
-   "id": "n30",
+   "id": "n31",
    "source": "outils/base-notifications.sql",
    "fonction": "notifier_etape",
    "moment": "CONFIRMEE",
@@ -331,7 +342,7 @@
    "texte": "Inès interviendra chez vous."
   },
   {
-   "id": "n31",
+   "id": "n32",
    "source": "outils/base-notifications.sql",
    "fonction": "notifier_etape",
    "moment": "CONFIRMEE",
@@ -342,7 +353,7 @@
    "texte": "Elle est dans votre agenda."
   },
   {
-   "id": "n32",
+   "id": "n33",
    "source": "outils/base-notifications.sql",
    "fonction": "notifier_etape",
    "moment": "EN_ROUTE",
@@ -353,7 +364,7 @@
    "texte": "Suivez son arrivée en direct."
   },
   {
-   "id": "n33",
+   "id": "n34",
    "source": "outils/base-notifications.sql",
    "fonction": "notifier_etape",
    "moment": "SUR_PLACE",
@@ -364,7 +375,7 @@
    "texte": ""
   },
   {
-   "id": "n34",
+   "id": "n35",
    "source": "outils/base-notifications.sql",
    "fonction": "notifier_etape",
    "moment": "EN_COURS",
@@ -375,7 +386,7 @@
    "texte": ""
   },
   {
-   "id": "n35",
+   "id": "n36",
    "source": "outils/base-notifications.sql",
    "fonction": "notifier_etape",
    "moment": "A_VALIDER",
@@ -386,7 +397,7 @@
    "texte": "Sans réponse, elle est validée automatiquement après 48 h."
   },
   {
-   "id": "n36",
+   "id": "n37",
    "source": "outils/base-notifications.sql",
    "fonction": "notifier_etape",
    "moment": "TERMINEE",
@@ -397,7 +408,7 @@
    "texte": "Votre facture est disponible."
   },
   {
-   "id": "n37",
+   "id": "n38",
    "source": "outils/base-notifications.sql",
    "fonction": "notifier_etape",
    "moment": "TERMINEE",
@@ -408,7 +419,7 @@
    "texte": "Le versement suit le calendrier du vendredi."
   },
   {
-   "id": "n38",
+   "id": "n39",
    "source": "outils/base-notifications.sql",
    "fonction": "notifier_etape",
    "moment": "ANNULEE",
@@ -419,7 +430,7 @@
    "texte": ""
   },
   {
-   "id": "n39",
+   "id": "n40",
    "source": "outils/base-notifications.sql",
    "fonction": "notifier_etape",
    "moment": "ANNULEE",
@@ -430,7 +441,7 @@
    "texte": ""
   },
   {
-   "id": "n40",
+   "id": "n41",
    "source": "outils/base-notifications.sql",
    "fonction": "notifier_etape",
    "moment": "",
@@ -441,7 +452,7 @@
    "texte": "Votre Cleaneur ne peut plus venir : la mission est remise en ligne en priorité."
   },
   {
-   "id": "n41",
+   "id": "n42",
    "source": "outils/base-notifications.sql",
    "fonction": "notifier_etape",
    "moment": "",
@@ -452,7 +463,7 @@
    "texte": "15 min"
   },
   {
-   "id": "n42",
+   "id": "n43",
    "source": "outils/base-notifications.sql",
    "fonction": "notifier_etape",
    "moment": "",
@@ -463,7 +474,7 @@
    "texte": "Confirmez sa présence depuis votre suivi."
   },
   {
-   "id": "n43",
+   "id": "n44",
    "source": "outils/base-notifications.sql",
    "fonction": "notifier_avis",
    "moment": "",
@@ -474,7 +485,7 @@
    "texte": "Il sera visible dès que vous aurez noté le client, ou sous 14 jours."
   },
   {
-   "id": "n44",
+   "id": "n45",
    "source": "outils/base-notifications.sql",
    "fonction": "notifier_avis",
    "moment": "",
@@ -485,7 +496,7 @@
    "texte": "65,00 €"
   },
   {
-   "id": "n45",
+   "id": "n46",
    "source": "outils/base-offre-conciergerie.sql",
    "fonction": "tache_offre_conciergerie",
    "moment": "",
@@ -496,7 +507,7 @@
    "texte": "Choisissez « Continuer avec l'abonnement » ou « Ne pas continuer » dans « Mon abonnement ». Sans réponse, rien n'est prélevé : vous passez sans abonnement (8 % de frais de service)."
   },
   {
-   "id": "n46",
+   "id": "n47",
    "source": "outils/base-paiement-reservation.sql",
    "fonction": "annuler_sans_remplacant",
    "moment": "",
@@ -507,7 +518,7 @@
    "texte": "Nous n'avons pas trouvé de remplaçant à temps : prestation annulée, vous êtes remboursé intégralement. Vous pouvez réserver un autre créneau en deux minutes."
   },
   {
-   "id": "n47",
+   "id": "n48",
    "source": "outils/base-parrainage-sans-tresorerie.sql",
    "fonction": "recompenser_parrainage",
    "moment": "",
@@ -518,7 +529,7 @@
    "texte": "Merci ! … filleuls : plus aucuns frais de service sur vos réservations pendant …12…3… mois."
   },
   {
-   "id": "n48",
+   "id": "n49",
    "source": "outils/base-pass-entretien.sql",
    "fonction": "reporter_passage_pass",
    "moment": "",
@@ -529,7 +540,7 @@
    "texte": "Le client a reporté le passage DEMO-101 au 10 h 00 (report gratuit du Pass Entretien). Vous êtes prioritaire pendant 24 h pour le reprendre à cette date."
   },
   {
-   "id": "n49",
+   "id": "n50",
    "source": "outils/base-premiere-mission-accompagnee.sql",
    "fonction": "decider_mission_test",
    "moment": "",
@@ -540,7 +551,7 @@
    "texte": "Votre compte est activé : toutes les missions vous sont maintenant proposées."
   },
   {
-   "id": "n50",
+   "id": "n51",
    "source": "outils/base-premiere-mission-accompagnee.sql",
    "fonction": "activer_apres_avis",
    "moment": "",
@@ -551,7 +562,7 @@
    "texte": "Le client vous a donné 5/5 : votre compte est activé, toutes les missions vous sont maintenant proposées."
   },
   {
-   "id": "n51",
+   "id": "n52",
    "source": "outils/base-prix-conciergeries.sql",
    "fonction": "relancer_prix_bas",
    "moment": "",
@@ -562,7 +573,7 @@
    "texte": "Ménage du 04/12 à Gap : passez à 65,00 € pour le confier plus vite. Ouvrez la demande pour ajuster le prix."
   },
   {
-   "id": "n52",
+   "id": "n53",
    "source": "outils/base-propositions-2.sql",
    "fonction": "proposer",
    "moment": "",
@@ -573,7 +584,7 @@
    "texte": "Inès · 65,00 €"
   },
   {
-   "id": "n53",
+   "id": "n54",
    "source": "outils/base-propositions-2.sql",
    "fonction": "expirer_propositions",
    "moment": "",
@@ -584,7 +595,7 @@
    "texte": "Le client n'a pas répondu à temps : vous êtes libéré de ce créneau."
   },
   {
-   "id": "n54",
+   "id": "n55",
    "source": "outils/base-propositions.sql",
    "fonction": "refuser_proposition",
    "moment": "",
@@ -595,7 +606,7 @@
    "texte": "Le client a choisi une autre option."
   },
   {
-   "id": "n55",
+   "id": "n56",
    "source": "outils/base-releves-proprietaires.sql",
    "fonction": "publier_releve",
    "moment": "",
@@ -606,7 +617,7 @@
    "texte": "Votre conciergerie a partagé le relevé de 11/2026 : retrouvez-le dans « Équipe et propriétaires »."
   },
   {
-   "id": "n56",
+   "id": "n57",
    "source": "outils/base-societe-equipe.sql",
    "fonction": "rejoindre_equipe",
    "moment": "",
@@ -617,7 +628,7 @@
    "texte": "Sa pièce d'identité est en cours de vérification par Cleaneroo."
   },
   {
-   "id": "n57",
+   "id": "n58",
    "source": "outils/base-societe-equipe.sql",
    "fonction": "attribuer_mission",
    "moment": "",
@@ -628,7 +639,7 @@
    "texte": "Gap · vous êtes chef d'équipe"
   },
   {
-   "id": "n58",
+   "id": "n59",
    "source": "outils/base-societe-equipe.sql",
    "fonction": "attribuer_mission",
    "moment": "",
@@ -639,7 +650,7 @@
    "texte": "Gap · en équipe"
   },
   {
-   "id": "n59",
+   "id": "n60",
    "source": "outils/base-societe-equipe.sql",
    "fonction": "decider_salarie",
    "moment": "",
