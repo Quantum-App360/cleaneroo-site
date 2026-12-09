@@ -786,18 +786,51 @@ async function listeLitiges() {
 
 /* Secteurs à recruter (11 novembre 2026) : où des clients attendent une prestation (« Être prévenu ») et où arrivent
    les pré-réservations. Les plus demandés d'abord : c'est là qu'il faut trouver des Cleaneurs. */
+let villeChoisie = null;   // Villes où recruter : ville ouverte dans le plan de recrutement (étape 5, 10/12/2026)
 async function listeSecteurs() {
   let lignes;
-  try { lignes = await secteursARecruter(); } catch (e) { vue.innerHTML = `<p class="erreur">${esc(e.message)}</p>`; return; }
+  try { lignes = await secteursARecruter(); } catch (e) { vue.innerHTML = `${titreBO()}<p class="erreur">${esc(e.message)}</p>`; return; }
+  if (onglet !== "secteurs") return;
   const total = k => lignes.reduce((t, l) => t + (l[k] || 0), 0);
+  // Classement par urgence (étape 5) : une ville regroupe ses services ; l'urgence = clients en attente + pré-réservations.
+  const villes = Object.values(lignes.reduce((m, l) => { const v = l.ville || "—"; const x = m[v] || (m[v] = { ville: v, attente: 0, pre: 0, prevenir: 0, services: [] });
+    x.attente += l.en_attente || 0; x.pre += l.pre_reservations || 0; x.prevenir += l.a_prevenir || 0; x.services.push(rubrique(l.rubrique_id)?.nom || l.rubrique_id); return m; }, {}))
+    .map(v => ({ ...v, score: v.attente + v.pre })).sort((a, b) => b.score - a.score);
+  const max = Math.max(1, ...villes.map(v => v.score));
+  if (!villes.some(v => v.ville === villeChoisie)) villeChoisie = villes[0]?.ville || null;
+  const v = villes.find(x => x.ville === villeChoisie);
+  const couleur = x => x.score >= max * 0.66 ? "#E5603A" : x.score >= max * 0.33 ? "#F2C27B" : "#2BC4B4";
+  const lien = "https://cleaneroo.fr/#/devenir-cleaneur";
+  const annonce = v ? `Cleaner indépendant à ${v.ville} : des clients vous attendent\n\nCleaneroo met en relation des clients avec des professionnels du ménage indépendants. À ${v.ville}, des clients attendent déjà un Cleaner.\n\nVous choisissez les missions que vous acceptez, près de chez vous. Le prix de chaque mission est fixé et affiché à l'avance. Il faut un SIRET (micro-entreprise acceptée) et une assurance responsabilité civile professionnelle.\n\nInscription en quelques minutes : ${lien}` : "";
   vue.innerHTML = `${titreBO()}
     <p class="muet">${total("en_attente")} client(s) en attente · ${total("pre_reservations")} pré-réservation(s) · ${total("a_prevenir")} client(s) à prévenir (un Cleaneur couvre maintenant leur secteur)</p>
     <p class="note">Après le lancement, une prestation ne se réserve que si un Cleaneur validé la propose et couvre l'adresse. Sinon le client laisse ses coordonnées : recrutez en priorité dans les villes du haut de la liste.</p>
-    <div style="margin-top:14px">${lignes.map(l => `<div class="carte" style="margin-bottom:10px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
-      <div><b>${esc(l.ville || "—")}</b> · ${esc(rubrique(l.rubrique_id)?.nom || l.rubrique_id)}</div>
-      <div class="petit">${l.en_attente} en attente · ${l.pre_reservations} pré-réservation(s)${l.a_prevenir ? ` · <b style="color:var(--succes)">${l.a_prevenir} à prévenir</b>` : ""}</div></div>`).join("")
-      || `<p class="muet">Aucune demande pour l'instant.</p>`}</div>`;
+    ${villes.length ? `<div class="bo-villes">
+      <div class="bo-villes-liste">${villes.map((x, i) => `<button type="button" class="bo-ville ${x.ville === villeChoisie ? "choisi" : ""}" data-ville="${esc(x.ville)}" style="--c:${couleur(x)}" aria-pressed="${x.ville === villeChoisie}">
+        <span class="bo-ville-rang">${i + 1}</span>
+        <span class="bo-ville-corps"><b>${esc(x.ville)}</b><span class="bo-sous">${x.attente} en attente · ${x.pre} pré-réservation${x.pre > 1 ? "s" : ""}${x.prevenir ? ` · ${x.prevenir} à prévenir` : ""} · ${esc([...new Set(x.services)].slice(0, 2).join(", "))}</span>
+          <span class="bo-ville-jauge"><i style="width:${Math.round(x.score / max * 100)}%"></i></span></span>
+        <span class="bo-ville-score"><small>clients</small><b>${x.score}</b></span></button>`).join("")}</div>
+      ${v ? `<aside class="bo-ville-plan" aria-label="Plan de recrutement pour ${esc(v.ville)}">
+        <div class="bo-ville-plan-titre">Plan de recrutement</div>
+        <h2>${esc(v.ville)}</h2>
+        <p>${v.score} client${v.score > 1 ? "s" : ""} attend${v.score > 1 ? "ent" : ""} un Cleaner ici.${v.prevenir ? ` ${v.prevenir} peu${v.prevenir > 1 ? "vent" : "t"} déjà être prévenu${v.prevenir > 1 ? "s" : ""}.` : ""}</p>
+        <ol class="bo-ville-etapes">
+          <li><b>Publier une annonce</b><span>Texte prêt ci-dessous, avec le lien direct d'inscription.</span></li>
+          <li><b>Partager le lien d'inscription</b><span>${lien}</span></li>
+          <li><b>Vérifier les dossiers dès qu'ils arrivent</b><span>Rubrique Dossiers Cleaners, étape « Pièces envoyées ».</span></li>
+        </ol>
+        <label class="champ" for="annonce-ville">Annonce prête à copier</label>
+        <textarea id="annonce-ville" rows="9" readonly>${esc(annonce.replace(/\\n/g, "\n"))}</textarea>
+        <button type="button" class="bo-bouton-plein" id="copier-annonce">Copier l'annonce</button> <span class="petit" id="copie-ok" role="status"></span>
+      </aside>` : ""}</div>`
+      : `<p class="muet">Aucune demande pour l'instant.</p>`}`;
   brancherOnglets();
+  vue.querySelectorAll("[data-ville]").forEach(b => b.onclick = () => { villeChoisie = b.dataset.ville; listeSecteurs(); });
+  vue.querySelector("#copier-annonce")?.addEventListener("click", async () => {
+    const t = vue.querySelector("#annonce-ville"); const ok = vue.querySelector("#copie-ok");
+    try { await navigator.clipboard.writeText(t.value); ok.textContent = "Annonce copiée."; } catch { t.select(); ok.textContent = "Sélectionnée : copiez-la avec Ctrl + C."; }
+  });
 }
 
 async function liste() {
