@@ -1,3 +1,5 @@
+-- 09/12/2026 (23 h 55), accord de Michael : search_path fixé sur public.notes_demo_maj() (alerte de sécurité Supabase) :
+--   alter function public.notes_demo_maj() set search_path = public, pg_temp;
 -- Démo, partie 4 (4 décembre 2026, validée par Michael) : notes posées par les administrateurs sur les écrans de la démo.
 -- Une note garde l'espace, la situation, l'appareil, la langue, l'écran et une capture (stockage privé « notes-demo »).
 -- Liste « À corriger » du back-office : à faire, en cours, corrigé. Lecture et écriture réservées aux administrateurs (RLS).
