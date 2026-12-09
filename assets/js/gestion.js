@@ -133,9 +133,9 @@ let onglet = "accueil";
 /** Rubriques du back-office : identifiant, nom, icône. */
 const RUBRIQUES_BO = [["prelancement", "Préparation du lancement", "equipe"], ["ouverture", "Ouverture des réservations", "cle"], ["demandes", "Demandes", "calendrier"], ["inscriptions", "Formulaires et rappels", "avis"], ["dossiers", "Dossiers Cleaners", "cleaneurs"], ["carte", "Carte des Cleaners", "position"], ["cesu", "Salariés CESU", "document"],
   ["litiges", "Litiges", "garantie"], ["controle", "Selfies et avertissements", "photo"], ["support", "Support", "telephone"], ["secteurs", "Villes où recruter", "position"], ["zones", "Zones et partenaires", "position"], ["risques", "Risques de contournement", "garantie"], ["visites", "Visites", "instantane"], ["ia", "Cleaneroo AI", "instantane"], ["tarifs", "Tarifs", "paiement"], ["connexions", "Connexions logiciels", "logement"], ["comptes", "Tous les comptes", "equipe"], ["notifications", "Notifications", "cloche"], ["moncompte", "Mon compte", "equipe"],
-  ["corriger", "À corriger (démo)", "document"]];
+  ["corriger", "À corriger (démo)", "document"], ["pilote", "Pilote et agents", "instantane"]];
 /** Menu du haut (2 décembre 2026) : 5 groupes ; le menu de gauche liste les rubriques du groupe ouvert. */
-const GROUPES = [["accueil", "Aujourd'hui", ["accueil", "notifications", "moncompte"]], ["operations", "Demandes", ["demandes", "litiges", "support"]],
+const GROUPES = [["accueil", "Aujourd'hui", ["accueil", "notifications", "moncompte"]], ["pilote", "Pilote", ["pilote"]], ["operations", "Demandes", ["demandes", "litiges", "support"]],
   ["cleaners", "Cleaners", ["dossiers", "carte", "secteurs", "controle", "cesu"]], ["clients", "Clients", ["comptes", "inscriptions", "zones", "visites", "connexions"]],
   ["reglages", "Réglages", ["prelancement", "ouverture", "tarifs", "ia", "risques", "corriger"]]];
 /** Rubriques déjà passées au style sombre (les autres suivront). */
@@ -193,6 +193,7 @@ function dessinerKpi() {
 const ongletsHtml = () => "";
 /** À quoi sert chaque rubrique, en une phrase sous son titre (07/12/2026, Vincent : « on ne sait pas où aller »). */
 const DESCRIPTIONS = {
+  pilote: "Les agents lisent vos données et proposent quoi faire, avec leur raison. Rien ne part sans votre accord.",
   demandes: "Les réservations des clients, de la vérification à la validation. Cliquez une ligne pour ouvrir la demande.",
   litiges: "Les signalements des clients après une prestation : réponse attendue sous 72 h.",
   support: "Les questions des clients et des Cleaners, et leurs conversations avec l'équipe.",
@@ -879,6 +880,7 @@ async function afficherRubrique(charge) {
   if (onglet === "comptes") return listeComptes();
   if (onglet === "corriger") { const { ecranNotes } = await import("./gestion-notes.js"); return ecranNotes(vue, titreBO()); }   // notes de la démo (partie 4)
   if (onglet === "ia") { const { ecranIA } = await import("./gestion-ia.js"); return ecranIA(vue, titreBO(), brancherOnglets); }
+  if (onglet === "pilote") { const { ecranAgents } = await import("./gestion-agents.js"); return ecranAgents(vue, titreBO(), aller, brancherOnglets, () => onglet === "pilote"); }   // étapes 6 et 7 (10/12/2026)
   return listeDemandes();
 }
 
