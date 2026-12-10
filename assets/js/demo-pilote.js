@@ -13,6 +13,7 @@ import { ESPACES_DEMO, espaceDemo, ecransEspace, adresseEcran, APPAREILS, photoE
   notificationsPour, emailsPour, ETAPES_SUIVI, messagesEtape } from "./demo-ecrans.js";
 import { baseDemo } from "./demo.js";
 import { TYPES_PROBLEMES, LANGUES_CONTROLE, nombreControles, lancerControle, resumeRapport, sauverRapport, lireRapport } from "./demo-controle.js";
+import { arene } from "./demo-arene.js";   // l'arène en tête du sommaire (10/12/2026)
 
 const CLE_ETAT = "cleaneroo-pilote";
 const racine = document.getElementById("pilote");
@@ -53,8 +54,15 @@ function barre() {
 }
 
 /* ------------------------------------------------------------------ Sommaire */
+let arScan = false, arMinuteur = null, arAvant = null;
+/** Mode présentation de l'arène : l'espace suivant toutes les 5 secondes, tant que le sommaire est affiché. */
+function presentationArene(on) {
+  clearInterval(arMinuteur); etat.presentation = on;
+  if (on) arMinuteur = setInterval(() => { if (etat.vue !== "sommaire" || !etat.presentation) return presentationArene(false); etat.arene = (etat.arene || 0) + 1; afficher(); }, 5000);
+}
 function sommaire() {
-  return `<section class="pd-intro"><h1>${tr("Sommaire de la démo")}</h1>
+  const avant = arAvant; arAvant = etat.arene || 0;
+  return arene({ i: etat.arene || 0, avant, rapport: controle.rapport, presentation: !!etat.presentation, scan: !!arScan }) + `<section class="pd-intro"><h1>${tr("Sommaire de la démo")}</h1>
     <p class="muet">${tr("Mettez-vous à la place de chaque utilisateur : choisissez un espace, puis un écran. Les données sont fictives, rien n'est enregistré.")}
     ${tr("Situation affichée :")} <b>${esc(tr(SITUATIONS[etat.situation].nom))}</b> · ${esc(tr(SITUATIONS[etat.situation].detail))}.</p></section>
     <div class="pd-grille">${ESPACES_DEMO.map(e => `<article class="pd-espace">
@@ -111,6 +119,9 @@ function afficher() {
   else corps.innerHTML = etat.vue === "ecran" ? vueEcran() : etat.vue === "mur" ? vueMur() : sommaire();
   document.title = `${tr("Démo")} · ${tr(espaceDemo(etat.espace).nom)} · Cleaneroo`;
   if (etat.vue === "ecran" && etat.surligner) surligner(etat.surligner);
+  const anneau = racine.querySelector(".ar-anneau[data-rot]");   // arène : lancer la rotation vers l'espace choisi
+  if (anneau) requestAnimationFrame(() => requestAnimationFrame(() => anneau.style.setProperty("--rot", anneau.dataset.rot)));
+  if (etat.vue !== "sommaire") arAvant = null;
 }
 const rechargerCadres = () => racine.querySelectorAll("iframe[data-cadre]").forEach(f => { try { f.contentWindow.location.reload(); } catch { f.src = f.src; } });
 /** Écran affiché dans un cadre (pour « Agrandir ») : son adresse actuelle, onglet compris. */
@@ -128,6 +139,21 @@ function brancher() {
   racine.addEventListener("click", e => {
     const b = e.target.closest("button, a"); if (!b) return;
     if (b.hasAttribute("data-sommaire")) { e.preventDefault(); etat.vue = "sommaire"; afficher(); return; }
+    if (b.dataset.arenePas) { presentationArene(false); etat.arene = (etat.arene || 0) + Number(b.dataset.arenePas); afficher(); return; }
+    if (b.dataset.areneI) { presentationArene(false); etat.arene = Number(b.dataset.areneI); afficher(); return; }
+    if (b.dataset.arenePlonger) {   // plongée : le monolithe avance et s'efface, puis l'espace s'ouvre
+      presentationArene(false);
+      const type = b.dataset.arenePlonger, m = racine.querySelector(".ar-mono.face");
+      const ouvrir = () => { etat = { ...etat, vue: "ecran", espace: type, ecran: null }; afficher(); };
+      if (m && !matchMedia("(prefers-reduced-motion: reduce)").matches) { m.classList.add("plonge"); setTimeout(ouvrir, 700); } else ouvrir();
+      return;
+    }
+    if (b.hasAttribute("data-arene-scan")) {   // scan : le faisceau passe sur chaque monolithe, puis le contrôle des écrans s'ouvre
+      presentationArene(false); arScan = true; afficher();
+      setTimeout(() => { arScan = false; if (etat.vue === "sommaire") { etat.vue = "controle"; afficher(); } }, 2600);
+      return;
+    }
+    if (b.hasAttribute("data-arene-presentation")) { presentationArene(!etat.presentation); afficher(); return; }
     if (b.dataset.ouvrir) { e.preventDefault(); etat = { ...etat, vue: "ecran", espace: b.dataset.ouvrir, ecran: null }; afficher(); return; }
     if (b.dataset.ecran) { etat = { ...etat, vue: "ecran", espace: b.dataset.ecran, ecran: ecransEspace(b.dataset.ecran)[+b.dataset.i] }; afficher(); return; }
     if (b.dataset.appareil) { etat.appareil = b.dataset.appareil; afficher(); return; }
