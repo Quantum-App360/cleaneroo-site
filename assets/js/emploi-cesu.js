@@ -142,6 +142,7 @@ export async function pageDevenirCesu(vue) {
   vue.innerHTML = `<section class="bloc"><div class="etroit">${bandeauApercu()}
     <h1>${tr("Salarié(e) chez des particuliers (CESU)")}</h1><div class="trait-corail"></div>${blocEtat()}
     <p>${tr("Sans SIRET : vous êtes déclaré(e) et payé(e) par votre employeur avec le CESU. Gratuit pour vous.")}</p>
+    <p><a class="bouton secondaire" href="#/sans-siret">${tr("Un complément de revenu, sans SIRET : simulateur et outils")} ›</a></p>
     <h2 class="titre-section">${tr("Deux façons de travailler avec Cleaneroo")}</h2>${tableauDeuxFacons()}
     <h2 class="titre-section">${tr("Charte du salarié CESU")}</h2>${blocCharte()}
     <h2 class="titre-section">${tr("Mes droits")}</h2>${blocDroits()}
