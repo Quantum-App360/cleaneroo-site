@@ -6404,5 +6404,7 @@ export const T = [
   ["Arrêter la présentation", "Stop the presentation", "Ferma la presentazione", "Detener la presentación"],
   ["Mode présentation", "Presentation mode", "Modalità presentazione", "Modo presentación"],
   ["Couleurs du dernier contrôle des écrans : vert, tout est bon ; jaune, quelques points ; rouge, à revoir en priorité.", "Colours from the last screen check: green, all good; yellow, a few points; red, review first.", "Colori dell'ultimo controllo delle schermate: verde, tutto a posto; giallo, qualche punto; rosso, da rivedere per primo.", "Colores de la última revisión de pantallas: verde, todo correcto; amarillo, algunos puntos; rojo, revisar primero."],
-  ["Faites tourner l'arène, choisissez un espace, plongez dedans : il s'ouvre tel que son utilisateur le voit vraiment.", "Turn the arena, pick a space and dive in: it opens exactly as its user really sees it.", "Fai girare l'arena, scegli uno spazio ed entra: si apre come lo vede davvero il suo utente.", "Gira la arena, elige un espacio y entra: se abre tal como lo ve realmente su usuario."]
+  ["Faites tourner l'arène, choisissez un espace, plongez dedans : il s'ouvre tel que son utilisateur le voit vraiment.", "Turn the arena, pick a space and dive in: it opens exactly as its user really sees it.", "Fai girare l'arena, scegli uno spazio ed entra: si apre come lo vede davvero il suo utente.", "Gira la arena, elige un espacio y entra: se abre tal como lo ve realmente su usuario."],
+  ["Revenir à l'arène", "Back to the arena", "Torna all'arena", "Volver a la arena"],
+  ["Échange avec", "Works with", "Comunica con", "Se comunica con"]
 ];

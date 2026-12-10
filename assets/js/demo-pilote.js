@@ -13,7 +13,7 @@ import { ESPACES_DEMO, espaceDemo, ecransEspace, adresseEcran, APPAREILS, photoE
   notificationsPour, emailsPour, ETAPES_SUIVI, messagesEtape } from "./demo-ecrans.js";
 import { baseDemo } from "./demo.js";
 import { TYPES_PROBLEMES, LANGUES_CONTROLE, nombreControles, lancerControle, resumeRapport, sauverRapport, lireRapport } from "./demo-controle.js";
-import { arene } from "./demo-arene.js";   // l'arène en tête du sommaire (10/12/2026)
+import { arene, plongee } from "./demo-arene.js";   // l'arène en tête du sommaire (10/12/2026)
 
 const CLE_ETAT = "cleaneroo-pilote";
 const racine = document.getElementById("pilote");
@@ -88,6 +88,15 @@ function vueEcran() {
   const e = espaceDemo(etat.espace), ecrans = ecransEspace(e.type);
   const choisi = ecrans.find(x => etat.ecran && x.route === etat.ecran.route && (x.onglet || null) === (etat.ecran.onglet || null));
   const ecran = choisi || etat.ecran || ecrans[0];
+  if (etat.plonge) {   // arrivée depuis l'arène : la vraie page au centre de l'arène (étape 2)
+    const large = racine.clientWidth > 1100, telephone = racine.clientWidth < 760;
+    const largeur = racine.clientWidth - 44 - (telephone ? 0 : 96) - (large ? 300 : 0) - 40;
+    const entete = `<div class="pd-ecran-titre ar-entete"><label class="pd-champ">${tr("Écran")}<select data-choix-ecran>
+        ${!choisi && etat.ecran ? `<option selected>${esc(etat.ecran.route)}</option>` : ""}
+        ${ecrans.map((x, i) => `<option value="${i}" ${x === choisi ? "selected" : ""}>${esc(tr(x.nom))}</option>`).join("")}</select></label>
+      <button type="button" class="ar-second" data-note="${e.type}">${icone("document")} ${tr("Note sur cet écran")}</button></div>`;
+    return plongee({ type: e.type, rapport: controle.rapport, ecran, entete, cadre: cadre(e.type, ecran, largeur, hauteurUtile() - 70) });
+  }
   return `<div class="pd-ecran-titre"><h1>${esc(tr(e.nom))}</h1>
       <label class="pd-champ" style="color:var(--texte2)">${tr("Écran")}<select data-choix-ecran style="color:var(--texte);background:#fff;border-color:var(--separateur)">
         ${!choisi && etat.ecran ? `<option selected>${esc(etat.ecran.route)}</option>` : ""}
@@ -138,33 +147,38 @@ function ecranDuCadre(type) {
 function brancher() {
   racine.addEventListener("click", e => {
     const b = e.target.closest("button, a"); if (!b) return;
-    if (b.hasAttribute("data-sommaire")) { e.preventDefault(); etat.vue = "sommaire"; afficher(); return; }
+    if (b.hasAttribute("data-sommaire")) { e.preventDefault(); etat.vue = "sommaire"; etat.plonge = false; afficher(); return; }
     if (b.dataset.arenePas) { presentationArene(false); etat.arene = (etat.arene || 0) + Number(b.dataset.arenePas); afficher(); return; }
     if (b.dataset.areneI) { presentationArene(false); etat.arene = Number(b.dataset.areneI); afficher(); return; }
     if (b.dataset.arenePlonger) {   // plongée : le monolithe avance et s'efface, puis l'espace s'ouvre
       presentationArene(false);
       const type = b.dataset.arenePlonger, m = racine.querySelector(".ar-mono.face");
-      const ouvrir = () => { etat = { ...etat, vue: "ecran", espace: type, ecran: null }; afficher(); };
+      const ouvrir = () => { etat = { ...etat, vue: "ecran", espace: type, ecran: null, plonge: true }; afficher(); };
       if (m && !matchMedia("(prefers-reduced-motion: reduce)").matches) { m.classList.add("plonge"); setTimeout(ouvrir, 700); } else ouvrir();
       return;
     }
     if (b.hasAttribute("data-arene-scan")) {   // scan : le faisceau passe sur chaque monolithe, puis le contrôle des écrans s'ouvre
-      presentationArene(false); arScan = true; afficher();
+      presentationArene(false);
+      if (etat.vue !== "sommaire") { etat.vue = "controle"; etat.plonge = false; afficher(); return; }   // depuis la plongée : directement
+      arScan = true; afficher();
       setTimeout(() => { arScan = false; if (etat.vue === "sommaire") { etat.vue = "controle"; afficher(); } }, 2600);
       return;
     }
     if (b.hasAttribute("data-arene-presentation")) { presentationArene(!etat.presentation); afficher(); return; }
-    if (b.dataset.ouvrir) { e.preventDefault(); etat = { ...etat, vue: "ecran", espace: b.dataset.ouvrir, ecran: null }; afficher(); return; }
+    if (b.dataset.ouvrir) { e.preventDefault(); etat = { ...etat, vue: "ecran", espace: b.dataset.ouvrir, ecran: null, plonge: false }; afficher(); return; }
+    if (b.dataset.areneAller) {   // rail de la plongée : sauter d'un espace à l'autre sans quitter l'arène
+      const k = ESPACES_DEMO.findIndex(x => x.type === b.dataset.areneAller);
+      etat = { ...etat, vue: "ecran", espace: b.dataset.areneAller, ecran: null, plonge: true, arene: k < 0 ? etat.arene : k }; afficher(); return; }
     if (b.dataset.ecran) { etat = { ...etat, vue: "ecran", espace: b.dataset.ecran, ecran: ecransEspace(b.dataset.ecran)[+b.dataset.i] }; afficher(); return; }
     if (b.dataset.appareil) { etat.appareil = b.dataset.appareil; afficher(); return; }
     if (b.dataset.langueCadres) { try { sessionStorage.setItem("demo:cleaneroo-langue", b.dataset.langueCadres); } catch { /* rien */ } afficher(); return; }
     if (b.dataset.resa) { try { sessionStorage.setItem("cleaneroo-demo-resa", b.dataset.resa); } catch { /* rien */ } afficher(); return; }
-    if (b.hasAttribute("data-vue-mur")) { etat.vue = "mur"; afficher(); return; }
+    if (b.hasAttribute("data-vue-mur")) { etat.vue = "mur"; etat.plonge = false; afficher(); return; }
     if (b.hasAttribute("data-controle-lancer")) { demarrerControle(); return; }
     if (b.hasAttribute("data-controle-arreter")) { controle.arret = true; return; }
     if (b.hasAttribute("data-controle-rapide")) { etat.ctrl = { ...optionsControle(), langues: ["fr"], appareils: ["ordinateur", "telephone"] }; afficher(); return; }
     if (b.dataset.voir) { voirProbleme(b.dataset.voir); return; }
-    if (b.dataset.vue) { arreterLecture(); etat.vue = b.dataset.vue; etat.surligner = null; afficher(); return; }
+    if (b.dataset.vue) { arreterLecture(); etat.vue = b.dataset.vue; etat.plonge = false; etat.surligner = null; afficher(); return; }
     if (b.hasAttribute("data-recevoir")) { recevoirMessages(); return; }
     if (b.hasAttribute("data-suivi-lancer")) { lancerSuivi(); return; }
     if (b.hasAttribute("data-suivi-suivante")) { etapeSuivante(); return; }
