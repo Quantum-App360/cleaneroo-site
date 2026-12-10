@@ -142,6 +142,21 @@ function styles() {
   .ss-bandeau-texte small{font-size:15px;line-height:1.45;color:#BFD0E6}
   .ss-bandeau-cta{flex:0 0 auto;display:inline-flex;align-items:center;min-height:50px;padding:0 22px;border-radius:99px;background:linear-gradient(120deg,#0A9BD6,#0FA396 60%,#7CE3C1);color:#04202A;font-weight:800}
   @media (max-width:640px){.ss-bandeau a{flex-wrap:wrap}.ss-bandeau-photo{flex-basis:64px;height:64px}.ss-bandeau-cta{width:100%;justify-content:center}}
+  .ss.ss-accueil{position:relative;padding:70px 0;margin:30px 0 10px}
+  .ss-accueil .ss-in{position:relative;z-index:1}
+  .ss-accueil-grille{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}
+  .ss-accueil-simu{margin-top:24px;padding:18px 20px;border-radius:22px;background:rgba(255,255,255,.05);border:1px solid rgba(124,227,193,.3)}
+  .ss-accueil-simu>span{display:block;font-size:13px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--menthe);margin-bottom:10px}
+  .ss-accueil-simu p{margin-top:12px!important;font-size:16px;color:var(--doux)}.ss-accueil-montant{font-size:clamp(34px,4vw,46px);color:#fff;letter-spacing:-.03em;margin-right:6px}
+  .ss-accueil-visuel{position:relative;height:460px}
+  .ss-accueil-carte{position:absolute;margin:0;width:62%;height:330px;border-radius:28px;background:#0A1124 center/cover no-repeat;box-shadow:0 0 0 2px rgba(255,255,255,.2),0 30px 70px -20px rgba(0,0,0,.8);animation:ssFlotte 7s ease-in-out infinite}
+  .ss-accueil-carte.c1{left:0;top:0}.ss-accueil-carte.c2{right:0;bottom:0;animation-delay:-3s}
+  .ss-accueil-carte figcaption{position:absolute;left:14px;bottom:14px;padding:10px 14px;border-radius:14px;background:rgba(5,8,22,.85);font-size:14px;color:var(--doux)}
+  .ss-accueil-carte figcaption b{display:block;color:#fff;font-size:17px}
+  .ss-accueil-cleaneroo{left:50%;top:50%;transform:translate(-50%,-50%);border-color:rgba(245,196,81,.7)!important;border-style:dashed!important;white-space:nowrap}
+  .ss-accueil-cleaneroo b{color:var(--or)!important}
+  @media (max-width:980px){.ss-accueil-grille{grid-template-columns:1fr}.ss-accueil-visuel{height:380px}.ss-accueil-carte{height:260px}}
+  @media (max-width:600px){.ss-accueil{padding:44px 0}.ss-accueil-visuel{height:320px}.ss-accueil-carte{width:70%;height:210px}.ss-accueil-cleaneroo{white-space:normal;width:80%;text-align:center}}
   @keyframes ssAurore{0%,100%{transform:translate(-6%,0)}50%{transform:translate(5%,-4%)}}
   @keyframes ssFlotte{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
   @keyframes ssBalaie{from{transform:translateX(-120%) skewX(-18deg)}to{transform:translateX(420%) skewX(-18deg)}}
@@ -402,15 +417,33 @@ export async function pageSansSiret(vue) {
   rendre(vue);
 }
 
-/** Bandeau de la page d'accueil (10/12/2026, Michael) : « Pas de SIRET ? Vous pouvez quand même travailler », seulement si le CESU est visible. */
+/** Section de la page d'accueil (10/12/2026, Michael) : immersive, avec un mini-simulateur, seulement si le CESU est visible. */
 export async function brancherBandeauSansSiret(racine) {
   const boite = racine?.querySelector("[data-bandeau-sans-siret]");
   if (!boite || !(await cesuVisible())) return;
   styles();
-  boite.outerHTML = `<section class="ss-bandeau"><div class="conteneur"><a href="#/sans-siret">
-    <span class="ss-bandeau-photo" style="background-image:url('${IMG}cleaner-cesu-640.webp')" aria-hidden="true"></span>
-    <span class="ss-bandeau-texte"><b>${tr("Pas de SIRET ?")} <span>${tr("Vous pouvez quand même travailler.")}</span></b>
-      <small>${tr("Salarié d'un particulier avec le CESU : salaire, congés payés, bulletin chaque mois. Cleaneroo vous met en relation, sans jamais être votre employeur.")}</small></span>
-    <span class="ss-bandeau-cta">${tr("Découvrir")} ›</span></a></div></section>`;
-  traduire(racine.querySelector(".ss-bandeau"));
+  try { const { data } = await supabase.rpc("cesu_parametres"); if (data) { R = reglesDepuisServeur(data); etatCesu = data.etat || etatCesu; } } catch { /* valeurs de regles.js */ }
+  const net = cesuPlancherNetC(R.CESU_NIVEAU_DEFAUT, R);
+  let h = 4;
+  const montant = () => eur(cesuMois(net, h * 60, "semaine", R).netC);
+  const lien = etatCesu === "inscriptions" ? "#/emploi-cesu/preinscription" : "#/emploi-cesu";
+  boite.outerHTML = `<section class="ss ss-accueil" aria-labelledby="ss-accueil-titre"><div class="ss-aurore" aria-hidden="true"></div><div class="ss-in ss-accueil-grille">
+    <div><span class="ss-chip">${tr("Nouveau · Travailler sans SIRET")}</span>
+      <h2 id="ss-accueil-titre" class="ss-titre" style="font-size:clamp(34px,4.6vw,56px)">${tr("Pas de SIRET ?")}<br><span>${tr("Vous pouvez quand même travailler.")}</span></h2>
+      <p class="ss-sous">${tr("Avec le CESU, un particulier vous emploie directement pour l'entretien de son logement. Vous êtes son salarié :")} <b>${tr("pas d'entreprise à créer, pas de facture, pas de cotisations à payer vous-même.")}</b></p>
+      <div class="ss-accueil-simu"><span>${tr("Combien je peux gagner")}</span>
+        <div class="ss-choix" role="group">${[2, 4, 7, 14].map(x => `<button type="button" class="${pill(x === h)}" data-ss-accueil-h="${x}" aria-pressed="${x === h}">${x} h / ${tr("semaine")}</button>`).join("")}</div>
+        <p aria-live="polite"><b class="ss-accueil-montant">${montant()}</b> <span>${tr("net par mois, au salaire minimum, congés payés compris")}</span></p></div>
+      <div class="ss-cta"><a class="ss-btn" href="#/sans-siret">${tr("Découvrir les 7 outils")}</a><a class="ss-btn2" href="${lien}">${tr("Je m'inscris gratuitement")}</a></div></div>
+    <div class="ss-accueil-visuel">
+      <figure class="ss-accueil-carte c1" style="background-image:url('${IMG}cleaner-cesu-640.webp')"><figcaption><b>${tr("Vous")}</b>${tr("Le salarié")}</figcaption></figure>
+      <figure class="ss-accueil-carte c2" style="background-image:url('${IMG}client-particulier-640.webp')"><figcaption><b>${tr("Le particulier")}</b>${tr("Votre employeur")}</figcaption></figure>
+      <p class="ss-etiquette ss-accueil-cleaneroo"><b>${tr("CLEANEROO")}</b>${tr("Mise en relation, jamais employeur")}</p></div></div></section>`;
+  const sec = racine.querySelector(".ss-accueil");
+  traduire(sec);
+  sec.querySelectorAll("[data-ss-accueil-h]").forEach(b => b.onclick = () => {
+    h = +b.dataset.ssAccueilH;
+    sec.querySelectorAll("[data-ss-accueil-h]").forEach(x => { const on = +x.dataset.ssAccueilH === h; x.className = pill(on); x.setAttribute("aria-pressed", on); });
+    sec.querySelector(".ss-accueil-montant").textContent = montant();
+  });
 }

@@ -99,7 +99,7 @@ export function rendreEntete(p) {
   const cleaneur = modeCleaneur();
   document.body.classList.toggle("mode-cleaneur", cleaneur);
   type = typeAffiche(p, type, cleaneur);
-  const lien = ([href, nom]) => `<a href="${href.startsWith("#") ? b + href : (b ? "/" : "") + href}">${nom}</a>`;
+  const lien = ([href, nom]) => `<a href="${href.startsWith("#") ? b + href : (b ? "/" : "") + href}"${href === "#/sans-siret" ? ' class="lien-vedette"' : ""}>${href === "#/sans-siret" ? '<i class="point-vedette" aria-hidden="true"></i>' : ""}${nom}</a>`;
   const initiale = (p?.prenom || "?").trim().charAt(0).toUpperCase() || "?";
   const html = type === "visiteur"
     ? `${boutonMode()}<a class="lien-connexion" href="${b}#/compte">Se connecter</a><a class="bouton bouton-entete" href="${b}${cleaneur ? "#/compte/cleaneur" : "#/compte/creer"}">Créer mon espace</a>`

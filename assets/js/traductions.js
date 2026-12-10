@@ -6694,5 +6694,13 @@ export const T = [
   ["Un complément de revenu, sans SIRET : simulateur et outils", "Extra income without a SIRET: simulator and tools", "Un reddito integrativo senza SIRET: simulatore e strumenti", "Un ingreso complementario sin SIRET: simulador y herramientas"],
   ["Travailler sans SIRET", "Work without a SIRET", "Lavorare senza SIRET", "Trabajar sin SIRET"],
   ["Salarié d'un particulier avec le CESU : salaire, congés payés, bulletin chaque mois. Cleaneroo vous met en relation, sans jamais être votre employeur.", "Employed by a private individual with CESU: wages, paid leave, a payslip every month. Cleaneroo puts you in touch, without ever being your employer.", "Dipendente di un privato con il CESU: salario, ferie pagate, busta paga ogni mese. Cleaneroo ti mette in contatto, senza mai essere il tuo datore di lavoro.", "Asalariado de un particular con el CESU: salario, vacaciones pagadas, nómina cada mes. Cleaneroo le pone en contacto, sin ser nunca su empleador."],
-  ["Découvrir", "Discover", "Scopri", "Descubrir"]
+  ["Découvrir", "Discover", "Scopri", "Descubrir"],
+  ["Nouveau · Travailler sans SIRET", "New · Work without a SIRET", "Novità · Lavorare senza SIRET", "Nuevo · Trabajar sin SIRET"],
+  ["semaine", "week", "settimana", "semana"],
+  ["net par mois, au salaire minimum, congés payés compris", "net per month, at minimum pay, paid leave included", "netti al mese, al salario minimo, ferie pagate incluse", "netos al mes, con el salario mínimo, vacaciones pagadas incluidas"],
+  ["Découvrir les 7 outils", "Discover the 7 tools", "Scopri i 7 strumenti", "Descubrir las 7 herramientas"],
+  ["Vous", "You", "Tu", "Usted"],
+  ["Votre employeur", "Your employer", "Il tuo datore di lavoro", "Su empleador"],
+  ["CLEANEROO", "CLEANEROO", "CLEANEROO", "CLEANEROO"],
+  ["Mise en relation, jamais employeur", "Matching, never the employer", "Messa in contatto, mai datore di lavoro", "Puesta en contacto, nunca empleador"]
 ];

@@ -5288,3 +5288,9 @@ body .entete-pro.entete-societe.avec-logo .surtitre { color: #7CE3C1; }
 @media (max-width: 700px) {
   body .entete-pro.entete-societe.avec-logo { background-image: linear-gradient(90deg, rgba(22,48,58,.96) 0%, rgba(22,48,58,.85) 60%, rgba(22,48,58,.55) 100%), var(--logo-societe); background-size: 100% 100%, auto 100%; }
 }
+
+/* Menu : « Travailler sans SIRET » mis en valeur (10/12/2026, Michael). */
+.entete .nav a.lien-vedette{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:99px;background:linear-gradient(120deg,rgba(10,155,214,.14),rgba(15,163,150,.18));box-shadow:inset 0 0 0 1px rgba(15,163,150,.45);font-weight:700}
+.entete .nav a.lien-vedette .point-vedette{width:8px;height:8px;border-radius:50%;background:#0FA396;box-shadow:0 0 0 0 rgba(15,163,150,.6);animation:pointVedette 2s ease-out infinite}
+@keyframes pointVedette{0%{box-shadow:0 0 0 0 rgba(15,163,150,.6)}100%{box-shadow:0 0 0 10px rgba(15,163,150,0)}}
+@media (prefers-reduced-motion: reduce){.entete .nav a.lien-vedette .point-vedette{animation:none}}

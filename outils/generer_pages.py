@@ -8,7 +8,7 @@
 #   - les traductions des textes locaux des villes dans assets/js/traductions.js (bloc <villes-textes>).
 import io, json, os, re, html
 
-VERSION = "2026120920"
+VERSION = "2026120921"
 DATE_PLAN = "2026-11-06"        # date des pages dans sitemap.xml
 SITE = "https://cleaneroo.fr"
 
@@ -312,7 +312,7 @@ for motif, par in [
     (r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{e(desc_s)}">'),
     (r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{e(titre_s)}">'),
     (r'<meta property="og:description" content="[^"]*">', f'<meta property="og:description" content="{e(desc_s)}">'),
-    (r'<meta property="og:image" content="[^"]*">', f'<meta property="og:image" content="{SITE}/assets/img/partage-cleaneur.jpg">'),
+    (r'<meta property="og:image" content="[^"]*">', f'<meta property="og:image" content="{SITE}/assets/img/partage-sans-siret.jpg">'),
     (r'<meta property="og:url" content="[^"]*">', f'<meta property="og:url" content="{SITE}/sans-siret/">'),
     (r'<link rel="canonical" href="[^"]*">', f'<link rel="canonical" href="{SITE}/sans-siret/">'),
 ]:
