@@ -1,0 +1,14 @@
+# Cleaneroo – site (cleaneroo.fr) : consignes pour Claude
+
+Les consignes complètes sont dans le dépôt de l'application (`Quantum-App360/Cleanova`, fichier `CLAUDE.md`, et `REPRISE.md`).
+Rappels essentiels pour ce dépôt :
+
+- **Toujours récupérer avant de travailler** (décision de Michael, 10/12/2026) : plusieurs personnes et un robot de nuit
+  (contrôle des écrans, 3 h 17) envoient sur GitHub. Au début de chaque séance et juste avant chaque envoi : `git pull --rebase`.
+  En cas de conflit sur des fichiers générés (pages HTML, `tests.html`, `VERSION` de `outils/generer_pages.py`) : garder la version
+  distante, prendre une `VERSION` plus grande que la distante, puis relancer `python3 outils/generer_pages.py`.
+  Ne jamais écraser le travail des autres (pas de `push --force`).
+- Répondre en français, simplement. Messages d'enregistrement (commits) en français.
+- Site et application toujours ensemble ; prix et règles dans `assets/js/regles.js`, `catalogue.js`, `estimation.js` (et leurs copies Kotlin).
+- 4 langues (français, anglais, italien, espagnol), jamais de mélange sur un écran. Pas d'emoji sur le site.
+- Après une modification : `VERSION` dans `outils/generer_pages.py`, `python3 outils/generer_pages.py`, tous les tests de `tests.html` réussis, puis envoyer sur `main`.
