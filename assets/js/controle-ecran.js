@@ -95,6 +95,7 @@ export async function brancherControle(boite, m, surFin) {
     <div class="jauge"><i style="width:${Math.round(faites / liste.length * 100)}%"></i></div>
     <p class="petit" style="margin:6px 0 10px">${tr(avantExigee ? "Photos avant et après obligatoires : pour chaque pièce ou zone, photo avant, tâches cochées, puis photo après au même endroit. L'IA compare les deux photos."
       : "Pour chaque pièce : cochez les tâches, puis prenez une photo après. L'IA vérifie que la pièce est propre.")}</p>
+    <p class="petit rappel-photos">${icone("cadenas")} ${tr("Photographiez seulement la pièce : pas de personnes, pas de papiers personnels, pas d'écrans allumés.")}</p>
     ${liste.map(c => {
       const ok = complete(c), toutes = (c.taches || []).every(t => t.fait), pret = !avantExigee || !!c.photo_avant;
       return `<details class="piece${ok ? " complete" : ""}" ${c.piece_id === ouverte ? "open" : ""} data-piece="${esc(c.piece_id)}">
@@ -203,12 +204,29 @@ export async function compteRenduPieces(boite, reference) {
       <div class="photos-rendu">${(c.photo_avant ? ["avant", "apres"] : ["apres"]).map(mo => { const ch = mo === "avant" ? c.photo_avant : c.photo_apres;
         return `<figure>${ch && photos[ch] ? `<a href="${esc(photos[ch])}" target="_blank" rel="noopener"><img src="${esc(photos[ch])}" alt=""></a>` : `<div class="sans-photo">${icone("photo")}</div>`}
           <figcaption>${tr(mo === "avant" ? "Avant" : "Après")}${(mo === "avant" ? c.photo_avant_le : c.photo_apres_le) ? ` · ${new Date(mo === "avant" ? c.photo_avant_le : c.photo_apres_le).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}` : ""}</figcaption></figure>`; }).join("")}</div>
+      ${c.photo_avant && c.photo_apres && photos[c.photo_avant] && photos[c.photo_apres] ? `<div class="comparateur" style="--pos:50%">
+        <img src="${esc(photos[c.photo_avant])}" alt="${esc(tr("Avant"))}"><img class="apres" src="${esc(photos[c.photo_apres])}" alt="${esc(tr("Après"))}">
+        <span class="etiquette-av">${tr("Avant")}</span><span class="etiquette-ap">${tr("Après")}</span><i aria-hidden="true"></i>
+        <input type="range" min="0" max="100" value="50" aria-label="${esc(tr("Glissez pour comparer avant et après"))}" data-comparer-photos></div>` : ""}
       <ul class="taches-rendu">${(c.taches || []).map(t => `<li class="${t.fait ? "fait" : ""}">${t.fait ? "✓" : "○"} ${esc(tr(t.nom))}</li>`).join("")}</ul>
       ${c.ia_statut === "ecart" || c.ia_statut === "ok" ? avisIA(c) : ""}
       ${c.justification ? `<p class="justif-rendu"><b>${tr("Justification du Cleaneur :")}</b> ${esc(c.justification)}</p>` : ""}
     </div>`).join("")}`;
+  boite.querySelectorAll("[data-comparer-photos]").forEach(r => r.oninput = () => r.parentElement.style.setProperty("--pos", `${r.value}%`));
   traduire(boite);
 }
+
+(() => {   // Curseur avant / après du compte rendu (10/12/2026, point 4)
+  if (document.getElementById("style-comparateur")) return;
+  const st = document.createElement("style"); st.id = "style-comparateur";
+  st.textContent = `.comparateur{position:relative;aspect-ratio:4/3;border-radius:14px;overflow:hidden;margin:8px 0;background:#0B1A22}
+  .comparateur img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.comparateur img.apres{clip-path:inset(0 0 0 var(--pos))}
+  .comparateur i{position:absolute;top:0;bottom:0;left:var(--pos);width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.25);pointer-events:none}
+  .comparateur input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+  .comparateur .etiquette-av,.comparateur .etiquette-ap{position:absolute;top:10px;padding:4px 10px;border-radius:99px;background:rgba(5,8,22,.75);color:#fff;font-size:12px;font-weight:700;pointer-events:none}
+  .comparateur .etiquette-av{left:10px}.comparateur .etiquette-ap{right:10px}.rappel-photos{display:flex;gap:6px;align-items:center;margin:-4px 0 10px}`;
+  document.head.appendChild(st);
+})();
 
 (() => {
   if (document.getElementById("style-signalements")) return;

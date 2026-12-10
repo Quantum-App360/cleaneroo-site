@@ -602,6 +602,8 @@ async function ouvrirDepuisNote(id) {
 
 /* ------------------------------------------------------------------ Accès : administrateurs seulement */
 async function demarrer() {
+  // Visite guidée à partager (10/12/2026) : publique, sans compte administrateur, seulement des données fictives.
+  if (new URLSearchParams(location.search).has("visite")) { const { demarrerVisite } = await import("./demo-visite.js"); return demarrerVisite(racine); }
   // supabase.rpc() renvoie une requête « thenable » sans .catch : on l'attend dans un try (sinon la page reste sur « Chargement »).
   let admin = false;
   try { ({ data: admin } = await supabase.rpc("est_admin")); } catch { admin = false; }

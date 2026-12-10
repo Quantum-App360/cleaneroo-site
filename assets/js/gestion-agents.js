@@ -22,7 +22,7 @@ const AGENTS = {
 };
 
 /** Toutes les propositions, calculées sur les vraies données. Chaque proposition : agent, niveau, titre, raison, destination. */
-function propositions(p, c, comptes, villes) {
+function propositions(p, c, comptes, villes, an = null) {
   const P = [];
   const ajout = (agent, niveau, id, titre, raison, onglet, filtre = null, bouton = "Ouvrir") => P.push({ agent, niveau, id, titre, raison, onglet, filtre, bouton });
   const dem = (p.demandes || []);
@@ -52,6 +52,17 @@ function propositions(p, c, comptes, villes) {
   if (relancer.length) ajout("fidelite", "important", "relancer", `${pl(relancer.length, "client")} à relancer`, "Ils ont déjà réservé mais ne sont pas revenus depuis plus de 60 jours. Un message personnel marche mieux qu'une réduction.", "comptes", "SEG_RELANCER");
   const nonConf = clients.filter(x => !x.email_confirme && jours(x.cree_le) > 2);
   if (nonConf.length) ajout("fidelite", "", "email", `${pl(nonConf.length, "client")} sans e-mail confirmé`, "Sans confirmation, ils ne reçoivent pas les messages de leurs réservations.", "comptes", "SEG_NONCONF");
+  // Ce qui cloche (10/12/2026, point 5) : admin_anomalies() (base-conformite-lancement.sql). Signaler seulement, jamais sanctionner.
+  if (an) {
+    if (an.sans_cleaneur) ajout("dispatch", "urgent", "an-sans", `${pl(an.sans_cleaneur, "mission")} en ligne depuis plus de 24 h sans Cleaner`, "Personne ne l'a acceptée : vérifiez la ville et prévenez le client si besoin.", "demandes", "PUBLIEE");
+    if (an.frais_en_attente) ajout("dispatch", "important", "an-frais", `${pl(an.frais_en_attente, "demande")} de frais de trajet sans réponse du client`, "Le client n'a pas répondu depuis plus de 12 h : la mission reste ouverte aux autres Cleaners, un rappel au client peut aider.", "demandes", "PUBLIEE");
+    if (an.cesu_a_confirmer || an.cesu_desaccords) ajout("compta", "important", "an-cesu", `${pl((an.cesu_a_confirmer || 0) + (an.cesu_desaccords || 0), "passage CESU", "passages CESU")} à régler`, `${an.cesu_a_confirmer ? `${pl(an.cesu_a_confirmer, "passage")} non confirmé par l'employeur depuis plus de 3 jours. ` : ""}${an.cesu_desaccords ? `${pl(an.cesu_desaccords, "désaccord")} sur les heures.` : ""} Sans heures confirmées, pas de bulletin de salaire.`, "cesu");
+    if (an.cesu_mois_retard) ajout("compta", "urgent", "an-cesu-mois", `${pl(an.cesu_mois_retard, "mois CESU")} en retard de déclaration`, "Le salarié attend son bulletin : prévenez le particulier employeur.", "cesu");
+    if ((an.telephones_doubles || []).length) ajout("qualite", "important", "an-doubles", `${pl(an.telephones_doubles.length, "numéro de téléphone utilisé", "numéros de téléphone utilisés")} par plusieurs comptes`, `Numéros finissant par ${an.telephones_doubles.slice(0, 3).map(x => x.telephone).join(", ")} : vérifiez s'il s'agit de doublons.`, "comptes");
+    if (an.annulations_repetees) ajout("qualite", "", "an-annul", `${pl(an.annulations_repetees, "client")} avec 3 annulations ou plus en 30 jours`, "À regarder avant la prochaine réservation : une explication vaut mieux qu'une sanction.", "comptes");
+    if (an.rc_pro_expirees) ajout("recrutement", "urgent", "an-rc", `${pl(an.rc_pro_expirees, "assurance professionnelle expirée", "assurances professionnelles expirées")}`, "Un Cleaner validé doit avoir une assurance responsabilité civile professionnelle à jour : demandez la nouvelle attestation.", "dossiers", "VALIDE");
+    if (an.seuil_proches) ajout("compta", "important", "an-seuil", `${pl(an.seuil_proches, "Cleaner")} proche${an.seuil_proches > 1 ? "s" : ""} du seuil social`, "À 70 % ou plus de 13 % du plafond de la sécurité sociale : préparez l'assurance accidents du travail et la contribution formation (contrat, article « Responsabilité sociale »).", "conformite");
+  }
   const ordre = { urgent: 0, important: 1, "": 2 };
   return P.sort((a, b) => ordre[a.niveau] - ordre[b.niveau]);
 }
@@ -82,11 +93,12 @@ let questionChoisie = 0;
 
 export async function ecranAgents(vue, titre, aller, rebrancher = () => {}, actif = () => true) {
   vue.innerHTML = `${titre}<p class="bo-pied">Les agents lisent les données…</p>`;
-  const [p, comptesR, secteurs] = await Promise.all([chargerPilotage(), supabase.rpc("admin_liste_comptes").then(r => r.data || [], () => []), secteursARecruter().catch(() => [])]);
+  const [p, comptesR, secteurs, an] = await Promise.all([chargerPilotage(), supabase.rpc("admin_liste_comptes").then(r => r.data || [], () => []), secteursARecruter().catch(() => []),
+    supabase.rpc("admin_anomalies").then(r => r.data || null, () => null)]);
   if (!actif()) return;
   const c = chiffres(p), villes = villesClassees(secteurs);
   let plusTard = {}; try { plusTard = JSON.parse(localStorage.getItem(CLE_PLUS_TARD) || "{}"); } catch {}
-  const tout = propositions(p, c, comptesR, villes);
+  const tout = propositions(p, c, comptesR, villes, an);
   const P = tout.filter(x => !(plusTard[x.id] && Date.now() - plusTard[x.id] < 864e5));
   const Q = questions(p, c, comptesR, villes, tout);
   const q = Q[Math.min(questionChoisie, Q.length - 1)];

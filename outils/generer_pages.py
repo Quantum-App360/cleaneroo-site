@@ -8,7 +8,7 @@
 #   - les traductions des textes locaux des villes dans assets/js/traductions.js (bloc <villes-textes>).
 import io, json, os, re, html
 
-VERSION = "2026120921"
+VERSION = "2026120922"
 DATE_PLAN = "2026-11-06"        # date des pages dans sitemap.xml
 SITE = "https://cleaneroo.fr"
 
@@ -321,6 +321,11 @@ for motif, par in [
 src = src.replace("<head>\n", '<head>\n  <base href="/">\n  <script>history.replaceState(null, "", "/" + (location.hash || "#/sans-siret"));</script>\n', 1)
 ecrire("sans-siret/index.html", src)
 plan.append("/sans-siret/")
+
+# ------------------------------------------------------------------ Adresse courte /visite/ (10/12/2026) : visite guidée à partager (données fictives, pas indexée).
+ecrire("visite/index.html", '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow">'
+       '<title>Visite guidée · Cleaneroo</title><meta http-equiv="refresh" content="0; url=/demo.html?visite=1">'
+       '<script>location.replace("/demo.html?visite=1")</script></head><body><a href="/demo.html?visite=1">Visite guidée de Cleaneroo</a></body></html>\n')
 
 # ------------------------------------------------------------------ Comparatifs (faits vérifiables uniquement : cases concurrent à remplir après contrôle)
 for c in CONCURRENTS:

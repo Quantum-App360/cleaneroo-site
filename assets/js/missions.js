@@ -825,6 +825,7 @@ ${p.employeur_id ? "" : `    <h2 class="titre-section" id="missions-disponibles"
     ${p.employeur_id ? `<p class="petit">${tr("Votre rémunération est versée par votre employeur.")}</p>` : tableauDeBord(p, docs, miennes, dispo, tableau, "gains")}
     ${p.employeur_id ? "" : `<div id="inviter-client"></div>`}
     ${blocPenalites(penalites)}
+    ${p.employeur_id ? "" : `<div id="seuil-social"></div>`}
     <div id="avis-recus"></div>
     <div id="niveau-cleaneur"></div>
   </div>
@@ -853,6 +854,7 @@ ${p.employeur_id ? "" : `    <h2 class="titre-section" id="missions-disponibles"
   blocNoterClients(boite.querySelector("#noter-clients")).then(() => blocAvisRecus(boite.querySelector("#avis-recus")));
   if (p.role !== "admin") blocCeQuiMeManque(boite.querySelector("#ce-qui-manque"));
   if (p.role !== "admin") blocSocleAccueil(boite.querySelector("#socle-accueil"));
+  if (!p.employeur_id) import("./seuil-social.js").then(m => m.blocSeuilSocial(boite.querySelector("#seuil-social"))).catch(() => {});
   if (p.role !== "admin") { blocFormations(boite.querySelector("#formations-cleaneur")); blocPeriodes(boite.querySelector("#periodes-fermees")); blocNiveau(boite.querySelector("#niveau-cleaneur")); blocCreneaux(boite.querySelector("#creneaux-cleaneur"), p); }
   remplirNotesClients(boite);
   brancherRetards(boite);

@@ -131,13 +131,14 @@ const CRENEAUX_RAPPEL = { matin: "le matin", midi: "à midi", apres_midi: "l'apr
 let onglet = "accueil";
 
 /** Rubriques du back-office : identifiant, nom, icône. */
-const RUBRIQUES_BO = [["prelancement", "Préparation du lancement", "equipe"], ["ouverture", "Ouverture des réservations", "cle"], ["demandes", "Demandes", "calendrier"], ["inscriptions", "Formulaires et rappels", "avis"], ["dossiers", "Dossiers Cleaners", "cleaneurs"], ["carte", "Carte des Cleaners", "position"], ["cesu", "Salariés CESU", "document"],
+const RUBRIQUES_BO = [["prelancement", "Préparation du lancement", "equipe"], ["villes-ouverture", "Carte d'ouverture", "position"], ["conformite", "Dossier de conformité", "garantie"],
+  ["parrainage", "Parrainage", "coeur"], ["reponses", "Réponses toutes prêtes", "message"], ["ouverture", "Ouverture des réservations", "cle"], ["demandes", "Demandes", "calendrier"], ["inscriptions", "Formulaires et rappels", "avis"], ["dossiers", "Dossiers Cleaners", "cleaneurs"], ["carte", "Carte des Cleaners", "position"], ["cesu", "Salariés CESU", "document"],
   ["litiges", "Litiges", "garantie"], ["controle", "Selfies et avertissements", "photo"], ["support", "Support", "telephone"], ["secteurs", "Villes où recruter", "position"], ["zones", "Zones et partenaires", "position"], ["risques", "Risques de contournement", "garantie"], ["visites", "Visites", "instantane"], ["ia", "Cleaneroo AI", "instantane"], ["tarifs", "Tarifs", "paiement"], ["connexions", "Connexions logiciels", "logement"], ["comptes", "Tous les comptes", "equipe"], ["notifications", "Notifications", "cloche"], ["moncompte", "Mon compte", "equipe"],
   ["corriger", "À corriger (démo)", "document"], ["pilote", "Pilote et agents", "instantane"]];
 /** Menu du haut (2 décembre 2026) : 5 groupes ; le menu de gauche liste les rubriques du groupe ouvert. */
-const GROUPES = [["accueil", "Aujourd'hui", ["accueil", "notifications", "moncompte"]], ["pilote", "Pilote", ["pilote"]], ["operations", "Demandes", ["demandes", "litiges", "support"]],
-  ["cleaners", "Cleaners", ["dossiers", "carte", "secteurs", "controle", "cesu"]], ["clients", "Clients", ["comptes", "inscriptions", "zones", "visites", "connexions"]],
-  ["reglages", "Réglages", ["prelancement", "ouverture", "tarifs", "ia", "risques", "corriger"]]];
+const GROUPES = [["accueil", "Aujourd'hui", ["accueil", "notifications", "moncompte"]], ["pilote", "Pilote", ["pilote"]], ["operations", "Demandes", ["demandes", "litiges", "support", "reponses"]],
+  ["cleaners", "Cleaners", ["dossiers", "carte", "secteurs", "controle", "cesu"]], ["clients", "Clients", ["comptes", "inscriptions", "parrainage", "zones", "visites", "connexions"]],
+  ["reglages", "Réglages", ["villes-ouverture", "prelancement", "ouverture", "conformite", "tarifs", "ia", "risques", "corriger"]]];
 /** Rubriques déjà passées au style sombre (les autres suivront). */
 const RUBRIQUES_SOMBRES = RUBRIQUES_BO.map(x => x[0]);   // toutes les rubriques (harmonisation du 02/12/2026)
 const groupeDe = id => GROUPES.find(g => g[2].includes(id)) || GROUPES[0];
@@ -193,6 +194,10 @@ function dessinerKpi() {
 const ongletsHtml = () => "";
 /** À quoi sert chaque rubrique, en une phrase sous son titre (07/12/2026, Vincent : « on ne sait pas où aller »). */
 const DESCRIPTIONS = {
+  "villes-ouverture": "Commune par commune : qui attend, combien de Cleaners sont prêts, et où ouvrir en premier.",
+  conformite: "Les preuves que Cleaneroo n'est l'employeur de personne, à jour et exportables en PDF.",
+  parrainage: "Qui parraine qui, et les avantages gagnés (jamais d'argent versé).",
+  reponses: "Des réponses vérifiées, dans les 4 langues, à copier dans WhatsApp ou un e-mail.",
   pilote: "Les agents lisent vos données et proposent quoi faire, avec leur raison. Rien ne part sans votre accord.",
   demandes: "Les réservations des clients, de la vérification à la validation. Cliquez une ligne pour ouvrir la demande.",
   litiges: "Les signalements des clients après une prestation : réponse attendue sous 72 h.",
@@ -856,6 +861,10 @@ async function afficherRubrique(charge) {
   if (onglet === "moncompte") return ecranMonCompte();
   if (onglet === "prelancement") { const { ecranPrelancement } = await import("./gestion-prelancement.js"); return ecranPrelancement(vue, titreBO(), brancherOnglets); }
   if (onglet === "ouverture") return ecranOuverture();
+  if (onglet === "villes-ouverture") { const { ecranOuvertureVilles } = await import("./gestion-ouverture-villes.js"); const { confirmer: conf } = await import("./gestion-dialogue.js"); return ecranOuvertureVilles(vue, titreBO(), brancherOnglets, conf); }
+  if (onglet === "conformite") { const { ecranConformite } = await import("./gestion-conformite.js"); return ecranConformite(vue, titreBO(), brancherOnglets); }
+  if (onglet === "parrainage") { const { ecranParrainage } = await import("./gestion-parrainage.js"); return ecranParrainage(vue, titreBO(), brancherOnglets); }
+  if (onglet === "reponses") { const { ecranReponses } = await import("./gestion-reponses.js"); return ecranReponses(vue, titreBO(), brancherOnglets); }
   if (onglet === "inscriptions") return listeInscriptions();
   if (onglet === "dossiers") return listeDossiers();
   if (onglet === "visites") return listeVisites();
