@@ -4,7 +4,7 @@
 import { bandeauEspace } from "./photos-rubriques.js";
 import { blocParrainage, brancherParrainage, champCodeParrain, oublierCodeParrain, monParrainage } from "./parrainage.js";
 import { surveiller } from "./sons.js";
-import { chercherAdresse } from "./cartes.js";
+import { chercherAdresse, chargerLeaflet } from "./cartes.js";
 import { brancherFormulesCleaneur } from "./formules-cleaneur.js";
 import { boutonPartagerCleaneur } from "./devenir-cleaneur.js";
 import { afficherFactures } from "./factures.js";
@@ -823,20 +823,7 @@ function formulaireProfil(p, cleaneur) {
 }
 
 /* Carte du périmètre : cercle de N km autour de la commune du Cleaneur (OpenStreetMap + Base Adresse Nationale). */
-let leaflet = null;
-function chargerLeaflet() {
-  if (leaflet) return leaflet;
-  leaflet = new Promise((ok, ko) => {
-    const css = document.createElement("link");
-    css.rel = "stylesheet"; css.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";
-    document.head.appendChild(css);
-    const js = document.createElement("script");
-    js.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";
-    js.onload = () => ok(window.L); js.onerror = ko;
-    document.head.appendChild(js);
-  });
-  return leaflet;
-}
+// Leaflet : chargé une seule fois par cartes.js (boutons + et − dans la langue du site, 10/12/2026).
 /** Position de la commune (code postal, et ville si connue). null si introuvable. */
 async function positionCommune(cp, ville) {
   const q = encodeURIComponent(ville || cp);

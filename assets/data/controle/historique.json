@@ -1,0 +1,43 @@
+[
+ {
+  "date": "2026-12-10T20:53:59+00:00",
+  "controles": 936,
+  "problemes": 141,
+  "sains": 894,
+  "parType": {
+   "chevauchement": 69,
+   "autre_langue": 72
+  },
+  "parEspace": {},
+  "duree": 600,
+  "complet": true,
+  "corrections": [],
+  "source": "contrôle lancé depuis la démo"
+ },
+ {
+  "date": "2026-12-10T21:41:30+00:00",
+  "controles": 76,
+  "problemes": 0,
+  "sains": 76,
+  "parType": {},
+  "parEspace": {},
+  "duree": 25,
+  "complet": true,
+  "corrections": []
+ },
+ {
+  "date": "2026-12-10T21:48:10+00:00",
+  "controles": 912,
+  "problemes": 0,
+  "sains": 912,
+  "parType": {},
+  "parEspace": {},
+  "duree": 310,
+  "complet": true,
+  "corrections": [
+   "Bouton « Réserver » de la réservation rapide qui dépassait de sa carte (Particulier, ordinateur)",
+   "Épingles voisines écartées sur les cartes des logements (Hôtel ou camping, Conciergerie)",
+   "Boutons + et − des cartes traduits (« Zoom in » / « Zoom out » en anglais)"
+  ]
+ }
+]

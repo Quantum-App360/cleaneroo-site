@@ -4632,7 +4632,7 @@ body.mode-cleaneur .barre-espaces .onglets-compte a[style*="--c"] { background: 
   background: linear-gradient(135deg, #0A9BD6, #12A28F); text-transform: uppercase; }
 .intervention > i .ico { width: 18px; height: 18px; color: var(--texte2); }
 .frise.compacte { margin: 0; }
-.recherche-rapide { display: grid; gap: 10px; margin: 0; padding: 0; box-shadow: none; border: 0; background: none; }
+.recherche-rapide { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0; padding: 0; box-shadow: none; border: 0; background: none; }
 .recherche-rapide .bouton { justify-self: stretch; display: inline-flex; justify-content: center; gap: 8px; background: linear-gradient(120deg, #12A28F, #1FBF73); }
 .recherche-rapide .bouton .ico { width: 18px; height: 18px; }
 .liste-resa { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }

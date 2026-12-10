@@ -19,15 +19,20 @@ const GEO = "https://data.geopf.fr/geocodage";
 let chargement = null;
 
 /** Charge Leaflet une seule fois (feuille de style et script). */
+/** Boutons + et − de Leaflet dans la langue du site (10/12/2026 : « Zoom in » / « Zoom out » s'affichaient en anglais). */
+function franciserLeaflet(L) {
+  try { Object.assign(L.Control.Zoom.prototype.options, { zoomInTitle: tr("Zoomer"), zoomOutTitle: tr("Dézoomer") }); } catch { /* rien */ }
+  return L;
+}
 export function chargerLeaflet() {
-  if (window.L) return Promise.resolve(window.L);
+  if (window.L) return Promise.resolve(franciserLeaflet(window.L));
   if (chargement) return chargement;
   chargement = new Promise((ok, ko) => {
     const css = document.createElement("link");
     css.rel = "stylesheet"; css.href = LEAFLET + "leaflet.min.css";
     document.head.appendChild(css);
     const js = document.createElement("script");
-    js.src = LEAFLET + "leaflet.min.js"; js.onload = () => ok(window.L); js.onerror = () => { chargement = null; ko(new Error("carte")); };
+    js.src = LEAFLET + "leaflet.min.js"; js.onload = () => ok(franciserLeaflet(window.L)); js.onerror = () => { chargement = null; ko(new Error("carte")); };
     document.head.appendChild(js);
   });
   return chargement;
@@ -190,6 +195,23 @@ export function cerclePolygone(lat, lon, km, pas = 64) {
   return { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [pts] } };
 }
 
+/** Épingles au même endroit (chambres d'un hôtel, logements d'un même immeuble) : décalage en pixels autour du point, pour qu'aucune
+ *  ne cache l'autre (10/12/2026, contrôle des écrans : « Chambre 12 » / « Chambre 14 » se chevauchaient). Renvoie [dx, dy] par épingle. */
+export function decalagesEpingles(marqueurs, proche = 0.0012) {
+  // Regroupe les épingles à moins d'environ 100 m l'une de l'autre (elles se recouvrent dès que la carte est un peu dézoomée).
+  const groupes = [];
+  marqueurs.forEach((m, i) => {
+    const g = groupes.find(x => Math.abs(x.lat - m.lat) < proche && Math.abs(x.lon - m.lon) < proche * 1.4);
+    if (g) g.ids.push(i); else groupes.push({ lat: +m.lat, lon: +m.lon, ids: [i] });
+  });
+  const d = marqueurs.map(() => [0, 0]);
+  for (const { ids } of groupes) if (ids.length > 1) {
+    const r = Math.max(24, 9 * ids.length);
+    ids.forEach((i, j) => { const a = -Math.PI / 2 + (2 * Math.PI * j) / ids.length; d[i] = [Math.round(r * Math.cos(a)), Math.round(r * Math.sin(a))]; });
+  }
+  return d;
+}
+
 /** Épingle HTML aux couleurs d'un bien (même dessin que l'appli et que la carte de secours). */
 function elementEpingle(couleur, texte = "", titre = "") {
   const el = document.createElement("div");
@@ -261,8 +283,9 @@ export async function afficherCarte(boite, options = {}) {
       carte.addLayer({ id: "trajet", type: "line", source: "trajet", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": c.trajet, "line-width": 3.5, "line-dasharray": [1.5, 1.6] } });
     }
   });
+  const decalesGl = deplacable ? marqueurs.map(() => [0, 0]) : decalagesEpingles(marqueurs);
   for (const [rang, m] of marqueurs.entries()) {
-    const mk = new gl.Marker({ element: elementEpingle(m.couleur || c.marque, m.texte || "", m.titre || ""), anchor: "bottom", draggable: deplacable })
+    const mk = new gl.Marker({ element: elementEpingle(m.couleur || c.marque, m.texte || "", m.titre || ""), anchor: "bottom", draggable: deplacable, offset: decalesGl[rang] })
       .setLngLat([m.lon, m.lat]).addTo(carte);
     if (m.popup) mk.setPopup(new gl.Popup({ offset: 34, closeButton: true, maxWidth: "280px" }).setHTML(m.popup));
     if (onChoix) mk.getElement().addEventListener("click", () => onChoix(Number.isInteger(m.i) ? m.i : rang));
@@ -288,8 +311,8 @@ export async function afficherCarte(boite, options = {}) {
 /* ------------------------------------------------------------------ Carte de secours (Leaflet), si le navigateur n'affiche pas WebGL */
 
 /** Épingle aux couleurs d'un bien (même dessin que l'appli). */
-const epingle = (L, couleur, texte = "") => L.divIcon({
-  className: "epingle", html: `<span style="--c:${couleur}"><b${String(texte).length > 2 ? ' style="font-size:8.5px;letter-spacing:-.3px"' : ""}>${texte}</b></span>`, iconSize: [32, 42], iconAnchor: [16, 40], popupAnchor: [0, -36],
+const epingle = (L, couleur, texte = "", [dx, dy] = [0, 0]) => L.divIcon({
+  className: "epingle", html: `<span style="--c:${couleur}"><b${String(texte).length > 2 ? ' style="font-size:8.5px;letter-spacing:-.3px"' : ""}>${texte}</b></span>`, iconSize: [32, 42], iconAnchor: [16 - dx, 40 - dy], popupAnchor: [0, -36],
 });
 
 /**
@@ -317,10 +340,11 @@ async function afficherCarteLeaflet(boite, { marqueurs = [], cercle = null, zone
   if (trajet && marqueurs.length > 1) {
     L.polyline(marqueurs.map(m => [m.lat, m.lon]), { color: "#087A69", weight: 3, opacity: 0.8, dashArray: "6 8" }).addTo(carte);
   }
+  const decales = deplacable ? marqueurs.map(() => [0, 0]) : decalagesEpingles(marqueurs);
   for (const [rang, m] of marqueurs.entries()) {
     const couleur = m.couleur || "#1F8A80";
     if (m.approx) L.circle([m.lat, m.lon], { radius: m.approx, color: couleur, weight: 1.5, fillColor: couleur, fillOpacity: 0.12 }).addTo(carte);
-    const mk = L.marker([m.lat, m.lon], { icon: epingle(L, couleur, m.texte || ""), draggable: deplacable, keyboard: false, title: m.titre || "" }).addTo(carte);
+    const mk = L.marker([m.lat, m.lon], { icon: epingle(L, couleur, m.texte || "", decales[rang]), draggable: deplacable, keyboard: false, title: m.titre || "" }).addTo(carte);
     if (m.popup) mk.bindPopup(m.popup);
     if (onChoix) mk.on("click", () => onChoix(Number.isInteger(m.i) ? m.i : rang));
     if (deplacable && onDeplace) mk.on("dragend", () => { const p = mk.getLatLng(); onDeplace(p.lat, p.lng); });
