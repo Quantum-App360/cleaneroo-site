@@ -216,6 +216,17 @@ export function baseDemo(situation = "actif") {
     demandes.push(demande(++n, "home", "TERMINEE", -6, { ...autre, cleaneur_id: ID }));
     for (let i = 0; i < (situation === "volume" ? 15 : 3); i++) demandes.push(demande(++n, ["home", "rental", "kitchen", "windows", "office"][i % 5], "PUBLIEE", 1 + (i % 10), autre));
   }
+  // Acceptations des Cleaneurs (10/12/2026, règle de Michael : accepter ou laisser au prix fixé, frais de trajet soumis au client).
+  // Missions ouvertes du Cleaner fictif : la 1re en attribution automatique (un autre Cleaner y attend l'accord du client pour 8 € de trajet),
+  // les autres en « Je valide mon Cleaner ». Demandes ouvertes des espaces clients : deux Cleaners fictifs ont accepté, avec et sans frais.
+  const propositions = [];
+  const ouvertesCleaner = demandes.filter(d => d.statut === "PUBLIEE" && d.client_id === "demo-client-autre");
+  ouvertesCleaner.forEach((d, i) => { d.choix_cleaneur = i === 0 ? "directe" : "candidatures"; });
+  if (ouvertesCleaner[0]) propositions.push(propositionDemo(ouvertesCleaner[0], "demo-c-sofiane", "Sofiane", 800));
+  demandes.filter(d => d.statut === "PUBLIEE" && d.client_id !== "demo-client-autre").forEach(d => {
+    d.choix_cleaneur = "candidatures";
+    propositions.push(propositionDemo(d, "demo-c-ines", "Inès", 0), propositionDemo(d, "demo-c-sofiane", "Sofiane", 800));
+  });
   const notifications = [{ id: "demo-n1", destinataire: ID, espace: "client", type: "info", niveau: "info", titre: "Bienvenue dans la démo",
     texte: "Toutes les données de cet espace sont fictives : rien n'est enregistré.", cree_le: jour(0, 8), lu: false, archivee_le: null, reference: null }];
   if (situation === "probleme") notifications.push(
@@ -229,9 +240,13 @@ export function baseDemo(situation = "actif") {
     documents_cleaneur: [...(vide ? [] : ["identite", "siret", "rc_pro", "urssaf", "photo_identite"].map((type, i) => ({ id: `demo-doc${i}`, cleaneur_id: ID, type, statut: statutDoc, motif: "", cree_le: jour(-15), expire_le: jour(300), chemin: "demo" }))),
       ...piecesAdminDemo()],
     cleaneurs_admin: cleanersAdminDemo(),
-    periodes_fermees: [], factures: [], avis: [], messages: [],
+    periodes_fermees: [], factures: [], avis: [], messages: [], propositions,
   };
 }
+const propositionDemo = (d, cleaneur, prenom, frais) => ({ id: `demo-p-${d.reference}-${cleaneur}`, reference: d.reference, cleaneur_id: cleaneur, prenom,
+  niveau: cleaneur === "demo-c-ines" ? 2 : 1, note: cleaneur === "demo-c-ines" ? 4.9 : 4.7, nb_avis: cleaneur === "demo-c-ines" ? 23 : 8,
+  prix_c: d.estimation_c, frais_c: frais, statut: "EN_ATTENTE", autre_horaire: null, enchainement: false, cree_le: new Date().toISOString(),
+  expire_le: new Date(Date.now() + 45 * 60000).toISOString() });
 
 // 3. Client Supabase fictif (même interface que supabase-js pour ce que le site utilise).
 // La base (logements, demandes, notifications…) est commune à tous les cadres de l'onglet ; le profil est propre à chaque espace.
@@ -339,6 +354,38 @@ export function clientDemo() {
     litiges_de: a => lireBase().demandes.some(d => d.reference === a?.p_reference && d.litige_demo)
       ? [{ id: "demo-l1", statut: "OUVERT", genre: "QUALITE", motif: "AUTRE", cree_le: jour(0, 9), decision: null, montant_decide_c: null }] : [],
   };
+  /** Même règle que la base (outils/base-accepter-mission.sql), jouée sur les données fictives communes à tous les cadres. */
+  const acceptationDemo = (nom, a) => {
+    const T = lireBase(); T.propositions = T.propositions || [];
+    const L = T.propositions, d = T.demandes.find(x => x.reference === a?.p_reference) || T.demandes.find(x => x.reference === L.find(p => p.id === a?.p_id)?.reference);
+    const fermer = (ref, sauf) => L.filter(p => p.reference === ref && p.statut === "EN_ATTENTE" && p.id !== sauf).forEach(p => { p.statut = "CLOTUREE"; });
+    if (nom === "mes_propositions") return L.filter(p => p.cleaneur_id === ID).map(p => ({ reference: p.reference, prix_c: p.prix_c, statut: p.statut, expire_le: p.expire_le, frais_c: p.frais_c }));
+    if (nom === "propositions_de") return d?.statut === "PUBLIEE" ? L.filter(p => p.reference === d.reference && p.statut === "EN_ATTENTE")
+      .map(p => ({ ...p, estimation_c: p.prix_c, note_cleaneur: "", raison: "", temps_sup_min: 0, exclusions: "" })).sort((x, y) => x.prix_c + x.frais_c - y.prix_c - y.frais_c) : [];
+    if (nom === "retirer_proposition") { L.filter(p => p.reference === a?.p_reference && p.cleaneur_id === ID && p.statut === "EN_ATTENTE").forEach(p => { p.statut = "RETIREE"; }); sauver(T, "demandes"); return "ok"; }
+    if (nom === "refuser_proposition") { const p = L.find(x => x.id === a?.p_id); if (p && p.statut === "EN_ATTENTE") p.statut = "REFUSEE"; sauver(T, "demandes"); return "ok"; }
+    if (nom === "accepter_proposition") {
+      const p = L.find(x => x.id === a?.p_id); if (!p || !d) return "introuvable";
+      if (d.statut !== "PUBLIEE" || d.cleaneur_id) return "deja_prise";
+      if (p.statut !== "EN_ATTENTE") return "expiree";
+      Object.assign(d, { cleaneur_id: p.cleaneur_id, statut: "CONFIRMEE", estimation_c: p.prix_c + p.frais_c, creneau: p.autre_horaire || d.creneau });
+      p.statut = "ACCEPTEE"; fermer(d.reference, p.id); sauver(T, "demandes"); return "ok";
+    }
+    // accepter_mission (le bouton du Cleaner)
+    if (!cleaner || P.dossier !== "VALIDE") return "dossier";
+    if (!d || d.statut !== "PUBLIEE" || d.cleaneur_id) return "indisponible";
+    const frais = Number(a?.p_frais_c) || 0;
+    if (frais < 0 || frais > 6000) return "frais";
+    if (!frais && (d.urgence || d.choix_cleaneur === "directe")) {   // sans frais et attribution automatique : confirmée tout de suite, priorité sur les frais
+      Object.assign(d, { cleaneur_id: ID, statut: "CONFIRMEE", creneau: a?.p_heure || d.creneau });
+      fermer(d.reference, null); L.filter(p => p.reference === d.reference && p.cleaneur_id === ID && p.statut === "CLOTUREE").forEach(p => { p.statut = "ACCEPTEE"; });
+      sauver(T, "demandes"); return "ok";
+    }
+    const mienne = L.find(p => p.reference === d.reference && p.cleaneur_id === ID);
+    const ligne = { ...propositionDemo(d, ID, P.prenom || "Camille", frais), id: mienne?.id || `demo-p-${d.reference}-moi`, niveau: 1, note: null, nb_avis: 0, autre_horaire: a?.p_heure || null };
+    if (mienne) Object.assign(mienne, ligne); else L.push(ligne);
+    sauver(T, "demandes"); return "ok";
+  };
   const majDemande = (ref, champs) => { const T = lireBase(); const d = T.demandes.find(x => x.reference === ref); if (!d) return false; Object.assign(d, champs); sauver(T, "demandes"); return true; };
   // Visiteur : personne n'est connecté ; une inscription ou une connexion s'arrête à l'écran « vérifiez vos e-mails » / à une erreur claire.
   if (DEMO_TYPES[DEMO].deconnecte) {
@@ -366,6 +413,8 @@ export function clientDemo() {
     rpc: async (nom, args) => {
       if (nom === "mon_profil") return { data: copie(P), error: null };
       if (nom === "ajouter_statut") { if (!P.statuts.includes(args?.s)) P.statuts.push(args?.s); P.espace = args?.s; sauverProfil(); return { data: "ok", error: null }; }
+      if (["accepter_mission", "mes_propositions", "propositions_de", "accepter_proposition", "refuser_proposition", "retirer_proposition"].includes(nom))
+        return { data: acceptationDemo(nom, args), error: null };
       if (nom === "prendre_mission") return { data: majDemande(args?.p_reference, { cleaneur_id: ID, statut: "CONFIRMEE" }) ? "ok" : "deja_prise", error: null };
       if (nom === "avancer_mission") { majDemande(args?.p_reference, { statut: args?.p_statut }); return { data: "ok", error: null }; }
       if (nom in DYNAMIQUES) return { data: copie(DYNAMIQUES[nom](args)), error: null };
