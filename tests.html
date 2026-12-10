@@ -1334,6 +1334,15 @@ egal("guide vidéo Cleaneur retiré (26/11, nouvelles vidéos à venir)", guideV
   const textes = [...Object.values(K.TYPES_PROBLEMES), "Contrôle des écrans", "Lancer le contrôle", "Contrôle rapide", "Dernier rapport", "écrans contrôlés", "écrans sans problème", "Aucun problème trouvé avec ces filtres."];
   egal("Contrôle : textes du rapport en 4 langues", textes.filter(x => !connus.has(x) || connus.get(x).slice(1, 4).some(v => !v)).join(" | "), "");
 }
+// Contrôle des écrans (10/12/2026) : épingles voisines écartées, tableau de bord du contrôle automatique.
+{
+  const { decalagesEpingles } = await import("./assets/js/cartes.js");
+  const d = decalagesEpingles([{ lat: 44.5594, lon: 6.0786 }, { lat: 44.5596, lon: 6.0789 }, { lat: 44.70, lon: 6.30 }]);
+  egal("Épingles voisines écartées", d[0].join() !== d[1].join() && d[2].join() === "0,0", true);
+  egal("Épingle seule non déplacée", decalagesEpingles([{ lat: 44, lon: 6 }])[0].join(), "0,0");
+  const { barres } = await import("./assets/js/gestion-controle-auto.js");
+  egal("Contrôle automatique : barres", barres([{ date: "2026-12-10", problemes: 4, corrections: ["a"] }, { date: "2026-12-11", problemes: 2 }]).map(x => `${x.hauteur}/${x.corrige}`).join(" "), "100/1 50/0");
+}
 // Points 1 à 7 du 10/12/2026 : carte d'ouverture, réponses du support, dossier de conformité, visite guidée.
 {
   const V = await import("./assets/js/gestion-ouverture-villes.js"), R = await import("./assets/js/gestion-reponses.js");
