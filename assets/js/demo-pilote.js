@@ -131,6 +131,10 @@ function afficher() {
   const anneau = racine.querySelector(".ar-anneau[data-rot]");   // arène : lancer la rotation vers l'espace choisi
   if (anneau) requestAnimationFrame(() => requestAnimationFrame(() => anneau.style.setProperty("--rot", anneau.dataset.rot)));
   if (etat.vue !== "sommaire") arAvant = null;
+  if (etat.vue === "ecran" && etat.plonge) {   // épingles : quand le cadre a chargé (et à chaque changement d'écran dedans)
+    const f = racine.querySelector(".ar-plongee iframe[data-cadre]");
+    if (f) { f.addEventListener("load", () => afficherEpingles(f.dataset.cadre)); afficherEpingles(f.dataset.cadre); }
+  }
 }
 const rechargerCadres = () => racine.querySelectorAll("iframe[data-cadre]").forEach(f => { try { f.contentWindow.location.reload(); } catch { f.src = f.src; } });
 /** Écran affiché dans un cadre (pour « Agrandir ») : son adresse actuelle, onglet compris. */
@@ -150,6 +154,9 @@ function brancher() {
     if (b.hasAttribute("data-sommaire")) { e.preventDefault(); etat.vue = "sommaire"; etat.plonge = false; afficher(); return; }
     if (b.dataset.arenePas) { presentationArene(false); etat.arene = (etat.arene || 0) + Number(b.dataset.arenePas); afficher(); return; }
     if (b.dataset.areneI) { presentationArene(false); etat.arene = Number(b.dataset.areneI); afficher(); return; }
+    if (b.dataset.areneEpingler) { basculerEpinglage(b.dataset.areneEpingler); return; }
+    if (b.hasAttribute("data-arene-rapport")) { rapportVincent(); return; }
+    if (b.classList.contains("ar-pin")) { b.classList.toggle("ouvert"); return; }
     if (b.dataset.arenePlonger) {   // plongée : le monolithe avance et s'efface, puis l'espace s'ouvre
       presentationArene(false);
       const type = b.dataset.arenePlonger, m = racine.querySelector(".ar-mono.face");
@@ -194,6 +201,14 @@ function brancher() {
       try { Object.keys(sessionStorage).filter(k => k.startsWith("demo") || k.startsWith("cleaneroo-demo") || k === CLE_ETAT).forEach(k => sessionStorage.removeItem(k)); } catch { /* rien */ }
       location.assign("/gestion.html");
     }
+  });
+  racine.addEventListener("pointerdown", e => {   // calque d'épinglage : un clic pose une épingle puis ouvre la note
+    const c = e.target.closest(".ar-calque.actif"); if (!c || e.target.closest(".ar-pin")) return;
+    e.preventDefault();
+    const r = c.getBoundingClientRect(), x = Math.round((e.clientX - r.left) / r.width * 1000) / 10, y = Math.round((e.clientY - r.top) / r.height * 1000) / 10;
+    basculerEpinglage(c.dataset.calque);
+    c.insertAdjacentHTML("beforeend", `<span class="ar-pin nouveau" style="left:${x}%;top:${y}%"><b>+</b></span>`);
+    ouvrirNote(c.dataset.calque, { x: Math.min(100, Math.max(0, x)), y: Math.min(100, Math.max(0, y)) });
   });
   racine.addEventListener("change", e => {
     const t = e.target;
@@ -415,7 +430,7 @@ async function captureCadre(f) {
     return await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.8));
   } catch (e) { console.warn("capture impossible", e); return null; }
 }
-function ouvrirNote(type) {
+function ouvrirNote(type, epingle = null) {
   const f = racine.querySelector(`iframe[data-cadre="${type}"]`); if (!f) return;
   const ici = ecranDuCadre(type) || { route: "#/", onglet: null };   // adresse et onglet d'espace réellement affichés dans le cadre
   const route = `${ici.route}${ici.onglet ? `|${ici.onglet}` : ""}`;
@@ -424,7 +439,7 @@ function ouvrirNote(type) {
   const d = document.createElement("dialog");
   d.className = "pd-dialogue";
   d.innerHTML = `<form method="dialog"><h2>${tr("Note sur cet écran")}</h2>
-    <p class="petit muet">${esc(tr(espaceDemo(type).nom))} · ${esc(tr(ecran))} · ${esc(tr(SITUATIONS[etat.situation].nom))} · ${esc(tr(APPAREILS[etat.appareil].nom))} · ${langueCadres().toUpperCase()}</p>
+    <p class="petit muet">${esc(tr(espaceDemo(type).nom))} · ${esc(tr(ecran))} · ${esc(tr(SITUATIONS[etat.situation].nom))} · ${esc(tr(APPAREILS[etat.appareil].nom))} · ${langueCadres().toUpperCase()}${epingle ? ` · ${tr("point épinglé")}` : ""}</p>
     <label class="champ">${tr("Ce qu'il faut corriger")}<textarea name="texte" rows="4" required maxlength="2000" placeholder="${esc(tr("Par exemple : texte pas clair, bouton mal placé…"))}"></textarea></label>
     <label class="petit" style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" name="capture" checked> ${tr("Joindre une capture de l'écran")}</label>
     <p class="erreur petit" data-erreur hidden></p>
@@ -447,11 +462,65 @@ function ouvrirNote(type) {
         if (!error) capture = chemin;
       }
     }
-    const { error } = await supabase.from("notes_demo").insert({ espace: type, situation: etat.situation, appareil: etat.appareil, langue: langueCadres(), ecran, route, texte, capture });
+    const ligne = { espace: type, situation: etat.situation, appareil: etat.appareil, langue: langueCadres(), ecran, route, texte, capture };
+    if (epingle) { ligne.pin_x = epingle.x; ligne.pin_y = epingle.y; }
+    const { error } = await supabase.from("notes_demo").insert(ligne);
     if (error) { err.hidden = false; err.textContent = `${tr("La note n'a pas pu être enregistrée.")} ${error.message}`; bouton.disabled = false; bouton.textContent = tr("Enregistrer la note"); return; }
+    epingles.delete(type); if (etat.plonge) afficherEpingles(type);
     d.innerHTML = `<h2>${tr("Note enregistrée")}</h2><p>${tr("Elle est dans la liste « À corriger » du back-office.")}</p><button type="button" class="bouton" data-fermer>${tr("Fermer")}</button>`;
     d.querySelector("[data-fermer]").onclick = () => { d.close(); d.remove(); };
   };
+}
+/* ------------------------------------------------------------------ Arène, étape 3 : épingles et rapport pour Vincent (mêmes notes_demo) */
+const epingles = new Map();   // espace → notes non corrigées (chargées une fois, effacées après une nouvelle note)
+async function notesOuvertes(type) {
+  if (!epingles.has(type)) {
+    const { data } = await supabase.from("notes_demo").select("id, ecran, route, texte, etat, pin_x, pin_y, cree_le").eq("espace", type).neq("etat", "corrige").order("cree_le");
+    epingles.set(type, data || []);
+  }
+  return epingles.get(type);
+}
+/** Épingles de l'écran affiché, posées sur le calque au-dessus du cadre. */
+async function afficherEpingles(type) {
+  const calque = racine.querySelector(`.ar-calque[data-calque="${type}"]`); if (!calque) return;
+  const ici = ecranDuCadre(type), route = ici ? `${ici.route}${ici.onglet ? `|${ici.onglet}` : ""}` : null;
+  let notes = [];
+  try { notes = await notesOuvertes(type); } catch { notes = []; }
+  const ici2 = notes.filter(n => n.pin_x != null && (!route || n.route === route));
+  calque.querySelectorAll(".ar-pin").forEach(x => x.remove());
+  ici2.forEach((n, k) => calque.insertAdjacentHTML("beforeend", `<button type="button" class="ar-pin ${n.etat === "en_cours" ? "en-cours" : ""}" style="left:${n.pin_x}%;top:${n.pin_y}%"
+    title="${esc(n.texte)}" aria-label="${esc(`${tr("Note")} ${k + 1} : ${n.texte}`)}"><b>${k + 1}</b><span>${esc(n.texte)}</span></button>`));
+  const compteur = racine.querySelector("[data-nb-notes]");
+  if (compteur) compteur.textContent = notes.length ? `${notes.length} ${tr(notes.length > 1 ? "notes à corriger" : "note à corriger")}` : tr("Aucune note à corriger");
+}
+function basculerEpinglage(type) {
+  const calque = racine.querySelector(`.ar-calque[data-calque="${type}"]`); if (!calque) return;
+  const on = !calque.classList.contains("actif");
+  calque.classList.toggle("actif", on);
+  racine.querySelector("[data-arene-epingler]")?.classList.toggle("actif", on);
+  racine.querySelector("[data-arene-epingler]")?.setAttribute("aria-pressed", on ? "true" : "false");
+}
+/** Rapport pour Vincent : toutes les notes non corrigées, par espace, prêtes à copier (rien n'est envoyé). */
+async function rapportVincent() {
+  const d = document.createElement("dialog"); d.className = "pd-dialogue ar-rapport";
+  d.innerHTML = `<h2>${tr("Rapport pour Vincent")}</h2><p class="muet">${tr("Chargement…")}</p>`;
+  document.body.appendChild(d); d.showModal();
+  let notes = [];
+  try { const { data } = await supabase.from("notes_demo").select("espace, ecran, texte, etat, pin_x, cree_le").neq("etat", "corrige").order("espace").order("cree_le"); notes = data || []; } catch { notes = []; }
+  const groupes = ESPACES_DEMO.map(e => ({ e, n: notes.filter(x => x.espace === e.type) })).filter(g => g.n.length);
+  const etatNom = x => tr(x === "en_cours" ? "en cours" : "à faire");
+  const texte = [`${tr("Rapport pour Vincent")} · ${new Date().toLocaleDateString()}`, `${notes.length} ${tr(notes.length > 1 ? "notes à corriger" : "note à corriger")}`, "",
+    ...groupes.flatMap(g => [`${tr(g.e.nom)} (${g.n.length})`, ...g.n.map((x, k) => `  ${k + 1}. [${x.ecran}] ${x.texte} (${etatNom(x.etat)})`), ""])].join("\n");
+  d.innerHTML = `<h2>${tr("Rapport pour Vincent")}</h2>
+    <p class="muet">${notes.length ? `${notes.length} ${tr(notes.length > 1 ? "notes à corriger" : "note à corriger")} · ${tr("à copier et à lui envoyer vous-même.")} ${tr("Elles sont aussi dans « À corriger » du back-office.")}` : tr("Aucune note à corriger")}</p>
+    <div class="ar-rapport-liste">${groupes.map(g => `<section><h3><i style="--couleur:${g.e.couleur}"></i>${esc(tr(g.e.nom))} · ${g.n.length}</h3><ol>${g.n.map(x =>
+      `<li><b>${esc(tr(x.ecran))}</b> ${esc(x.texte)} <small>${etatNom(x.etat)}${x.pin_x != null ? ` · ${tr("point épinglé")}` : ""}</small></li>`).join("")}</ol></section>`).join("")}</div>
+    <div class="pd-suivi-actions">${notes.length ? `<button type="button" class="bouton" data-copier>${tr("Copier le rapport")}</button>` : ""}
+      <button type="button" class="bouton secondaire" data-fermer>${tr("Fermer")}</button></div>`;
+  d.querySelector("[data-fermer]").onclick = () => { d.close(); d.remove(); };
+  d.querySelector("[data-copier]")?.addEventListener("click", async ev => {
+    try { await navigator.clipboard.writeText(texte); ev.target.textContent = tr("Rapport copié"); } catch { ev.target.textContent = tr("Copie impossible"); }
+  });
 }
 /** Ouverture depuis le back-office (« Ouvrir dans la démo ») : /demo.html?note=<id> remet l'espace, la situation, l'appareil, la langue et l'écran. */
 async function ouvrirDepuisNote(id) {

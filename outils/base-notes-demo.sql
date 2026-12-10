@@ -46,3 +46,7 @@ create policy "notes-demo : ajout admins" on storage.objects for insert to authe
 drop policy if exists "notes-demo : suppression admins" on storage.objects;
 create policy "notes-demo : suppression admins" on storage.objects for delete to authenticated
   using (bucket_id = 'notes-demo' and public.est_admin());
+
+-- 10/12/2026, arène étape 3 (accord global de Michael) : épingles posées sur l'écran depuis l'arène.
+alter table public.notes_demo add column if not exists pin_x numeric check (pin_x between 0 and 100);
+alter table public.notes_demo add column if not exists pin_y numeric check (pin_y between 0 and 100);

@@ -6406,5 +6406,18 @@ export const T = [
   ["Couleurs du dernier contrôle des écrans : vert, tout est bon ; jaune, quelques points ; rouge, à revoir en priorité.", "Colours from the last screen check: green, all good; yellow, a few points; red, review first.", "Colori dell'ultimo controllo delle schermate: verde, tutto a posto; giallo, qualche punto; rosso, da rivedere per primo.", "Colores de la última revisión de pantallas: verde, todo correcto; amarillo, algunos puntos; rojo, revisar primero."],
   ["Faites tourner l'arène, choisissez un espace, plongez dedans : il s'ouvre tel que son utilisateur le voit vraiment.", "Turn the arena, pick a space and dive in: it opens exactly as its user really sees it.", "Fai girare l'arena, scegli uno spazio ed entra: si apre come lo vede davvero il suo utente.", "Gira la arena, elige un espacio y entra: se abre tal como lo ve realmente su usuario."],
   ["Revenir à l'arène", "Back to the arena", "Torna all'arena", "Volver a la arena"],
-  ["Échange avec", "Works with", "Comunica con", "Se comunica con"]
+  ["Échange avec", "Works with", "Comunica con", "Se comunica con"],
+  ["point épinglé", "pinned point", "punto fissato", "punto marcado"],
+  ["notes à corriger", "notes to fix", "note da correggere", "notas por corregir"],
+  ["note à corriger", "note to fix", "nota da correggere", "nota por corregir"],
+  ["Aucune note à corriger", "No notes to fix", "Nessuna nota da correggere", "Ninguna nota por corregir"],
+  ["Rapport pour Vincent", "Report for Vincent", "Rapporto per Vincent", "Informe para Vincent"],
+  ["à copier et à lui envoyer vous-même.", "copy it and send it to him yourself.", "da copiare e inviargli voi stessi.", "para copiar y enviárselo usted mismo."],
+  ["Elles sont aussi dans « À corriger » du back-office.", "They are also in “To fix” in the back office.", "Sono anche in «Da correggere» nel back-office.", "También están en «Por corregir» del back-office."],
+  ["Copier le rapport", "Copy the report", "Copia il rapporto", "Copiar el informe"],
+  ["Rapport copié", "Report copied", "Rapporto copiato", "Informe copiado"],
+  ["Copie impossible", "Copy failed", "Copia non riuscita", "No se pudo copiar"],
+  ["Notes pour Vincent", "Notes for Vincent", "Note per Vincent", "Notas para Vincent"],
+  ["Épingler un point", "Pin a point", "Fissa un punto", "Marcar un punto"],
+  ["Cliquez sur l'écran pour y poser une épingle", "Click on the screen to drop a pin", "Clicca sulla schermata per fissare un punto", "Haga clic en la pantalla para marcar un punto"]
 ];

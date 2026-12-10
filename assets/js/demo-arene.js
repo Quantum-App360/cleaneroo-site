@@ -86,12 +86,16 @@ export function plongee({ type, rapport = null, entete = "", cadre = "", ecran =
     <div class="ar-aurore a1"></div><div class="ar-aurore a2"></div><div class="ar-fond"></div>
     <nav class="ar-rail" aria-label="${esc(tr("Espaces"))}">
       <button type="button" class="ar-rail-b ar-remonter" data-sommaire title="${esc(tr("Revenir à l'arène"))}" aria-label="${esc(tr("Revenir à l'arène"))}">‹</button>${rail}</nav>
-    <div class="ar-centre">${entete}<div class="ar-halo">${cadre}</div></div>
+    <div class="ar-centre">${entete}<div class="ar-halo">${cadre}<div class="ar-calque" data-calque="${e.type}" aria-label="${esc(tr("Cliquez sur l'écran pour y poser une épingle"))}"></div></div></div>
     <aside class="ar-panneau">
       <small class="ar-sur">${tr("Studio démo")}</small>
       <h2>${esc(tr(e.nom))}</h2><p>${esc(tr(e.phrase))}</p>
       <div class="ar-sante"><i></i><b>${etatTexte}</b></div>
       <button type="button" class="ar-second" data-arene-scan>${tr(s ? "Relancer le contrôle" : "Contrôle des écrans")}</button>
+      <h3>${tr("Notes pour Vincent")}</h3>
+      <p data-nb-notes>${tr("Chargement…")}</p>
+      <div class="ar-outils"><button type="button" class="ar-second" data-arene-epingler="${e.type}" aria-pressed="false">${tr("Épingler un point")}</button>
+        <button type="button" class="ar-second" data-arene-rapport>${tr("Rapport pour Vincent")}</button></div>
       ${liens.length ? `<h3>${tr("Échange avec")}</h3><div class="ar-liens">${liens.map(t => { const x = E.find(y => y.type === t); return x ? `<button type="button" class="ar-lien" data-arene-aller="${t}" style="--couleur:${x.couleur}"><i></i>${esc(tr(x.nom))}</button>` : ""; }).join("")}</div>` : ""}
       <h3>${tr("écrans")} · ${ecransEspace(e.type).length}</h3><div class="ar-ecrans">${ecrans}</div>
     </aside></section>`;
