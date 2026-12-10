@@ -1478,9 +1478,9 @@ function blocChoixCleaneur(est) {
   const surFiche = !!b.cleaneurChoisi;
   const detailListe = f => f.fiche ? (f.nb_avis ? `${etoiles(f)}${f.nb_avis} ${tr(f.nb_avis > 1 ? "avis" : "avis")}` : tr("Choisi sur sa fiche")) : `${etoiles(f)}${f.ensemble} ${tr(f.ensemble > 1 ? "prestations ensemble" : "prestation ensemble")}`;
   return `${directePossible(est) ? `<button type="button" class="option ${c === "directe" ? "choisi" : ""}" data-champ="choixCleaneur" data-valeur="directe">Cleaneur attribué automatiquement
-      <span class="detail">Le premier Cleaneur vérifié qui accepte au prix estimé obtient la mission. Le plus rapide, sans rien à faire.</span></button>` : ""}
+      <span class="detail">Le premier Cleaneur vérifié qui accepte au prix estimé, trajet compris, obtient la mission. Si un Cleaneur demande des frais de trajet, vous décidez ; en attendant, la demande reste ouverte.</span></button>` : ""}
     <button type="button" class="option ${c === "candidatures" ? "choisi" : ""}" data-champ="choixCleaneur" data-valeur="candidatures">Je valide mon Cleaneur
-      <span class="detail">Les Cleaneurs se proposent avec leur horaire et leur prix. Vous êtes prévenu à chaque candidature et vous choisissez.</span></button>
+      <span class="detail">Les Cleaneurs acceptent votre demande au prix estimé ; certains demandent des frais de trajet, jamais ajoutés sans votre accord. Vous êtes prévenu et vous choisissez.</span></button>
     ${liste.length ? `<button type="button" class="option ${c === "favori" ? "choisi" : ""}" data-champ="choixCleaneur" data-valeur="favori">${tr(surFiche ? "Le Cleaneur que j'ai choisi" : "Mon Cleaneur favori")}
       <span class="detail">${tr("La demande lui est proposée d'abord : il est seul à la voir pendant")} ${h} h. ${tr("S'il n'est pas disponible ou sans réponse, elle s'ouvre aux autres Cleaneurs et vous validez.")}</span></button>
     ${c === "favori" ? `<div class="favoris-choix">${liste.map(f => `<button type="button" class="favori-carte ${f.cleaneur_id === b.cleaneurFavori ? "choisi" : ""}" data-favori-choisi="${esc(f.cleaneur_id)}">

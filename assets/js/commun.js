@@ -81,7 +81,7 @@ export const PARCOURS = {
   particulier: [
     ["calendrier", "Décrivez votre besoin", "Choisissez la prestation, répondez à quelques questions et ajoutez des photos si besoin. Le prix exact s'affiche tout de suite, sans devis."],
     ["carte-bancaire", "Réservez en toute sécurité", "Vous réglez en réservant, par paiement sécurisé Stripe. Votre argent est conservé en sécurité et n'est versé au Cleaneur qu'après votre validation."],
-    ["cleaneurs", "Choisissez votre Cleaneur", "Des Cleaneurs vérifiés (identité, SIRET, assurance) se proposent. Comparez leurs avis, leur distance et leur prix : c'est vous qui choisissez. Demande annulée : vous êtes remboursé."],
+    ["cleaneurs", "Choisissez votre Cleaneur", "Des Cleaneurs vérifiés (identité, SIRET, assurance) se proposent. Le prix ne change pas : comparez leurs avis et leur distance, c'est vous qui choisissez. Demande annulée : vous êtes remboursé."],
     ["position", "Suivez l'intervention en direct", "« En route », arrivée confirmée par géolocalisation, photo de vérification du jour : vous savez qui vient, et quand. Chaque pièce est photographiée avant et après."],
     ["valide", "Validez le compte rendu", "Tâches cochées, photos horodatées, signature : vous validez et le Cleaneur est payé. Sans réponse de votre part, la validation se fait automatiquement 48 h après la fin. Pourboire et avis si vous le souhaitez."],
   ],

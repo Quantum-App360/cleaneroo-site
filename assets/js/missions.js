@@ -594,7 +594,6 @@ function carteDisponible(m) {
         <span class="petit">${tr("Réservée pour vous jusqu'à")} ${new Date(personnelles.get(m.reference)).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" })}</span>
         <div class="boutons-ligne"><button type="button" class="bouton" data-prendre="${esc(m.reference)}">${tr("Prendre la mission")}</button>
         <button type="button" class="bouton secondaire" data-pas-dispo="${esc(m.reference)}">${tr("Je ne suis pas disponible")}</button></div></div>`
-      : m.choix_cleaneur === "directe" ? `<button type="button" class="bouton" data-prendre="${esc(m.reference)}">Prendre la mission</button>`
       : formulaireProposition(m, mesPropositions.find(x => x.reference === m.reference), distances.get(m.reference) ?? null)}</div>`;
 }
 let mesPropositions = [];

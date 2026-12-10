@@ -279,12 +279,13 @@ export const REGLES = {
   MEDIATEUR: { actif: false, nom: "CM2C (Centre de la Médiation de la Consommation de Conciliateurs de Justice)", adresse: "49 rue de Ponthieu, 75008 Paris", site: "www.cm2c.net" },
   CONNEXION_GOOGLE: true,    // fournisseur Google activé dans Supabase le 12 novembre 2026 (comme Regles.CONNEXION_GOOGLE)
   CONNEXION_APPLE: false,    // « Continuer avec Apple » : passer à true une fois le fournisseur Apple activé dans Supabase
-  // Propositions des Cleaneurs (base-propositions.sql) : remise et hausse maximales, note minimale d'une hausse, propositions par demande.
+  // 10/12/2026 (Michael) : le Cleaneur ne touche plus au prix (accepter ou laisser) ; remise et hausse ne servent plus (base-accepter-mission.sql).
+  // Restent : 5 acceptations avec frais de trajet en attente au plus par demande.
   PROPOSITION_REMISE_MAX_PCT: 10,
   PROPOSITION_HAUSSE_MAX_PCT: 50,
   PROPOSITION_NOTE_MIN: 20,
   PROPOSITIONS_MAX: 5,
-  // Frais de déplacement proposés par le Cleaneur (indicatifs, toujours acceptés par le client) : inclus jusqu'à 15 km,
+  // Frais de trajet demandés par le Cleaneur (repère indicatif ; toujours soumis à l'accord du client, sinon la mission reste ouverte) : inclus jusqu'à 15 km,
   // 8 € jusqu'à 30 km, 15 € jusqu'à 50 km, au-delà 0,30 €/km aller-retour, 60 € au plus.
   FRAIS_DEPLACEMENT: { inclusKm: 15, palier1Km: 30, palier1C: 800, palier2Km: 50, palier2C: 1500, parKmC: 30, maxC: 6000 },
   // Lancement des missions (page « Devenir Cleaneur ») : à remplir par Vincent, ex. LANCEMENT_ZONE: "Fréjus et Saint-Raphaël",
@@ -631,14 +632,9 @@ export function niveauCleaneur({ missions = 0, note = 0, annulationPct = 0, aver
   return Math.max(0, n);
 }
 
-/** Proposition d'un Cleaneur (copie de proposer en base) : "ok", "remise", "devis", "justification" ou "raison". */
-export function verifierProposition(estimationC, prixC, raison = "", note = "") {
-  if (prixC < Math.round(estimationC * (100 - REGLES.PROPOSITION_REMISE_MAX_PCT) / 100)) return "remise";
-  if (prixC > Math.round(estimationC * (100 + REGLES.PROPOSITION_HAUSSE_MAX_PCT) / 100)) return "devis";
-  const hausses = ["TEMPS", "ETAT", "ACCES", "MATERIEL", "AUTRE_HAUSSE"], remises = ["PROXIMITE", "LANCEMENT", "FIDELITE", "AUTRE_REMISE"];
-  if (prixC > estimationC && (!hausses.includes(raison) || note.trim().length < REGLES.PROPOSITION_NOTE_MIN)) return "justification";
-  if (prixC < estimationC && !remises.includes(raison)) return "raison";
-  return "ok";
+/** Acceptation d'un Cleaneur (10/12/2026, Michael) : le prix est toujours l'estimation, sinon "prix" (comme proposer en base). */
+export function verifierProposition(estimationC, prixC) {
+  return prixC === estimationC ? "ok" : "prix";
 }
 
 /** Portefeuille : net de l'année = prestations − commissions + pourboires + primes − moins-values (centimes). */
