@@ -5,7 +5,7 @@
 // Textes en 4 langues : assets/data/formations.json, fabriqué par outils/formations/generer.py (même fichier dans l'appli).
 // Même écran dans l'appli (Formations.kt). Base : outils/base-formations.sql.
 import { icone } from "./icones.js";
-import { supabase, deposerDocument } from "./donnees.js";
+import { supabase, deposerDocument, analyserDocument } from "./donnees.js";
 import { rubrique } from "./catalogue.js";
 import { qualificationsRequises, MODULES_EXIGES_PAR_LA_LOI } from "./regles.js";
 import { tr, traduire, langue } from "./langue.js";
@@ -184,7 +184,7 @@ function attestation(zone, m, t, statut, apres) {
     if (!f) return;
     const err = zone.querySelector("[data-erreur-attestation]");
     err.textContent = tr("Envoi en cours…");
-    try { await deposerDocument(m.document, f); attestation(zone, m, t, "A_VERIFIER", apres); apres(); }
+    try { analyserDocument(await deposerDocument(m.document, f)); attestation(zone, m, t, "A_VERIFIER", apres); apres(); }
     catch (x) { err.textContent = x.message; }
   });
 }

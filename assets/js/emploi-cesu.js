@@ -7,7 +7,7 @@
 // Routes : #/devenir-cleaneur/cesu (présentation), #/emploi-cesu (inscription en 5 écrans, puis accueil), #/emploi-cesu/compte.
 // Offre, candidature, contrat, passages et récapitulatifs (parties C et D) : fonctions serveur à venir, l'espace les affiche déjà.
 import { bandeauEspace } from "./photos-rubriques.js";
-import { supabase, session, deposerDocument, creerCompte } from "./donnees.js";
+import { supabase, session, deposerDocument, analyserDocument, creerCompte } from "./donnees.js";
 import { chercherAdresse } from "./cartes.js";
 import { REGLES, euros } from "./regles.js";
 import { tr, traduire, LOCALE } from "./langue.js";
@@ -223,7 +223,7 @@ function ecranInscription(vue, d) {
         if (!f.majeur.checked) { erreur("Cochez la case : il faut être majeur(e)."); return; }
         const fichier = f.piece?.files?.[0];
         if (!fichier && !["ACCEPTE", "A_VERIFIER"].includes(d.identite)) { erreur("Ajoutez votre pièce d'identité."); return; }
-        if (fichier) { await deposerDocument("identite", fichier); d.identite = "A_VERIFIER"; }
+        if (fichier) { analyserDocument(await deposerDocument("identite", fichier)); d.identite = "A_VERIFIER"; }
         await rpc("cesu_creer_profil", { p: { majeur: true } });
         d.profil = { ...(d.profil || {}), majeur_certifie: true };
       }

@@ -14,6 +14,7 @@ import { icone } from "./icones.js";
 import { euros, duree, heure, dateLongue } from "./regles.js";
 import { ecranAccueil, alertesAdmin, rubriqueAlerte } from "./gestion-accueil.js";
 import { chargerPilotage, chiffres, GROUPES_DEMANDES, groupeDemande, manquesDossier, actionDossier, estRemplacee } from "./gestion-pilotage.js";
+import { blocAvisIA } from "./gestion-verification.js";
 import { poserBandeau } from "./gestion-bandeau.js";   // bandeau agent en tête des rubriques (09/12/2026)
 import { annoncer, confirmer, demanderMotif, confirmerEnTapant } from "./gestion-dialogue.js";
 import { ecranMessenger, filConversation, brancherSaisie, envoyerSupport, ouvrirAuRetour } from "./gestion-messenger.js";
@@ -569,7 +570,7 @@ async function detailDossier(d, { messagerie = false, pieces = false, brouillon 
   const secondaire = d.dossier === "A_VERIFIER" || relancable ? `<button type="button" class="bo-bouton-verre" data-act="ecrire">${icone("message")} Écrire</button>` : "";
   const quand = x => x.creneau ? new Date(x.creneau).toLocaleDateString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit", year: "2-digit" }) : "Flexible";
   const pieceLigne = x => `<li class="bo-piece"><span class="bo-etat ${classePiece[x.statut] || "BROUILLON"}">${etatPiece[x.statut] || x.statut}</span>
-      <span class="bo-piece-texte"><b>${esc(NOM_DOC[x.type] || x.type)}</b><small>Déposée le ${new Date(x.cree_le).toLocaleDateString("fr-FR")}${x.expire_le ? ` · valable jusqu'au ${new Date(x.expire_le).toLocaleDateString("fr-FR")}` : ""}${x.motif ? ` · motif : ${esc(x.motif)}` : ""}</small></span>
+      <span class="bo-piece-texte"><b>${esc(NOM_DOC[x.type] || x.type)}</b><small>Déposée le ${new Date(x.cree_le).toLocaleDateString("fr-FR")}${x.expire_le ? ` · valable jusqu'au ${new Date(x.expire_le).toLocaleDateString("fr-FR")}` : ""}${x.motif ? ` · motif : ${esc(x.motif)}` : ""}${x.statut === "A_VERIFIER" ? blocAvisIA(x, { court: true }) : ""}</small></span>
       <span class="bo-piece-actions"><button type="button" class="bo-mini" data-voir="${esc(x.chemin)}">Voir</button>
         ${x.statut !== "ACCEPTE" ? `<button type="button" class="bo-mini" data-doc-ok="${x.id}">Conforme</button>` : ""}
         ${x.statut !== "REFUSE" ? `<button type="button" class="bo-mini danger" data-doc-non="${x.id}">À refaire</button>` : ""}</span></li>`;

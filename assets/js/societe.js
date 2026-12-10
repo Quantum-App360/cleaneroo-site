@@ -4,7 +4,7 @@
 // et son compte rendu comme un Cleaneur ; la société reçoit le paiement et les factures à son nom.
 // Cinq rubriques : Tableau de bord · Planning · Missions · Équipe · Activité. Même espace dans l'appli (Societe.kt).
 // Base : outils/base-societe-equipe.sql.
-import { supabase, majProfil, deposerDocument } from "./donnees.js";
+import { supabase, majProfil, deposerDocument, analyserDocument } from "./donnees.js";
 import { rubrique } from "./catalogue.js";
 import { REGLES, euros, dateLongue, heure, duree, sirenSiretValide, cleaneursRotation } from "./regles.js";
 import { icone } from "./icones.js";
@@ -386,7 +386,7 @@ export async function brancherSalarie(vue, p, recharger) {
   traduire(boite);
   boite.querySelector("[data-identite-salarie]")?.addEventListener("change", async ev => {
     const fichier = ev.target.files?.[0]; if (!fichier) return;
-    try { await deposerDocument("identite", fichier); recharger(); }
+    try { analyserDocument(await deposerDocument("identite", fichier)); recharger(); }
     catch { boite.querySelector("#erreur-identite").textContent = tr("Le document n'a pas pu être envoyé. Réessayez."); }
   });
 }

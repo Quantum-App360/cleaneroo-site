@@ -381,8 +381,18 @@ export async function deposerDocument(type, fichier, expireLe = null) {
   const chemin = `${s.user.id}/${type}-${Date.now()}.${pdf ? "pdf" : "jpg"}`;
   const { error: e1 } = await supabase.storage.from("documents-cleaneurs").upload(chemin, contenu, { contentType: pdf ? "application/pdf" : "image/jpeg" });
   if (e1) throw new Error(e1.message);
-  const { error: e2 } = await supabase.from("documents_cleaneur").insert({ cleaneur_id: s.user.id, type, chemin, ...(expireLe ? { expire_le: expireLe } : {}) });
+  const { data: ajout, error: e2 } = await supabase.from("documents_cleaneur").insert({ cleaneur_id: s.user.id, type, chemin, ...(expireLe ? { expire_le: expireLe } : {}) }).select("id").single();
   if (e2) throw new Error(e2.message);
+  return ajout?.id || null;
+}
+/** Contrôle automatique d'une pièce par IA (fonction controle-document, 10/12/2026) : un avis avec ses raisons, jamais une décision.
+ * Ne bloque jamais : en cas de panne, la pièce reste simplement « À vérifier » par l'équipe. */
+export async function analyserDocument(id) {
+  if (!id) return null;
+  try {
+    const { data, error } = await supabase.functions.invoke("controle-document", { body: { id } });
+    return error ? null : data;
+  } catch { return null; }
 }
 export async function retirerDocument(doc) {
   await supabase.storage.from("documents-cleaneurs").remove([doc.chemin]);

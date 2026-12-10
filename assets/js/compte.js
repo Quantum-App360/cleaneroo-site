@@ -27,11 +27,11 @@ import { blocVitrine, brancherVitrine } from "./vitrine.js";
 import { brancherBadges } from "./badge.js";
 import { editeurTemoins, brancherTemoins } from "./temoins.js";
 import { assurerPremierBien, carteAdresseManquante, brancherAdresseManquante } from "./demarrage.js";
-import { traduire, tr } from "./langue.js";
+import { traduire, tr, langue } from "./langue.js";
 import {
   supabase, session, creerCompte, connecter, deconnecter, mdpOublie, nouveauMdp, monProfil, majProfil, ajouterStatut, ecouterDemandes,
   renvoyerConfirmation, confirmerCode, garderInscription, inscriptionEnAttente, oublierInscription,
-  DOCUMENTS_CLEANEUR, mesDocuments, deposerDocument, retirerDocument, lienDocument, soumettreDossier,
+  DOCUMENTS_CLEANEUR, mesDocuments, deposerDocument, analyserDocument, retirerDocument, lienDocument, soumettreDossier,
   demandesDuCompte, mesDemandes, synchroniserBiens, enregistrerBien, supprimerBien,
 } from "./donnees.js";
 import { oublierMesInformations, reserverPourLogement, nomLogement, iconeBien } from "./reserver.js";
@@ -930,7 +930,7 @@ function blocDossier(p, docs) {
           <div data-si-oui ${oui ? "" : "hidden"}><p class="petit" style="margin:8px 0 0"><b>${d.nom}</b> · ${tr(d.siOui)}</p>
           ${liste.map(x => `<div class="petit" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px">
             <button type="button" class="lien-bouton" style="padding:0;min-height:36px" data-voir="${esc(x.chemin)}">Voir le document</button>
-            <span class="tampon">${STATUT_DOC[x.statut] || esc(x.statut || "")}</span>${x.motif ? `<span class="erreur">${esc(x.motif)}</span>` : ""}
+            <span class="tampon">${STATUT_DOC[x.statut] || esc(x.statut || "")}</span>${x.motif ? `<span class="erreur">${esc(x.motif)}</span>` : ""}${avisPiece(x)}
             ${x.statut !== "ACCEPTE" && modifiable ? `<button type="button" class="lien-bouton" style="padding:0;min-height:36px;color:var(--erreur)" data-retirer="${x.id}">Retirer</button>` : ""}</div>`).join("")}
           ${modifiable && d.type === "certibiocide" ? `<label class="champ petit" style="max-width:240px;margin-top:6px">${tr("Valable jusqu'au (facultatif)")}<input type="date" data-expire="${d.type}"></label>` : ""}
           ${modifiable ? `<div class="boutons-photo"><label class="bouton secondaire">${icone("photo")} Scanner avec l'appareil photo<input type="file" accept="image/*" capture="environment" hidden data-doc="${d.type}"></label>
@@ -940,7 +940,7 @@ function blocDossier(p, docs) {
         <b>${d.nom}</b>${d.obligatoire ? "" : ` <span class="petit">(facultatif)</span>`}<div class="petit">${d.aide}</div>
         ${liste.map(x => `<div class="petit" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px">
           <button type="button" class="lien-bouton" style="padding:0;min-height:36px" data-voir="${esc(x.chemin)}">Voir le document</button>
-          <span class="tampon">${STATUT_DOC[x.statut] || esc(x.statut || "")}</span>${x.motif ? `<span class="erreur">${esc(x.motif)}</span>` : ""}
+          <span class="tampon">${STATUT_DOC[x.statut] || esc(x.statut || "")}</span>${x.motif ? `<span class="erreur">${esc(x.motif)}</span>` : ""}${avisPiece(x)}
           ${x.statut !== "ACCEPTE" && modifiable ? `<button type="button" class="lien-bouton" style="padding:0;min-height:36px;color:var(--erreur)" data-retirer="${x.id}">Retirer</button>` : ""}</div>`).join("")}
         ${modifiable && ["identite", "rc_pro", "urssaf", "certibiocide"].includes(d.type) ? `<label class="champ petit" style="max-width:240px;margin-top:6px">${tr("Valable jusqu'au (facultatif)")}<input type="date" data-expire="${d.type}"></label>` : ""}
         ${d.camera ? (modifiable || !liste.some(x => x.statut !== "REFUSE") ? `<div class="boutons-photo"><label class="bouton secondaire">${icone("photo")} ${tr("Prendre ma photo")}<input type="file" accept="image/*" capture="user" hidden data-doc="${d.type}"></label></div>` : "")
@@ -953,6 +953,18 @@ function blocDossier(p, docs) {
     ${modifiable ? `<button type="button" class="bouton plein" id="envoyer-dossier" style="margin-top:8px" data-manquants="${esc(manquants.map(d => d.nom).join(", "))}" ${manquants.length ? "disabled" : ""}>Envoyer mon dossier pour vérification</button>
       <p class="petit" style="margin:6px 0 0" data-il-manque>${manquants.length ? `Il manque : ${manquants.map(d => d.nom).join(", ")}.` : ""}</p>` : ""}
   </div>`;
+}
+
+/** Avis du contrôle automatique (10/12/2026), montré au Cleaner tant que l'équipe n'a pas décidé :
+ * seulement un problème à corriger, ou « en cours » juste après le dépôt. */
+function avisPiece(x) {
+  if (x.statut !== "A_VERIFIER") return "";
+  if (x.ia_avis === "non_conforme") {
+    const motif = x.ia_resultat?.[`motif_${langue}`] || x.ia_resultat?.motif_fr || tr("Ce document ne semble pas correspondre à la pièce demandée.");
+    return `<span class="erreur" style="flex-basis:100%">${esc(tr("Vérification automatique :"))} ${esc(motif)} ${esc(tr("Vous pouvez déposer le bon document."))}</span>`;
+  }
+  if (!x.ia_avis && Date.now() - new Date(x.cree_le).getTime() < 3 * 60 * 1000) return `<span class="petit">${esc(tr("Vérification automatique en cours…"))}</span>`;
+  return "";
 }
 
 /** Réponse oui/non à une question du dossier, gardée sur l'appareil tant que le justificatif n'est pas déposé. */
@@ -988,7 +1000,12 @@ function brancherDossier(vue, p) {
     const f = inp.files[0];
     if (!f) return;
     err.textContent = tr("Envoi en cours…");
-    try { await deposerDocument(inp.dataset.doc, f, vue.querySelector(`[data-expire="${inp.dataset.doc}"]`)?.value || null); pageCompte(vue); }
+    try {
+      const id = await deposerDocument(inp.dataset.doc, f, vue.querySelector(`[data-expire="${inp.dataset.doc}"]`)?.value || null);
+      pageCompte(vue);
+      // Contrôle automatique : l'avis s'affiche dès qu'il arrive, si la page « Mon dossier » est toujours ouverte.
+      analyserDocument(id).then(r => { if (r?.avis && vue.isConnected && vue.querySelector("#dossier")) pageCompte(vue); });
+    }
     catch (e) { err.textContent = /lourd/.test(e.message) ? tr("Fichier trop lourd (10 Mo maximum).") : tr("Le document n'a pas pu être envoyé. Réessayez."); }
   });
   vue.querySelectorAll("[data-voir]").forEach(b => b.onclick = async () => {

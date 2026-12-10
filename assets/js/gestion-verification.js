@@ -3,7 +3,7 @@
 // ou « À refaire » avec des motifs prêts ; puis la décision : valider le dossier, ou demander la correction avec le message déjà
 // écrit ; puis le dossier suivant. Aucune nouvelle fonction de la base : documents_cleaneur, decider_document,
 // decider_dossier_cleaneur, infos_dossier, definir_activites_rc_pro, envoyer_message.
-import { supabase, documentsDe, deciderDocument, deciderDossier, lienDocument, DOCUMENTS_CLEANEUR } from "./donnees.js";
+import { supabase, documentsDe, deciderDocument, deciderDossier, lienDocument, analyserDocument, DOCUMENTS_CLEANEUR } from "./donnees.js";
 import { verifierSiret } from "./siret-officiel.js";
 import { ACTIVITES_RC_PRO } from "./dossier.js";
 import { nomsAttestations } from "./formations.js";
@@ -40,6 +40,26 @@ export function pointsControle(type, d = {}) {
 }
 
 /** Motifs de refus prêts à cliquer (le Cleaner les voit dans son dossier). */
+/** Avis du contrôle automatique par IA (fonction controle-document, 10/12/2026). Un avis, jamais une décision : « Conforme » et
+ * « À refaire » restent des clics de l'administrateur. Sans avis : bouton pour lancer l'analyse. */
+export const AVIS_IA = { conforme: ["VALIDE", "Conforme selon l'IA"], a_verifier: ["A_VERIFIER", "À regarder de près selon l'IA"],
+  non_conforme: ["REFUSE", "Non conforme selon l'IA"], erreur: ["BROUILLON", "Analyse IA impossible"] };
+export function blocAvisIA(doc, { court = false } = {}) {
+  if (!doc) return "";
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const a = AVIS_IA[doc.ia_avis], r = doc.ia_resultat || {};
+  if (!a) return court ? "" : `<div class="bo-avis-ia"><p><b>Contrôle par l'IA</b> · pas encore analysée</p><button type="button" class="bo-mini" data-analyser="${esc(doc.id)}">Analyser avec l'IA</button></div>`;
+  if (court) return ` · <span class="bo-etat ${a[0]}">${a[1]}</span>${r.resume ? ` ${esc(r.resume)}` : ""}`;
+  const points = [...(r.bloquant || []).map(t => ["probleme", t]), ...(r.points || []).map(p => [p.statut, p.texte])];
+  const lus = [r.nom_lu && `Nom lu : ${r.nom_lu}`, r.siret_lu && `SIRET lu : ${r.siret_lu}`, r.date_document && `Date : ${r.date_document}`,
+    r.date_fin_validite && `Valable jusqu'au ${r.date_fin_validite}`].filter(Boolean);
+  return `<div class="bo-avis-ia"><p><b>Contrôle par l'IA</b> <span class="bo-etat ${a[0]}">${a[1]}</span></p>
+    ${r.resume ? `<p>${esc(r.resume)}</p>` : doc.ia_avis === "erreur" ? `<p>${esc({ indisponible: "Clé de l'IA absente côté serveur.", fichier: "Fichier introuvable.", panne: "Panne passagère." }[r.raison] || "Réessayez.")}</p>` : ""}
+    ${lus.length ? `<p class="bo-sous">${lus.map(esc).join(" · ")}</p>` : ""}
+    ${points.length ? `<ul>${points.map(([s, t]) => `<li>${s === "ok" ? "✓" : "!"} ${esc(t)}</li>`).join("")}</ul>` : ""}
+    <button type="button" class="bo-mini" data-analyser="${esc(doc.id)}">Analyser de nouveau</button></div>`;
+}
+
 export function motifsRefus(type) {
   const propres = {
     identite: ["Pièce périmée", "Verso manquant", "Nom différent du compte", "Titre de séjour sans autorisation de travail"],
@@ -116,6 +136,7 @@ export async function ecranVerification(vue, d, { restants = 0, retour = () => {
   let actuelle = etapes.findIndex(e => etatEtape(e) === "a_verifier");
   if (actuelle < 0) actuelle = etapes.length ? 0 : "decision";
   let tour = 0, decide = null;
+  const analysees = new Set();   // pièces envoyées à l'analyse IA depuis cet écran
   const liens = new Map();   // chemin → lien temporaire (10 min)
   const lien = async chemin => { if (!liens.has(chemin)) liens.set(chemin, await lienDocument(chemin)); return liens.get(chemin); };
   const registre = chiffres(d.siret).length === 14
@@ -193,6 +214,7 @@ export async function ecranVerification(vue, d, { restants = 0, retour = () => {
         <div class="bo-controle-tete"><h2>${esc(nom)}</h2><span class="bo-etat ${CLASSE_ETAT[s]}">${LIB_ETAT[s]}</span></div>
         ${doc ? `<p class="bo-sous">Déposée le ${jourCourt(doc.cree_le)}${doc.expire_le ? ` · valable jusqu'au ${jourCourt(doc.expire_le)}` : ""}</p>` : ""}
         ${doc?.motif && s === "a_refaire" ? `<p class="bo-motif-actuel">Motif envoyé : ${esc(doc.motif)}</p>` : ""}
+        ${blocAvisIA(doc)}
         ${doc ? `<h3>Points à contrôler</h3>
           <ul class="bo-points-controle">${pointsControle(e.type, d).map(p => `<li><label><input type="checkbox"> <span>${esc(p)}</span></label></li>`).join("")}</ul>
           ${aide}
@@ -254,6 +276,13 @@ export async function ecranVerification(vue, d, { restants = 0, retour = () => {
     if (t !== tour || !corps.isConnected) return;
     corps.innerHTML = html; corps.removeAttribute("aria-busy");
     brancher(corps);
+    // Pièce jamais analysée (déposée avant le 10/12/2026) : l'IA l'analyse dès qu'on l'ouvre, une fois.
+    const doc = typeof actuelle === "number" ? etapes[actuelle]?.doc : null;
+    if (doc && !doc.ia_avis && !modeDemo() && !analysees.has(doc.id)) {
+      analysees.add(doc.id);
+      const b = corps.querySelector(`[data-analyser="${doc.id}"]`); if (b) { b.disabled = true; b.textContent = "Analyse en cours…"; }
+      analyserDocument(doc.id).then(async r => { if (r?.avis && t === tour) { await recharger(); dessiner(); } });
+    }
   };
   const prevenir = async (zone, texte) => {
     if (!zone.querySelector("[data-prevenir]")?.checked || !texte.trim()) return true;
@@ -270,6 +299,10 @@ export async function ecranVerification(vue, d, { restants = 0, retour = () => {
     corps.querySelector("[data-suivant]")?.addEventListener("click", () => aller(actuelle >= etapes.length - 1 ? "decision" : actuelle + 1));
     corps.querySelectorAll("[data-revoir]").forEach(b => b.onclick = () => aller(Number(b.dataset.revoir)));
     corps.querySelector("[data-conforme]")?.addEventListener("click", conforme);
+    corps.querySelectorAll("[data-analyser]").forEach(b => b.onclick = async () => {
+      b.disabled = true; b.textContent = "Analyse en cours…";
+      await analyserDocument(b.dataset.analyser); await recharger(); dessiner();
+    });
     corps.querySelector("[data-refaire]")?.addEventListener("click", aRefaire);
     corps.querySelector("[data-suivant-dossier]")?.addEventListener("click", suivant);
     corps.querySelector("[data-retour-liste]")?.addEventListener("click", retour);
@@ -310,7 +343,7 @@ export async function ecranVerification(vue, d, { restants = 0, retour = () => {
   const aRefaire = async () => {
     const e = etapes[actuelle]; if (!e?.doc) return;
     const motif = await demanderMotif({ titre: `${nomPiece(e.type)} à refaire`, texte: `Le motif s'affiche dans le dossier de ${esc(d.prenom || "ce Cleaner")}.`,
-      motifs: motifsRefus(e.type), valeur: e.doc.motif || "", bouton: "Marquer à refaire", aide: "Motif (visible par le Cleaner)" });
+      motifs: motifsRefus(e.type), valeur: e.doc.motif || e.doc.ia_resultat?.motif_fr || "", bouton: "Marquer à refaire", aide: "Motif (visible par le Cleaner)" });
     if (motif === null) return;
     try { await deciderDocument(e.doc.id, false, motif); } catch (x) { annoncer(`Enregistrement impossible : ${x.message}`, { erreur: true }); return; }
     const ici = actuelle; await recharger();
