@@ -134,6 +134,14 @@ function styles() {
   .ss-final h2{font-size:clamp(30px,4.5vw,50px)}.ss-final p{margin:14px auto 0!important;max-width:760px;font-size:19px;color:var(--doux)}
   .ss-mention{margin:24px auto 0!important;max-width:900px;font-size:13px!important;line-height:1.6;color:var(--gris)!important}
   .ss button:focus-visible,.ss a:focus-visible,.ss input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  .ss-bandeau{padding:26px 0 8px}
+  .ss-bandeau a{display:flex;align-items:center;gap:18px;padding:16px 20px;border-radius:24px;text-decoration:none;color:#E8F0FF;background:radial-gradient(ellipse at 10% 0%,rgba(15,163,150,.45),transparent 60%),#0A1124;border:1px solid rgba(124,227,193,.45);box-shadow:0 20px 50px -20px rgba(15,163,150,.6)}
+  .ss-bandeau-photo{flex:0 0 84px;height:84px;border-radius:18px;background:#0A1124 center/cover no-repeat}
+  .ss-bandeau-texte{flex:1;display:grid;gap:6px}.ss-bandeau-texte b{font-size:clamp(19px,2.3vw,26px);letter-spacing:-.02em;color:#fff}
+  .ss-bandeau-texte b span{background:linear-gradient(90deg,#7CE3C1,#0A9BD6);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .ss-bandeau-texte small{font-size:15px;line-height:1.45;color:#BFD0E6}
+  .ss-bandeau-cta{flex:0 0 auto;display:inline-flex;align-items:center;min-height:50px;padding:0 22px;border-radius:99px;background:linear-gradient(120deg,#0A9BD6,#0FA396 60%,#7CE3C1);color:#04202A;font-weight:800}
+  @media (max-width:640px){.ss-bandeau a{flex-wrap:wrap}.ss-bandeau-photo{flex-basis:64px;height:64px}.ss-bandeau-cta{width:100%;justify-content:center}}
   @keyframes ssAurore{0%,100%{transform:translate(-6%,0)}50%{transform:translate(5%,-4%)}}
   @keyframes ssFlotte{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
   @keyframes ssBalaie{from{transform:translateX(-120%) skewX(-18deg)}to{transform:translateX(420%) skewX(-18deg)}}
@@ -392,4 +400,17 @@ export async function pageSansSiret(vue) {
   try { const { data } = await supabase.rpc("cesu_parametres"); if (data) { R = reglesDepuisServeur(data); etatCesu = data.etat || etatCesu; } } catch { /* valeurs de regles.js */ }
   if (!S.netC) S.netC = cesuPlancherNetC(R.CESU_NIVEAU_DEFAUT, R);
   rendre(vue);
+}
+
+/** Bandeau de la page d'accueil (10/12/2026, Michael) : « Pas de SIRET ? Vous pouvez quand même travailler », seulement si le CESU est visible. */
+export async function brancherBandeauSansSiret(racine) {
+  const boite = racine?.querySelector("[data-bandeau-sans-siret]");
+  if (!boite || !(await cesuVisible())) return;
+  styles();
+  boite.outerHTML = `<section class="ss-bandeau"><div class="conteneur"><a href="#/sans-siret">
+    <span class="ss-bandeau-photo" style="background-image:url('${IMG}cleaner-cesu-640.webp')" aria-hidden="true"></span>
+    <span class="ss-bandeau-texte"><b>${tr("Pas de SIRET ?")} <span>${tr("Vous pouvez quand même travailler.")}</span></b>
+      <small>${tr("Salarié d'un particulier avec le CESU : salaire, congés payés, bulletin chaque mois. Cleaneroo vous met en relation, sans jamais être votre employeur.")}</small></span>
+    <span class="ss-bandeau-cta">${tr("Découvrir")} ›</span></a></div></section>`;
+  traduire(racine.querySelector(".ss-bandeau"));
 }

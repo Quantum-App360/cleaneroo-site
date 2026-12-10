@@ -362,6 +362,7 @@ function pageAccueil() {
     </div>
   </section>
   <section class="bandeau-preuves"><div class="conteneur">${PREUVES_ACCUEIL.map(([ic, t, d]) => `<div class="preuve">${icone(ic, { tuile: true })}<span><b>${tr(t)}</b><small>${tr(d)}</small></span></div>`).join("")}</div></section>
+  <div data-bandeau-sans-siret></div>
   ${blocVideoPub()}
   <section class="bloc bloc-doux"><div class="conteneur">
     ${titreSection("Nos prestations", "Le prix s'affiche dès que vous décrivez votre besoin.", "Prestations")}
@@ -539,7 +540,7 @@ function pageDevenir() {
       <div class="etiquettes"><span class="etiquette">${tr("Vous choisissez vos missions")}</span><span class="etiquette">${tr("Payé chaque vendredi")}</span><span class="etiquette">${tr("Compte créé en 3 minutes")}</span></div>
       <div class="cta-cleaner"><a class="bouton" href="#/devenir-cleaneur/inscription">${tr("Je deviens Cleaner")} ›</a>
         <button type="button" class="lien-bouton" data-defiler-gain>${tr("Combien je gagne ?")}</button>
-        <p class="choix-siret"><span data-siret-libelle>${tr("Avec ou sans SIRET :")}</span> <span class="liens-siret"><a href="#/compte/cleaneur/independant">${tr("Indépendant")}</a><span data-lien-cesu style="visibility:hidden"> · <a href="#/devenir-cleaneur/cesu">${tr("Salarié(e) CESU")}</a></span></span></p></div>
+        <p class="choix-siret"><span data-siret-libelle>${tr("Avec ou sans SIRET :")}</span> <span class="liens-siret"><a href="#/compte/cleaneur/independant">${tr("Indépendant")}</a><span data-lien-cesu style="visibility:hidden"> · <a href="#/sans-siret">${tr("Salarié(e) CESU")}</a></span></span></p></div>
       <div class="ville-ouverte">${icone("position")}<div><b>${tr("Votre inscription ouvre votre ville")}</b>
         <span>${tr("Cleaneroo ouvre les réservations ville par ville, là où des Cleaners vérifiés sont référencés. En vous inscrivant, vous rendez votre ville disponible pour les clients, et vous êtes prévenu(e) dès les premières demandes près de chez vous.")}</span>
         ${lancement ? `<span class="periode-lancement">${tr("Période de lancement :")} ${esc(lancement)}</span>` : ""}</div></div></div></section>
@@ -959,6 +960,7 @@ async function afficherPage() {
   brancherParcours(vue);
   brancherDesignSystem(vue);
   if (vue.querySelector("[data-carte-cesu]")) import("./emploi-cesu.js").then(m => m.brancherCarteCesu(vue)).catch(() => {});
+  if (vue.querySelector("[data-bandeau-sans-siret]")) import("./sans-siret.js").then(m => m.brancherBandeauSansSiret(vue)).catch(() => {});
   if (vue.querySelector("[data-lien-cesu]")) import("./emploi-cesu.js").then(m => m.brancherLienCesu(vue)).catch(() => {});
   window.scrollTo(0, 0);
 }
