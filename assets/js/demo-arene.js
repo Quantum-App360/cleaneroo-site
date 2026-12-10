@@ -64,6 +64,7 @@ export function arene({ i = 0, avant = null, rapport = null, presentation = fals
       <button type="button" class="ar-rond" data-arene-pas="1" aria-label="${esc(tr("Espace suivant"))}">›</button>
       <button type="button" class="ar-plonger" data-arene-plonger="${face.type}">${tr("Plonger dans")} ${esc(tr(face.nom))}</button>
       <button type="button" class="ar-second" data-arene-scan>${tr(controle ? "Relancer le contrôle" : "Scanner tous les espaces")}</button>
+      <button type="button" class="ar-second ar-cmd" data-palette><span>${tr("Aller à…")}</span><kbd>Ctrl K</kbd></button>
       <button type="button" class="ar-second ${presentation ? "actif" : ""}" data-arene-presentation aria-pressed="${presentation}">${tr(presentation ? "Arrêter la présentation" : "Mode présentation")}</button>
     </div></section>`;
 }
@@ -71,7 +72,7 @@ export function arene({ i = 0, avant = null, rapport = null, presentation = fals
 /** Étape 2 (10/12/2026) : la plongée. La vraie page de l'espace (son cadre, fourni par la page) au centre de l'arène,
  *  les autres espaces en rail à gauche pour sauter de l'un à l'autre, et à droite sa santé, ses liens et ses écrans.
  *  `entete` : le titre et les réglages de l'écran (choix de l'écran, note), `cadre` : le cadre de la vraie page. */
-export function plongee({ type, rapport = null, entete = "", cadre = "", ecran = null } = {}) {
+export function plongee({ type, rapport = null, entete = "", cadre = "", ecran = null, comparer = null } = {}) {
   const E = ESPACES_DEMO, e = E.find(x => x.type === type) || E[0];
   const s = santeEspace(rapport, e.type), liens = LIENS_ARENE[e.type] || [];
   const couleur = s ? COULEUR_SANTE[s.niveau] : e.couleur;
@@ -79,19 +80,22 @@ export function plongee({ type, rapport = null, entete = "", cadre = "", ecran =
     : `${s.problemes} ${tr(s.problemes > 1 ? "points à revoir" : "point à revoir")}`;
   const rail = E.map(x => `<button type="button" class="ar-rail-b ${x.type === e.type ? "choisi" : ""}" data-arene-aller="${x.type}"
       title="${esc(tr(x.nom))}" aria-label="${esc(tr(x.nom))}" ${x.type === e.type ? 'aria-current="true"' : ""}
-      style="--photo:url('${photoEspace(x.type)}');--couleur:${(santeEspace(rapport, x.type) ? COULEUR_SANTE[santeEspace(rapport, x.type).niveau] : x.couleur)}"><i></i></button>`).join("");
+      style="--photo:url('${photoEspace(x.type)}');--couleur:${(santeEspace(rapport, x.type) ? COULEUR_SANTE[santeEspace(rapport, x.type).niveau] : "#8A94AD")}"><i></i></button>`).join("");
   const ecrans = ecransEspace(e.type).map((x, k) => `<button type="button" class="ar-ecran-b ${ecran && ecran.route === x.route && (ecran.onglet || null) === (x.onglet || null) ? "choisi" : ""}"
       data-ecran="${e.type}" data-i="${k}">${esc(tr(x.nom))}</button>`).join("");
-  return `<section class="ar ar-plongee" style="--couleur:${couleur};--photo:url('${photoEspace(e.type)}')">
+  return `<section class="ar ar-plongee" style="--couleur:${couleur};--sante:${s ? COULEUR_SANTE[s.niveau] : "#8A94AD"};--photo:url('${photoEspace(e.type)}')">
     <div class="ar-aurore a1"></div><div class="ar-aurore a2"></div><div class="ar-fond"></div>
     <nav class="ar-rail" aria-label="${esc(tr("Espaces"))}">
       <button type="button" class="ar-rail-b ar-remonter" data-sommaire title="${esc(tr("Revenir à l'arène"))}" aria-label="${esc(tr("Revenir à l'arène"))}">‹</button>${rail}</nav>
-    <div class="ar-centre">${entete}<div class="ar-halo">${cadre}<div class="ar-calque" data-calque="${e.type}" aria-label="${esc(tr("Cliquez sur l'écran pour y poser une épingle"))}"></div></div></div>
+    <div class="ar-centre">${entete}<div class="ar-duo ${comparer ? "actif" : ""}">
+      <figure class="ar-halo">${comparer ? `<figcaption>${esc(tr(e.nom))}</figcaption>` : ""}${cadre}<div class="ar-calque" data-calque="${e.type}" aria-label="${esc(tr("Cliquez sur l'écran pour y poser une épingle"))}"></div></figure>
+      ${comparer ? `<figure class="ar-halo ar-halo2"><figcaption>${esc(comparer.nom)}</figcaption>${comparer.cadre}</figure>` : ""}</div></div>
     <aside class="ar-panneau">
       <small class="ar-sur">${tr("Studio démo")}</small>
       <h2>${esc(tr(e.nom))}</h2><p>${esc(tr(e.phrase))}</p>
       <div class="ar-sante"><i></i><b>${etatTexte}</b></div>
       <button type="button" class="ar-second" data-arene-scan>${tr(s ? "Relancer le contrôle" : "Contrôle des écrans")}</button>
+      <button type="button" class="ar-second ar-cmd" data-palette><span>${tr("Aller à…")}</span><kbd>Ctrl K</kbd></button>
       <h3>${tr("Notes pour Vincent")}</h3>
       <p data-nb-notes>${tr("Chargement…")}</p>
       <div class="ar-outils"><button type="button" class="ar-second" data-arene-epingler="${e.type}" aria-pressed="false">${tr("Épingler un point")}</button>

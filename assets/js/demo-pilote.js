@@ -95,7 +95,17 @@ function vueEcran() {
         ${!choisi && etat.ecran ? `<option selected>${esc(etat.ecran.route)}</option>` : ""}
         ${ecrans.map((x, i) => `<option value="${i}" ${x === choisi ? "selected" : ""}>${esc(tr(x.nom))}</option>`).join("")}</select></label>
       <button type="button" class="ar-second" data-note="${e.type}">${icone("document")} ${tr("Note sur cet écran")}</button></div>`;
-    return plongee({ type: e.type, rapport: controle.rapport, ecran, entete, cadre: cadre(e.type, ecran, largeur, hauteurUtile() - 70) });
+    const autre = etat.comparer && etat.comparer !== e.type ? espaceDemo(etat.comparer) : null;
+    const choixAutre = `<label class="pd-champ">${tr("Comparer avec")}<select data-comparer>${autre ? "" : `<option value="" selected>${tr("Choisir un espace")}</option>`}
+      ${ESPACES_DEMO.filter(x => x.type !== e.type).map(x => `<option value="${x.type}" ${autre && x.type === autre.type ? "selected" : ""}>${esc(tr(x.nom))}</option>`).join("")}</select></label>
+      ${autre ? `<button type="button" class="ar-second" data-comparer-fin>${tr("Fermer la comparaison")}</button>` : ""}`;
+    const entete2 = entete.replace("</div>", `${choixAutre}</div>`);
+    if (autre) {   // mode Comparer : les deux vraies pages côte à côte (les épingles restent sur celle de gauche)
+      const l2 = telephone ? largeur : (largeur - 16) / 2;
+      return plongee({ type: e.type, rapport: controle.rapport, ecran, entete: entete2,
+        cadre: cadre(e.type, ecran, l2, hauteurUtile() - 110), comparer: { type: autre.type, nom: tr(autre.nom), cadre: cadre(autre.type, null, l2, hauteurUtile() - 110) } });
+    }
+    return plongee({ type: e.type, rapport: controle.rapport, ecran, entete: entete2, cadre: cadre(e.type, ecran, largeur, hauteurUtile() - 70) });
   }
   return `<div class="pd-ecran-titre"><h1>${esc(tr(e.nom))}</h1>
       <label class="pd-champ" style="color:var(--texte2)">${tr("Écran")}<select data-choix-ecran style="color:var(--texte);background:#fff;border-color:var(--separateur)">
@@ -154,6 +164,8 @@ function brancher() {
     if (b.hasAttribute("data-sommaire")) { e.preventDefault(); etat.vue = "sommaire"; etat.plonge = false; afficher(); return; }
     if (b.dataset.arenePas) { presentationArene(false); etat.arene = (etat.arene || 0) + Number(b.dataset.arenePas); afficher(); return; }
     if (b.dataset.areneI) { presentationArene(false); etat.arene = Number(b.dataset.areneI); afficher(); return; }
+    if (b.hasAttribute("data-comparer-fin")) { etat.comparer = null; afficher(); return; }
+    if (b.hasAttribute("data-palette")) { ouvrirPalette(); return; }
     if (b.dataset.areneEpingler) { basculerEpinglage(b.dataset.areneEpingler); return; }
     if (b.hasAttribute("data-arene-rapport")) { rapportVincent(); return; }
     if (b.classList.contains("ar-pin")) { b.classList.toggle("ouvert"); return; }
@@ -214,6 +226,7 @@ function brancher() {
     const t = e.target;
     if (t.matches("[data-choix-espace]")) { etat = { ...etat, espace: t.value, ecran: null, vue: ["mur", "messages", "suivi"].includes(etat.vue) ? etat.vue : "ecran" };
       if (etat.vue === "mur" && !etat.mur.includes(t.value)) etat.mur = [t.value, ...etat.mur].slice(0, 4); afficher(); }
+    if (t.matches("[data-comparer]")) { etat.comparer = t.value || null; afficher(); return; }
     if (t.matches("[data-choix-situation]")) { etat.situation = t.value; afficher(); }
     if (t.matches("[data-ctrl]")) { const o = optionsControle(); o[t.dataset.ctrl] = [...racine.querySelectorAll(`[data-ctrl="${t.dataset.ctrl}"]:checked`)].map(x => x.value); etat.ctrl = o; afficher(); }
     if (t.matches("[data-filtre]")) { etat.filtres = { ...(etat.filtres || {}), [t.dataset.filtre]: t.value }; afficher(); }
@@ -223,6 +236,9 @@ function brancher() {
       if (liste.length < 2 || liste.length > 4) { t.checked = !t.checked; alert(tr("Choisissez entre 2 et 4 espaces.")); return; }
       etat.mur = liste; afficher();
     }
+  });
+  addEventListener("keydown", e => {   // Ctrl K (ou Cmd K sur Mac) : la commande « Aller à… »
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); ouvrirPalette(); }
   });
   let attente = null;
   addEventListener("resize", () => { clearTimeout(attente); attente = setTimeout(() => { if (etat.vue !== "sommaire") afficher(); }, 300); });
@@ -521,6 +537,55 @@ async function rapportVincent() {
   d.querySelector("[data-copier]")?.addEventListener("click", async ev => {
     try { await navigator.clipboard.writeText(texte); ev.target.textContent = tr("Rapport copié"); } catch { ev.target.textContent = tr("Copie impossible"); }
   });
+}
+/* ------------------------------------------------------------------ Arène, étape 4 : la commande Ctrl K (aller partout en tapant quelques lettres) */
+const sansAccent = x => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function entreesPalette() {
+  const L = [];
+  ESPACES_DEMO.forEach((e, k) => {
+    L.push({ titre: tr(e.nom), sous: tr("Plonger dans l'espace"), faire: () => { etat = { ...etat, vue: "ecran", espace: e.type, ecran: null, plonge: true, arene: k }; afficher(); } });
+    ecransEspace(e.type).forEach(x => L.push({ titre: `${tr(e.nom)} · ${tr(x.nom)}`, sous: tr("Écran"), faire: () => { etat = { ...etat, vue: "ecran", espace: e.type, ecran: x, plonge: true, arene: k }; afficher(); } }));
+  });
+  [["L'arène des espaces", () => { etat.vue = "sommaire"; etat.plonge = false; afficher(); }],
+   ["Mur d'écrans", () => { etat.vue = "mur"; etat.plonge = false; afficher(); }],
+   ["Contrôle des écrans", () => { etat.vue = "controle"; etat.plonge = false; afficher(); }],
+   ["Messages automatiques", () => { etat.vue = "messages"; etat.plonge = false; afficher(); }],
+   ["Réservation suivie", () => { etat.vue = "suivi"; etat.plonge = false; afficher(); }],
+   ["Rapport pour Vincent", () => rapportVincent()],
+   ["Mode présentation", () => { etat.vue = "sommaire"; etat.plonge = false; presentationArene(true); afficher(); }]]
+    .forEach(([t, f]) => L.push({ titre: tr(t), sous: tr("Action"), faire: f }));
+  return L;
+}
+function ouvrirPalette() {
+  if (document.querySelector("dialog.ar-palette")) return;
+  const tout = entreesPalette(), d = document.createElement("dialog");
+  d.className = "pd-dialogue ar-palette";
+  d.innerHTML = `<label class="ar-palette-champ"><span class="sr">${tr("Aller à…")}</span><input type="search" placeholder="${esc(tr("Aller à… (espace, écran, action)"))}" autocomplete="off"
+    role="combobox" aria-expanded="true" aria-controls="ar-palette-liste"></label><ul id="ar-palette-liste" role="listbox"></ul>
+    <p class="petit muet">${tr("Flèches pour choisir, Entrée pour ouvrir, Échap pour fermer.")}</p>`;
+  document.body.appendChild(d); d.showModal();
+  const champ = d.querySelector("input"), liste = d.querySelector("ul");
+  let trouves = [], sel = 0;
+  const fermer = () => { d.close(); d.remove(); };
+  const rendre = () => {
+    const q = sansAccent(champ.value.trim()).split(/\s+/).filter(Boolean);
+    trouves = tout.filter(x => q.every(m => sansAccent(`${x.titre} ${x.sous}`).includes(m))).slice(0, 12);
+    sel = Math.min(sel, Math.max(0, trouves.length - 1));
+    liste.innerHTML = trouves.length ? trouves.map((x, k) => `<li role="option" id="ar-p-${k}" aria-selected="${k === sel}" data-k="${k}"><b>${esc(x.titre)}</b><small>${esc(x.sous)}</small></li>`).join("")
+      : `<li class="muet">${tr("Aucun résultat")}</li>`;
+    champ.setAttribute("aria-activedescendant", trouves.length ? `ar-p-${sel}` : "");
+  };
+  const lancer = k => { const x = trouves[k]; if (!x) return; fermer(); presentationArene(false); x.faire(); };
+  champ.addEventListener("input", () => { sel = 0; rendre(); });
+  champ.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown") { e.preventDefault(); sel = Math.min(sel + 1, trouves.length - 1); rendre(); liste.children[sel]?.scrollIntoView({ block: "nearest" }); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); sel = Math.max(sel - 1, 0); rendre(); liste.children[sel]?.scrollIntoView({ block: "nearest" }); }
+    else if (e.key === "Enter") { e.preventDefault(); lancer(sel); }
+  });
+  liste.addEventListener("click", e => { const li = e.target.closest("[data-k]"); if (li) lancer(+li.dataset.k); });
+  d.addEventListener("click", e => { if (e.target === d) fermer(); });
+  d.addEventListener("close", () => d.remove());
+  rendre(); champ.focus();
 }
 /** Ouverture depuis le back-office (« Ouvrir dans la démo ») : /demo.html?note=<id> remet l'espace, la situation, l'appareil, la langue et l'écran. */
 async function ouvrirDepuisNote(id) {

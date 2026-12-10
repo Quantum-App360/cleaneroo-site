@@ -6419,5 +6419,14 @@ export const T = [
   ["Copie impossible", "Copy failed", "Copia non riuscita", "No se pudo copiar"],
   ["Notes pour Vincent", "Notes for Vincent", "Note per Vincent", "Notas para Vincent"],
   ["Épingler un point", "Pin a point", "Fissa un punto", "Marcar un punto"],
-  ["Cliquez sur l'écran pour y poser une épingle", "Click on the screen to drop a pin", "Clicca sulla schermata per fissare un punto", "Haga clic en la pantalla para marcar un punto"]
+  ["Cliquez sur l'écran pour y poser une épingle", "Click on the screen to drop a pin", "Clicca sulla schermata per fissare un punto", "Haga clic en la pantalla para marcar un punto"],
+  ["Comparer avec", "Compare with", "Confronta con", "Comparar con"],
+  ["Choisir un espace", "Choose a space", "Scegli uno spazio", "Elegir un espacio"],
+  ["Fermer la comparaison", "Close the comparison", "Chiudi il confronto", "Cerrar la comparación"],
+  ["Plonger dans l'espace", "Dive into the space", "Entra nello spazio", "Entrar en el espacio"],
+  ["Action", "Action", "Azione", "Acción"],
+  ["Aller à…", "Go to…", "Vai a…", "Ir a…"],
+  ["Aller à… (espace, écran, action)", "Go to… (space, screen, action)", "Vai a… (spazio, schermata, azione)", "Ir a… (espacio, pantalla, acción)"],
+  ["Flèches pour choisir, Entrée pour ouvrir, Échap pour fermer.", "Arrows to choose, Enter to open, Esc to close.", "Frecce per scegliere, Invio per aprire, Esc per chiudere.", "Flechas para elegir, Intro para abrir, Esc para cerrar."],
+  ["Aucun résultat", "No results", "Nessun risultato", "Ningún resultado"]
 ];
