@@ -13,7 +13,7 @@ import { rubrique } from "./catalogue.js";
 import { icone } from "./icones.js";
 import { euros, duree, heure, dateLongue } from "./regles.js";
 import { ecranAccueil, alertesAdmin, rubriqueAlerte } from "./gestion-accueil.js";
-import { chargerPilotage, chiffres, GROUPES_DEMANDES, groupeDemande, manquesDossier, actionDossier } from "./gestion-pilotage.js";
+import { chargerPilotage, chiffres, GROUPES_DEMANDES, groupeDemande, manquesDossier, actionDossier, estRemplacee } from "./gestion-pilotage.js";
 import { poserBandeau } from "./gestion-bandeau.js";   // bandeau agent en tête des rubriques (09/12/2026)
 import { annoncer, confirmer, demanderMotif, confirmerEnTapant } from "./gestion-dialogue.js";
 import { ecranMessenger, filConversation, brancherSaisie, envoyerSupport, ouvrirAuRetour } from "./gestion-messenger.js";
@@ -552,8 +552,11 @@ async function ouvrirAlerte(n) {
  * Dossier (pièces), Profil (contact, secteur, SIRET, contrat, première mission, RC Pro), Missions, Messages. */
 async function detailDossier(d, { messagerie = false, pieces = false, brouillon = "", ongletFiche = "" } = {}) {
   onglet = "dossiers"; dessinerNav();
-  const [docs, missions] = await Promise.all([documentsDe(d.id).catch(() => []),
+  const [tousDocs, missions] = await Promise.all([documentsDe(d.id).catch(() => []),
     supabase.from("demandes").select("*").eq("cleaneur_id", d.id).order("creneau", { ascending: false }).limit(200).then(r => r.data || [], () => [])]);
+  // Pièce redéposée après « À refaire » : l'ancienne version passe dans « Anciennes versions », sans boutons (10/12/2026).
+  const remplacees = tousDocs.filter(x => estRemplacee(x, tousDocs));
+  const docs = tousDocs.filter(x => !remplacees.includes(x));
   const m = manquesDossier(d, docs);
   const ouvert = ongletFiche || (messagerie || brouillon ? "messages" : "dossier");
   const etatPiece = { A_VERIFIER: "À vérifier", ACCEPTE: "Conforme", REFUSE: "À refaire" };
@@ -588,6 +591,10 @@ async function detailDossier(d, { messagerie = false, pieces = false, brouillon 
         <button type="button" class="bo-bouton-verre" data-act="verifier">Revoir les pièces ›</button></div>` : ""}
       ${manque.length && d.dossier !== "VALIDE" ? `<div class="bo-manques"><b>Ce qui manque</b><ul>${manque.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
       ${docs.length ? `<ul class="bo-pieces">${docs.map(pieceLigne).join("")}</ul>` : `<div class="bo-vide-bloc"><p><b>Aucune pièce déposée.</b></p><p>${esc(d.prenom || "Le Cleaner")} dépose ses pièces depuis son espace, rubrique « Mon dossier ».</p></div>`}
+      ${remplacees.length ? `<details class="bo-replie"><summary>Anciennes versions remplacées · ${remplacees.length}</summary>
+        <ul class="bo-pieces">${remplacees.map(x => `<li class="bo-piece"><span class="bo-etat BROUILLON">Remplacée</span>
+          <span class="bo-piece-texte"><b>${esc(NOM_DOC[x.type] || x.type)}</b><small>Déposée le ${new Date(x.cree_le).toLocaleDateString("fr-FR")}${x.motif ? ` · motif : ${esc(x.motif)}` : ""}</small></span>
+          <span class="bo-piece-actions"><button type="button" class="bo-mini" data-voir="${esc(x.chemin)}">Voir</button></span></li>`).join("")}</ul></details>` : ""}
       <details class="bo-replie bo-plus-actions"><summary>Autres actions sur le dossier</summary>
         <div class="bo-plus-actions-boutons">${d.dossier !== "VALIDE" ? `<button type="button" class="bo-bouton-verre" id="valider">Valider sans vérifier pièce par pièce</button>` : `<button type="button" class="bo-bouton-verre" id="invalider">Annuler la validation</button>`}
           ${d.dossier !== "REFUSE" ? `<button type="button" class="bo-bouton-verre bo-danger" id="refuser">Demander une correction</button>` : ""}</div></details>

@@ -17,8 +17,15 @@ export const groupeDemande = statut => (GROUPES_DEMANDES.find(g => g[2].includes
 export const PIECES_OBLIGATOIRES = DOCUMENTS_CLEANEUR.filter(d => d.obligatoire).map(d => [d.type, d.nom]);
 
 /** Ce qui manque à un dossier : pièces obligatoires non déposées (ou refusées) et informations du profil. */
+/** Pièce refusée puis redéposée : l'ancienne version (« À refaire ») est remplacée par la plus récente du même type.
+ * Elle reste en base pour l'historique, mais ne compte plus et ne s'affiche plus comme une pièce du dossier (10/12/2026). */
+export function estRemplacee(x, docs) {
+  return x.statut === "REFUSE" && docs.some(y => y.id !== x.id && y.type === x.type && (y.cleaneur_id ?? x.cleaneur_id) === x.cleaneur_id && new Date(y.cree_le) > new Date(x.cree_le));
+}
+export function piecesActuelles(docs) { return docs.filter(x => !estRemplacee(x, docs)); }
+
 export function manquesDossier(d, docs) {
-  const siens = docs.filter(x => x.cleaneur_id === d.id);
+  const siens = piecesActuelles(docs.filter(x => x.cleaneur_id === d.id));
   const pieces = PIECES_OBLIGATOIRES.filter(([t]) => !siens.some(x => x.type === t && x.statut !== "REFUSE")).map(([, n]) => n);
   const refusees = PIECES_OBLIGATOIRES.filter(([t]) => siens.some(x => x.type === t && x.statut === "REFUSE") && !siens.some(x => x.type === t && x.statut !== "REFUSE")).map(([, n]) => n);
   const aVerifier = siens.filter(x => x.statut === "A_VERIFIER").length;

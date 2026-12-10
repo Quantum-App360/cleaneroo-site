@@ -929,7 +929,8 @@ function blocDossier(p, docs) {
     <p class="petit" style="margin:6px 0 4px">${texte}${p.dossier === "REFUSE" && p.dossier_motif ? ` <b>${esc(p.dossier_motif)}</b>` : ""}</p>
     <p class="petit" style="margin:0 0 10px">Photographiez chaque document avec votre téléphone (bien à plat, lisible en entier) ou ajoutez un fichier PDF.</p>
     ${DOCUMENTS_CLEANEUR.map(d => {
-      const liste = docs.filter(x => x.type === d.type);
+      // Pièce redéposée après un refus : l'ancienne version refusée ne s'affiche plus (10/12/2026).
+      const liste = docs.filter(x => x.type === d.type && !(x.statut === "REFUSE" && docs.some(y => y.id !== x.id && y.type === x.type && new Date(y.cree_le) > new Date(x.cree_le))));
       // Documents liés à une activité (08/12/2026, Vincent) : d'abord la question oui/non, le justificatif seulement si « oui ».
       if (d.question) {
         if (!modifiable && !liste.length) return "";
