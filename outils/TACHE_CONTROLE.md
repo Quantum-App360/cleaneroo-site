@@ -21,6 +21,10 @@ avec un tableau de bord de suivi (back-office › Pilote › Contrôle automatiq
    enregistrer (message en français) et envoyer sur `main`.
 
 ## Limites connues
-- Le robot de nuit tourne dans un environnement qui n'a pas accès aux fonds de carte : il voit moins de choses sur les cartes que le
-  contrôle lancé depuis la démo (« Contrôle des écrans »), qui reste utile de temps en temps.
+- Le robot de nuit n'a pas accès aux fonds de carte (OpenFreeMap, OpenStreetMap), à Leaflet ni aux adresses de l'IGN. Depuis le 11/12/2026,
+  `controle_ecrans.py` les remplace automatiquement pendant le contrôle (Leaflet récupéré par npm, fond de carte uni, adresses fictives à Fréjus) :
+  les cartes s'affichent avec leurs boutons, épingles et bulles, et leur mise en page et leurs traductions sont contrôlées. Seul le dessin des rues
+  n'est pas vérifié. Si le réseau autorise un jour ces services, les vrais sont utilisés sans rien changer.
+- Pour `tests.html` avec Playwright, remplacer aussi `cdn.jsdelivr.net` par `outils/controle_stub_supabase.js` (`context.route`), sinon la page
+  reste bloquée faute de réseau.
 - Il ne corrige pas l'application Android (elle sera mise au niveau du site plus tard).

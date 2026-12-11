@@ -50,5 +50,22 @@
   "duree": 302,
   "complet": true,
   "corrections": []
+ },
+ {
+  "date": "2026-12-11T09:45:34+00:00",
+  "controles": 912,
+  "problemes": 0,
+  "sains": 912,
+  "parType": {},
+  "parEspace": {},
+  "duree": 371,
+  "complet": true,
+  "corrections": [],
+  "cartesRemplacees": [
+   "fonds de carte OpenFreeMap",
+   "fonds OpenStreetMap",
+   "Leaflet",
+   "adresses IGN"
+  ]
  }
 ]
