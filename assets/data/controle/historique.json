@@ -39,5 +39,16 @@
    "Épingles voisines écartées sur les cartes des logements (Hôtel ou camping, Conciergerie)",
    "Boutons + et − des cartes traduits (« Zoom in » / « Zoom out » en anglais)"
   ]
+ },
+ {
+  "date": "2026-12-11T02:22:44+00:00",
+  "controles": 912,
+  "problemes": 0,
+  "sains": 912,
+  "parType": {},
+  "parEspace": {},
+  "duree": 302,
+  "complet": true,
+  "corrections": []
  }
 ]
