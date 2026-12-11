@@ -357,7 +357,7 @@ function pros() {
   return `<section class="ss-sec" id="ss-tese"><span class="ss-sur">${tr("BIENTÔT : ET POUR LES PROFESSIONNELS")}</span><h2>${tr("Hôtels, campings, conciergeries : le TESE")}</h2>
     <div class="ss-g2"><div class="ss-carte"><p class="ss-lead" style="margin:0">${tr("Le TESE (Titre emploi service entreprise) est le service gratuit de l'Urssaf qui permet à une entreprise d'employer un salarié sans gérer la paie : l'Urssaf établit le bulletin de salaire et calcule les cotisations. Depuis 2026, une entreprise peut l'utiliser pour certains salariés seulement, par exemple un saisonnier.")}</p></div>
       <div class="ss-carte"><ul>
-        <li>${tr("C'est l'entreprise qui vous emploie, avec un contrat de travail écrit (souvent un CDD d'extra ou saisonnier).")}</li>
+        <li>${tr("C'est l'entreprise qui vous emploie, avec un contrat de travail écrit adapté à son activité (CDD d'extra en hôtellerie-restauration, CDD saisonnier ou CDI).")}</li>
         <li>${tr("Vous êtes salarié : salaire, congés payés et protection sociale, sans SIRET.")}</li>
         <li>${tr("Pour l'entreprise :")} ${mer} ${tr("HT de mise en relation, une fois par Cleaner recruté, puis")} ${h} ${tr("HT par heure confirmée.")}</li>
         <li>${tr("Pour vous : rien à payer, jamais.")}</li></ul></div></div>

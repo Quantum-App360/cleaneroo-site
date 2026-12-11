@@ -162,13 +162,25 @@ export async function blocTeseGestion(vue) {
   const { data: t, error } = await supabase.rpc("tese_gestion");
   if (error || !t) { boite.innerHTML = `<h2 class="titre-section">TESE (employeurs professionnels)</h2><p class="petit">${esc(error && /tese_gestion/.test(error.message) ? "La base n'est pas encore à jour : appliquez outils/base-tese.sql." : "Indisponible.")}</p>`; return; }
   const sal = t.salaries || [], pros = t.pros || [];
+  const ouvert = await supabase.rpc("tese_ouvert").then(r => r.data === true, () => false);
   boite.innerHTML = `<h2 class="titre-section">TESE (employeurs professionnels)</h2>
     <p class="muet">Parcours pas encore ouvert : on recueille les intérêts. Frais payés par l'entreprise : ${euros(REGLES.TESE_FRAIS_MER_HT_C)} HT une fois par Cleaner recruté + ${euros(REGLES.TESE_FRAIS_SERVICE_HEURE_HT_C)} HT par heure confirmée. Gratuit pour le salarié. 18 ans minimum. Page publique : <a href="#/emploi-tese">#/emploi-tese</a>.</p>
+    <div class="carte" style="margin:10px 0"><h3 style="margin:0 0 6px">Ouverture du TESE</h3>
+      ${ouvert ? `<p><b>Ouvert.</b> Les salariés sans SIRET ont été prévenus.</p>` : `<p class="petit">À utiliser seulement quand le parcours employeur professionnel est prêt. Le bouton ouvre le TESE et prévient automatiquement, une seule fois, chaque salarié sans SIRET par une notification dans son espace : ceux qui ont accepté le TESE apprennent que des professionnels peuvent les employer, les autres sont invités à l'activer.</p>
+      <button type="button" class="bouton petit-bouton" data-tese-ouvrir>Ouvrir le TESE et prévenir les salariés</button> <span class="petit" data-tese-retour></span>`}</div>
     <div class="cartes-chiffres" style="display:flex;gap:12px;flex-wrap:wrap;margin:10px 0">
       <div class="carte"><b style="font-size:26px">${sal.length}</b><br><span class="petit">salariés d'accord pour le TESE</span></div>
       <div class="carte"><b style="font-size:26px">${t.sans_reponse ?? 0}</b><br><span class="petit">salariés sans réponse</span></div>
       <div class="carte"><b style="font-size:26px">${pros.length}</b><br><span class="petit">professionnels intéressés</span></div></div>
     ${sal.length ? `<h3>Salariés d'accord</h3><table class="tableau-simple"><tr><th>Le</th><th>Nom</th><th>Secteur</th><th>Statut</th></tr>${sal.map(x => `<tr><td>${x.le ? date(x.le) : ""}</td><td><b>${esc(x.prenom || "")} ${esc(x.nom || "")}</b></td><td>${esc(x.code_postal || "")} ${esc(x.ville || "")}</td><td>${esc(STATUTS[x.statut] || x.statut)}</td></tr>`).join("")}</table>` : ""}
     ${pros.length ? `<h3>Professionnels intéressés</h3><table class="tableau-simple"><tr><th>Le</th><th>Établissement</th><th>Contact</th><th>Secteur</th><th>Type</th></tr>${pros.map(x => `<tr><td>${x.le ? date(x.le) : ""}</td><td><b>${esc(x.societe || "")}</b></td><td>${esc(x.prenom || "")} ${esc(x.nom || "")}</td><td>${esc(x.code_postal || "")} ${esc(x.ville || "")}</td><td>${esc({ hotel: "Hôtel", camping: "Camping" }[x.type] || "")}${x.unites ? ` · ${x.unites}` : ""}</td></tr>`).join("")}</table>` : `<p class="petit">Aucun professionnel intéressé pour l'instant.</p>`}`;
+  boite.querySelector("[data-tese-ouvrir]")?.addEventListener("click", async e => {
+    if (!(await confirmer({ titre: "Ouvrir le TESE et prévenir les salariés ?", texte: "Les notifications partent tout de suite à tous les salariés sans SIRET et ne peuvent pas être reprises.", bouton: "Ouvrir et prévenir" }))) return;
+    e.target.disabled = true;
+    const { data, error } = await supabase.rpc("tese_ouvrir");
+    const retour = boite.querySelector("[data-tese-retour]");
+    if (error) { e.target.disabled = false; retour.textContent = "Échec : " + error.message; return; }
+    retour.textContent = data?.deja ? "Le TESE était déjà ouvert." : `TESE ouvert : ${data?.prevenus ?? 0} salarié(s) prévenu(s).`;
+  });
 }
 

@@ -74,3 +74,39 @@ begin
 end $$;
 revoke all on function public.tese_gestion() from public, anon;
 grant execute on function public.tese_gestion() to authenticated;
+
+-- 6. Ouverture du TESE (11/12/2026, demande de Michael) : un bouton du back-office ouvre le TESE et prévient
+-- automatiquement chaque salarié sans SIRET (notification dans son espace), une seule fois.
+create table if not exists public.tese_reglages (
+  id smallint primary key default 1 check (id = 1),
+  ouvert boolean not null default false,
+  ouvert_le timestamptz, ouvert_par uuid, prevenus integer not null default 0);
+insert into public.tese_reglages (id) values (1) on conflict do nothing;
+alter table public.tese_reglages enable row level security;
+
+create or replace function public.tese_ouvert() returns boolean language sql stable security definer set search_path = '' as $$
+  select coalesce((select ouvert from public.tese_reglages where id = 1), false);
+$$;
+grant execute on function public.tese_ouvert() to anon, authenticated;
+
+create or replace function public.tese_ouvrir() returns jsonb language plpgsql security definer set search_path = '' as $$
+declare r record; n int := 0;
+begin
+  if not public.est_admin() then raise exception 'interdit'; end if;
+  if public.tese_ouvert() then return jsonb_build_object('deja', true); end if;
+  update public.tese_reglages set ouvert = true, ouvert_le = now(), ouvert_par = auth.uid() where id = 1;
+  for r in select c.id, c.accepte_tese from public.cesu_profils c where c.statut <> 'RETIRE'
+             and not exists (select 1 from public.notifications x where x.destinataire = c.id and x.reference = 'tese-ouverture') loop
+    perform public.notifier(r.id, 'client', 'info', 'important',
+      case when r.accepte_tese then 'Le TESE est ouvert : des professionnels peuvent vous employer'
+           else 'Nouveau : travaillez aussi pour des professionnels, sans SIRET' end,
+      case when r.accepte_tese then 'Hôtels, campings et conciergeries peuvent maintenant vous employer comme salarié avec le TESE de l''Urssaf. Bulletin de salaire, congés payés, et rien à payer pour vous. Les offres arrivent dans votre espace Emploi CESU.'
+           else 'Hôtels, campings et conciergeries peuvent maintenant vous employer comme salarié avec le TESE de l''Urssaf. Mêmes avantages, rien à payer pour vous. Pour recevoir leurs offres, activez « Employeurs professionnels (TESE) » dans votre espace Emploi CESU.' end,
+      'tese-ouverture');
+    n := n + 1;
+  end loop;
+  update public.tese_reglages set prevenus = n where id = 1;
+  return jsonb_build_object('prevenus', n);
+end $$;
+revoke all on function public.tese_ouvrir() from public, anon;
+grant execute on function public.tese_ouvrir() to authenticated;

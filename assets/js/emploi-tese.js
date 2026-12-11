@@ -61,7 +61,7 @@ function styles() {
 }
 
 const POUR_CLEANER = [
-  ["1", "Salarié de l'entreprise", "L'hôtel, le camping ou la conciergerie vous emploie directement, avec un contrat de travail écrit (souvent un CDD d'extra ou saisonnier)."],
+  ["1", "Salarié de l'entreprise", "L'hôtel, le camping ou la conciergerie vous emploie directement, avec un contrat de travail écrit adapté à son activité (CDD d'extra en hôtellerie-restauration, CDD saisonnier ou CDI)."],
   ["2", "Rien à payer, jamais", "La mise en relation est payée par l'entreprise. Vous recevez votre salaire, sans frais Cleaneroo."],
   ["3", "Bulletin établi par l'Urssaf", "Avec le TESE, l'Urssaf calcule les cotisations et établit votre bulletin de salaire : congés payés, retraite et assurance maladie compris."],
   ["4", "Sans SIRET", "Pas d'entreprise à créer, pas de facture, pas de chiffre d'affaires à déclarer."],
@@ -78,7 +78,7 @@ const COMPARE = [
   ["Employeur", "Un particulier", "Un professionnel (hôtel, camping, conciergerie, entreprise)"],
   ["Lieu de travail", "Le logement du particulier", "Les locaux de l'entreprise ou les logements qu'elle gère"],
   ["Service de l'Urssaf", "Cesu", "TESE"],
-  ["Contrat", "Contrat de travail écrit au-delà de 3 heures par semaine", "Contrat de travail écrit (souvent CDD d'extra ou saisonnier)"],
+  ["Contrat", "Contrat de travail écrit au-delà de 3 heures par semaine", "Contrat de travail écrit, adapté à l'activité de l'entreprise"],
   ["Frais Cleaneroo", "Payés par le particulier", "Payés par l'entreprise, hors taxes"],
   ["Pour le salarié", "Rien à payer", "Rien à payer"],
   ["Âge minimum", "18 ans", "18 ans"],
@@ -90,6 +90,16 @@ const FAQ = [
   ["Combien coûte Cleaneroo à l'entreprise ?", "%MER% hors taxes de mise en relation, une fois par Cleaner recruté, puis %H% hors taxes par heure confirmée. Le salaire et les cotisations sont payés à part, par l'entreprise, via le TESE."],
   ["J'ai déjà un SIRET, est-ce pour moi ?", "Avec un SIRET, vous facturez vos prestations directement sur Cleaneroo. Le TESE est fait pour ceux qui préfèrent être salariés, sans entreprise."],
 ];
+
+const DECLARER = [
+  ["UNE FOIS", "Adhérer au TESE", "Sur letese.urssaf.fr, gratuitement, avec le SIRET de l'entreprise. Vous pouvez le réserver à vos salariés Cleaneroo."],
+  ["AVANT LE PREMIER JOUR", "Déclarer l'embauche dans le TESE", "Saisissez le salarié dans votre espace TESE : la déclaration préalable à l'embauche (DPAE) part automatiquement à l'Urssaf. À faire au plus tôt 8 jours avant, et au plus tard avant la première heure de travail."],
+  ["AVANT LE PREMIER JOUR", "Signer le contrat de travail", "Le TESE vous propose un modèle de contrat, à compléter et à signer avec le salarié."],
+  ["CHAQUE MOIS, AVANT LE 5", "Déclarer les heures du mois", "Recopiez dans le volet social du TESE les heures du mois écoulé. Cleaneroo vous donnera le récapitulatif des heures confirmées, salarié par salarié, prêt à recopier."],
+  ["DANS LES JOURS QUI SUIVENT", "Payer le salaire et remettre le bulletin", "Le TESE calcule le salaire net et établit le bulletin de paie. Vous versez le salaire net au salarié et lui remettez son bulletin."],
+  ["LE 15 DU MOIS", "Cotisations prélevées", "L'Urssaf prélève les cotisations et l'impôt à la source sur le compte de l'entreprise. Rien d'autre à déclarer pour ces salariés."],
+];
+const PIECES_SALARIE = ["Une pièce d'identité", "Votre numéro de sécurité sociale", "Votre RIB, pour le versement du salaire", "Votre titre de séjour autorisant à travailler, si vous n'êtes pas citoyen européen"];
 
 const titreSec = (sur, titre, id = "") => `<span class="ss-sur"${id ? ` id="${id}"` : ""}>${tr(sur)}</span><h2>${tr(titre)}</h2>`;
 
@@ -125,6 +135,18 @@ function pro() {
         <p class="ss-lead" data-te-detail style="font-size:15px"></p>
         <p class="ss-lead" style="font-size:14px">${tr("Le salaire et les cotisations sont payés à part, par l'entreprise, via le TESE. Le salarié ne paie rien.")}</p></div></div></div>
     <div class="te-choix" data-tese-choix data-mode="pro"></div></section>`;
+}
+
+function declarer() {
+  return `<section class="ss-sec">${titreSec("PAS À PAS", "Comment déclarer avec le TESE")}
+    <p class="ss-lead">${tr("Cleaneroo ne fait pas les déclarations à la place de l'entreprise : c'est l'employeur qui déclare, dans son espace TESE. Voici le chemin, du premier jour à chaque fin de mois.")}</p>
+    <div class="te-g3">${DECLARER.map(([quand, t, d], k) => `<div class="ss-carte te-carte"><span class="te-num">${k + 1}</span> <span class="ss-sur" style="display:inline;margin-left:8px;color:#F5C451">${tr(quand)}</span><h3>${tr(t)}</h3><p>${tr(d)}</p></div>`).join("")}</div>
+    <div class="ss-g2"><div class="ss-carte"><h3 style="font-size:20px">${tr("Ce que le TESE ne fait pas")}</h3>
+        <p class="ss-lead" style="font-size:16px">${tr("L'adhésion à un service de santé au travail reste obligatoire pour l'employeur, comme la mutuelle d'entreprise lorsque la convention collective la prévoit. Votre expert-comptable ou l'Urssaf peuvent vous guider.")}</p></div>
+      <div class="ss-carte"><h3 style="font-size:20px">${tr("Pour vous, Cleaner : à donner à votre employeur")}</h3>
+        <ul>${PIECES_SALARIE.map(x => `<li>${tr(x)}</li>`).join("")}</ul>
+        <p class="ss-lead" style="font-size:15px">${tr("Ces documents vont à votre employeur, pas à Cleaneroo. Cleaneroo ne vous demandera jamais votre numéro de sécurité sociale ni vos coordonnées bancaires. Rien de plus à envoyer à Cleaneroo : votre profil Emploi sans SIRET suffit.")}</p></div></div>
+    <p style="margin-top:18px"><a class="te-btn2" href="${esc(R.TESE_URL)}" target="_blank" rel="noopener">${tr("Ouvrir le site officiel du TESE")} ↗</a></p></section>`;
 }
 
 function comparatif() {
@@ -210,7 +232,7 @@ export async function brancherChoixTese(racine) {
 /** Route #/emploi-tese. */
 export async function pageEmploiTese(vue) {
   styles();
-  vue.innerHTML = `<div class="ss" lang="${esc(langue)}"><div class="ss-in">${heros()}${cleaner()}${pro()}${comparatif()}${faq()}${final()}</div></div>`;
+  vue.innerHTML = `<div class="ss" lang="${esc(langue)}"><div class="ss-in">${heros()}${cleaner()}${pro()}${declarer()}${comparatif()}${faq()}${final()}</div></div>`;
   traduire(vue);
   vue.querySelectorAll("[data-aller]").forEach(b => b.onclick = () => document.getElementById(b.dataset.aller)?.scrollIntoView({ behavior: "smooth", block: "start" }));
   const h = vue.querySelector("#te-h"), s = vue.querySelector("#te-s");
