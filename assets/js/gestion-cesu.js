@@ -3,7 +3,7 @@
 // comptes testeurs de l'aperçu, profils de salariés à valider (décision humaine ; refus et retrait motivés), signalements.
 // Aucune sanction automatique sur un salarié. Fonctions serveur : outils/base-cesu.sql.
 import { supabase, lienDocument, deciderDocument } from "./donnees.js";
-import { euros } from "./regles.js";
+import { euros, REGLES } from "./regles.js";
 import { CESU_AVANT_ACTIVER, ecartsReglages } from "./cesu.js";
 import { confirmer, demanderMotif, annoncer } from "./gestion-dialogue.js";   // fenêtres maison du back-office (07/12/2026)
 
@@ -67,7 +67,9 @@ export async function ecranCesu(vue, titre, rebrancher = () => {}) {
       ${ecarts.length ? `<br><b class="erreur">Différents de regles.js : ${esc(ecarts.join(", "))}.</b>` : "<br>Identiques à regles.js."} Modification depuis cet écran : prochaine étape.</p></div>
     <h2 class="titre-section">Signalements ouverts</h2>
     ${(g.signalements || []).length ? `<ul>${g.signalements.map(s => `<li>${date(s.cree_le)} · <b>${esc(SIGNALEMENTS[s.type] || s.type)}</b> · ${esc(s.texte)}</li>`).join("")}</ul>` : `<p class="petit">Aucun signalement.</p>`}
-    <p class="petit muet">Offres publiées : ${g.compteurs?.offres ?? 0} · contrats en cours : ${g.compteurs?.contrats ?? 0} · déclarations en retard : ${g.compteurs?.retards ?? 0}.</p>`;
+    <p class="petit muet">Offres publiées : ${g.compteurs?.offres ?? 0} · contrats en cours : ${g.compteurs?.contrats ?? 0} · déclarations en retard : ${g.compteurs?.retards ?? 0}.</p>
+    <div data-tese-gestion></div>`;
+  blocTeseGestion(vue).catch(() => {});
   const recharger = () => ecranCesu(vue, titre, rebrancher);
   vue.querySelectorAll("[data-etat]").forEach(b => b.onclick = async () => {
     if (b.dataset.etat === g.etat) return;
@@ -153,3 +155,20 @@ export async function ficheSalarie(boite, id) {
   });
   boite.scrollIntoView({ behavior: "smooth", block: "start" });
 }
+
+/* TESE (11/12/2026) : même onglet que le CESU. Salariés d'accord pour un employeur professionnel, professionnels intéressés. */
+export async function blocTeseGestion(vue) {
+  const boite = vue.querySelector("[data-tese-gestion]"); if (!boite) return;
+  const { data: t, error } = await supabase.rpc("tese_gestion");
+  if (error || !t) { boite.innerHTML = `<h2 class="titre-section">TESE (employeurs professionnels)</h2><p class="petit">${esc(error && /tese_gestion/.test(error.message) ? "La base n'est pas encore à jour : appliquez outils/base-tese.sql." : "Indisponible.")}</p>`; return; }
+  const sal = t.salaries || [], pros = t.pros || [];
+  boite.innerHTML = `<h2 class="titre-section">TESE (employeurs professionnels)</h2>
+    <p class="muet">Parcours pas encore ouvert : on recueille les intérêts. Frais payés par l'entreprise : ${euros(REGLES.TESE_FRAIS_MER_HT_C)} HT une fois par Cleaner recruté + ${euros(REGLES.TESE_FRAIS_SERVICE_HEURE_HT_C)} HT par heure confirmée. Gratuit pour le salarié. 18 ans minimum. Page publique : <a href="#/emploi-tese">#/emploi-tese</a>.</p>
+    <div class="cartes-chiffres" style="display:flex;gap:12px;flex-wrap:wrap;margin:10px 0">
+      <div class="carte"><b style="font-size:26px">${sal.length}</b><br><span class="petit">salariés d'accord pour le TESE</span></div>
+      <div class="carte"><b style="font-size:26px">${t.sans_reponse ?? 0}</b><br><span class="petit">salariés sans réponse</span></div>
+      <div class="carte"><b style="font-size:26px">${pros.length}</b><br><span class="petit">professionnels intéressés</span></div></div>
+    ${sal.length ? `<h3>Salariés d'accord</h3><table class="tableau-simple"><tr><th>Le</th><th>Nom</th><th>Secteur</th><th>Statut</th></tr>${sal.map(x => `<tr><td>${x.le ? date(x.le) : ""}</td><td><b>${esc(x.prenom || "")} ${esc(x.nom || "")}</b></td><td>${esc(x.code_postal || "")} ${esc(x.ville || "")}</td><td>${esc(STATUTS[x.statut] || x.statut)}</td></tr>`).join("")}</table>` : ""}
+    ${pros.length ? `<h3>Professionnels intéressés</h3><table class="tableau-simple"><tr><th>Le</th><th>Établissement</th><th>Contact</th><th>Secteur</th><th>Type</th></tr>${pros.map(x => `<tr><td>${x.le ? date(x.le) : ""}</td><td><b>${esc(x.societe || "")}</b></td><td>${esc(x.prenom || "")} ${esc(x.nom || "")}</td><td>${esc(x.code_postal || "")} ${esc(x.ville || "")}</td><td>${esc({ hotel: "Hôtel", camping: "Camping" }[x.type] || "")}${x.unites ? ` · ${x.unites}` : ""}</td></tr>`).join("")}</table>` : `<p class="petit">Aucun professionnel intéressé pour l'instant.</p>`}`;
+}
+

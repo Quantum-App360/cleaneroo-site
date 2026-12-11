@@ -805,7 +805,7 @@ async function afficherPage() {
     traduire(barre);
   }
   try { document.body.classList.toggle("visiteur", !localStorage.getItem("cleaneroo-moi")); } catch { /* rien */ }   // barre du bas « Je m'inscris » (01/12/2026)
-  document.body.classList.toggle("sans-rappel", route === "sans-siret" || route === "reserver" || route === "estimer" || route === "messages" || (route === "devenir-cleaneur" && (param === "inscription" || param === "cesu")) || route === "emploi-cesu");
+  document.body.classList.toggle("sans-rappel", route === "sans-siret" || route === "reserver" || route === "estimer" || route === "messages" || (route === "devenir-cleaneur" && (param === "inscription" || param === "cesu")) || route === "emploi-cesu" || route === "emploi-tese");
   // Pages d'inscription et de connexion (06/12/2026) : pas de barre « Être rappelé » en bas du téléphone, qui gênait la saisie ;
   // le bouton reste dans la barre du haut (icône téléphone sur mobile, bouton sur ordinateur).
   document.body.classList.toggle("sans-barre-rappel", route === "compte" || route === "inscription");
@@ -825,6 +825,7 @@ async function afficherPage() {
   // Inscription des Cleaners (01/12/2026) : page en 3 étapes (entreprise, vous, compte), inscription-cleaner.js.
   if (route === "devenir-cleaneur" && param === "inscription") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageInscriptionCleaner } = await import("./inscription-cleaner.js"); await pageInscriptionCleaner(vue, chemin.split("/")[2] || ""); return; }
   if (route === "sans-siret") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageSansSiret } = await import("./sans-siret.js"); await pageSansSiret(vue); return; }
+  if (route === "emploi-tese") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageEmploiTese } = await import("./emploi-tese.js"); await pageEmploiTese(vue); return; }
   if (route === "emploi-cesu") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageEmploiCesu } = await import("./emploi-cesu.js"); await pageEmploiCesu(vue, param || ""); return; }
   if (route === "creer-micro-entreprise") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageMicro } = await import("./micro-entreprise.js"); await pageMicro(vue); return; }
   if (route === "aide") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageAssistant } = await import("./assistant.js"); await pageAssistant(vue, param); return; }

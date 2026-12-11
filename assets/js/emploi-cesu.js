@@ -325,6 +325,7 @@ async function ecranAccueil(vue, d) {
           ${o.debut_souhaite ? ` · ${tr("à partir du")} ${dateAn(o.debut_souhaite)}` : ""}</p>
           <p class="petit muet">${tr(o.deja_candidat ? "Candidature envoyée." : "Les candidatures ouvrent à la prochaine étape de l'aperçu.")}</p></div>`).join("")}</div>`
       : `<p class="petit">${tr("Aucune offre près de chez vous pour l'instant.")}</p>`}
+    <div data-tese-choix></div>
     <h2 class="titre-section">${icone("equipe", { tuile: true })}${tr("Mes employeurs")}</h2>
     ${contrats.length ? contrats.map(c => `<div class="carte"><b>${esc(c.employeur || "")}</b> · ${heures(c.minutes_semaine)} ${tr(c.rythme === "quinzaine" ? "une semaine sur deux" : "par semaine")} · ${euros(c.salaire_net_c)} ${tr("net par heure")}
         ${c.fin_essai ? `<p class="petit">${tr("Fin de la période d'essai :")} ${dateAn(c.fin_essai)}</p>` : ""}</div>`).join("") : `<p class="petit">${tr("Aucun employeur pour l'instant.")}</p>`}
@@ -334,6 +335,7 @@ async function ecranAccueil(vue, d) {
   </div></section>`;
   traduire(vue);
   brancherSalaires(vue, d);
+  import("./emploi-tese.js").then(m => m.brancherChoixTese(vue)).catch(() => {});
 }
 
 function blocSalaires(d) {
@@ -399,6 +401,8 @@ function ecranCompte(vue, d) {
 // par le déclencheur apres_inscription_zcesu, qui refait les contrôles. Jamais de numéro de sécurité sociale, d'IBAN ni de nationalité.
 const RAYONS_CESU = [5, 10, 15, 20, 30, 50];
 const emailJetableCesu = e => /@(yopmail|mailinator|guerrillamail|10minutemail|trashmail|tempmail|temp-mail|jetable|maildrop|getnada|dispostable)\./i.test(e);
+const teseDemande = () => { try { return sessionStorage.getItem("cleaneroo-tese-cleaner") === "1"; } catch { return false; } };
+
 function formulairePreinscription(vue) {
   window.scrollTo(0, 0);
   vue.innerHTML = `<section class="bloc"><div class="etroit">${bandeauApercu()}<h1>${tr("Inscription Emploi CESU")}</h1><div class="trait-corail"></div>
@@ -415,6 +419,7 @@ function formulairePreinscription(vue) {
         <div class="pastilles-km">${RAYONS_CESU.map(k => `<label><input type="radio" name="rayon" value="${k}"${k === 15 ? " checked" : ""}><span>${k} km</span></label>`).join("")}</div>
         <p class="petit">${tr("autour de chez moi.")}</p></fieldset>
       <label class="case"><input type="checkbox" name="majeur" required> <span>${tr("J'ai 18 ans ou plus.")}</span></label>
+      <label class="case"><input type="checkbox" name="tese"${teseDemande() ? " checked" : ""}> <span>${tr("J'accepte aussi d'être employé par des professionnels (hôtels, campings, conciergeries) avec le TESE, dès son ouverture.")} <a href="#/emploi-tese">${tr("En savoir plus")}</a></span></label>
       <label class="case"><input type="checkbox" name="charte" required> <span>${tr("J'accepte la charte du salarié CESU :")}</span></label>
       <ol class="cesu-charte-courte">${CESU_CHARTE.map(l => `<li>${tr(l)}</li>`).join("")}</ol>
       <p class="erreur" data-erreur hidden></p>
@@ -445,7 +450,7 @@ function formulairePreinscription(vue) {
     try {
       const r = await creerCompte({ email: v("email"), mdp: f.mdp.value, statuts: ["particulier"], prenom: v("prenom"), nom: v("nom"), telephone: tel,
         codePostal: v("cp"), ville: pos?.ville || v("ville"), redirection: "emploi-cesu",
-        cesu: { code_postal: v("cp"), ville: pos?.ville || v("ville"), lat: pos?.lat ?? null, lon: pos?.lon ?? null, rayon_km: rayon, majeur: true, charte: REGLES.CESU_VERSION_CHARTE } });
+        cesu: { code_postal: v("cp"), ville: pos?.ville || v("ville"), lat: pos?.lat ?? null, lon: pos?.lon ?? null, rayon_km: rayon, majeur: true, charte: REGLES.CESU_VERSION_CHARTE, tese: !!f.tese.checked } });
       const { ecranConfirmerEmail } = await import("./compte.js");
       if (r === "connecte") { location.hash = "#/emploi-cesu"; return; }
       if (r === "existe") { b.disabled = false; return dire("Cette adresse e-mail a déjà un compte Cleaneroo : connectez-vous, puis ouvrez l'espace Emploi CESU."); }

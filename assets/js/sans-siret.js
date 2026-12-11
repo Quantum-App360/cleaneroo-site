@@ -43,6 +43,8 @@ const hMax = () => minutesMax() / 60;
 const heuresSemaine = () => S.mode === 1 ? Math.max(1, Math.ceil(S.objC * 12 / (S.netC * 52))) : S.h;
 const pill = on => `ss-pill${on ? " on" : ""}`;
 
+export function stylesSansSiret() { styles(); }
+
 function styles() {
   if (document.getElementById("styles-sans-siret")) return;
   const s = document.createElement("style"); s.id = "styles-sans-siret";
@@ -335,7 +337,7 @@ function questions() {
 }
 
 function comparatif() {
-  const A = ["Aucun SIRET, aucune démarche d'entreprise", "Salaire, congés payés et protection sociale de salarié", "Uniquement chez des particuliers, pour leur logement", "Votre employeur vous déclare : rien à calculer", "Idéal pour un complément de revenu"];
+  const A = ["Aucun SIRET, aucune démarche d'entreprise", "Salaire, congés payés et protection sociale de salarié", "Chez des particuliers (CESU), et bientôt chez des professionnels (TESE)", "Votre employeur vous déclare : rien à calculer", "Idéal pour un complément de revenu"];
   const B = ["Tous les clients : conciergeries, hôtels, entreprises", "Vous facturez au prix affiché, payé chaque vendredi", "Crédit d'impôt pour vos clients si vous êtes déclaré « services à la personne »", "Vous déclarez votre chiffre d'affaires et payez vos cotisations", "Idéal pour en faire une vraie activité"];
   return `<section class="ss-sec"><h2>${tr("Salarié CESU ou micro-entreprise : lequel me convient ?")}</h2>
     <div class="ss-g2"><div class="ss-carte ss-comp" style="border-color:rgba(124,227,193,.5)"><span class="ss-sur">${tr("POUR COMMENCER")}</span><h3 style="font-size:28px">${tr("Salarié CESU")}</h3><ul>${A.map(x => `<li>${tr(x)}</li>`).join("")}</ul></div>
@@ -348,6 +350,19 @@ function employeur() {
     <div><span class="ss-sur">${tr("ET POUR LE PARTICULIER QUI VOUS EMPLOIE")}</span><h2>${tr("Moitié prix grâce au crédit d'impôt")}</h2>
       <p class="ss-lead" style="color:var(--doux)">${tr("Chaque mois, il valide vos heures ; la déclaration part alors à l'Urssaf service Cesu, qui calcule les cotisations et vous envoie votre bulletin. La moitié de ce que coûte l'emploi lui revient en crédit d'impôt, dans les limites prévues par la loi. Au-delà de 3 heures par semaine en moyenne sur 4 semaines, un contrat de travail écrit est obligatoire.")}</p>
       <p class="ss-lead" style="color:var(--doux)">${tr("C'est lui, l'employeur : il signe le contrat de travail avec vous et valide vos heures. Cleaneroo met en relation et facilite les démarches, sans jamais être l'employeur.")}</p></div></div></section>`;
+}
+
+function pros() {
+  const mer = euros(REGLES.TESE_FRAIS_MER_HT_C), h = euros(REGLES.TESE_FRAIS_SERVICE_HEURE_HT_C);
+  return `<section class="ss-sec" id="ss-tese"><span class="ss-sur">${tr("BIENTÔT : ET POUR LES PROFESSIONNELS")}</span><h2>${tr("Hôtels, campings, conciergeries : le TESE")}</h2>
+    <div class="ss-g2"><div class="ss-carte"><p class="ss-lead" style="margin:0">${tr("Le TESE (Titre emploi service entreprise) est le service gratuit de l'Urssaf qui permet à une entreprise d'employer un salarié sans gérer la paie : l'Urssaf établit le bulletin de salaire et calcule les cotisations. Depuis 2026, une entreprise peut l'utiliser pour certains salariés seulement, par exemple un saisonnier.")}</p></div>
+      <div class="ss-carte"><ul>
+        <li>${tr("C'est l'entreprise qui vous emploie, avec un contrat de travail écrit (souvent un CDD d'extra ou saisonnier).")}</li>
+        <li>${tr("Vous êtes salarié : salaire, congés payés et protection sociale, sans SIRET.")}</li>
+        <li>${tr("Pour l'entreprise :")} ${mer} ${tr("HT de mise en relation, une fois par Cleaner recruté, puis")} ${h} ${tr("HT par heure confirmée.")}</li>
+        <li>${tr("Pour vous : rien à payer, jamais.")}</li></ul></div></div>
+    <p class="ss-lead">${tr("Ce parcours ouvrira sur Cleaneroo après celui des particuliers. Pré-inscrivez-vous dès maintenant : vous serez prévenu. Cleaneroo met en relation et n'est jamais l'employeur.")}</p>
+    <p style="margin-top:20px"><a class="ss-btn" href="#/emploi-tese">${tr("Découvrir l'espace TESE")}</a></p></section>`;
 }
 
 function final() {
@@ -369,7 +384,7 @@ function rendre(vue) {
   const y = window.scrollY;
   vue.innerHTML = `<div class="ss${S.facile ? " facile" : ""}" lang="${esc(langue)}"><div class="ss-in">${heros()}</div>
     <div class="ss-defile" aria-hidden="true"><div>${[...DEFILE, ...DEFILE].map(x => `<span>${tr(x)}</span>`).join("")}</div></div>
-    <div class="ss-in">${roles()}${acces()}${parcours()}${simulateur()}${planning()}${proches()}${bulletin()}${contrat()}${questions()}${comparatif()}${employeur()}${final()}</div></div>`;
+    <div class="ss-in">${roles()}${acces()}${parcours()}${simulateur()}${planning()}${proches()}${bulletin()}${contrat()}${questions()}${comparatif()}${employeur()}${pros()}${final()}</div></div>`;
   traduire(vue);
   window.scrollTo(0, y);
   brancher(vue);

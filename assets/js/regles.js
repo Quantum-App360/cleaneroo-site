@@ -372,7 +372,13 @@ export const REGLES = {
   CESU_FRAIS_MER_C: 4900,                // mise en relation, une fois par offre
   CESU_FRAIS_MER_MOMENT: "entretien",    // "entretien" ou "contrat"
   CESU_FRAIS_SERVICE_HEURE_C: 200,       // par heure confirmée
-  CESU_FRAIS_ELIGIBLES_CREDIT: false,    // vrai seulement si la société est déclarée « services à la personne »
+  CESU_FRAIS_ELIGIBLES_CREDIT: false,
+  // TESE (Titre emploi service entreprise, Urssaf) : un professionnel (hôtel, camping, conciergerie) emploie le Cleaner
+  // sans SIRET. Frais payés par l'entreprise, hors taxes (décision de Michael, 11/12/2026). Le Cleaner ne paie jamais.
+  TESE_OUVERT: false,                    // parcours pro pas encore ouvert : la page dit « bientôt »
+  TESE_FRAIS_MER_HT_C: 7900,             // mise en relation, une fois par Cleaner recruté
+  TESE_FRAIS_SERVICE_HEURE_HT_C: 300,    // par heure confirmée
+  TESE_URL: "https://www.letese.urssaf.fr",    // vrai seulement si la société est déclarée « services à la personne »
   CESU_VERSION_CONDITIONS: "cesu-employeur-2026-12-a",
   CESU_VERSION_CHARTE: "cesu-salarie-2026-12-a",
   CESU_VERSION_CONTRAT: "cesu-cdi-2026-12-a",

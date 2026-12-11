@@ -133,7 +133,7 @@ let onglet = "accueil";
 
 /** Rubriques du back-office : identifiant, nom, icône. */
 const RUBRIQUES_BO = [["prelancement", "Préparation du lancement", "equipe"], ["villes-ouverture", "Carte d'ouverture", "position"], ["conformite", "Dossier de conformité", "garantie"],
-  ["parrainage", "Parrainage", "coeur"], ["reponses", "Réponses toutes prêtes", "message"], ["controle-auto", "Contrôle automatique", "recherche"], ["ouverture", "Ouverture des réservations", "cle"], ["demandes", "Demandes", "calendrier"], ["inscriptions", "Formulaires et rappels", "avis"], ["dossiers", "Dossiers Cleaners", "cleaneurs"], ["carte", "Carte des Cleaners", "position"], ["cesu", "Salariés CESU", "document"],
+  ["parrainage", "Parrainage", "coeur"], ["reponses", "Réponses toutes prêtes", "message"], ["controle-auto", "Contrôle automatique", "recherche"], ["ouverture", "Ouverture des réservations", "cle"], ["demandes", "Demandes", "calendrier"], ["inscriptions", "Formulaires et rappels", "avis"], ["dossiers", "Dossiers Cleaners", "cleaneurs"], ["carte", "Carte des Cleaners", "position"], ["cesu", "Emploi sans SIRET (CESU et TESE)", "document"],
   ["litiges", "Litiges", "garantie"], ["controle", "Selfies et avertissements", "photo"], ["support", "Support", "telephone"], ["secteurs", "Villes où recruter", "position"], ["zones", "Zones et partenaires", "position"], ["risques", "Risques de contournement", "garantie"], ["visites", "Visites", "instantane"], ["ia", "Cleaneroo AI", "instantane"], ["tarifs", "Tarifs", "paiement"], ["connexions", "Connexions logiciels", "logement"], ["comptes", "Tous les comptes", "equipe"], ["notifications", "Notifications", "cloche"], ["moncompte", "Mon compte", "equipe"],
   ["corriger", "À corriger (démo)", "document"], ["pilote", "Pilote et agents", "instantane"]];
 /** Menu du haut (2 décembre 2026) : 5 groupes ; le menu de gauche liste les rubriques du groupe ouvert. */
@@ -208,7 +208,7 @@ const DESCRIPTIONS = {
   carte: "Où sont les Cleaners et la zone que chacun couvre.",
   secteurs: "Les villes où des clients attendent un Cleaner : où recruter d'abord.",
   controle: "Les photos du jour à comparer à la pièce d'identité, et les avertissements (au 3e : banni).",
-  cesu: "Les salariés à domicile (CESU) : vérifier, valider, régler le service.",
+  cesu: "Emploi sans SIRET : salariés CESU (chez les particuliers) et TESE (chez les professionnels) : vérifier, valider, régler le service.",
   comptes: "Tous les comptes du site. Cliquez une ligne pour ouvrir la fiche : demandes, logements, messages.",
   inscriptions: "Les formulaires remplis sans compte : demandes de rappel, liste d'attente.",
   zones: "Les zones où l'on démarche, et les partenaires.", visites: "La fréquentation du site.",

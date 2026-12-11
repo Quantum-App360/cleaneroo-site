@@ -269,6 +269,8 @@ export async function creerCompte({ email, mdp, statuts, prenom, nom, societe = 
       // Inscription conciergerie ou SCI (03/12/2026) : lue par le déclencheur apres_inscription_zpro (outils/base-inscription-conciergerie-sci.sql).
       ...(proType ? { pro_type: proType, pro_biens: proBiens } : {}),
       ...(hotellerieType ? { hotellerie_type: hotellerieType, hotellerie_unites: hotellerieUnites } : {}),
+      // Emploi TESE (11/12/2026) : un pro venu de l'espace TESE souhaite employer un Cleaner sans SIRET ; lu par apres_inscription_ztese.
+      ...((() => { try { return sessionStorage.getItem("cleaneroo-tese-pro") === "1" && st.some(x => x !== "cleaneur" && x !== "particulier"); } catch { return false; } })() ? { tese_interesse: "true" } : {}),
       role: st.includes("cleaneur") ? "cleaneur" : "client", espace: st.includes("pro") ? "pro" : st.includes("entreprise") ? "entreprise" : "particulier" }, emailRedirectTo: retour(redirection) } });
   if (error) throw new Error(error.message);
   // Adresse déjà inscrite (par e-mail ou avec Google) : Supabase ne renvoie pas d'erreur et n'envoie AUCUN e-mail (protection
