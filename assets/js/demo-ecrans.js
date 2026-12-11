@@ -1,6 +1,6 @@
 // Pilote de démo (3 décembre 2026, partie 1) : les 7 espaces et la liste de leurs écrans.
 // Les écrans viennent des vrais menus de l'application (menu-lateral.js : entreesMenu et entreesSecondaires) : quand un onglet
-// est ajouté à un espace, il apparaît ici tout seul. Seul l'espace Salarié CESU, qui n'a pas de menu d'espace, a sa liste ici.
+// est ajouté à un espace, il apparaît ici tout seul. Seul l'espace Salarié sans SIRET (CESU et TESE), qui n'a pas de menu d'espace, a sa liste ici.
 import { entreesMenu, entreesSecondaires } from "./menu-lateral.js";
 
 /** Les 7 espaces de la démo, dans l'ordre du sommaire. type = type de démo (demo.js), menu = espace des menus de l'app. */
@@ -19,8 +19,8 @@ export const ESPACES_DEMO = [
     phrase: "Pour le Cleaner à son compte, qui choisit ses missions et les réalise." },
   { type: "societe", nom: "Société de nettoyage", menu: "cleaneur", societe: true, cote: "cleaner", icone: "equipe", couleur: "#7A5CF0",
     phrase: "Pour la société de nettoyage qui gère ses salariés et leurs missions." },
-  { type: "cesu", nom: "Salarié CESU", menu: null, cote: "cleaner", icone: "document", couleur: "#C2452A",
-    phrase: "Pour la personne employée directement par des particuliers et payée en CESU." },
+  { type: "cesu", nom: "Salarié sans SIRET (CESU et TESE)", menu: null, cote: "cleaner", icone: "document", couleur: "#C2452A",
+    phrase: "Pour la personne employée sans SIRET : par des particuliers (CESU) ou par des professionnels (TESE)." },
 ];
 export const espaceDemo = type => ESPACES_DEMO.find(e => e.type === type) || ESPACES_DEMO[0];
 
@@ -33,6 +33,7 @@ export const photoEspace = (type, petite = true) => type === "visiteur" ? `/asse
 /** Espace Salarié CESU : pas de menu d'espace dans l'app, ses écrans sont listés ici (routes de emploi-cesu.js). */
 const ECRANS_CESU = [["#/emploi-cesu", "Mon espace Emploi CESU", "logement"], ["#/emploi-cesu/profil", "Mon profil d'emploi", "cleaneurs"],
   ["#/emploi-cesu/compte", "Mon compte", "equipe"], ["#/devenir-cleaneur/cesu", "Présentation de l'emploi CESU", "document"],
+  ["#/emploi-tese", "Espace Emploi TESE (employeurs professionnels)", "lit"], ["#/sans-siret", "Pas de SIRET ? (CESU et TESE)", "document"],
   ["#/messages", "Messages", "message"], ["#/notifications", "Notifications", "cloche"], ["#/aide", "Aide et assistance", "message"]];
 
 /** Visiteur pas connecté : les pages publiques (routes de app.js et liens de l'en-tête, entete.js). */

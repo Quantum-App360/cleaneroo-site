@@ -692,17 +692,6 @@
    "niveau": "standard",
    "titre": "Votre identité est vérifiée",
    "texte": "Votre employeur peut vous attribuer des missions."
-  },
-  {
-   "id": "n64",
-   "source": "outils/base-tese.sql",
-   "fonction": "tese_ouvrir",
-   "moment": "",
-   "espace": "client",
-   "type": "info",
-   "niveau": "important",
-   "titre": "Le TESE est ouvert : des professionnels peuvent vous employer",
-   "texte": "Hôtels, campings et conciergeries peuvent maintenant vous employer comme salarié avec le TESE de l'Urssaf. Bulletin de salaire, congés payés, et rien à payer pour vous. Les offres arrivent dans votre espace Emploi CESU."
   }
  ],
  "emails": [

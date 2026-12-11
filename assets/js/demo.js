@@ -28,7 +28,7 @@ export const DEMO_TYPES = {
   pro: { nom: "Conciergerie ou SCI", espace: "pro", role: "client", accueil: "#/compte/pro" },
   cleaneur: { nom: "Cleaner indépendant", espace: "cleaneur", role: "cleaneur", accueil: "#/compte/cleaneur" },
   societe: { nom: "Société de nettoyage", espace: "cleaneur", role: "cleaneur", accueil: "#/compte/cleaneur" },
-  cesu: { nom: "Salarié(e) CESU", espace: "particulier", role: "client", accueil: "#/emploi-cesu" },
+  cesu: { nom: "Salarié(e) sans SIRET (CESU et TESE)", espace: "particulier", role: "client", accueil: "#/emploi-cesu" },
   // Partie 2 (03/12/2026) : back-office fictif du pilote (gestion.html?demo=admin), pour suivre une réservation de tous les côtés.
   admin: { nom: "Back-office", espace: "admin", role: "admin", accueil: "" },
   // 04/12/2026 : visiteur pas connecté (accueil public, prestations, inscription), dans la démo et le contrôle des écrans.
@@ -278,6 +278,10 @@ export function clientDemo() {
     cesu_mon_espace: DEMO === "cesu" ? { profil: { statut: { nouveau: "INCOMPLET", verification: "EN_VERIFICATION", probleme: "RETIRE" }[S] || "VALIDE",
       motif: S === "probleme" ? "Profil retiré après un signalement : contactez le support." : "", code_postal: "05000", ville: "Gap", rayon_km: 15, creneaux: {}, taches: S === "nouveau" ? [] : ["menage", "repassage"],
       experience_ans: 2, presentation: S === "nouveau" ? "" : "Sérieuse et discrète, j'aime le travail bien fait." }, charte: "cesu-salarie-2026-12-a", identite: null, plancher_net_c: 1090, contrats: [], mois: [], recommandations: [] } : null,
+    // Emploi TESE (11/12/2026) : le salarié de démo a accepté les employeurs professionnels ; parcours pas encore ouvert.
+    tese_mes_choix: DEMO === "cesu" ? { salarie: true, a_profil_cesu: true, pro: false } : DEMO === "hotellerie" ? { salarie: null, a_profil_cesu: false, pro: true } : { salarie: null, a_profil_cesu: false, pro: false },
+    tese_ouvert: false,
+    tese_choix_salarie: "ok", tese_choix_pro: "ok",
     cesu_offres_proches: DEMO === "cesu" && S === "volume" ? [["Gap", "05000", 3, 240], ["Chorges", "05230", 14, 180], ["Embrun", "05200", 27, 300]].map(([ville, code_postal, km, minutes_semaine], i) =>
       ({ id: `demo-o${i + 1}`, ville, code_postal, km, minutes_semaine, rythme: "semaine", salaire_propose_c: 1250, creneaux: { lun: ["matin"] }, taches: ["menage"] })) : [],
     mes_avertissements: S === "probleme" && cleaner ? { banni: true, nombre: 3, maximum: 2 } : { banni: false, nombre: 0 },
@@ -362,6 +366,8 @@ export function clientDemo() {
       { ville: "Briançon", code_postal: "05100", lat: 44.8986, lon: 6.6436, attente: 2, clients: 1, formulaires: 1, cesu: 0, valides: 0, en_cours: 1, prevenue_le: null },
       { ville: "Embrun", code_postal: "05200", lat: 44.5636, lon: 6.4953, attente: 1, clients: 2, formulaires: 0, cesu: 1, valides: 1, en_cours: 0, prevenue_le: null },
       { ville: "Tallard", code_postal: "05130", lat: 44.4622, lon: 6.0547, attente: 0, clients: 0, formulaires: 0, cesu: 0, valides: 1, en_cours: 0, prevenue_le: null }] : [],
+    tese_gestion: () => DEMO === "admin" ? { salaries: [{ id: "demo-cesu-nora", prenom: "Nora", nom: "B.", ville: "Gap", code_postal: "05000", statut: "EN_VERIFICATION", le: jour(0, 15) }],
+      pros: [{ id: "demo-hotel", prenom: "Julie", nom: "M.", societe: "Hôtel du Lac (démo)", ville: "Embrun", code_postal: "05200", type: "hotel", unites: 24, le: jour(0, 16) }], sans_reponse: 2 } : null,
     admin_anomalies: () => DEMO === "admin" ? { sans_cleaneur: 1, frais_en_attente: 1, cesu_a_confirmer: 1, cesu_desaccords: 0, cesu_mois_retard: 0,
       telephones_doubles: [{ telephone: "4521", n: 2 }], annulations_repetees: 0, rc_pro_expirees: 0, seuil_proches: 1 } : null,
     admin_parrainage: () => DEMO === "admin" ? { par_statut: { en_attente: 3, recompense: 2 }, par_type: { client: 3, cleaneur: 2 }, trente_jours: 4, ambassadeurs: 0, avantages_actifs: 9,
