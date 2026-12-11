@@ -1,0 +1,26 @@
+{
+ "maj": "2026-12-11",
+ "explication": "Mémoire du robot de contrôle : chaque type de défaut déjà rencontré, sa cause, la règle retenue et la prévention. Lue au début de chaque passage, complétée à la fin.",
+ "lecons": [
+  {"id": "trad-manquante", "depuis": "2026-12-10", "vu": 72, "probleme": "Texte affiché dans une autre langue (non traduit)",
+   "cause": "Nouveau texte écrit avec tr(\"…\") sans sa ligne dans traductions.js (souvent dans la démo et les nouveaux espaces).",
+   "regle": "Chaque nouveau tr(\"…\") reçoit sa ligne dans traductions.js en 4 langues dans le même enregistrement. Le test « Démo : tous les textes existent en 4 langues » doit passer.",
+   "prevention": "outils/verifier_traductions.py lancé avant chaque contrôle visuel : liste les textes à vérifier, même sur des écrans non ouverts."},
+  {"id": "leaflet-anglais", "depuis": "2026-12-10", "vu": 1, "probleme": "Boutons « Zoom in / Zoom out » en anglais sur les cartes",
+   "cause": "Leaflet affiche ses propres textes en anglais.",
+   "regle": "Toute carte Leaflet passe par chargerLeaflet() de cartes.js, qui francise les boutons (franciserLeaflet). Ne jamais charger Leaflet à la main dans un autre fichier.",
+   "prevention": "Recherche de « leaflet » hors de cartes.js à chaque passage."},
+  {"id": "epingles-chevauchent", "depuis": "2026-12-10", "vu": 69, "probleme": "Épingles de carte qui se chevauchent",
+   "cause": "Plusieurs logements ou Cleaners à la même adresse ou très proches.",
+   "regle": "Passer les marqueurs par decalagesEpingles() de cartes.js, qui les écarte en cercle.",
+   "prevention": "Test « épingles voisines écartées » dans tests.html."},
+  {"id": "grille-deborde", "depuis": "2026-12-10", "vu": 1, "probleme": "Élément qui déborde sur téléphone (recherche rapide)",
+   "cause": "Colonne de grille CSS sans minmax(0, 1fr) : un texte long élargit la colonne au-delà de l'écran.",
+   "regle": "Toute grille CSS à une colonne flexible utilise minmax(0, 1fr).",
+   "prevention": "Recherche de « grid-template-columns: 1fr » sans minmax dans les nouveaux styles."},
+  {"id": "rapport-local-perime", "depuis": "2026-12-11", "vu": 1, "probleme": "La démo affichait un vieux rapport (141 problèmes déjà corrigés)",
+   "cause": "La page de contrôle de la démo ne lisait que le dernier contrôle lancé dans le navigateur.",
+   "regle": "La démo affiche le rapport le plus récent : celui du navigateur ou celui du robot (dernier.json).",
+   "prevention": "Le robot envoie toujours dernier.json, même sans correction."}
+ ]
+}
