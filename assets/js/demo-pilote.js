@@ -364,13 +364,24 @@ function basculerLecture() {
 
 /* ------------------------------------------------------------------ Partie 3 : contrôle automatique des écrans (demo-controle.js) */
 const controle = { enCours: false, arret: false, fait: 0, total: 0, tache: null, rapport: lireRapport() };
+// Rapport du robot de la nuit (outils/controle_ecrans.py, assets/data/controle/dernier.json) : affiché s'il est plus récent
+// que le dernier contrôle lancé dans ce navigateur (11/12/2026, Michael : un vieux rapport local restait affiché).
+async function rapportDeLaNuit() {
+  try {
+    const r = await fetch(`/assets/data/controle/dernier.json?t=${Date.now()}`).then(x => x.ok ? x.json() : null);
+    if (!r?.date || !Array.isArray(r.resultats)) return;
+    if (controle.enCours || (controle.rapport?.date && new Date(controle.rapport.date) >= new Date(r.date))) return;
+    controle.rapport = { ...r, nuit: true };
+    afficher();
+  } catch { /* hors ligne : on garde le rapport local */ }
+}
 const optionsControle = () => ({ espaces: ESPACES_DEMO.map(e => e.type), langues: [...LANGUES_CONTROLE], appareils: Object.keys(APPAREILS), ...(etat.ctrl || {}) });
 const nomAppareil = k => tr(APPAREILS[k]?.nom || k);
 function vueControle() {
   const o = optionsControle(), n = nombreControles(o.espaces, o.langues, o.appareils);
   const cases = (cle, liste) => liste.map(([v, nom]) => `<label><input type="checkbox" data-ctrl="${cle}" value="${v}" ${o[cle].includes(v) ? "checked" : ""} ${controle.enCours ? "disabled" : ""}> ${nom}</label>`).join("");
   const intro = `<section class="pd-intro"><h1>${tr("Contrôle des écrans")}</h1>
-    <p class="muet">${tr("Le robot ouvre chaque écran de chaque espace, dans les langues et les appareils choisis, et relève les textes non traduits, les débordements, les liens cassés et les erreurs. Il signale seulement : il ne corrige rien.")}</p></section>
+    <p class="muet">${tr("Le robot ouvre chaque écran de chaque espace, dans les langues et les appareils choisis, et relève les textes non traduits, les débordements, les liens cassés et les erreurs. Chaque nuit, il se lance tout seul et les problèmes trouvés sont corrigés automatiquement ; le dernier rapport s'affiche ici.")}</p></section>
     <div class="pc-options">
       <div><b>${tr("Espaces")}</b><div class="pd-mur-choix">${cases("espaces", ESPACES_DEMO.map(e => [e.type, esc(tr(e.nom))]))}</div></div>
       <div><b>${tr("Langues")}</b><div class="pd-mur-choix">${cases("langues", LANGUES_CONTROLE.map(l => [l, `<span class="drapeau">${LANGUES[l].drapeau}</span> ${l.toUpperCase()}`]))}</div></div>
@@ -391,7 +402,7 @@ function vueRapport(r) {
   const select = (cle, liste) => `<select data-filtre="${cle}"><option value="">${tr("Tous")}</option>${liste.map(([v, n]) => `<option value="${v}" ${f[cle] === v ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>`;
   const parEspace = ESPACES_DEMO.map(e => [e, lignes.filter(x => x.espace === e.type)]).filter(([, l]) => l.length);
   const date = new Date(r.date).toLocaleString();
-  return `<h2 class="pd-h2">${tr("Dernier rapport")} · ${esc(date)}${r.complet ? "" : ` · ${tr("interrompu")}`}</h2>
+  return `<h2 class="pd-h2">${tr("Dernier rapport")} · ${esc(date)}${r.complet ? "" : ` · ${tr("interrompu")}`}${r.nuit ? ` · ${tr("contrôle automatique de la nuit")}` : ""}</h2>
     <div class="pc-resume">
       <div><b>${R.controles}</b>${tr("écrans contrôlés")}</div><div class="${R.problemes ? "alerte" : "ok"}"><b>${R.problemes}</b>${tr("problèmes")}</div>
       <div class="ok"><b>${R.sains}</b>${tr("écrans sans problème")}</div><div><b>${r.duree < 60 ? `${r.duree} s` : `${Math.round(r.duree / 60)} min`}</b>${tr("durée")}</div></div>
@@ -617,6 +628,7 @@ async function demarrer() {
   const note = new URLSearchParams(location.search).get("note");
   if (note) await ouvrirDepuisNote(note);
   afficher();
+  rapportDeLaNuit();
 }
 demarrer().catch(e => {
   console.error(e);
