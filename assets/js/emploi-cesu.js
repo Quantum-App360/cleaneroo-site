@@ -313,6 +313,7 @@ async function ecranAccueil(vue, d) {
   const JOURS = Object.fromEntries(CESU_JOURS), TACHES = Object.fromEntries(CESU_TACHES);
   vue.innerHTML = `<section class="bloc"><div class="etroit">${bandeauApercu()}
     ${bandeauEspace("cesu", `<div class="cesu-entete"><h1>${tr("Mon espace Emploi CESU")}</h1><a class="lien-bouton" href="#/emploi-cesu/compte">${tr("Mon compte")} ›</a></div><div class="trait-corail"></div>`)}${blocEtat()}
+    <div data-tese-choix></div>
     <h2 class="titre-section">${icone("calendrier", { tuile: true })}${tr("Prochain passage")}</h2>
     <p class="petit">${tr("Aucun passage prévu pour l'instant.")}</p>
     ${aFaire.length ? `<h2 class="titre-section">${icone("alerte", { tuile: true })}${tr("À faire")}</h2><ul class="cesu-a-faire">${aFaire.map(x => `<li class="carte">${x}</li>`).join("")}</ul>` : ""}
@@ -325,7 +326,6 @@ async function ecranAccueil(vue, d) {
           ${o.debut_souhaite ? ` · ${tr("à partir du")} ${dateAn(o.debut_souhaite)}` : ""}</p>
           <p class="petit muet">${tr(o.deja_candidat ? "Candidature envoyée." : "Les candidatures ouvrent à la prochaine étape de l'aperçu.")}</p></div>`).join("")}</div>`
       : `<p class="petit">${tr("Aucune offre près de chez vous pour l'instant.")}</p>`}
-    <div data-tese-choix></div>
     <h2 class="titre-section">${icone("equipe", { tuile: true })}${tr("Mes employeurs")}</h2>
     ${contrats.length ? contrats.map(c => `<div class="carte"><b>${esc(c.employeur || "")}</b> · ${heures(c.minutes_semaine)} ${tr(c.rythme === "quinzaine" ? "une semaine sur deux" : "par semaine")} · ${euros(c.salaire_net_c)} ${tr("net par heure")}
         ${c.fin_essai ? `<p class="petit">${tr("Fin de la période d'essai :")} ${dateAn(c.fin_essai)}</p>` : ""}</div>`).join("") : `<p class="petit">${tr("Aucun employeur pour l'instant.")}</p>`}
