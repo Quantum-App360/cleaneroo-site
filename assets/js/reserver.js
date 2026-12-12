@@ -696,7 +696,7 @@ function questionnaire(enTete = true) {
           + compteur("Nombre de paliers (étages)", "paliers", b.paliers ?? REGLES.PALIERS_DEFAUT, { min: 1, max: REGLES.PALIERS_MAX })
           + `<p class="petit">Surface totale : ${surfaceEffective(b)} m² (${b.surfacePalier ?? REGLES.SURFACE_PALIER_DEFAUT_M2} m² × ${b.paliers ?? REGLES.PALIERS_DEFAUT} paliers).</p>`
         : ["leisure", "boat"].includes(b.rubriqueId) && bienFixe ? ""
-        : ["leisure", "boat"].includes(b.rubriqueId) ? compteur(b.rubriqueId === "boat" ? "Longueur du bateau" : "Longueur du véhicule", "surface", b.surface, { min: 3, max: b.rubriqueId === "boat" ? 40 : 14, unite: " m" })
+        : ["leisure", "boat"].includes(b.rubriqueId) ? compteur(b.rubriqueId === "boat" ? "Longueur du bateau" : "Longueur du véhicule", "surface", b.surface, { min: 3, max: b.rubriqueId === "boat" ? 40 : 14, unite: b.rubriqueId === "boat" ? ` m · ${Math.round((b.surface || 0) * 3.281)} ${tr("pieds")}` : " m" })
         : compteur("Surface", "surface", b.surface, { min: 5, max: 5000, unite: " m²" }))
       + ([...RUBRIQUES_LOGEMENT, "rental"].includes(b.rubriqueId) ? compteur("Chambres", "chambres", b.chambres, { max: 12 }) + compteur("Salles de bain", "sdb", b.sdb, { min: 1, max: 8 }) : "")
       + (RUBRIQUES_LOGEMENT.includes(b.rubriqueId) ? compteur("Niveaux", "niveaux", b.niveaux, { min: 1, max: 5 }) + (b.niveaux > 1 ? `<p class="petit">+15 min par niveau supplémentaire</p>` : "") : "")

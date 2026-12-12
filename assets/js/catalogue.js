@@ -131,7 +131,9 @@ const NON_INCLUS = {
   car: "Lavage à l'eau à domicile, réparation de carrosserie, carénage.",
   textiles: "Cuir abîmé, tissus non lavables à l'eau (étiquette « S » ou « X »), garantie de disparition des taches anciennes.",
   leisure: "Réparation, vidange des eaux usées hors cassette, mécanique.",
-  boat: "Carénage (aire agréée obligatoire), mécanique, gréement.",
+  // Limites légales (12/12/2026, relecture juridique) : travail sous l'eau réservé aux scaphandriers certifiés (art. R4461-1 et R4461-27 du Code du travail),
+  // antifouling = produit biocide TP21 (Certibiocide), rejets interdits dans le port (art. L216-6 et L218-73 du Code de l'environnement).
+  boat: "Carénage (aire agréée obligatoire), antifouling, travaux sous l'eau (coque à flot, hélices : plongeur certifié obligatoire), mécanique, gréement.",
   hospitality: "Linge fourni par Cleaneroo, maintenance technique.",
   construction: "Évacuation de gravats, déchets de chantier en benne, décollage de peinture ou de ciment sur de grandes surfaces.",
   kitchen: "Démontage technique des équipements, dégraissage des gaines d'extraction en toiture.",
@@ -250,16 +252,23 @@ export const RUBRIQUES = [
   // Bateaux (16 novembre 2026) : prix au mètre de longueur (36 €/h ; rinçage ≈ 6 €/m, entretien ≈ 15 €/m, remise en état ≈ 28 €/m). Carénage exclu.
   { id: "boat", nom: "Bateaux", sousTitre: "Rinçage, entretien et remise en état, prix au mètre", icone: "bateau", tauxHoraireC: 3600, salissureSurTemps: false,
     titreTypes: "Type de bateau", surfaceReferenceM2: 10,
-    inclus: "Pont, cockpit et coque au-dessus de la ligne de flottaison · Produits adaptés au gelcoat et au milieu marin · Photos avant et après · Carénage exclu (aire agréée obligatoire)",
+    inclus: "Pont, cockpit et coque au-dessus de la ligne de flottaison · Produits sans biocide, adaptés au gelcoat, aucun rejet dans le port · Photos avant et après · Carénage, antifouling et travaux sous l'eau exclus",
     formules: [F("rincage", "Rinçage après sortie", "Rinçage à l'eau douce, pont, cockpit et inox", 6, 80, 1.0, "PONCTUEL", false, false),
       F("entretien", "Entretien complet", "Extérieur et intérieur : cabines, carré, cuisine, sanitaires", 6, 40, 2.5, "PONCTUEL", false, false),
       F("saison", "Entretien régulier en saison", "Pendant votre absence, à la fréquence choisie", 6, 40, 2.25, "REGULIER", false, false),
-      F("remise", "Remise en état (début ou fin de saison)", "Nettoyage en profondeur avant la mise à l'eau ou l'hivernage", 6, 30, 4.67, "AUTRE", false, false)],
+      F("remise", "Remise en état (début ou fin de saison)", "Nettoyage en profondeur avant la mise à l'eau ou l'hivernage", 6, 30, 4.67, "AUTRE", false, false),
+      // Offre Yachts (12/12/2026, grand chantier, partie 4.3) : rotation entre deux locations, 28 € le mètre en zone Standard
+      // (marché 25 à 40 € le mètre pour un nettoyage intérieur et extérieur : var-nautic.fr, coteazur-nautic.fr, consultés le 12/12/2026).
+      F("charter", "Préparation entre deux charters", "Rotation complète avant l'arrivée des passagers : cabines, carré, cuisine, sanitaires, pont, cockpit et flybridge", 6, 90, 4.67, "PONCTUEL", false, false)],
     taches: [T("lustrage", "Lustrage et polish de la coque (hors carène)", 18000, 300, { groupe: "Coque et pont", parSurface: true }),
       T("teck", "Nettoyage et éclaircissement du teck", 8000, 120, { groupe: "Coque et pont", parSurface: true }),
       T("anti_uv", "Protection anti-UV du gelcoat", 5000, 60, { groupe: "Coque et pont", parSurface: true }), T("inox", "Inox et accastillage", 4000, 60, { groupe: "Coque et pont" }),
       T("sellerie", "Sellerie, coussins et bains de soleil", 4000, 45, { groupe: "Intérieur" }), T("hublots", "Vitres, hublots et plexiglas", 2500, 30, { groupe: "Intérieur" }),
-      T("wc_marin", "Toilettes marines désinfectées", 2500, 25, { groupe: "Intérieur" }), T("frigo_bateau", "Réfrigérateur et coffres", 2000, 20, { groupe: "Intérieur" })],
+      T("wc_marin", "Toilettes marines désinfectées", 2500, 25, { groupe: "Intérieur" }), T("frigo_bateau", "Réfrigérateur et coffres", 2000, 20, { groupe: "Intérieur" }),
+      // Offre Yachts (12/12/2026) : prix au temps passé, au taux de la rubrique (36 € de l'heure).
+      T("linge_cabines", "Lits faits et linge mis en place (jusqu'à 3 cabines, linge fourni)", 3000, 50, { groupe: "Intérieur" }),
+      T("flybridge", "Flybridge et poste de pilotage extérieur", 3000, 50, { groupe: "Coque et pont" }),
+      T("annexe", "Annexe (tender) rincée et séchée", 2500, 40, { groupe: "Coque et pont" })],
     packs: [] },
   // Hôtels et campings (16 novembre 2026) : rotations, renforts et saisons, au forfait par logement (panier comme les textiles).
   { id: "hospitality", nom: "Hôtels et campings", sousTitre: "Mobil-homes, chalets et chambres au forfait", icone: "location", tauxHoraireC: 3000, salissureSurTemps: false, affichagePrix: "PAR_ELEMENT",
