@@ -8,7 +8,7 @@
 #   - les traductions des textes locaux des villes dans assets/js/traductions.js (bloc <villes-textes>).
 import io, json, os, re, html
 
-VERSION = "2026121201"
+VERSION = "2026121210"
 DATE_PLAN = "2026-11-06"        # date des pages dans sitemap.xml
 SITE = "https://cleaneroo.fr"
 
@@ -143,6 +143,7 @@ def gabarit(chemin, titre, description, corps, attrs="", indexer=True, og_type="
         <a href="/#/devenir-cleaneur">Devenir Cleaneur</a>
         <a href="/#/creer-micro-entreprise">Créer sa micro-entreprise</a>
         <a href="/#/sans-siret">Travailler sans SIRET</a>
+        <a href="/#/outre-mer">Cleaneroo en outre-mer</a>
       </nav>
       <div class="actions-entete">
         <div id="choix-langue"></div>
@@ -176,6 +177,7 @@ def gabarit(chemin, titre, description, corps, attrs="", indexer=True, og_type="
         <a href="/#/devenir-cleaneur">Devenir Cleaneur</a>
         <a href="/#/creer-micro-entreprise">Créer sa micro-entreprise</a>
         <a href="/#/sans-siret">Travailler sans SIRET</a>
+        <a href="/#/outre-mer">Cleaneroo en outre-mer</a>
         <a href="/#/confidentialite">Confidentialité</a>
         <a href="/#/conditions">Conditions d'utilisation</a>
         <a href="/#/conditions-cleaneurs">Contrat de prestataire</a>
@@ -321,6 +323,25 @@ for motif, par in [
 src = src.replace("<head>\n", '<head>\n  <base href="/">\n  <script>history.replaceState(null, "", "/" + (location.hash || "#/sans-siret"));</script>\n', 1)
 ecrire("sans-siret/index.html", src)
 plan.append("/sans-siret/")
+
+# ------------------------------------------------------------------ Adresse courte /outre-mer/ (12/12/2026, Michael) : 7 territoires d'outre-mer.
+titre_o = "Cleaneroo en outre-mer : Guadeloupe, Martinique, Guyane, Réunion, Mayotte, Saint-Barth, Saint-Martin"
+desc_o = ("Pré-inscriptions ouvertes dans les 7 territoires d'outre-mer : ménage 100 % digitalisé, Cleaners avec ou sans SIRET, "
+          "hôtels et conciergeries. Cleaneroo met en relation et n'est jamais employeur.")
+src = lire("index.html")
+for motif, par in [
+    (r"<title>.*?</title>", f"<title>{e(titre_o)}</title>"),
+    (r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{e(desc_o)}">'),
+    (r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{e(titre_o)}">'),
+    (r'<meta property="og:description" content="[^"]*">', f'<meta property="og:description" content="{e(desc_o)}">'),
+    (r'<meta property="og:url" content="[^"]*">', f'<meta property="og:url" content="{SITE}/outre-mer/">'),
+    (r'<link rel="canonical" href="[^"]*">', f'<link rel="canonical" href="{SITE}/outre-mer/">'),
+]:
+    assert re.search(motif, src), motif
+    src = re.sub(motif, lambda m, par=par: par, src, count=1)
+src = src.replace("<head>\n", '<head>\n  <base href="/">\n  <script>history.replaceState(null, "", "/" + (location.hash || "#/outre-mer"));</script>\n', 1)
+ecrire("outre-mer/index.html", src)
+plan.append("/outre-mer/")
 
 # ------------------------------------------------------------------ Adresse courte /visite/ (10/12/2026) : visite guidée à partager (données fictives, pas indexée).
 ecrire("visite/index.html", '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow">'

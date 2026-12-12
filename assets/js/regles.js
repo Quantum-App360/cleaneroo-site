@@ -378,7 +378,18 @@ export const REGLES = {
   TESE_OUVERT: false,                    // parcours pro pas encore ouvert : la page dit « bientôt »
   TESE_FRAIS_MER_HT_C: 7900,             // mise en relation, une fois par Cleaner recruté
   TESE_FRAIS_SERVICE_HEURE_HT_C: 300,    // par heure confirmée
-  TESE_URL: "https://www.letese.urssaf.fr",    // vrai seulement si la société est déclarée « services à la personne »
+  TESE_URL: "https://www.letese.urssaf.fr",
+  // Outre-mer (12/12/2026, décision de Michael) : pré-inscriptions ouvertes dans les 7 territoires où le droit français
+  // s'applique. Réservations plus tard, après validation des TVA locales par l'expert-comptable (non utilisées dans les prix).
+  OUTRE_MER: [
+    { id: "guadeloupe", nom: "Guadeloupe", cp: "971", fuseau: "America/Guadeloupe", x: 24, y: 50 },
+    { id: "saint-martin", nom: "Saint-Martin", cp: "97150", fuseau: "America/Marigot", x: 21, y: 40 },
+    { id: "saint-barthelemy", nom: "Saint-Barthélemy", cp: "97133", fuseau: "America/St_Barthelemy", x: 29, y: 44 },
+    { id: "martinique", nom: "Martinique", cp: "972", fuseau: "America/Martinique", x: 27, y: 57 },
+    { id: "guyane", nom: "Guyane", cp: "973", fuseau: "America/Cayenne", x: 33, y: 67 },
+    { id: "reunion", nom: "La Réunion", cp: "974", fuseau: "Indian/Reunion", x: 76, y: 66 },
+    { id: "mayotte", nom: "Mayotte", cp: "976", fuseau: "Indian/Mayotte", x: 68, y: 56 },
+  ],    // vrai seulement si la société est déclarée « services à la personne »
   CESU_VERSION_CONDITIONS: "cesu-employeur-2026-12-a",
   CESU_VERSION_CHARTE: "cesu-salarie-2026-12-a",
   CESU_VERSION_CONTRAT: "cesu-cdi-2026-12-a",

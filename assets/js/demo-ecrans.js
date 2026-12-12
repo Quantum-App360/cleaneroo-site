@@ -40,7 +40,7 @@ const ECRANS_CESU = [["#/emploi-cesu", "Mon espace Emploi CESU", "logement"], ["
 const ECRANS_VISITEUR = [["#/", "Accueil", "logement"], ["#/prestations", "Nos prestations", "instantane"], ["#/estimer", "Estimer mon prix", "paiement"],
   ["#/comment-ca-marche", "Comment ça marche", "document"], ["#/devenir-cleaneur", "Devenir Cleaner", "cleaneurs"], ["#/qui-sommes-nous", "Qui sommes-nous ?", "equipe"],
   ["#/compte/particulier", "Espace Particulier (inscription)", "logement"], ["#/compte/entreprise", "Espace Entreprise (inscription)", "bureaux"], ["#/compte/hotellerie", "Espace Hôtellerie (inscription)", "lit"], ["#/compte/pro", "Espace Conciergerie (inscription)", "logement"], ["#/compte/creer", "Créer mon espace", "ajouter"], ["#/compte", "Se connecter", "cle"],
-  ["#/garantie", "En cas de dommage", "garantie"], ["#/aide", "Assistant Cleaneroo", "message"], ["#/carte", "Près de chez vous", "position"], ["#/creer-micro-entreprise", "Créer ma micro-entreprise", "document"]];
+  ["#/garantie", "En cas de dommage", "garantie"], ["#/aide", "Assistant Cleaneroo", "message"], ["#/carte", "Près de chez vous", "position"], ["#/outre-mer", "Cleaneroo en outre-mer", "position"], ["#/creer-micro-entreprise", "Créer ma micro-entreprise", "document"]];
 
 /**
  * Écrans d'un espace : { nom, route, icone, onglet, espaceOnglet }.
