@@ -1,3 +1,28 @@
+# Grand chantier du 12/12/2026 (outils/PROMPT_VINCENT_2026-12-12.md) : état
+
+Mise à jour : 12 décembre 2026, 21 h. Rapport complet : document du projet claude.ai « claude/grand-chantier-rapport-12-decembre.md ».
+
+## Fait et en ligne
+- Robots gratuits : `.github/workflows/tests.yml` (lecture des JS + tests.html via `outils/lancer_tests.py`), `.github/workflows/securite.yml`
+  (TruffleHog, fichiers interdits, en-têtes de cleaneroo.fr, alertes Supabase chaque lundi si le secret SUPABASE_ACCESS_TOKEN existe).
+  Robot de sécurité de la base en lecture seule : `outils/robot-securite.sql` (lancé le 12/12 : rien de grave, `creneaux_tournee` à décider).
+- Zone Prestige : 38 codes postaux vérifiés sur geo.api.gouv.fr (regles.js). En attente de Michael : 14600, 74500, 84160, 73600, 74210, 33260.
+- Commission selon le lieu dans la base (`outils/base-commission-lieu-1212.sql`, appliqué) : Saint-Barth 25 % / 15 %, fidèle −5 / −3 points.
+- Offre Yachts : formule `boat/charter` (28 €/m Standard), options linge des cabines, flybridge, annexe ; limites légales ; section Yachts
+  des pages Saint-Barthélemy et Saint-Martin (prix réels calculés) ; longueur en mètres et en pieds.
+- Formations : plus d'attestation médicale demandée ; Certibiocide « désinfectants » présenté comme exigé par Cleaneroo.
+- Pages des lieux d'exception : `assets/js/lieux.js`, route `#/lieu/<slug>`, adresses `/menage-<slug>/` (generer_pages.py), 27 lieux.
+  Seuil « encore N pré-inscrits et Cleaneroo ouvre ici » : `REGLES.SEUIL_OUVERTURE_LIEU` (null tant que Michael ne l'a pas fixé).
+- Zones libres et saisons : `REGLES.ZONES_LIBRES`, `REGLES.SAISONS`, `pctLieu`, `saisonDe`, `libelleLieu` (regles.js), réglées dans
+  back-office › Réglages › Tarifs (publication dans la table tarifs). Vides par défaut : aucun prix ne change sans réglage.
+- Fonction de paiement épinglée sur 8cd01b4 : **à redéployer** (`supabase functions deploy paiement`) avant tout usage des zones et saisons.
+
+## Reste à faire (voir le rapport)
+- Application Android : pas d'accès au dépôt Quantum-App360/Cleanova depuis ce compte, et pas d'outils Android ici. iOS : Mac de Vincent.
+- Audit complet des pages (4.1) et refonte des espaces client et Cleaner ; carte des zones ; prime de zone du Cleaner (commission par zone
+  dans la base) ; simulateur de revenus et suivi par zone ; outils du futur (4.6) ; nouvelles prestations encore absentes (vélos,
+  plancha et barbecue, home staging).
+
 # Reprise : refonte de l'espace Démo du back-office
 
 Mise à jour : 4 décembre 2026, parties 1 à 4 faites (SQL de la partie 4 à exécuter).
