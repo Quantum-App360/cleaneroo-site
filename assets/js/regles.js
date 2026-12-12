@@ -186,6 +186,17 @@ export const REGLES = {
   // Grille Saint-Barthélemy (12/12/2026, décision de Michael) : clientèle à très fort pouvoir d'achat et coût de la vie élevé.
   // Les femmes de ménage des villas y sont payées 17 à 20 € de l'heure, soit environ 1,5 fois le Smic : main-d'œuvre, forfaits et tâches +50 %.
   // La part du Cleaner étant un pourcentage du prix, sa rémunération suit la même hausse.
+  // Zones libres et saisons (12/12/2026, grand chantier, partie 4.2), réglées dans le back-office (écran Tarifs) et publiées
+  // dans la table tarifs. Vides dans le code : sans réglage, les prix ne changent pas.
+  //  · ZONES_LIBRES : [{ id, nom, pct, couleur, cps: ["73550", …] }] ; une zone libre passe avant Prestige et Économique
+  //    (Saint-Barthélemy garde ses règles propres).
+  //  · SAISONS : [{ id, nom, zones: ["*" | "PRESTIGE" | "STANDARD" | "ECONOMIQUE" | "SAINT_BARTH" | "LIBRE:<id>"], debut: "MM-JJ", fin: "MM-JJ", pct }] ;
+  //    une période peut passer le Nouvel An (12-01 → 04-30) ; si plusieurs s'appliquent, la plus forte compte (pas de cumul).
+  //  · Zone + saison : bornées entre MAJORATION_LIEU_MIN_PCT et MAJORATION_LIEU_MAX_PCT. Le prix dépend du lieu et de la date, jamais de la personne.
+  ZONES_LIBRES: [],
+  SAISONS: [],
+  MAJORATION_LIEU_MAX_PCT: 80,
+  MAJORATION_LIEU_MIN_PCT: -20,
   // Pages des lieux d'exception (12/12/2026) : nombre de demandes en attente à partir duquel Cleaneroo ouvre un lieu.
   // null tant que Michael ne l'a pas fixé : la page montre alors seulement le vrai nombre de demandes, sans promesse.
   SEUIL_OUVERTURE_LIEU: null,
@@ -510,12 +521,42 @@ export function dateHeure(d) {
 export function zonePrix(codePostal) {
   const cp = String(codePostal || "").trim();
   if ((REGLES.ZONE_SAINT_BARTH_CP || []).includes(cp)) return "SAINT_BARTH";
+  const libre = (REGLES.ZONES_LIBRES || []).find(z => (z.cps || []).includes(cp));
+  if (libre) return `LIBRE:${libre.id}`;
   if (REGLES.ZONE_PRESTIGE_CP.includes(cp)) return "PRESTIGE";
   if (REGLES.ZONE_ECONOMIQUE_CP.includes(cp)) return "ECONOMIQUE";
   return "STANDARD";
 }
 /** Ajustement de prix de la zone, en % (+20, 0 ou −10). */
-export const pctZone = codePostal => ({ SAINT_BARTH: REGLES.ZONE_SAINT_BARTH_PCT ?? 0, PRESTIGE: REGLES.ZONE_PRESTIGE_PCT, ECONOMIQUE: REGLES.ZONE_ECONOMIQUE_PCT })[zonePrix(codePostal)] ?? 0;
+export const pctZone = codePostal => { const z = zonePrix(codePostal);
+  if (z.startsWith("LIBRE:")) return Number((REGLES.ZONES_LIBRES || []).find(x => `LIBRE:${x.id}` === z)?.pct) || 0;
+  return ({ SAINT_BARTH: REGLES.ZONE_SAINT_BARTH_PCT ?? 0, PRESTIGE: REGLES.ZONE_PRESTIGE_PCT, ECONOMIQUE: REGLES.ZONE_ECONOMIQUE_PCT })[z] ?? 0; };
+/** Zone libre d'un code postal ({ id, nom, pct, couleur, cps }) ou null. */
+export const zoneLibre = codePostal => { const z = zonePrix(codePostal); return z.startsWith("LIBRE:") ? (REGLES.ZONES_LIBRES || []).find(x => `LIBRE:${x.id}` === z) || null : null; };
+const mmjj = d => `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+/** La date (« MM-JJ ») est-elle dans la période ? Une période peut passer le Nouvel An (12-01 → 04-30). */
+export const dansPeriode = (j, debut, fin) => !!debut && !!fin && (debut <= fin ? j >= debut && j <= fin : j >= debut || j <= fin);
+/** Saison qui s'applique à ce lieu et à cette date (la plus forte), ou null. */
+export function saisonDe(codePostal, date) {
+  const d = date ? new Date(date) : null;
+  if (!d || Number.isNaN(d.getTime())) return null;
+  const z = zonePrix(codePostal), j = mmjj(d);
+  const ok = (REGLES.SAISONS || []).filter(s => Number(s.pct) && (s.zones || ["*"]).some(x => x === "*" || x === z) && dansPeriode(j, s.debut, s.fin));
+  return ok.sort((a, b) => Number(b.pct) - Number(a.pct))[0] || null;
+}
+/** Ajustement total du lieu et de la date (zone + saison), borné : c'est lui qu'applique l'estimation. */
+export function pctLieu(codePostal, date = null) {
+  const s = saisonDe(codePostal, date), base = pctZone(codePostal);
+  if (!s && !zoneLibre(codePostal)) return base;
+  return Math.max(REGLES.MAJORATION_LIEU_MIN_PCT ?? -100, Math.min(REGLES.MAJORATION_LIEU_MAX_PCT ?? 1000, base + (Number(s?.pct) || 0)));
+}
+/** Libellé de la ligne d'estimation pour une zone libre ou une saison (vide sinon : libelleZone s'applique). */
+export function libelleLieu(codePostal, date = null) {
+  const z = zoneLibre(codePostal), s = saisonDe(codePostal, date), pct = pctLieu(codePostal, date);
+  if (!z && !s) return "";
+  const nom = [z ? `zone ${z.nom}` : "", s ? s.nom : ""].filter(Boolean).join(", ");
+  return `Tarif ${nom} (${pct > 0 ? "+" : pct < 0 ? "−" : ""}${Math.abs(pct)} %)`;
+}
 /** Libellé de la ligne d'estimation (« Tarif zone Prestige (+20 %) »), vide en zone Standard. */
 export const libelleZone = pct => (pct > 0 && pct === REGLES.ZONE_SAINT_BARTH_PCT && pct !== REGLES.ZONE_PRESTIGE_PCT ? `Tarif zone Saint-Barthélemy (+${pct} %)` : pct > 0 ? `Tarif zone Prestige (+${pct} %)` : pct < 0 ? `Tarif zone Économique (−${-pct} %)` : "");
 

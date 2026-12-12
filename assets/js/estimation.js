@@ -1,5 +1,5 @@
 // Calcul de l'estimation : copie EXACTE de Estimation.kt (§ 8 du cahier des charges), dans le même ordre.
-import { REGLES, duree, pctZone, libelleZone, fraisServicePct, palierPass } from "./regles.js";
+import { REGLES, duree, pctLieu, libelleLieu, libelleZone, fraisServicePct, palierPass } from "./regles.js";
 import { prixSpecialC, minutesSpeciales, equipementsPour, surfaceEffective, TYPES_IMMEUBLE, tranchesConvives, minutesEtapesLocation, prixOptionsLocationC, PACK_ETAPES_CONSEILLE, PACK_CONSOMMABLES_CONSEILLE } from "./catalogue.js";
 import { ANCIENNES_FORMULES_LOCATION } from "./catalogue.js";
 import { rubrique, formulesPour, TYPES_LIEU, RUBRIQUES_CREDIT_IMPOT, TYPES_VITRES_ELIGIBLES, prixLigne, minutesLigne, libelleLigne,
@@ -21,7 +21,7 @@ const ENTREE_DEFAUT = {
   niveauxSupplementaires: 0, minutesEtapesLocation: 0, consommablesAControler: false, salissure: "NORMAL",
   taches: [], remisePackPct: 0, remisePackC: null, tachesPersonnalisees: 0, dimanche: false, creneauMalin: false,
   engagementMois: 0, espacePersonnel: true, typeLieuId: "", panier: [], minutesEnPlus: 0, minimumApresMin: 0,
-  lavageDrapsLits: 0, zonePct: 0, tauxC: 0, suiviSms: false, optionsLocationC: 0, formuleId: "", tachesFormule: [], fraisServicePct: 0,
+  lavageDrapsLits: 0, zonePct: 0, zoneLibelle: "", tauxC: 0, suiviSms: false, optionsLocationC: 0, formuleId: "", tachesFormule: [], fraisServicePct: 0,
   remiseParrainageC: 0, cagnotteC: 0, entretienPass: false, fidelitePct: 0,
 };
 
@@ -139,7 +139,7 @@ export function calculer(entree) {
   // 7. Déplacement (inclus jusqu'à 15 km)
   lignes.push({ libelle: "Déplacement", montantC: 0, note: "inclus" });
   // Ligne d'information : l'ajustement de la zone est déjà compris dans les prix ci-dessus.
-  if (zp) lignes.push({ libelle: libelleZone(zp), montantC: 0, note: "inclus" });
+  if (zp) lignes.push({ libelle: e.zoneLibelle || libelleZone(zp), montantC: 0, note: "inclus" });
 
   // 8. Majoration dimanche
   let total = sousTotal;
@@ -426,7 +426,8 @@ export function entreeEstimation(b, espacePersonnel, debut) {
     drapsC: b.rubriqueId === "rental" && b.lavageDraps ? prixDrapsC(b) : 0,
     drapsLaverie: b.rubriqueId === "rental" && (!!b.lavageDraps || !!b.lavageLinge) && b.drapsLieu === "laverie",
     lingeC: b.rubriqueId === "rental" && b.lavageLinge ? prixLingeC(b) : 0,
-    zonePct: pctZone(b.codePostal),
+    // Zone et saison (12/12/2026) : la date est celle du passage demandé ; sans date, seule la zone compte.
+    zonePct: pctLieu(b.codePostal, b.creneau || debut || null), zoneLibelle: libelleLieu(b.codePostal, b.creneau || debut || null),
     suiviSms: !!b.suiviSms,
     remiseParrainageC: b.remiseParrainageC || 0, cagnotteC: b.utiliserCagnotte ? b.cagnotteDispoC || 0 : 0,
     // Pass Entretien (véhicules) : b.pass = { n, bonus, entretien } (calculé par la base ; le serveur le recalcule avant le paiement).

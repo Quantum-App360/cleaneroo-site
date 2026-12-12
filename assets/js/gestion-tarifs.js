@@ -89,6 +89,7 @@ export async function ecranTarifs(vue, titre) {
         <td>${R.PLANCHER_HORAIRE_C[r.id] != null ? `<input type="number" step="0.01" data-cle="PLANCHER_HORAIRE_C.${r.id}" value="${eur(R.PLANCHER_HORAIRE_C[r.id])}" style="width:110px">` : "—"}</td></tr>`).join("")}</table></details>
     <details class="carte"><summary><b>Minimums de commande</b></summary><div class="grille-tarifs">${MINIMUMS.map(([k, l]) => champ(k, l, eur(R[k]))).join("")}</div></details>
     <details class="carte"><summary><b>Frais, majorations, zones et formules</b></summary><div class="grille-tarifs">${POURCENTS.map(([k, l]) => champ(k, l, R[k], "1")).join("")}</div></details>
+    <details class="carte" id="zones-libres"><summary><b>Zones libres, saisons et événements</b></summary><div data-zones></div></details>
     <details class="carte"><summary><b>Abonnements des conciergeries (HT par mois)</b></summary>
       <table class="tableau-simple"><tr><th>Tranche</th><th>Jusqu'à (logements)</th><th>Forfait (€)</th><th>Par logement au-delà de (€)</th></tr>
       ${R.ABONNEMENTS_PRO.map((t, i) => `<tr><td>${t.id}</td><td>${t.max}</td><td><input type="number" step="0.01" data-cle="ABONNEMENTS_PRO.${i}.prixC" value="${eur(t.prixC)}" style="width:110px"></td>
@@ -109,17 +110,22 @@ export async function ecranTarifs(vue, titre) {
       : `<p class="petit">Aucune version publiée : le site utilise les valeurs du code.</p>`}`;
   stylesTarifs();
   const f = vue.querySelector("#form-tarifs"), res = vue.querySelector("#resultat-tarifs"), pub = vue.querySelector("#publier-tarifs");
+  const etat = { zones: JSON.parse(JSON.stringify(R.ZONES_LIBRES || [])), saisons: JSON.parse(JSON.stringify(R.SAISONS || [])) };
+  brancherZones(vue.querySelector("[data-zones]"), etat, () => { pub.disabled = true; });
   let brouillon = null;
   f.oninput = () => { pub.disabled = true; };
   vue.querySelector("#apercu-tarifs").onclick = () => {
     brouillon = lireFormulaire(f);
-    const avant = CAS.map(prixCas);
+    brouillon.regles.ZONES_LIBRES = etat.zones.map(z => ({ ...z, pct: Number(z.pct) || 0, cps: [...new Set(z.cps)] }));
+    brouillon.regles.SAISONS = etat.saisons.map(x => ({ ...x, pct: Number(x.pct) || 0 }));
+    const cas = [...CAS, ...casZones(brouillon.regles)];
+    const avant = cas.map(prixCas);
     appliquerTarifs(brouillon, versionTarifs);
-    const apres = CAS.map(prixCas), pb = coherence();
+    const apres = cas.map(prixCas), pb = [...erreursZones(brouillon.regles), ...coherence()];
     appliquerTarifs(derniere, versionTarifs);
     res.innerHTML = `<div class="carte" style="margin-top:12px"><b>Aperçu sur des cas types</b>
       <table class="tableau-simple"><tr><th>Cas</th><th>Aujourd'hui</th><th>Après publication</th><th>Écart</th></tr>
-      ${CAS.map(([n], i) => `<tr><td>${esc(n)}</td><td>${euros(avant[i])}</td><td><b>${euros(apres[i])}</b></td><td>${apres[i] === avant[i] ? "—" : `${apres[i] > avant[i] ? "+" : ""}${((apres[i] - avant[i]) / avant[i] * 100).toFixed(1)} %`}</td></tr>`).join("")}</table>
+      ${cas.map(([n], i) => `<tr><td>${esc(n)}</td><td>${euros(avant[i])}</td><td><b>${euros(apres[i])}</b></td><td>${apres[i] === avant[i] ? "—" : `${apres[i] > avant[i] ? "+" : ""}${((apres[i] - avant[i]) / avant[i] * 100).toFixed(1)} %`}</td></tr>`).join("")}</table>
       ${pb.length ? `<p class="erreur"><b>Publication bloquée :</b> ${pb.slice(0, 6).map(esc).join(" ; ")}${pb.length > 6 ? ` … (${pb.length} problèmes)` : ""}</p>` : `<p class="succes">✓ Test de cohérence réussi : formules dans l'ordre et plancher respecté partout.</p>`}</div>`;
     pub.disabled = !!pb.length;
   };
@@ -165,4 +171,118 @@ function stylesTarifs() {
   s.textContent = `.grille-tarifs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 14px;margin-top:10px}
     #form-tarifs details.carte{margin-bottom:10px}#form-tarifs details details{margin:8px 0}#form-tarifs .succes{color:var(--succes,#1f8a5b);font-weight:700}`;
   document.head.appendChild(s);
+}
+
+/* ------------------------------------------------------------------ Zones libres, saisons et événements (12/12/2026, grand chantier, partie 4.2)
+ * Une zone : nom, pourcentage, couleur, codes postaux (ajoutés à la main ou trouvés par nom de commune sur l'annuaire public
+ * geo.api.gouv.fr). Une saison : période (MM-JJ), zones concernées, pourcentage. Tout part dans la version de tarifs publiée
+ * (table tarifs, avec retour en arrière) ; rien n'est appliqué avant « Aperçu » puis « Publier ». */
+const ZONES_FIXES = [["*", "Toutes les zones"], ["PRESTIGE", "Prestige"], ["STANDARD", "Standard"], ["ECONOMIQUE", "Économique"], ["SAINT_BARTH", "Saint-Barthélemy"]];
+/** Périodes proposées (pourcentage à 0 : rien ne change tant qu'il n'est pas réglé ; dates des événements à vérifier chaque année). */
+const MODELES_SAISON = [
+  ["Stations de ski (décembre à avril)", ["PRESTIGE"], "12-01", "04-30"], ["Littoral (juillet et août)", ["PRESTIGE"], "07-01", "08-31"],
+  ["Saint-Barthélemy, haute saison (décembre à avril)", ["SAINT_BARTH"], "12-01", "04-30"], ["Noël et Nouvel An", ["*"], "12-20", "01-05"],
+  ["Festival de Cannes (dates de l'édition à indiquer)", ["PRESTIGE"], "", ""], ["Grand Prix de Monaco (dates de l'édition à indiquer)", ["PRESTIGE"], "", ""]];
+const idCourt = () => Math.random().toString(36).slice(2, 8);
+const mmjjValide = v => /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v || "");
+
+function brancherZones(boite, etat, change) {
+  const dessiner = () => {
+    const zonesChoix = [...ZONES_FIXES, ...etat.zones.map(z => [`LIBRE:${z.id}`, `Zone ${z.nom || "sans nom"}`])];
+    boite.innerHTML = `<p class="petit">Le prix d'une zone dépend seulement du lieu et de la date, jamais de la personne. Zone et saison s'additionnent, entre ${REGLES.MAJORATION_LIEU_MIN_PCT} % et +${REGLES.MAJORATION_LIEU_MAX_PCT} % ;
+      si plusieurs saisons tombent le même jour, la plus forte compte. <b>Avant d'utiliser ces réglages pour de vrais paiements, la fonction de paiement doit être redéployée</b> (elle lit les mêmes règles).</p>
+      <h3 style="margin:14px 0 6px">Zones libres</h3>
+      ${etat.zones.map((z, i) => `<div class="carte zone-libre" style="border-left:6px solid ${esc(z.couleur || "#0FA396")}">
+        <div class="grille-tarifs">
+          <label class="champ"><span>Nom de la zone</span><input data-z="${i}" data-k="nom" value="${esc(z.nom || "")}" maxlength="40" placeholder="Ex. : Alpes du Nord"></label>
+          <label class="champ"><span>Pourcentage (%)</span><input type="number" step="1" min="-30" max="100" data-z="${i}" data-k="pct" value="${esc(z.pct ?? 0)}"></label>
+          <label class="champ"><span>Couleur</span><input type="color" data-z="${i}" data-k="couleur" value="${esc(z.couleur || "#0FA396")}"></label></div>
+        <label class="champ"><span>Codes postaux (séparés par des virgules)</span><textarea rows="2" data-z="${i}" data-k="cps">${esc((z.cps || []).join(", "))}</textarea></label>
+        <div class="boutons"><input type="search" data-commune="${i}" placeholder="Chercher une commune (ex. : Méribel → Les Allues)" style="flex:1;min-width:200px">
+          <button type="button" class="bouton secondaire" data-chercher="${i}">Chercher</button>
+          <button type="button" class="lien-bouton" data-retirer-zone="${i}">Retirer la zone</button></div>
+        <div data-resultats="${i}"></div></div>`).join("") || `<p class="muet">Aucune zone libre : Prestige, Standard, Économique et Saint-Barthélemy s'appliquent.</p>`}
+      <button type="button" class="bouton secondaire" data-ajouter-zone>+ Ajouter une zone</button>
+      <h3 style="margin:18px 0 6px">Haute saison et événements</h3>
+      ${etat.saisons.length ? `<table class="tableau-simple"><tr><th>Période</th><th>Zone</th><th>Du (MM-JJ)</th><th>Au (MM-JJ)</th><th>%</th><th></th></tr>
+        ${etat.saisons.map((x, i) => `<tr><td><input data-s="${i}" data-k="nom" value="${esc(x.nom || "")}" maxlength="60" style="width:100%"></td>
+          <td><select data-s="${i}" data-k="zones">${zonesChoix.map(([v, l]) => `<option value="${esc(v)}" ${(x.zones || ["*"])[0] === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></td>
+          <td><input data-s="${i}" data-k="debut" value="${esc(x.debut || "")}" placeholder="12-01" style="width:80px"></td>
+          <td><input data-s="${i}" data-k="fin" value="${esc(x.fin || "")}" placeholder="04-30" style="width:80px"></td>
+          <td><input type="number" step="1" min="-30" max="100" data-s="${i}" data-k="pct" value="${esc(x.pct ?? 0)}" style="width:70px"></td>
+          <td><button type="button" class="lien-bouton" data-retirer-saison="${i}">Retirer</button></td></tr>`).join("")}</table>`
+        : `<p class="muet">Aucune période réglée.</p>`}
+      <div class="boutons"><select data-modele><option value="">Ajouter une période…</option>${MODELES_SAISON.map((m, i) => `<option value="${i}">${esc(m[0])}</option>`).join("")}<option value="vide">Période vide</option></select></div>`;
+    boite.querySelectorAll("[data-z]").forEach(el => el.oninput = () => {
+      const z = etat.zones[+el.dataset.z], k = el.dataset.k;
+      z[k] = k === "cps" ? el.value.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean) : k === "pct" ? Number(el.value) : el.value;
+      if (k === "couleur") el.closest(".zone-libre").style.borderLeftColor = el.value;
+      change();
+    });
+    boite.querySelectorAll("[data-s]").forEach(el => el.oninput = el.onchange = () => {
+      const x = etat.saisons[+el.dataset.s], k = el.dataset.k;
+      x[k] = k === "zones" ? [el.value] : k === "pct" ? Number(el.value) : el.value.trim();
+      change();
+    });
+    boite.querySelector("[data-ajouter-zone]").onclick = () => { etat.zones.push({ id: idCourt(), nom: "", pct: 0, couleur: "#0FA396", cps: [] }); change(); dessiner(); };
+    boite.querySelectorAll("[data-retirer-zone]").forEach(b => b.onclick = () => { etat.zones.splice(+b.dataset.retirerZone, 1); change(); dessiner(); });
+    boite.querySelectorAll("[data-retirer-saison]").forEach(b => b.onclick = () => { etat.saisons.splice(+b.dataset.retirerSaison, 1); change(); dessiner(); });
+    boite.querySelector("[data-modele]").onchange = e => {
+      const v = e.target.value; if (!v) return;
+      const m = v === "vide" ? ["Nouvelle période", ["*"], "", ""] : MODELES_SAISON[+v];
+      etat.saisons.push({ id: idCourt(), nom: m[0], zones: m[1], debut: m[2], fin: m[3], pct: 0 }); change(); dessiner();
+    };
+    boite.querySelectorAll("[data-chercher]").forEach(b => b.onclick = () => chercherCommune(boite, etat, +b.dataset.chercher, change, dessiner));
+    boite.querySelectorAll("[data-commune]").forEach(i => i.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); chercherCommune(boite, etat, +i.dataset.commune, change, dessiner); } });
+  };
+  dessiner();
+}
+
+/** Recherche d'une commune par son nom (annuaire public gratuit geo.api.gouv.fr, appelé depuis le navigateur). */
+async function chercherCommune(boite, etat, i, change, dessiner) {
+  const q = boite.querySelector(`[data-commune="${i}"]`).value.trim(), out = boite.querySelector(`[data-resultats="${i}"]`);
+  if (q.length < 2) return;
+  out.innerHTML = `<p class="petit">Recherche…</p>`;
+  try {
+    const r = await fetch(`https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(q)}&fields=nom,codesPostaux,departement&boost=population&limit=6`).then(x => x.json());
+    out.innerHTML = (r || []).length ? `<ul class="liste-simple">${r.map((c, k) => `<li>${esc(c.nom)} (${esc(c.departement?.code || "")}) : ${esc((c.codesPostaux || []).join(", "))}
+      <button type="button" class="lien-bouton" data-ajout="${k}">Ajouter à la zone</button></li>`).join("")}</ul>` : `<p class="petit">Aucune commune trouvée.</p>`;
+    out.querySelectorAll("[data-ajout]").forEach(b => b.onclick = () => {
+      const z = etat.zones[i]; z.cps = [...new Set([...(z.cps || []), ...(r[+b.dataset.ajout].codesPostaux || [])])]; change(); dessiner();
+    });
+  } catch { out.innerHTML = `<p class="erreur">Annuaire indisponible : ajoutez les codes postaux à la main.</p>`; }
+}
+
+/** Problèmes qui bloquent la publication. */
+function erreursZones(R) {
+  const pb = [], vus = new Map();
+  (R.ZONES_LIBRES || []).forEach(z => {
+    if (!String(z.nom || "").trim()) pb.push("Zone libre sans nom");
+    if (!Number.isFinite(z.pct) || z.pct < -30 || z.pct > 100) pb.push(`Zone ${z.nom} : pourcentage entre −30 et +100`);
+    (z.cps || []).forEach(cp => {
+      if (!/^\d{5}$/.test(cp)) pb.push(`Zone ${z.nom} : code postal « ${cp} » invalide`);
+      if ((R.ZONE_SAINT_BARTH_CP || REGLES.ZONE_SAINT_BARTH_CP || []).includes(cp)) pb.push(`Zone ${z.nom} : ${cp} relève de la grille Saint-Barthélemy`);
+      if (vus.has(cp) && vus.get(cp) !== z.id) pb.push(`Le code postal ${cp} est dans deux zones`);
+      vus.set(cp, z.id);
+    });
+  });
+  (R.SAISONS || []).forEach(x => {
+    if (!mmjjValide(x.debut) || !mmjjValide(x.fin)) pb.push(`Période « ${x.nom} » : dates au format MM-JJ (ex. : 12-01)`);
+    if (!Number.isFinite(x.pct) || x.pct < -30 || x.pct > 100) pb.push(`Période « ${x.nom} » : pourcentage entre −30 et +100`);
+  });
+  return pb;
+}
+
+/** Cas d'aperçu ajoutés : un ménage T3 dans chaque zone libre, et pendant chaque période réglée. */
+function casZones(R) {
+  const cpDe = zone => zone.startsWith("LIBRE:") ? (R.ZONES_LIBRES || []).find(z => `LIBRE:${z.id}` === zone)?.cps?.[0]
+    : ({ PRESTIGE: "06400", STANDARD: "83600", ECONOMIQUE: "13800", SAINT_BARTH: "97133", "*": "83600" })[zone];
+  const an = new Date().getFullYear();
+  return [
+    ...(R.ZONES_LIBRES || []).filter(z => z.cps?.length).map(z => [`Ménage T3 · zone ${z.nom} (${z.cps[0]})`, { rubriqueId: "home", formuleId: "ponctuel", codePostal: z.cps[0] }]),
+    ...(R.SAISONS || []).filter(x => Number(x.pct) && mmjjValide(x.debut)).map(x => {
+      const cp = cpDe((x.zones || ["*"])[0]);
+      return cp ? [`Ménage T3 · ${x.nom} (${cp}, le ${x.debut.split("-").reverse().join("/")})`, { rubriqueId: "home", formuleId: "ponctuel", codePostal: cp, creneau: `${an}-${x.debut}T10:00:00` }] : null;
+    }).filter(Boolean),
+  ];
 }
