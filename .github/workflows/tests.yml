@@ -1,0 +1,54 @@
+# Robot « Tests du site » (12/12/2026, grand chantier, partie robots) : à chaque envoi sur main et à chaque proposition de
+# modification, il vérifie que chaque fichier JavaScript se lit sans erreur, puis lance tous les tests de tests.html dans un
+# navigateur sans écran. Gratuit (quota GitHub Actions), il ne modifie jamais rien : il dit seulement si tout est vert.
+name: Tests du site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Chaque fichier JavaScript se lit sans erreur
+        run: |
+          echo "## Lecture des fichiers JavaScript" >> "$GITHUB_STEP_SUMMARY"
+          erreurs=0
+          for f in assets/js/*.js; do
+            if ! node --input-type=module --check < "$f" 2> /tmp/err.txt; then
+              echo "- $f : $(head -c 300 /tmp/err.txt)" >> "$GITHUB_STEP_SUMMARY"; erreurs=$((erreurs+1))
+            fi
+          done
+          echo "$erreurs fichier(s) en erreur." >> "$GITHUB_STEP_SUMMARY"
+          test "$erreurs" -eq 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer le navigateur de test
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Tous les tests de tests.html
+        run: |
+          python outils/lancer_tests.py | tee /tmp/bilan.txt
+          { echo "## Tests du site"; echo; sed 's/^/    /' /tmp/bilan.txt; } >> "$GITHUB_STEP_SUMMARY"

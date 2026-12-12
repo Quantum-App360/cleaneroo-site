@@ -1,0 +1,88 @@
+# Robot « Sécurité » (12/12/2026, grand chantier, partie robots). Gratuit, il ne modifie jamais rien : il rédige un rapport
+# dans le résumé de chaque passage (onglet Actions de GitHub) et s'affiche en rouge seulement si un secret est trouvé dans le code.
+#  1. Recherche de secrets (clés, mots de passe) dans le code, avec TruffleHog (logiciel libre, sans compte ni licence).
+#  2. Fichiers interdits sur GitHub (.aab, .apk, clés de signature, keystore.properties).
+#  3. En-têtes de sécurité du site en ligne (cleaneroo.fr) : rapport seulement. GitHub Pages ne permet pas de tous les régler.
+#  4. Alertes de sécurité Supabase (conseiller « Security Advisor »), une fois par semaine, SI Michael a ajouté le secret
+#     SUPABASE_ACCESS_TOKEN dans les réglages du dépôt (Settings › Secrets and variables › Actions). Sans ce secret, l'étape le dit et passe.
+name: Sécurité
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "37 6 * * 1"   # chaque lundi à 6 h 37 (heure universelle)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Recherche de secrets dans le code (TruffleHog)
+        uses: trufflesecurity/trufflehog@v3.88.0
+        with:
+          extra_args: --results=verified,unknown
+
+      - name: Fichiers interdits sur GitHub
+        run: |
+          interdits=$(git ls-files | grep -Ei '\.(aab|apk|jks|keystore)$|(^|/)keystore\.properties$|(^|/)build/' || true)
+          echo "## Fichiers interdits" >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$interdits" ]; then
+            echo "Fichiers à retirer du dépôt :" >> "$GITHUB_STEP_SUMMARY"; echo "$interdits" | sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY"; exit 1
+          fi
+          echo "Aucun." >> "$GITHUB_STEP_SUMMARY"
+
+  en-tetes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: En-têtes de sécurité de cleaneroo.fr (rapport)
+        run: |
+          curl -sSI https://cleaneroo.fr/ -o /tmp/entetes.txt || true
+          {
+            echo "## En-têtes de sécurité de cleaneroo.fr"
+            echo
+            echo "| En-tête | Présent |"
+            echo "|---|---|"
+            for h in strict-transport-security content-security-policy x-content-type-options referrer-policy permissions-policy x-frame-options; do
+              if grep -qi "^$h:" /tmp/entetes.txt; then echo "| $h | oui |"; else echo "| $h | non |"; fi
+            done
+            echo
+            echo "GitHub Pages ne permet pas d'ajouter ses propres en-têtes : les absents sont compensés dans les pages quand c'est possible (balises meta)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.event_name != 'push'
+    steps:
+      - name: Alertes de sécurité Supabase (rapport hebdomadaire)
+        env:
+          JETON: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJET: wmxrmnujuqkdgvdtlnai
+        run: |
+          echo "## Alertes de sécurité Supabase" >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$JETON" ]; then
+            echo "Secret SUPABASE_ACCESS_TOKEN absent : à ajouter par Michael pour activer ce rapport." >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          code=$(curl -sS -o /tmp/alertes.json -w '%{http_code}' -H "Authorization: Bearer $JETON" \
+            "https://api.supabase.com/v1/projects/$PROJET/advisors/security")
+          if [ "$code" != "200" ]; then echo "Supabase a répondu $code : rapport indisponible." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          d = json.load(open("/tmp/alertes.json"))
+          lints = d.get("lints", d if isinstance(d, list) else [])
+          print(f"{len(lints)} alerte(s).\n")
+          if lints:
+              print("| Niveau | Alerte | Détail |\n|---|---|---|")
+              for l in lints[:60]:
+                  print(f"| {l.get('level','')} | {l.get('title', l.get('name',''))} | {str(l.get('detail',''))[:160].replace('|','/')} |")
+          PY
