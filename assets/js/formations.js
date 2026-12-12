@@ -67,7 +67,7 @@ export async function blocFormations(boite) {
     <div class="carte teintee">
       <b>${validees} ${tr(validees > 1 ? "formations validées sur" : "formation validée sur")} ${cat.length}</b>
       <div class="jauge-formation"><i style="width:${Math.round(100 * validees / cat.length)}%"></i></div>
-      <p class="petit" style="margin:6px 0 0">${tr("Gratuites et facultatives : elles vous donnent le badge « Formé ». Seul le Certibiocide « nuisibles », exigé par la loi, conditionne des missions.")}</p>
+      <p class="petit" style="margin:6px 0 0">${tr("Gratuites et facultatives : elles vous donnent le badge « Formé ». Seul le Certibiocide conditionne des missions : « nuisibles », exigé par la loi, et « désinfectants » pour les interventions spécialisées, exigé par Cleaneroo.")}</p>
       ${aFaire.length ? `<p class="petit" style="margin:10px 0 6px"><b>${tr("Conseillées pour les prestations de votre profil :")}</b></p>
         <div class="formations-a-faire">${aFaire.map(m => `<button type="button" class="bouton" data-formation="${m.id}">${ICONES[m.id] || ""} ${esc(textes(m).titre)}</button>`).join("")}</div>` : ""}
     </div>
@@ -240,8 +240,10 @@ export const GUIDES_FORMATION = {
     pourquoi: "Obligatoire pour utiliser à titre professionnel les insecticides et raticides réservés aux professionnels (réglementation des produits biocides). Sans ce certificat, la prestation « nuisibles » reste bloquée.",
     duree: "3 jours environ (formation initiale), à renouveler tous les 5 ans.", cout: "Environ 500 à 900 €.",
     ou: "Organismes de formation habilités Certibiocide : recherchez « Certibiocide » sur Mon Compte Formation." },
-  biocides: { loi: false, quoi: "Désinfection professionnelle et produits biocides.",
-    pourquoi: "Conseillée. Certains produits biocides réservés aux professionnels exigent le Certibiocide : si vous les utilisez, la loi s'applique à vous.",
+  // 12/12/2026 (relecture juridique) : la plateforme bloque déjà cette formation pour les interventions spécialisées (formationsExigees) ;
+  // le texte le dit, et précise que la loi ne vise que les produits réservés aux professionnels (notice Certibiocide, DRAAF PACA, mai 2025).
+  biocides: { loi: false, exigeCleaneroo: true, quoi: "Désinfection professionnelle et produits biocides.",
+    pourquoi: "Exigée par Cleaneroo pour les interventions spécialisées (désinfection, après décès, sinistre, insalubrité) : ces chantiers demandent souvent des désinfectants réservés aux professionnels, pour lesquels la loi impose le Certibiocide « désinfectants » depuis le 1er janvier 2026. Pour vos autres missions, elle reste conseillée.",
     duree: "1 à 3 jours.", cout: "Environ 300 à 900 €.", ou: "Recherchez « Certibiocide » ou « désinfection » sur Mon Compte Formation." },
   hauteur: { loi: false, quoi: "Travail en hauteur (échelle, perche, plateforme).",
     pourquoi: "Conseillée pour votre sécurité. Pour une nacelle, les clients et les assureurs exigent en pratique le CACES R486.",
@@ -269,10 +271,10 @@ export async function pageFormation(vue, id) {
   vue.innerHTML = `<section class="bloc" style="padding-top:28px"><div class="etroit">
     <a class="lien-bouton" href="#/compte/cleaneur">‹ ${tr("Mon espace Cleaneur")}</a>
     <h1>${ICONES[id] || icone("formation")} ${esc(t.titre)}</h1>
-    <p><span class="tampon ${loi ? "" : "vert"}">${tr(loi ? "Exigée par la loi" : "Conseillée, jamais obligatoire")}</span>
+    <p><span class="tampon ${loi || g?.exigeCleaneroo ? "" : "vert"}">${tr(loi ? "Exigée par la loi" : g?.exigeCleaneroo ? "Exigée par Cleaneroo pour certaines missions" : "Conseillée, jamais obligatoire")}</span>
       ${statut === "VALIDEE" ? `<span class="tampon vert">✓ ${tr("Validée")}</span>` : ""}</p>
     ${g ? `<div class="carte"><p style="margin-top:0"><b>${tr("De quoi s'agit-il ?")}</b><br>${tr(g.quoi)}</p>
-      <p><b>${tr(loi ? "Pourquoi est-elle obligatoire ?" : "Pourquoi la suivre ?")}</b><br>${tr(g.pourquoi)}</p>
+      <p><b>${tr(loi ? "Pourquoi est-elle obligatoire ?" : g.exigeCleaneroo ? "Pourquoi est-elle exigée ?" : "Pourquoi la suivre ?")}</b><br>${tr(g.pourquoi)}</p>
       <p><b>${tr("Durée")}</b> : ${tr(g.duree)}<br><b>${tr("Coût indicatif")}</b> : ${tr(g.cout)}</p>
       <p><b>${tr("Où se former ?")}</b><br>${tr(g.ou)} <a href="https://www.moncompteformation.gouv.fr" target="_blank" rel="noopener">moncompteformation.gouv.fr</a></p>
       <p class="petit" style="margin-bottom:0">${tr(FINANCEMENT)}</p></div>
