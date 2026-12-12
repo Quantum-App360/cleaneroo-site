@@ -196,7 +196,14 @@ export const REGLES = {
     ABONNEMENT_CLEANEUR_C: 3999,
     ABONNEMENTS_PRO_PRIX: { t1: [4900, 0], t2: [9900, 0], t3: [22900, 0], t4: [22900, 400], t5: [44900, 250], t6: [89900, 150] },
   },
-  ZONE_PRESTIGE_CP: ["98000", "06400", "06150", "06250", "06160", "06230", "06310", "06320", "06360", "06190", "06570", "06590", "83990", "83350", "83580", "83310", "13260", "84220", "20137", "20169", "20260", "75001", "75006", "75007", "75008", "75016", "92200", "74120", "73120", "73150", "64200", "14800", "33970", "62520"],
+  // Lieux d'exception ajoutés le 12/12/2026 (grand chantier, partie 4.2.8), codes vérifiés sur geo.api.gouv.fr : stations (Méribel 73550,
+  // Val Thorens 73440, Tignes 73320, Les Arcs 73700, Chamonix 74400, Morzine-Avoriaz 74110, Les Gets 74260, La Clusaz 74220, L'Alpe d'Huez 38750),
+  // île de Ré (toutes ses communes), Arcachon 33120 et Pyla 33115, Saint-Jean-de-Luz 64500, Guéthary 64210, La Baule 44500, Belle-Île 56360,
+  // Trouville 14360, Saint-Rémy-de-Provence 13210, Les Baux 13520, Bonnieux 84480, Talloires 74290, Paris 4e, 5e et 17e, Boulogne 92100,
+  // Saint-Cloud 92210, Versailles 78000, Saint-Germain-en-Laye 78100 et 78112, Le Vésinet 78110.
+  // En attente d'une décision de Michael (code partagé avec des communes moins chères) : Honfleur 14600, Évian 74500, Lourmarin 84160,
+  // Moûtiers 73600 (autre code des Belleville), Faverges 74210 (autre code de Talloires-Montmin), reste de La Teste-de-Buch 33260.
+  ZONE_PRESTIGE_CP: ["98000", "06400", "06150", "06250", "06160", "06230", "06310", "06320", "06360", "06190", "06570", "06590", "83990", "83350", "83580", "83310", "13260", "84220", "20137", "20169", "20260", "75001", "75006", "75007", "75008", "75016", "92200", "74120", "73120", "73150", "64200", "14800", "33970", "62520", "73550", "73440", "73320", "73700", "74400", "74110", "74260", "74220", "38750", "17940", "17740", "17630", "17410", "17580", "17670", "17111", "17590", "17880", "33120", "33115", "64500", "64210", "44500", "56360", "14360", "13210", "13520", "84480", "74290", "75004", "75005", "75017", "92100", "92210", "78000", "78100", "78112", "78110"],
   ZONE_ECONOMIQUE_CP: ["13800", "13500", "13140", "13110", "13270", "13700", "13127", "13200", "13150", "83300", "83170", "83340", "83490", "83550", "83500", "06130", "06510", "04100", "04000", "84300", "84200", "84100", "84000"],
   // Agenda sans calendrier iCal : séjours saisis à la main dans l'espace Pro.
   SEJOURS_MAX_PAR_BIEN: 300,     // séjours saisis gardés par bien
