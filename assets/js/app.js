@@ -1,4 +1,5 @@
 // Navigation du site et pages simples. Le parcours de réservation est dans reserver.js.
+import { heureDuLieu } from "./territoires.js";
 import "./demo.js";   // en premier : mode démo du back-office (stockage isolé, base fictive), sans effet hors démo
 import { classePhoto, varPhoto } from "./photos-rubriques.js";
 import { champCodeParrain, memoriserCodeParrain } from "./parrainage.js";
@@ -47,6 +48,11 @@ import { blocEtat, blocEtapes, blocFrise, blocParcours, blocParcoursColonnes, br
 import "./fond-anime.js";
 import "./oeil.js";
 import "./choix-prestation.js";   // fenêtre animée « Réserver une prestation »   // œil pour afficher le mot de passe
+// Outre-mer (12/12/2026) : l'heure d'une mission est affichée à l'heure du lieu, avec le territoire si l'appareil n'y est pas.
+function quandAuLieu(creneau, cp) {
+  const h = heureDuLieu(creneau, cp, langue);
+  return h.autreFuseau ? `${h.texte} (${tr("heure de")} ${tr(h.territoire?.nom || "Paris")})` : dateHeure(new Date(creneau));
+}
 export { bandeauLancement };
 
 const vue = document.getElementById("vue");
@@ -363,6 +369,7 @@ function pageAccueil() {
   </section>
   <section class="bandeau-preuves"><div class="conteneur">${PREUVES_ACCUEIL.map(([ic, t, d]) => `<div class="preuve">${icone(ic, { tuile: true })}<span><b>${tr(t)}</b><small>${tr(d)}</small></span></div>`).join("")}</div></section>
   <div data-bandeau-sans-siret></div>
+  <div data-bandeau-outre-mer></div>
   ${blocVideoPub()}
   <section class="bloc bloc-doux"><div class="conteneur">
     ${titreSection("Nos prestations", "Le prix s'affiche dès que vous décrivez votre besoin.", "Prestations")}
@@ -639,7 +646,7 @@ async function pageDemande(ref, jeton) {
       : ["VERIFICATION", "PUBLIEE", "CONFIRMEE"].includes(d.statut) ? `<a class="carte ligne-compte" href="#/suivi-demo" style="margin-bottom:14px">${icone("position", { tuile: true })}
         <div class="corps"><b>Suivi en direct le jour J</b><p class="petit" style="margin:2px 0 0">Vous suivrez votre Cleaneur sur une carte jusqu'à chez vous. Voir la démonstration.</p></div><span class="aller" aria-hidden="true">›</span></a>` : ""}
     <div class="carte" style="margin-bottom:12px">
-      <p style="margin:0"><b>Quand :</b> ${d.creneau ? dateHeure(new Date(d.creneau)) : "Flexible, candidatures sur 7 jours"}</p>
+      <p style="margin:0"><b>Quand :</b> ${d.creneau ? quandAuLieu(d.creneau, d.code_postal) : "Flexible, candidatures sur 7 jours"}</p>
       <p style="margin:6px 0 0"><b>Où :</b> ${esc(d.rue)}, ${esc(d.code_postal)} ${esc(d.ville)}</p>
       <p style="margin:6px 0 0"><b>Durée estimée :</b> ${duree(d.duree_min)}${d.nombre_cleaneurs === 2 ? " · 2 Cleaneurs" : ""}</p>
       ${(() => { // Même décompte qu'à l'étape 5 : prestation, frais de service, remises, total à payer, après crédit d'impôt.
@@ -824,7 +831,7 @@ async function afficherPage() {
   if (route === "devenir-cleaneur" && param === "cesu") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageDevenirCesu } = await import("./emploi-cesu.js"); await pageDevenirCesu(vue); return; }
   // Inscription des Cleaners (01/12/2026) : page en 3 étapes (entreprise, vous, compte), inscription-cleaner.js.
   if (route === "devenir-cleaneur" && param === "inscription") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageInscriptionCleaner } = await import("./inscription-cleaner.js"); await pageInscriptionCleaner(vue, chemin.split("/")[2] || ""); return; }
-  if (route === "outre-mer") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageOutreMer } = await import("./outre-mer.js"); await pageOutreMer(vue); return; }
+  if (route === "outre-mer") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageOutreMer } = await import("./outre-mer.js"); await pageOutreMer(vue, param || ""); return; }
   if (route === "sans-siret") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageSansSiret } = await import("./sans-siret.js"); await pageSansSiret(vue); return; }
   if (route === "emploi-tese") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageEmploiTese } = await import("./emploi-tese.js"); await pageEmploiTese(vue); return; }
   if (route === "emploi-cesu") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageEmploiCesu } = await import("./emploi-cesu.js"); await pageEmploiCesu(vue, param || ""); return; }
@@ -963,6 +970,7 @@ async function afficherPage() {
   brancherDesignSystem(vue);
   if (vue.querySelector("[data-carte-cesu]")) import("./emploi-cesu.js").then(m => m.brancherCarteCesu(vue)).catch(() => {});
   if (vue.querySelector("[data-bandeau-sans-siret]")) import("./sans-siret.js").then(m => m.brancherBandeauSansSiret(vue)).catch(() => {});
+  if (vue.querySelector("[data-bandeau-outre-mer]")) import("./outre-mer.js").then(m => m.brancherBandeauOutreMer(vue)).catch(() => {});
   if (vue.querySelector("[data-lien-cesu]")) import("./emploi-cesu.js").then(m => m.brancherLienCesu(vue)).catch(() => {});
   window.scrollTo(0, 0);
 }

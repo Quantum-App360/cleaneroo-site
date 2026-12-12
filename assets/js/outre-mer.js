@@ -7,8 +7,39 @@ import { REGLES } from "./regles.js";
 import { tr, traduire, langue } from "./langue.js";
 import { esc } from "./commun.js";
 import { stylesSansSiret } from "./sans-siret.js";
+import { territoireDuCodePostal, smicBrutC, tvaFrais } from "./territoires.js";
+import { supabase } from "./donnees.js";
+import { euros } from "./regles.js";
 
 const T = REGLES.OUTRE_MER;
+const IMG = "/assets/img/";   // illustrations de Vincent (espaces/ et rubriques/)
+const BESOINS = {
+  locations: ["Locations de vacances", "Ménage entre deux voyageurs, linge et préparation des arrivées.", "rubriques/cleaner-rental-640.webp"],
+  hotels: ["Hôtels et résidences", "Chambres, parties communes et renforts en haute saison.", "rubriques/cleaner-hospitality-640.webp"],
+  maisons: ["Maisons et appartements", "Ménage régulier ou ponctuel, avec ou sans SIRET (CESU).", "rubriques/cleaner-home-640.webp"],
+  piscines: ["Piscines et extérieurs", "Entretien des piscines, terrasses et jardins.", "rubriques/cleaner-pool-640.webp"],
+  bateaux: ["Bateaux et marinas", "Nettoyage des bateaux entre deux sorties ou deux locations.", "rubriques/cleaner-boat-640.webp"],
+  bureaux: ["Bureaux et commerces", "Entretien régulier des locaux professionnels.", "rubriques/cleaner-office-640.webp"],
+  chantier: ["Fins de chantier", "Remise en état après travaux, avant une livraison ou une location.", "rubriques/cleaner-construction-640.webp"],
+  villas: ["Villas haut de gamme", "Ménage soigné, préparation des arrivées et service discret, avec des Cleaners Pro.", "espaces/conciergerie-salon-clair.webp"],
+  conciergeries: ["Conciergeries", "Des Cleaners vérifiés pour absorber les pics de rotations, tout piloté en ligne.", "espaces/client-pro-640.webp"],
+};
+const INFOS = {
+  guadeloupe: { villes: ["Pointe-à-Pitre", "Les Abymes", "Baie-Mahault", "Le Gosier", "Sainte-Anne", "Saint-François", "Basse-Terre", "Deshaies"], besoins: ["locations", "maisons", "hotels", "piscines", "bateaux"] },
+  martinique: { villes: ["Fort-de-France", "Le Lamentin", "Schœlcher", "Le Robert", "Les Trois-Îlets", "Le Diamant", "Sainte-Anne", "Le François"], besoins: ["locations", "maisons", "hotels", "piscines", "bateaux"] },
+  guyane: { villes: ["Cayenne", "Kourou", "Matoury", "Rémire-Montjoly", "Saint-Laurent-du-Maroni"], besoins: ["maisons", "bureaux", "chantier", "locations"] },
+  reunion: { villes: ["Saint-Denis", "Saint-Pierre", "Saint-Paul", "Saint-Gilles-les-Bains", "Le Tampon", "Saint-Leu", "Sainte-Marie"], besoins: ["locations", "maisons", "hotels", "piscines", "chantier"] },
+  mayotte: { villes: ["Mamoudzou", "Koungou", "Dzaoudzi", "Dembéni"], besoins: ["maisons", "bureaux", "chantier"] },
+  "saint-barthelemy": { villes: ["Gustavia", "Saint-Jean", "Flamands", "Lorient", "Grand Cul-de-Sac"], besoins: ["villas", "conciergeries", "piscines", "bateaux"] },
+  "saint-martin": { villes: ["Marigot", "Grand-Case", "Baie-Nettlé", "Baie Orientale", "Sandy Ground"], besoins: ["villas", "conciergeries", "locations", "bateaux"] },
+};
+let COMPTEURS = null;
+async function lireCompteurs() {
+  if (COMPTEURS) return COMPTEURS;
+  try { const { data } = await supabase.rpc("outre_mer_compteurs"); COMPTEURS = data || {}; } catch { COMPTEURS = {}; }
+  return COMPTEURS;
+}
+const totalDe = c => c ? (c.clients || 0) + (c.cleaners || 0) + (c.sans_siret || 0) + (c.pros || 0) : 0;
 let minuteur = null;
 
 function styles() {
@@ -44,17 +75,34 @@ function styles() {
   .om-route .ss-carte{position:relative}.om-route .ss-carte.encours{border-color:rgba(124,227,193,.6)}
   .om-etat{display:inline-block;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:800;letter-spacing:.06em;background:rgba(255,255,255,.08);color:#BFD0E6}
   .om-etat.on{background:rgba(124,227,193,.16);color:#7CE3C1}
-  @media (max-width:980px){.om-detect,.om-route{grid-template-columns:1fr}}
+  .om-photos{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:22px}
+  .om-photo{position:relative;border-radius:22px;overflow:hidden;aspect-ratio:4/5;background:#0A1124}
+  .om-photo img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s}.om-photo:hover img{transform:scale(1.05)}
+  .om-photo span{position:absolute;left:0;right:0;bottom:0;padding:40px 14px 14px;background:linear-gradient(transparent,rgba(5,8,22,.92));font-weight:800}
+  .om-terrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:22px}
+  .om-tcarte{display:block;padding:20px;border-radius:24px;text-decoration:none;color:inherit;background:radial-gradient(ellipse at 100% 0%,rgba(124,227,193,.14),transparent 60%),rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);transition:transform .2s,border-color .2s}
+  .om-tcarte:hover{transform:translateY(-4px);border-color:rgba(124,227,193,.6)}
+  .om-tcarte h3{font-size:21px;margin:0!important}.om-tcarte p{color:#BFD0E6;font-size:14px;margin-top:6px!important}
+  .om-tcarte .om-fleche{color:#7CE3C1;font-weight:800;margin-top:10px;display:block}
+  .om-prem{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;background:rgba(245,196,81,.16);color:#F5C451;font-size:11px;font-weight:800;letter-spacing:.06em;vertical-align:middle}
+  .om-villes{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.om-villes span{padding:8px 14px;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-weight:700}
+  .om-besoins{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-top:22px}
+  .om-besoin{border-radius:24px;overflow:hidden;background:#0A1124;border:1px solid rgba(255,255,255,.1)}
+  .om-besoin img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block}.om-besoin div{padding:16px}.om-besoin h3{font-size:19px;margin:0 0 6px!important}.om-besoin p{color:#BFD0E6;line-height:1.5;font-size:15px}
+  .om-compteur{display:flex;gap:18px;flex-wrap:wrap;margin-top:20px}.om-compteur div{min-width:110px}.om-compteur b{display:block;font-size:34px;font-weight:800;color:#fff;letter-spacing:-.03em}.om-compteur span{color:#8EA3C8;font-size:14px}
+  .om-regles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}
+  .om-regles .ss-carte b{display:block;font-size:26px;color:#fff;margin-top:6px}.om-regles .ss-carte p{color:#8EA3C8;font-size:14px;margin-top:6px!important;line-height:1.45}
+  .om-hphoto{border-radius:28px;overflow:hidden;aspect-ratio:4/5;max-height:560px;box-shadow:0 30px 80px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.12)}.om-hphoto img{width:100%;height:100%;object-fit:cover;display:block}
+  .om-bandeau{margin:28px auto;max-width:1180px;padding:0 20px}
+  .om-bandeau a{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center;padding:22px 26px;border-radius:26px;text-decoration:none;color:#E8F0FF;background:radial-gradient(ellipse at 10% 0%,rgba(245,196,81,.22),transparent 55%),radial-gradient(ellipse at 90% 100%,rgba(15,163,150,.35),transparent 60%),#050816;border:1px solid rgba(255,255,255,.12)}
+  .om-bandeau b{font-size:20px}.om-bandeau p{margin:4px 0 0;color:#BFD0E6}.om-bandeau .om-go{padding:12px 20px;border-radius:99px;background:linear-gradient(120deg,#0FA396,#7CE3C1);color:#04202A;font-weight:800;white-space:nowrap}
+  @media (max-width:980px){.om-detect,.om-route,.om-regles{grid-template-columns:1fr}.om-photos{grid-template-columns:1fr 1fr}.om-bandeau a{grid-template-columns:1fr}}
   @media (prefers-reduced-motion:reduce){.om-arc,.om-halo,.om-badge::before{animation:none}}`;
   document.head.appendChild(s);
 }
 
-/** Territoire d'un code postal (exporté pour les tests). Saint-Barth et Saint-Martin avant la Guadeloupe. */
-export function territoireDuCodePostal(cp) {
-  const c = String(cp || "").replace(/\s/g, "");
-  if (!/^\d{5}$/.test(c)) return null;
-  return T.find(t => t.cp.length === 5 && c === t.cp) || T.find(t => t.cp.length === 3 && c.startsWith(t.cp)) || null;
-}
+/** Territoire d'un code postal : voir territoires.js (exporté ici pour les tests existants). */
+export { territoireDuCodePostal };
 
 /** Heure locale et décalage avec Paris (exporté pour les tests). */
 export function heureLocale(fuseau, maintenant = new Date()) {
@@ -92,10 +140,27 @@ function heros() {
     ${carte()}</section>`;
 }
 
+function photos() {
+  const L = ["locations", "piscines", "bateaux", "villas"];
+  return `<section class="ss-sec"><span class="ss-sur">${tr("SUR PLACE")}</span><h2>${tr("Les besoins des îles, un seul réflexe")}</h2>
+    <div class="om-photos">${L.map(k => `<div class="om-photo"><img src="${IMG}${BESOINS[k][2]}" alt="" loading="lazy"><span>${tr(BESOINS[k][0])}</span></div>`).join("")}</div></section>`;
+}
+
+function texteCompteur(c) {
+  const n = totalDe(c);
+  return n >= 5 ? `${n} ${tr("pré-inscrits")}` : tr("Soyez parmi les premiers inscrits");
+}
+
+function territoires(c) {
+  return `<section class="ss-sec"><span class="ss-sur">${tr("CHOISISSEZ VOTRE TERRITOIRE")}</span><h2>${tr("Une page pour chaque île")}</h2>
+    <div class="om-terrs">${T.map(t => `<a class="om-tcarte" href="#/outre-mer/${t.id}"><h3>${esc(tr(t.nom))}${t.premium ? `<span class="om-prem">${tr("PREMIUM")}</span>` : ""}</h3>
+      <p>${INFOS[t.id].villes.slice(0, 3).map(esc).join(" · ")}</p><p data-cpt="${t.id}">${texteCompteur(c?.[t.id])}</p><span class="om-fleche">${tr("Découvrir")} →</span></a>`).join("")}</div></section>`;
+}
+
 function horloges() {
   return `<section class="ss-sec"><span class="ss-sur">${tr("EN DIRECT")}</span><h2>${tr("Sept territoires, une seule plateforme")}</h2>
     <p class="ss-lead">${tr("L'heure locale de chaque territoire, en direct. À l'ouverture des réservations, chaque mission s'affichera à l'heure du lieu où elle a lieu.")}</p>
-    <div class="om-grille">${T.map(t => `<button type="button" class="om-terr" data-terr="${t.id}"><h3>${esc(tr(t.nom))}</h3>
+    <div class="om-grille">${T.map(t => `<button type="button" class="om-terr" data-terr="${t.id}" data-lien="#/outre-mer/${t.id}"><h3>${esc(tr(t.nom))}</h3>
       <div class="om-heure" data-heure="${t.id}">--:--</div><p data-ecart="${t.id}"></p></button>`).join("")}</div></section>`;
 }
 
@@ -141,16 +206,74 @@ function majHorloges(vue) {
   }
 }
 
-/** Route #/outre-mer. */
-export async function pageOutreMer(vue) {
+/* ------------------------------------------------------------------ page d'un territoire (#/outre-mer/<id>) */
+
+function regles(t) {
+  const tva = tvaFrais(t.cp.length === 5 ? t.cp : `${t.cp}00`);
+  const smic = smicBrutC(t.cp.length === 5 ? t.cp : `${t.cp}00`);
+  const tvaTexte = tva.pm ? `${(tva.pm / 10).toLocaleString(langue === "fr" ? "fr-FR" : langue)} %` : tr("Pas de TVA");
+  return `<section class="ss-sec"><span class="ss-sur">${tr("LES RÈGLES DU TERRITOIRE, APPLIQUÉES")}</span><h2>${tr("Pensé pour votre île, pas pour Paris")}</h2>
+    <div class="om-regles">
+      <div class="ss-carte"><span class="om-etat on">${tr("Heure locale")}</span><b data-heure="${t.id}">--:--</b><p data-ecart="${t.id}"></p><p>${tr("Les heures de mission sont toujours celles du lieu, même si vous réservez depuis la métropole.")}</p></div>
+      <div class="ss-carte"><span class="om-etat on">${tr("Smic horaire brut")}</span><b>${euros(smic)}</b><p>${t.ccn ? tr("En CESU, Cleaneroo applique le minimum de la convention des particuliers employeurs, au-dessus du Smic.") : tr("En CESU, Cleaneroo applique le même minimum qu'en métropole, plus favorable au salarié.")}</p></div>
+      <div class="ss-carte"><span class="om-etat on">${tr("TVA sur les frais Cleaneroo")}</span><b>${tvaTexte}</b><p>${tva.taxeLocale ? tr("Taxes locales propres au territoire, précisées à l'ouverture des réservations.") : tr("Taux applicable aux frais de service Cleaneroo sur ce territoire.")}</p></div>
+    </div></section>`;
+}
+
+function pageTerritoireHtml(t, c) {
+  const info = INFOS[t.id], b0 = BESOINS[info.besoins[0]];
+  const n = totalDe(c);
+  return `<section class="ss-heros"><div class="ss-aurore" aria-hidden="true"></div>
+      <div><span class="om-badge">${tr("PRÉ-INSCRIPTIONS OUVERTES")}</span>
+        <h1 class="ss-titre">${tr("Cleaneroo")}<br><span style="background:linear-gradient(120deg,#F5C451,#7CE3C1);-webkit-background-clip:text;background-clip:text;color:transparent">${esc(tr(t.nom))}</span></h1>
+        <p class="ss-lead">${t.premium ? tr("Villas, conciergeries, bateaux : des Cleaners vérifiés, réservés et payés en ligne, avec le niveau d'exigence de l'île.") : tr("Le ménage 100 % digitalisé arrive sur votre île : des Cleaners vérifiés près de chez vous, avec ou sans SIRET, réservés et payés en ligne.")}</p>
+        <div class="om-compteur">${n >= 5 ? `<div><b>${c.cleaners + c.sans_siret}</b><span>${tr("Cleaners pré-inscrits")}</span></div><div><b>${c.clients}</b><span>${tr("clients pré-inscrits")}</span></div><div><b>${c.pros}</b><span>${tr("professionnels")}</span></div>`
+          : `<div><b>${tr("Top départ")}</b><span>${tr("Soyez parmi les premiers inscrits de l'île")}</span></div>`}</div>
+        <div class="om-actions"><a class="ss-btn" href="#/compte/creer">${tr("Je cherche un ménage")}</a><a class="om-btn2" href="#/devenir-cleaneur">${tr("Je deviens Cleaner")}</a></div></div>
+      <div class="om-hphoto"><img src="${IMG}${b0[2].replace("-640", "")}" alt=""></div></section>
+    <section class="ss-sec"><span class="ss-sur">${tr("VILLES")}</span><h2>${tr("Partout sur le territoire")}</h2>
+      <div class="om-villes">${info.villes.map(v => `<span>${esc(v)}</span>`).join("")}<span>${tr("et toutes les communes")}</span></div></section>
+    <section class="ss-sec"><span class="ss-sur">${tr("VOS BESOINS")}</span><h2>${tr("Ce que Cleaneroo fera pour vous")}</h2>
+      <div class="om-besoins">${info.besoins.map(k => `<div class="om-besoin"><img src="${IMG}${BESOINS[k][2]}" alt="" loading="lazy"><div><h3>${tr(BESOINS[k][0])}</h3><p>${tr(BESOINS[k][1])}</p></div></div>`).join("")}</div></section>
+    ${t.premium ? `<section class="ss-sec"><div class="ss-carte-forte"><span class="om-prem" style="margin:0">${tr("PREMIUM")}</span>
+      <h2 style="margin-top:10px">${tr("Villas et conciergeries : l'offre Pro")}</h2>
+      <p class="ss-lead">${tr("Des Cleaners Pro sélectionnés, des passages planifiés entre chaque séjour et un suivi en ligne de chaque mission.")}</p>
+      <div class="om-actions"><a class="ss-btn" href="#/compte/hotellerie">${tr("Pré-inscrire ma conciergerie")}</a><a class="om-btn2" href="#/devenir-cleaneur">${tr("Je suis Cleaner Pro")}</a></div></div></section>` : ""}
+    ${regles(t)}
+    <section class="ss-final"><h2>${tr("Soyez les premiers de votre île.")}</h2><p>${tr("Les pré-inscrits de chaque territoire seront prévenus en premier à l'ouverture.")}</p>
+      <div class="om-actions" style="justify-content:center"><a class="ss-btn" href="#/compte/creer">${tr("Je cherche un ménage")}</a><a class="om-btn2" href="#/devenir-cleaneur">${tr("Je deviens Cleaner")}</a><a class="om-btn2" href="#/sans-siret">${tr("Sans SIRET (CESU, TESE)")}</a><a class="om-btn2" href="#/compte/hotellerie">${tr("Hôtel, camping, conciergerie")}</a></div>
+      <div class="om-villes" style="justify-content:center;margin-top:22px">${T.filter(x => x.id !== t.id).map(x => `<a class="om-btn2" href="#/outre-mer/${x.id}">${esc(tr(x.nom))}</a>`).join("")}<a class="om-btn2" href="#/outre-mer">${tr("Tous les territoires")}</a></div>
+      <p class="ss-mention">${tr("Cleaneroo est un service de mise en relation et n'est jamais employeur. Les prix, taxes et conditions propres à chaque territoire seront communiqués à l'ouverture des réservations.")}</p></section>`;
+}
+
+/* ------------------------------------------------------------------ bandeau de l'accueil */
+
+/** Remplit [data-bandeau-outre-mer] de l'accueil. */
+export function brancherBandeauOutreMer(racine) {
+  const boite = racine.querySelector("[data-bandeau-outre-mer]"); if (!boite) return;
   styles();
-  vue.innerHTML = `<div class="ss" lang="${esc(langue)}"><div class="ss-in">${heros()}${detecteur()}${horloges()}${route()}${final()}</div></div>`;
+  boite.outerHTML = `<div class="om-bandeau"><a href="#/outre-mer"><div><b>${tr("Nouveau : Cleaneroo arrive en outre-mer")}</b>
+    <p>${tr("Guadeloupe, Martinique, Guyane, La Réunion, Mayotte, Saint-Barthélemy, Saint-Martin : pré-inscriptions ouvertes.")}</p></div><span class="om-go">${tr("Découvrir")} →</span></a></div>`;
+}
+
+/** Route #/outre-mer et #/outre-mer/<territoire>. */
+export async function pageOutreMer(vue, id = "") {
+  styles();
+  const c = await lireCompteurs();
+  const t = T.find(x => x.id === id);
+  if (t) {
+    vue.innerHTML = `<div class="ss" lang="${esc(langue)}"><div class="ss-in">${pageTerritoireHtml(t, c[t.id] || {})}</div></div>`;
+    traduire(vue);
+    majHorloges(vue); clearInterval(minuteur); minuteur = setInterval(() => majHorloges(vue), 20000);
+    document.title = `Cleaneroo ${tr(t.nom)}`;
+    return;
+  }
+  vue.innerHTML = `<div class="ss" lang="${esc(langue)}"><div class="ss-in">${heros()}${territoires(c)}${photos()}${detecteur()}${horloges()}${route()}${final()}</div></div>`;
   traduire(vue);
   const cp = vue.querySelector("#om-cp"), boite = vue.querySelector("[data-resultat]");
   cp.oninput = () => { cp.value = cp.value.replace(/\D/g, "").slice(0, 5); resultat(boite, cp.value); };
   vue.querySelectorAll("[data-aller]").forEach(a => a.onclick = e => { e.preventDefault(); document.getElementById(a.dataset.aller)?.scrollIntoView({ behavior: "smooth" }); cp.focus({ preventScroll: true }); });
-  vue.querySelectorAll("[data-terr]").forEach(b => b.onclick = () => { const t = T.find(x => x.id === b.dataset.terr); cp.value = t.cp.length === 5 ? t.cp : `${t.cp}00`; resultat(boite, cp.value);
-    vue.querySelectorAll(".om-terr").forEach(x => x.classList.toggle("actif", x === b)); document.getElementById("om-detect").scrollIntoView({ behavior: "smooth" }); });
+  vue.querySelectorAll("[data-lien]").forEach(b => b.onclick = () => { location.hash = b.dataset.lien; });
   majHorloges(vue);
   clearInterval(minuteur); minuteur = setInterval(() => majHorloges(vue), 20000);
 }

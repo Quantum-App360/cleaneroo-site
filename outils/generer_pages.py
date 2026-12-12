@@ -8,7 +8,7 @@
 #   - les traductions des textes locaux des villes dans assets/js/traductions.js (bloc <villes-textes>).
 import io, json, os, re, html
 
-VERSION = "2026121210"
+VERSION = "2026121211"
 DATE_PLAN = "2026-11-06"        # date des pages dans sitemap.xml
 SITE = "https://cleaneroo.fr"
 
@@ -342,6 +342,33 @@ for motif, par in [
 src = src.replace("<head>\n", '<head>\n  <base href="/">\n  <script>history.replaceState(null, "", "/" + (location.hash || "#/outre-mer"));</script>\n', 1)
 ecrire("outre-mer/index.html", src)
 plan.append("/outre-mer/")
+
+# Une adresse courte par territoire (12/12/2026) : /guadeloupe/, /saint-barthelemy/…
+for tid, tnom, tvilles in [
+    ("guadeloupe", "Guadeloupe", "Pointe-à-Pitre, Les Abymes, Baie-Mahault, Le Gosier"),
+    ("martinique", "Martinique", "Fort-de-France, Le Lamentin, Schœlcher, Les Trois-Îlets"),
+    ("guyane", "Guyane", "Cayenne, Kourou, Matoury, Rémire-Montjoly"),
+    ("reunion", "La Réunion", "Saint-Denis, Saint-Pierre, Saint-Paul, Saint-Gilles"),
+    ("mayotte", "Mayotte", "Mamoudzou, Koungou, Dzaoudzi, Dembéni"),
+    ("saint-barthelemy", "Saint-Barthélemy", "Gustavia, Saint-Jean, Flamands, Lorient"),
+    ("saint-martin", "Saint-Martin", "Marigot, Grand-Case, Baie Orientale, Sandy Ground"),
+]:
+    titre_t = f"Ménage {'à' if tid in ('reunion', 'mayotte', 'saint-barthelemy', 'saint-martin') else 'en'} {tnom} : Cleaneroo, pré-inscriptions ouvertes"
+    desc_t = (f"Cleaneroo arrive {'à' if tid in ('reunion', 'mayotte', 'saint-barthelemy', 'saint-martin') else 'en'} {tnom} ({tvilles}) : ménage 100 % digitalisé, Cleaners vérifiés avec ou sans SIRET, "
+              "heure locale et règles du territoire appliquées. Cleaneroo met en relation et n'est jamais employeur.")
+    src = lire("index.html")
+    for motif, par in [
+        (r"<title>.*?</title>", f"<title>{e(titre_t)}</title>"),
+        (r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{e(desc_t)}">'),
+        (r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{e(titre_t)}">'),
+        (r'<meta property="og:description" content="[^"]*">', f'<meta property="og:description" content="{e(desc_t)}">'),
+        (r'<meta property="og:url" content="[^"]*">', f'<meta property="og:url" content="{SITE}/{tid}/">'),
+        (r'<link rel="canonical" href="[^"]*">', f'<link rel="canonical" href="{SITE}/{tid}/">'),
+    ]:
+        src = re.sub(motif, lambda m, par=par: par, src, count=1)
+    src = src.replace("<head>\n", f'<head>\n  <base href="/">\n  <script>history.replaceState(null, "", "/" + (location.hash || "#/outre-mer/{tid}"));</script>\n', 1)
+    ecrire(f"{tid}/index.html", src)
+    plan.append(f"/{tid}/")
 
 # ------------------------------------------------------------------ Adresse courte /visite/ (10/12/2026) : visite guidée à partager (données fictives, pas indexée).
 ecrire("visite/index.html", '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow">'

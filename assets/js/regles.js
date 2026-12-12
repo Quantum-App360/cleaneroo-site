@@ -379,17 +379,24 @@ export const REGLES = {
   TESE_FRAIS_MER_HT_C: 7900,             // mise en relation, une fois par Cleaner recruté
   TESE_FRAIS_SERVICE_HEURE_HT_C: 300,    // par heure confirmée
   TESE_URL: "https://www.letese.urssaf.fr",
-  // Outre-mer (12/12/2026, décision de Michael) : pré-inscriptions ouvertes dans les 7 territoires où le droit français
-  // s'applique. Réservations plus tard, après validation des TVA locales par l'expert-comptable (non utilisées dans les prix).
+  // Outre-mer (12/12/2026, décision de Michael) : les 7 territoires où le droit français s'applique. Par territoire :
+  // fuseau horaire (les heures de mission sont celles du lieu), Smic horaire brut (décret n° 2026-1082 : 12,51 € partout,
+  // 9,71 € à Mayotte), TVA sur les frais Cleaneroo en ‰ (8,5 % Guadeloupe, Martinique, Réunion ; non applicable en Guyane
+  // et à Mayotte ; pas de TVA à Saint-Barthélemy ni à Saint-Martin, taxes locales à confirmer par l'expert-comptable),
+  // ccn : convention collective des particuliers employeurs étendue au territoire (minima CESU de niveau).
+  // x, y : position sur la carte de la page #/outre-mer.
+  SMIC_BRUT_METROPOLE_C: 1251,
   OUTRE_MER: [
-    { id: "guadeloupe", nom: "Guadeloupe", cp: "971", fuseau: "America/Guadeloupe", x: 24, y: 50 },
-    { id: "saint-martin", nom: "Saint-Martin", cp: "97150", fuseau: "America/Marigot", x: 21, y: 40 },
-    { id: "saint-barthelemy", nom: "Saint-Barthélemy", cp: "97133", fuseau: "America/St_Barthelemy", x: 29, y: 44 },
-    { id: "martinique", nom: "Martinique", cp: "972", fuseau: "America/Martinique", x: 27, y: 57 },
-    { id: "guyane", nom: "Guyane", cp: "973", fuseau: "America/Cayenne", x: 33, y: 67 },
-    { id: "reunion", nom: "La Réunion", cp: "974", fuseau: "Indian/Reunion", x: 76, y: 66 },
-    { id: "mayotte", nom: "Mayotte", cp: "976", fuseau: "Indian/Mayotte", x: 68, y: 56 },
-  ],    // vrai seulement si la société est déclarée « services à la personne »
+    { id: "guadeloupe", nom: "Guadeloupe", cp: "971", fuseau: "America/Guadeloupe", smic_brut_c: 1251, tva_pm: 85, ccn: true, x: 24, y: 50 },
+    { id: "saint-martin", nom: "Saint-Martin", cp: "97150", fuseau: "America/Marigot", smic_brut_c: 1251, tva_pm: 0, ccn: true, taxe_locale: true, premium: true, x: 21, y: 40 },
+    { id: "saint-barthelemy", nom: "Saint-Barthélemy", cp: "97133", fuseau: "America/St_Barthelemy", smic_brut_c: 1251, tva_pm: 0, ccn: true, taxe_locale: true, premium: true, x: 29, y: 44 },
+    { id: "martinique", nom: "Martinique", cp: "972", fuseau: "America/Martinique", smic_brut_c: 1251, tva_pm: 85, ccn: true, x: 27, y: 57 },
+    { id: "guyane", nom: "Guyane", cp: "973", fuseau: "America/Cayenne", smic_brut_c: 1251, tva_pm: 0, ccn: true, x: 33, y: 67 },
+    { id: "reunion", nom: "La Réunion", cp: "974", fuseau: "Indian/Reunion", smic_brut_c: 1251, tva_pm: 85, ccn: true, x: 76, y: 66 },
+    { id: "mayotte", nom: "Mayotte", cp: "976", fuseau: "Indian/Mayotte", smic_brut_c: 971, tva_pm: 0, ccn: false, x: 68, y: 56 },
+  ],
+  TVA_METROPOLE_PM: 200,
+    // vrai seulement si la société est déclarée « services à la personne »
   CESU_VERSION_CONDITIONS: "cesu-employeur-2026-12-a",
   CESU_VERSION_CHARTE: "cesu-salarie-2026-12-a",
   CESU_VERSION_CONTRAT: "cesu-cdi-2026-12-a",

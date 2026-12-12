@@ -32,6 +32,7 @@ export async function ecranPrelancement(vue, titre, brancherOnglets) {
       <div class="kpi ${prets.length ? "" : "alerte"}"><b>${prets.length}</b><span>Secteurs prêts à ouvrir</span></div>
     </div>
     ${nbTest ? `<p class="petit muet" style="margin:-4px 0 12px">${nbTest} compte${nbTest > 1 ? "s" : ""} de test exclu${nbTest > 1 ? "s" : ""} de ces chiffres (rubrique « Tous les comptes »).</p>` : ""}
+    <div class="carte" style="margin:0 0 12px" data-bo-outre-mer><h2 style="margin:0 0 8px;font-size:17px">Outre-mer : pré-inscriptions par territoire</h2><p class="petit muet">Chargement…</p></div>
     <div class="grille-2">
       <div class="carte"><h2 style="margin:0 0 8px;font-size:17px">Clients par type</h2>
         ${["particulier", "entreprise", "pro", "hotellerie"].map(k => `<p class="petit" style="margin:4px 0">${NOMS[k]} : <b>${totaux[k] || 0}</b></p>`).join("")}</div>
@@ -70,5 +71,21 @@ export async function ecranPrelancement(vue, titre, brancherOnglets) {
     const { error: e } = await supabase.rpc("incident_resolu", { p_id: b.dataset.incident });
     if (!e) b.closest("div").remove(); else b.disabled = false;
   });
+  blocOutreMer(vue).catch(() => {});
   brancherOnglets();
+}
+
+// Outre-mer (12/12/2026) : pré-inscriptions par territoire, via outre_mer_compteurs() (outils/base-outre-mer.sql).
+export async function blocOutreMer(vue) {
+  const boite = vue.querySelector("[data-bo-outre-mer]"); if (!boite) return;
+  const [{ data, error }, { REGLES }] = await Promise.all([supabase.rpc("outre_mer_compteurs"), import("./regles.js")]);
+  if (error || !data) { boite.querySelector("p").textContent = error?.message || "Indisponible"; return; }
+  const lignes = REGLES.OUTRE_MER.map(t => ({ t, c: data[t.id] || {} }));
+  const tot = k => lignes.reduce((s, l) => s + (l.c[k] || 0), 0);
+  boite.innerHTML = `<h2 style="margin:0 0 8px;font-size:17px">Outre-mer : pré-inscriptions par territoire</h2>
+    <table class="petit" style="width:100%;border-collapse:collapse"><thead><tr style="text-align:left"><th>Territoire</th><th>Clients</th><th>Cleaners</th><th>Sans SIRET</th><th>Pros</th><th>Heure locale</th><th>Page</th></tr></thead><tbody>
+    ${lignes.map(({ t, c }) => `<tr style="border-top:1px solid var(--separateur)"><td><b>${esc(t.nom)}</b>${t.premium ? " · premium" : ""}</td><td>${c.clients || 0}</td><td>${c.cleaners || 0}</td><td>${c.sans_siret || 0}</td><td>${c.pros || 0}</td>
+      <td>${new Date().toLocaleTimeString("fr-FR", { timeZone: t.fuseau, hour: "2-digit", minute: "2-digit" })}</td><td><a href="#/outre-mer/${esc(t.id)}">Voir</a></td></tr>`).join("")}
+    <tr style="border-top:2px solid var(--separateur)"><td><b>Total</b></td><td><b>${tot("clients")}</b></td><td><b>${tot("cleaners")}</b></td><td><b>${tot("sans_siret")}</b></td><td><b>${tot("pros")}</b></td><td></td><td></td></tr></tbody></table>
+    <p class="petit muet" style="margin-top:8px">Comptés à partir du code postal du profil. Les compteurs publics des pages territoires ne s'affichent qu'à partir de 5 pré-inscrits.</p>`;
 }

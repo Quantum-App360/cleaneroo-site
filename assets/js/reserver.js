@@ -1,3 +1,4 @@
+import { fuseauDuCodePostal, versFuseau } from "./territoires.js";
 import { classePhoto, varPhoto, bandeauRubrique } from "./photos-rubriques.js";
 // Parcours de réservation en 5 étapes : copie de Reservation.kt (application Android).
 // 1 prestation · 2 questionnaire · 3 photos · 4 adresse, accès et créneau · 5 estimation, coordonnées et envoi.
@@ -1828,7 +1829,9 @@ async function envoyer() {
     if (est.prixLibre) { details.prixLibre = true; details.prixConseilleC = est.prixConseilleC; }   // prix fixé par la conciergerie   // frais de service Cleaneroo (à part)   // langue des SMS et des messages : celle de la réservation
     const nombre = passagesPlanifies(b);
     details.passages = nombre;
-    const dates = debut && nombre > 1 ? datesPassages(debut, frequenceDe(b), b.jours || [], nombre) : [debut];
+    // Outre-mer (12/12/2026) : l'heure choisie est celle du lieu de la mission, même si on réserve depuis un autre fuseau.
+    const fuseauLieu = fuseauDuCodePostal(b.codePostal);
+    const dates = (debut && nombre > 1 ? datesPassages(debut, frequenceDe(b), b.jours || [], nombre) : [debut]).map(x => x && versFuseau(x, fuseauLieu));
     // Passages déjà créés lors d'un essai précédent (22/11/2026) : jamais renvoyés, pour éviter les doublons.
     totalPassages = dates.length;
     // Paiement (22/11/2026) : tous les passages d'une même réservation partagent la carte du 1er (prélevés 3 jours avant chacun).
