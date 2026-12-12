@@ -21,6 +21,10 @@
   {"id": "rapport-local-perime", "depuis": "2026-12-11", "vu": 1, "probleme": "La démo affichait un vieux rapport (141 problèmes déjà corrigés)",
    "cause": "La page de contrôle de la démo ne lisait que le dernier contrôle lancé dans le navigateur.",
    "regle": "La démo affiche le rapport le plus récent : celui du navigateur ou celui du robot (dernier.json).",
-   "prevention": "Le robot envoie toujours dernier.json, même sans correction."}
+   "prevention": "Le robot envoie toujours dernier.json, même sans correction."},
+  {"id": "demo-import-premier", "depuis": "2026-12-12", "vu": 1, "probleme": "Toute la démo restait en français dans les autres langues (30 480 textes signalés)",
+   "cause": "Un nouvel import (territoires.js, qui charge regles.js puis langue.js) placé avant import \"./demo.js\" dans app.js : la langue était lue avant que la démo isole le stockage.",
+   "regle": "Dans app.js, import \"./demo.js\" reste toujours la première ligne d'import ; tout nouvel import se place après.",
+   "prevention": "Au début de chaque passage, vérifier que le premier import de assets/js/app.js est demo.js (sinon le remettre en premier)."}
  ]
 }

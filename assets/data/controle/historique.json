@@ -103,5 +103,52 @@
    "Leaflet",
    "adresses IGN"
   ]
+ },
+ {
+  "date": "2026-12-12T14:23:24+00:00",
+  "controles": 948,
+  "problemes": 30480,
+  "sains": 237,
+  "parType": {
+   "non_traduit": 30480
+  },
+  "parEspace": {
+   "visiteur": 7886,
+   "particulier": 3491,
+   "entreprise": 2506,
+   "hotellerie": 3699,
+   "pro": 3358,
+   "cleaneur": 2734,
+   "societe": 3132,
+   "cesu": 3674
+  },
+  "duree": 331,
+  "complet": true,
+  "corrections": [],
+  "cartesRemplacees": [
+   "fonds de carte OpenFreeMap",
+   "fonds OpenStreetMap",
+   "Leaflet",
+   "adresses IGN"
+  ]
+ },
+ {
+  "date": "2026-12-12T14:30:36+00:00",
+  "controles": 948,
+  "problemes": 0,
+  "sains": 948,
+  "parType": {},
+  "parEspace": {},
+  "duree": 378,
+  "complet": true,
+  "corrections": [
+   "Démo entièrement restée en français : app.js chargeait territoires.js avant demo.js (langue lue avant l'isolement du stockage) ; ordre des chargements rétabli"
+  ],
+  "cartesRemplacees": [
+   "fonds de carte OpenFreeMap",
+   "fonds OpenStreetMap",
+   "Leaflet",
+   "adresses IGN"
+  ]
  }
 ]

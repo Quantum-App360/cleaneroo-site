@@ -1,6 +1,6 @@
 // Navigation du site et pages simples. Le parcours de réservation est dans reserver.js.
-import { heureDuLieu } from "./territoires.js";
 import "./demo.js";   // en premier : mode démo du back-office (stockage isolé, base fictive), sans effet hors démo
+import { heureDuLieu } from "./territoires.js";   // après demo.js : territoires.js charge regles.js puis langue.js (robot de contrôle, 12/12/2026)
 import { classePhoto, varPhoto } from "./photos-rubriques.js";
 import { champCodeParrain, memoriserCodeParrain } from "./parrainage.js";
 import { RUBRIQUES, RACCOURCIS_VITRINE, rubrique, TYPES_LIEU, pastille } from "./catalogue.js";
