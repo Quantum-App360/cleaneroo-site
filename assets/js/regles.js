@@ -186,6 +186,9 @@ export const REGLES = {
   // Grille Saint-Barthélemy (12/12/2026, décision de Michael) : clientèle à très fort pouvoir d'achat et coût de la vie élevé.
   // Les femmes de ménage des villas y sont payées 17 à 20 € de l'heure, soit environ 1,5 fois le Smic : main-d'œuvre, forfaits et tâches +50 %.
   // La part du Cleaner étant un pourcentage du prix, sa rémunération suit la même hausse.
+  // Pages des lieux d'exception (12/12/2026) : nombre de demandes en attente à partir duquel Cleaneroo ouvre un lieu.
+  // null tant que Michael ne l'a pas fixé : la page montre alors seulement le vrai nombre de demandes, sans promesse.
+  SEUIL_OUVERTURE_LIEU: null,
   ZONE_SAINT_BARTH_PCT: 50,
   ZONE_SAINT_BARTH_CP: ["97133"],
   // Niche premium Saint-Barthélemy (12/12/2026, décision de Michael : « secteur très riche, il faut créer une niche là-bas ») :

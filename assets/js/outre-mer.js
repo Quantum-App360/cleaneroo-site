@@ -42,6 +42,8 @@ async function lireCompteurs() {
 const totalDe = c => c ? (c.clients || 0) + (c.cleaners || 0) + (c.sans_siret || 0) + (c.pros || 0) : 0;
 let minuteur = null;
 
+/** Styles des pages outre-mer, réutilisés par les pages des lieux d'exception (lieux.js). */
+export const stylesOutreMer = () => styles();
 function styles() {
   stylesSansSiret();
   if (document.getElementById("styles-outre-mer")) return;

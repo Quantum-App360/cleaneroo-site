@@ -8,7 +8,7 @@
 #   - les traductions des textes locaux des villes dans assets/js/traductions.js (bloc <villes-textes>).
 import io, json, os, re, html
 
-VERSION = "2026121215"
+VERSION = "2026121216"
 DATE_PLAN = "2026-11-06"        # date des pages dans sitemap.xml
 SITE = "https://cleaneroo.fr"
 
@@ -369,6 +369,30 @@ for tid, tnom, tvilles in [
     src = src.replace("<head>\n", f'<head>\n  <base href="/">\n  <script>history.replaceState(null, "", "/" + (location.hash || "#/outre-mer/{tid}"));</script>\n', 1)
     ecrire(f"{tid}/index.html", src)
     plan.append(f"/{tid}/")
+
+# Pages des lieux d'exception (12/12/2026, grand chantier, partie 4.2.9) : /menage-meribel/, /menage-cannes/… Même liste que assets/js/lieux.js.
+_lieux = re.findall(r'\["([a-z-]+)", "([^"]+)", "(\d{5})", "(station|littoral|ville)"(?:, \["([^"]+)", "([^"]+)"\])?\]', lire("assets/js/lieux.js"))
+assert len(_lieux) >= 20, "liste des lieux d'exception illisible"
+for lslug, lnom, lcp, lgenre, lprep, lnomfr in _lieux:
+    phrase = f"{lprep} {lnomfr}" if lprep else f"Ménage à {lnom}"
+    quoi = {"station": "chalets et appartements entre deux semaines", "littoral": "villas, locations de vacances et bateaux",
+            "ville": "maisons, appartements et locations d'exception"}[lgenre]
+    titre_l = f"{phrase} : Cleaners vérifiés, prix transparents · Cleaneroo"
+    desc_l = (f"{phrase} ({lcp}) : {quoi}. Cleaners vérifiés, réservés et payés en ligne, photos avant et après, le même prix pour tous. "
+              "Pré-inscriptions ouvertes. Cleaneroo met en relation et n'est jamais employeur.")
+    src = lire("index.html")
+    for motif, par in [
+        (r"<title>.*?</title>", f"<title>{e(titre_l)}</title>"),
+        (r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{e(desc_l)}">'),
+        (r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{e(titre_l)}">'),
+        (r'<meta property="og:description" content="[^"]*">', f'<meta property="og:description" content="{e(desc_l)}">'),
+        (r'<meta property="og:url" content="[^"]*">', f'<meta property="og:url" content="{SITE}/menage-{lslug}/">'),
+        (r'<link rel="canonical" href="[^"]*">', f'<link rel="canonical" href="{SITE}/menage-{lslug}/">'),
+    ]:
+        src = re.sub(motif, lambda m, par=par: par, src, count=1)
+    src = src.replace("<head>\n", f'<head>\n  <base href="/">\n  <script>history.replaceState(null, "", "/" + (location.hash || "#/lieu/{lslug}"));</script>\n', 1)
+    ecrire(f"menage-{lslug}/index.html", src)
+    plan.append(f"/menage-{lslug}/")
 
 # ------------------------------------------------------------------ Adresse courte /visite/ (10/12/2026) : visite guidée à partager (données fictives, pas indexée).
 ecrire("visite/index.html", '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow">'

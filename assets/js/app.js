@@ -831,6 +831,7 @@ async function afficherPage() {
   if (route === "devenir-cleaneur" && param === "cesu") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageDevenirCesu } = await import("./emploi-cesu.js"); await pageDevenirCesu(vue); return; }
   // Inscription des Cleaners (01/12/2026) : page en 3 étapes (entreprise, vous, compte), inscription-cleaner.js.
   if (route === "devenir-cleaneur" && param === "inscription") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageInscriptionCleaner } = await import("./inscription-cleaner.js"); await pageInscriptionCleaner(vue, chemin.split("/")[2] || ""); return; }
+  if (route === "lieu") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageLieuException } = await import("./lieux.js"); await pageLieuException(vue, param || ""); return; }
   if (route === "outre-mer") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageOutreMer } = await import("./outre-mer.js"); await pageOutreMer(vue, param || ""); return; }
   if (route === "sans-siret") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageSansSiret } = await import("./sans-siret.js"); await pageSansSiret(vue); return; }
   if (route === "emploi-tese") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageEmploiTese } = await import("./emploi-tese.js"); await pageEmploiTese(vue); return; }
