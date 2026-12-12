@@ -5,23 +5,11 @@ import { icone } from "./icones.js";
 import { REGLES, heure } from "./regles.js";
 import { traduire, tr } from "./langue.js";
 import { suivrePosition, supabase } from "./donnees.js";
-import { webglDisponible, chargerMaplibre, styleCleaneroo, themeCarte, PALETTES_CARTE } from "./cartes.js";
+import { webglDisponible, chargerMaplibre, styleCleaneroo, themeCarte, PALETTES_CARTE, chargerLeaflet } from "./cartes.js";
 
-let leaflet = null;
-export function chargerLeaflet() {
-  if (window.L) return Promise.resolve(window.L);
-  if (leaflet) return leaflet;
-  leaflet = new Promise((ok, ko) => {
-    const css = document.createElement("link");
-    css.rel = "stylesheet"; css.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";
-    document.head.appendChild(css);
-    const js = document.createElement("script");
-    js.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";
-    js.onload = () => ok(window.L); js.onerror = ko;
-    document.head.appendChild(js);
-  });
-  return leaflet;
-}
+// Leaflet (carte de secours sans WebGL) : chargé uniquement par cartes.js, qui met les boutons + et − dans la langue du site
+// (leçon « leaflet-anglais » du robot de contrôle, 12/12/2026).
+export { chargerLeaflet };
 
 /**
  * Carte du suivi (prompt 4, lot 2) : MapLibre aux couleurs Cleaneroo, ou Leaflet si le navigateur n'a pas WebGL.

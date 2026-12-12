@@ -1,15 +1,15 @@
 {
- "maj": "2026-12-11",
+ "maj": "2026-12-12",
  "explication": "Mémoire du robot de contrôle : chaque type de défaut déjà rencontré, sa cause, la règle retenue et la prévention. Lue au début de chaque passage, complétée à la fin.",
  "lecons": [
   {"id": "trad-manquante", "depuis": "2026-12-10", "vu": 72, "probleme": "Texte affiché dans une autre langue (non traduit)",
    "cause": "Nouveau texte écrit avec tr(\"…\") sans sa ligne dans traductions.js (souvent dans la démo et les nouveaux espaces).",
    "regle": "Chaque nouveau tr(\"…\") reçoit sa ligne dans traductions.js en 4 langues dans le même enregistrement. Le test « Démo : tous les textes existent en 4 langues » doit passer.",
    "prevention": "outils/verifier_traductions.py lancé avant chaque contrôle visuel : liste les textes à vérifier, même sur des écrans non ouverts."},
-  {"id": "leaflet-anglais", "depuis": "2026-12-10", "vu": 1, "probleme": "Boutons « Zoom in / Zoom out » en anglais sur les cartes",
+  {"id": "leaflet-anglais", "depuis": "2026-12-10", "vu": 2, "probleme": "Boutons « Zoom in / Zoom out » en anglais sur les cartes",
    "cause": "Leaflet affiche ses propres textes en anglais.",
    "regle": "Toute carte Leaflet passe par chargerLeaflet() de cartes.js, qui francise les boutons (franciserLeaflet). Ne jamais charger Leaflet à la main dans un autre fichier.",
-   "prevention": "Recherche de « leaflet » hors de cartes.js à chaque passage."},
+   "prevention": "Recherche de « leaflet » hors de cartes.js à chaque passage (12/12/2026 : suivi-live.js chargeait encore Leaflet à la main pour la carte de secours, corrigé)."},
   {"id": "epingles-chevauchent", "depuis": "2026-12-10", "vu": 69, "probleme": "Épingles de carte qui se chevauchent",
    "cause": "Plusieurs logements ou Cleaners à la même adresse ou très proches.",
    "regle": "Passer les marqueurs par decalagesEpingles() de cartes.js, qui les écarte en cercle.",

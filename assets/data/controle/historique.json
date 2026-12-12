@@ -67,5 +67,41 @@
    "Leaflet",
    "adresses IGN"
   ]
+ },
+ {
+  "date": "2026-12-12T02:23:15+00:00",
+  "controles": 936,
+  "problemes": 0,
+  "sains": 936,
+  "parType": {},
+  "parEspace": {},
+  "duree": 318,
+  "complet": true,
+  "corrections": [],
+  "cartesRemplacees": [
+   "fonds de carte OpenFreeMap",
+   "fonds OpenStreetMap",
+   "Leaflet",
+   "adresses IGN"
+  ]
+ },
+ {
+  "date": "2026-12-12T02:30:41+00:00",
+  "controles": 936,
+  "problemes": 0,
+  "sains": 936,
+  "parType": {},
+  "parEspace": {},
+  "duree": 318,
+  "complet": true,
+  "corrections": [
+   "Carte du suivi en direct : la carte de secours charge désormais Leaflet par cartes.js, donc ses boutons + et − sont dans la langue du site"
+  ],
+  "cartesRemplacees": [
+   "fonds de carte OpenFreeMap",
+   "fonds OpenStreetMap",
+   "Leaflet",
+   "adresses IGN"
+  ]
  }
 ]
