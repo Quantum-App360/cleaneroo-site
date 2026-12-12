@@ -188,6 +188,14 @@ export const REGLES = {
   // La part du Cleaner étant un pourcentage du prix, sa rémunération suit la même hausse.
   ZONE_SAINT_BARTH_PCT: 50,
   ZONE_SAINT_BARTH_CP: ["97133"],
+  // Niche premium Saint-Barthélemy (12/12/2026, décision de Michael : « secteur très riche, il faut créer une niche là-bas ») :
+  // en plus des prix +50 %, frais de service, commissions et abonnements propres à l'île. Vaut pour une adresse ou un Cleaner en 97133.
+  SAINT_BARTH: {
+    FRAIS_SERVICE_PARTICULIER_PCT: 10, FRAIS_SERVICE_PRO_PCT: 12,
+    COMMISSION_GRATUIT_PB: 2500, COMMISSION_PRO_PB: 1500,
+    ABONNEMENT_CLEANEUR_C: 3999,
+    ABONNEMENTS_PRO_PRIX: { t1: [4900, 0], t2: [9900, 0], t3: [22900, 0], t4: [22900, 400], t5: [44900, 250], t6: [89900, 150] },
+  },
   ZONE_PRESTIGE_CP: ["98000", "06400", "06150", "06250", "06160", "06230", "06310", "06320", "06360", "06190", "06570", "06590", "83990", "83350", "83580", "83310", "13260", "84220", "20137", "20169", "20260", "75001", "75006", "75007", "75008", "75016", "92200", "74120", "73120", "73150", "64200", "14800", "33970", "62520"],
   ZONE_ECONOMIQUE_CP: ["13800", "13500", "13140", "13110", "13270", "13700", "13127", "13200", "13150", "83300", "83170", "83340", "83490", "83550", "83500", "06130", "06510", "04100", "04000", "84300", "84200", "84100", "84000"],
   // Agenda sans calendrier iCal : séjours saisis à la main dans l'espace Pro.
@@ -515,15 +523,23 @@ export function sirenSiretValide(n) {
 }
 
 /** Ce que le Cleaneur touche (centimes) pour un chiffre d'affaires mensuel donné, abonnement Pro déduit (offert : pas d'abonnement). */
-export function revenuCleaneurC(caC, formule, offert = false) {
-  if (formule === "pro") return Math.round(caC * (10000 - REGLES.COMMISSION_PRO_PB) / 10000) - (offert ? 0 : REGLES.ABONNEMENT_CLEANEUR_C);
-  return Math.round(caC * (10000 - REGLES.COMMISSION_GRATUIT_PB) / 10000);
+export function revenuCleaneurC(caC, formule, offert = false, codePostal = "") {
+  const R = reglesDuLieu(codePostal);
+  if (formule === "pro") return Math.round(caC * (10000 - R.COMMISSION_PRO_PB) / 10000) - (offert ? 0 : R.ABONNEMENT_CLEANEUR_C);
+  return Math.round(caC * (10000 - R.COMMISSION_GRATUIT_PB) / 10000);
+}
+/** Saint-Barthélemy (niche premium) : les règles commerciales du lieu (frais, commissions, abonnements), REGLES ailleurs. */
+export const estSaintBarth = codePostal => zonePrix(codePostal) === "SAINT_BARTH";
+export function reglesDuLieu(codePostal = "") {
+  if (!estSaintBarth(codePostal) || !REGLES.SAINT_BARTH) return REGLES;
+  const SB = REGLES.SAINT_BARTH, P = SB.ABONNEMENTS_PRO_PRIX || {};
+  return { ...REGLES, ...SB, ABONNEMENTS_PRO: REGLES.ABONNEMENTS_PRO.map(t => P[t.id] ? { ...t, prixC: P[t.id][0], parLogementC: P[t.id][1] || t.parLogementC } : t) };
 }
 /** Chiffre d'affaires mensuel à partir duquel Pro rapporte plus que Gratuit (centimes, arrondi à l'euro supérieur) : 250 €. */
-export const seuilRentabiliteProC = () => Math.ceil(REGLES.ABONNEMENT_CLEANEUR_C * 10000 / (REGLES.COMMISSION_GRATUIT_PB - REGLES.COMMISSION_PRO_PB) / 100) * 100;
+export const seuilRentabiliteProC = (codePostal = "") => { const R = reglesDuLieu(codePostal); return Math.ceil(R.ABONNEMENT_CLEANEUR_C * 10000 / (R.COMMISSION_GRATUIT_PB - R.COMMISSION_PRO_PB) / 100) * 100; };
 
 /** Frais de service (%) : particulier 5 % ; conciergerie ou entreprise : 8 % sans abonnement, 0 % abonnée ou en période offerte. */
-export const fraisServicePct = (particulier, abonne = false) => (particulier ? REGLES.FRAIS_SERVICE_PARTICULIER_PCT : abonne ? 0 : REGLES.FRAIS_SERVICE_PRO_PCT);
+export const fraisServicePct = (particulier, abonne = false, codePostal = "") => { const R = reglesDuLieu(codePostal); return particulier ? R.FRAIS_SERVICE_PARTICULIER_PCT : abonne ? 0 : R.FRAIS_SERVICE_PRO_PCT; };
 
 /* ---- Offre « Conciergerie fondatrice » (24/11/2026) */
 /** Date limite d'inscription (31 janvier 2027 23 h 59, heure de Paris). */
@@ -552,13 +568,13 @@ export function etatOffreConciergerie({ inscritLe, debut = null, cleaneursBonus 
     apres: enCours ? null : choix === "continuer" ? "abonnement" : "sans_abonnement" };
 }
 /** Tranche d'abonnement conseillée pour un nombre de logements (null au-delà de 100 : sur devis). */
-export const tranchePour = n => REGLES.ABONNEMENTS_PRO.find(t => Math.max(1, n) <= t.max) || null;
+export const tranchePour = (n, codePostal = "") => reglesDuLieu(codePostal).ABONNEMENTS_PRO.find(t => Math.max(1, n) <= t.max) || null;
 /** Prix mensuel HT d'une tranche pour n logements (centimes) : forfait de la tranche + prix par logement au-delà de son début. */
 export const prixAbonnementProC = (t, n) => t.prixC + (t.parLogementC ? t.parLogementC * Math.max(0, n - (t.debut || 0)) : 0);
 /** Abonnement réellement facturé pour un mois : jamais plus que les frais de service (8 %) qu'aurait coûté ce volume de ménages. */
-export const abonnementFactureC = (t, n, volumeMoisC) => Math.min(prixAbonnementProC(t, n), Math.round((volumeMoisC || 0) * REGLES.FRAIS_SERVICE_PRO_PCT / 100));
+export const abonnementFactureC = (t, n, volumeMoisC, codePostal = "") => Math.min(prixAbonnementProC(t, n), Math.round((volumeMoisC || 0) * reglesDuLieu(codePostal).FRAIS_SERVICE_PRO_PCT / 100));
 /** Volume de ménages mensuel (centimes) à partir duquel l'abonnement coûte moins que les 8 % de frais (arrondi à l'euro supérieur). */
-export const seuilAbonnementProC = (t, n) => Math.ceil(prixAbonnementProC(t, n) * 100 / REGLES.FRAIS_SERVICE_PRO_PCT / 100) * 100;
+export const seuilAbonnementProC = (t, n, codePostal = "") => Math.ceil(prixAbonnementProC(t, n) * 100 / reglesDuLieu(codePostal).FRAIS_SERVICE_PRO_PCT / 100) * 100;
 
 /** Dernier jour d'inscription pour l'offre de lancement (31 janvier 2027 inclus). */
 export const finOffreLancement = () => { const [a, m, j] = REGLES.OFFRE_LANCEMENT_FIN_INSCRIPTION.split("-").map(Number); return new Date(a, m - 1, j, 23, 59, 59); };
