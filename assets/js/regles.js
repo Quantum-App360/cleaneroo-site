@@ -183,6 +183,11 @@ export const REGLES = {
   // S'applique à la main-d'œuvre, aux forfaits et aux tâches ; les minimums de commande et l'option draps ne changent pas.
   ZONE_PRESTIGE_PCT: 20,
   ZONE_ECONOMIQUE_PCT: -10,
+  // Grille Saint-Barthélemy (12/12/2026, décision de Michael) : clientèle à très fort pouvoir d'achat et coût de la vie élevé.
+  // Les femmes de ménage des villas y sont payées 17 à 20 € de l'heure, soit environ 1,5 fois le Smic : main-d'œuvre, forfaits et tâches +50 %.
+  // La part du Cleaner étant un pourcentage du prix, sa rémunération suit la même hausse.
+  ZONE_SAINT_BARTH_PCT: 50,
+  ZONE_SAINT_BARTH_CP: ["97133"],
   ZONE_PRESTIGE_CP: ["98000", "06400", "06150", "06250", "06160", "06230", "06310", "06320", "06360", "06190", "06570", "06590", "83990", "83350", "83580", "83310", "13260", "84220", "20137", "20169", "20260", "75001", "75006", "75007", "75008", "75016", "92200", "74120", "73120", "73150", "64200", "14800", "33970", "62520"],
   ZONE_ECONOMIQUE_CP: ["13800", "13500", "13140", "13110", "13270", "13700", "13127", "13200", "13150", "83300", "83170", "83340", "83490", "83550", "83500", "06130", "06510", "04100", "04000", "84300", "84200", "84100", "84000"],
   // Agenda sans calendrier iCal : séjours saisis à la main dans l'espace Pro.
@@ -483,17 +488,18 @@ export function dateHeure(d) {
   return `${dateLongue(d)} ${a} ${heure(d.getHours(), d.getMinutes())}`;
 }
 
-/** Zone de prix d'une adresse d'après son code postal : "PRESTIGE", "ECONOMIQUE" ou "STANDARD" (zonePrix de Regles.kt). */
+/** Zone de prix d'une adresse d'après son code postal : "SAINT_BARTH", "PRESTIGE", "ECONOMIQUE" ou "STANDARD" (zonePrix de Regles.kt). */
 export function zonePrix(codePostal) {
   const cp = String(codePostal || "").trim();
+  if ((REGLES.ZONE_SAINT_BARTH_CP || []).includes(cp)) return "SAINT_BARTH";
   if (REGLES.ZONE_PRESTIGE_CP.includes(cp)) return "PRESTIGE";
   if (REGLES.ZONE_ECONOMIQUE_CP.includes(cp)) return "ECONOMIQUE";
   return "STANDARD";
 }
 /** Ajustement de prix de la zone, en % (+20, 0 ou −10). */
-export const pctZone = codePostal => ({ PRESTIGE: REGLES.ZONE_PRESTIGE_PCT, ECONOMIQUE: REGLES.ZONE_ECONOMIQUE_PCT })[zonePrix(codePostal)] ?? 0;
+export const pctZone = codePostal => ({ SAINT_BARTH: REGLES.ZONE_SAINT_BARTH_PCT ?? 0, PRESTIGE: REGLES.ZONE_PRESTIGE_PCT, ECONOMIQUE: REGLES.ZONE_ECONOMIQUE_PCT })[zonePrix(codePostal)] ?? 0;
 /** Libellé de la ligne d'estimation (« Tarif zone Prestige (+20 %) »), vide en zone Standard. */
-export const libelleZone = pct => (pct > 0 ? `Tarif zone Prestige (+${pct} %)` : pct < 0 ? `Tarif zone Économique (−${-pct} %)` : "");
+export const libelleZone = pct => (pct > 0 && pct === REGLES.ZONE_SAINT_BARTH_PCT && pct !== REGLES.ZONE_PRESTIGE_PCT ? `Tarif zone Saint-Barthélemy (+${pct} %)` : pct > 0 ? `Tarif zone Prestige (+${pct} %)` : pct < 0 ? `Tarif zone Économique (−${-pct} %)` : "");
 
 /** SIREN (9 chiffres) ou SIRET (14 chiffres) avec clé de contrôle valable (algorithme de Luhn), comme la base. */
 export function sirenSiretValide(n) {

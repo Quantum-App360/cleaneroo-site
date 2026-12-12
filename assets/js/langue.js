@@ -90,6 +90,7 @@ const MOTIFS = IDX === undefined ? [] : [
   [/^Fidélité Pass Entretien \(−(\d+) %\)$/, (m, n) => [`Maintenance Pass loyalty (−${n}%)`, `Fedeltà Pass Manutenzione (−${n}%)`, `Fidelidad Pase Mantenimiento (−${n} %)`][IDX]],
   [/^Engagement (\d+) mois \(−(\d+) %\)$/, (m, a, b) => [`${a}-month commitment (−${b}%)`, `Impegno ${a} mesi (−${b}%)`, `Compromiso de ${a} meses (−${b} %)`][IDX]],
   [/^(.+?) par lit : draps et housses lavés, séchés et pliés\.$/, (m, a) => [`${a} per bed: sheets and covers washed, dried and folded.`, `${a} a letto: lenzuola e copripiumini lavati, asciugati e piegati.`, `${a} por cama: sábanas y fundas lavadas, secadas y dobladas.`][IDX]],   // motif:{0} par lit : draps et housses lavés, séchés et pliés.
+  [/^Tarif zone Saint-Barthélemy \(\+(.+?) %\)$/, (m, a) => [`Saint-Barthélemy rate (+${a}%)`, `Tariffa Saint-Barthélemy (+${a}%)`, `Tarifa San Bartolomé (+${a} %)`][IDX]],   // motif:Tarif zone Saint-Barthélemy (+{0} %)
   [/^Tarif zone Prestige \(\+(.+?) %\)$/, (m, a) => [`Prestige area rate (+${a}%)`, `Tariffa zona Prestige (+${a}%)`, `Tarifa zona Prestigio (+${a} %)`][IDX]],   // motif:Tarif zone Prestige (+{0} %)
   [/^Tarif zone Économique \(−(.+?) %\)$/, (m, a) => [`Economy area rate (−${a}%)`, `Tariffa zona Economica (−${a}%)`, `Tarifa zona Económica (−${a} %)`][IDX]],   // motif:Tarif zone Économique (−{0} %)
   [/^Tâches particulières \((\d+)\)$/, (m, n) => [`Special tasks (${n})`, `Compiti particolari (${n})`, `Tareas especiales (${n})`][IDX]],

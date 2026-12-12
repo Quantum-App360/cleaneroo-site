@@ -238,6 +238,7 @@ function pageTerritoireHtml(t, c) {
     ${t.premium ? `<section class="ss-sec"><div class="ss-carte-forte"><span class="om-prem" style="margin:0">${tr("PREMIUM")}</span>
       <h2 style="margin-top:10px">${tr("Villas et conciergeries : l'offre Pro")}</h2>
       <p class="ss-lead">${tr("Des Cleaners Pro sélectionnés, des passages planifiés entre chaque séjour et un suivi en ligne de chaque mission.")}</p>
+      ${t.id === "saint-barthelemy" ? `<p class="ss-lead" style="margin-top:8px!important">${tr("Une grille tarifaire propre à Saint-Barthélemy, alignée sur le niveau de vie de l'île : des Cleaners mieux rémunérés et un service à la hauteur.")}</p>` : ""}
       <div class="om-actions"><a class="ss-btn" href="#/compte/hotellerie">${tr("Pré-inscrire ma conciergerie")}</a><a class="om-btn2" href="#/devenir-cleaneur">${tr("Je suis Cleaner Pro")}</a></div></div></section>` : ""}
     ${regles(t)}
     <section class="ss-final"><h2>${tr("Soyez les premiers de votre île.")}</h2><p>${tr("Les pré-inscrits de chaque territoire seront prévenus en premier à l'ouverture.")}</p>
