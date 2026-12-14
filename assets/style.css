@@ -5304,3 +5304,8 @@ body .entete-pro.entete-societe.avec-logo .surtitre { color: #7CE3C1; }
 .dv-formules-pli > summary::-webkit-details-marker { display: none; }
 .dv-formules-pli .dv-voir { margin-left: auto; font-size: .9rem; white-space: nowrap; }
 .dv-formules-pli[open] .dv-voir span { display: inline-block; transform: rotate(90deg); }
+/* 14/12/2026 (Vincent) : moins de vide entre « Formules et commission » et « Les règles, en clair » */
+.bloc.dv-gain { padding-bottom: 20px; }
+.bloc.dv-regles { padding-top: 20px; }
+.dv-formules-pli { margin-bottom: 0; }
+.dv-regles .conteneur > .titre-section:first-child { margin-top: 0; }
