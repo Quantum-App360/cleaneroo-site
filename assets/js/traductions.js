@@ -7104,4 +7104,8 @@ export const T = [
   ["Communes couvertes", "Towns covered", "Comuni coperti", "Municipios cubiertos"],
   ["Communes de plus de 2 000 habitants, à vol d'oiseau. Les missions hors de votre zone ne vous sont pas proposées.", "Towns with more than 2,000 inhabitants, as the crow flies. Jobs outside your area are not offered to you.", "Comuni con più di 2.000 abitanti, in linea d'aria. Le missioni fuori dalla vostra zona non vi vengono proposte.", "Municipios de más de 2.000 habitantes, en línea recta. No se le proponen servicios fuera de su zona."],
   ["autres", "others", "altri", "más"],
+  ["Voir toutes les étapes", "See all milestones", "Vedi tutte le tappe", "Ver todas las etapas"],
+  ["étapes terminées sur", "milestones completed out of", "tappe completate su", "etapas completadas de"],
+  ["Étapes terminées", "Milestones completed", "Tappe completate", "Etapas completadas"],
+  ["Prochaine étape", "Next milestone", "Prossima tappa", "Próxima etapa"],
 ];

@@ -368,6 +368,7 @@ function pageAccueil() {
     </div>
   </section>
   <section class="bandeau-preuves"><div class="conteneur">${PREUVES_ACCUEIL.map(([ic, t, d]) => `<div class="preuve">${icone(ic, { tuile: true })}<span><b>${tr(t)}</b><small>${tr(d)}</small></span></div>`).join("")}</div></section>
+  <div data-bandeau-lancement></div>
   <div data-bandeau-sans-siret></div>
   <div data-bandeau-outre-mer></div>
   ${blocVideoPub()}
@@ -975,6 +976,7 @@ async function afficherPage() {
   brancherParcours(vue);
   brancherDesignSystem(vue);
   if (vue.querySelector("[data-carte-cesu]")) import("./emploi-cesu.js").then(m => m.brancherCarteCesu(vue)).catch(() => {});
+  if (vue.querySelector("[data-bandeau-lancement]")) import("./lancement.js").then(m => m.brancherBandeauLancement(vue)).catch(() => {});
   if (vue.querySelector("[data-bandeau-sans-siret]")) import("./sans-siret.js").then(m => m.brancherBandeauSansSiret(vue)).catch(() => {});
   if (vue.querySelector("[data-bandeau-outre-mer]")) import("./outre-mer.js").then(m => m.brancherBandeauOutreMer(vue)).catch(() => {});
   if (vue.querySelector("[data-lien-cesu]")) import("./emploi-cesu.js").then(m => m.brancherLienCesu(vue)).catch(() => {});

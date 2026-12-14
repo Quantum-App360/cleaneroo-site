@@ -32,6 +32,8 @@ export const ETAPES = [
 const ETATS = { "termine": "Terminé", "en-cours": "En cours", "a-venir": "À venir" };
 const lance = () => ETAPES[ETAPES.length - 1].etat === "termine";
 
+export function stylesLancement() { styles(); }
+
 function styles() {
   if (document.getElementById("styles-lancement")) return;
   const s = document.createElement("style"); s.id = "styles-lancement";
@@ -95,6 +97,24 @@ function styles() {
   .rl-final{text-align:center;margin-top:52px;padding:40px 22px;border-radius:26px;background:radial-gradient(circle at 50% 0,rgba(61,220,132,.18),transparent 60%),var(--carte);border:1px solid rgba(61,220,132,.3)}
   .rl-final h2{font-size:clamp(28px,4.5vw,44px)}
   .rl-final p{color:var(--doux);margin-top:10px!important}
+  .rl-ban{padding:44px 0;margin:30px 0 10px}
+  .rl-ban .rl-in{display:grid;grid-template-columns:1fr 1.1fr;gap:36px;align-items:center}
+  .rl-ban h2{font-size:clamp(28px,4vw,42px);line-height:1.08}
+  .rl-ban .rl-accroche{margin:12px 0 0!important;text-align:left}
+  .rl-ban .rl-boutons{justify-content:flex-start;margin-top:22px}
+  .rl-mini{position:relative;padding:18px 20px;border-radius:22px;background:var(--carte);border:1px solid var(--bord)}
+  .rl-piste{position:relative;display:flex;justify-content:space-between;align-items:center;margin:8px 4px 16px}
+  .rl-piste:before{content:"";position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;border-radius:4px;background:rgba(255,255,255,.08)}
+  .rl-piste:after{content:"";position:absolute;left:0;top:50%;height:4px;margin-top:-2px;border-radius:4px;width:var(--rl-fait);
+    background:linear-gradient(90deg,var(--turq),var(--vert));box-shadow:0 0 10px rgba(61,220,132,.6)}
+  .rl-piste i{position:relative;z-index:1;width:16px;height:16px;border-radius:50%;background:var(--nuit);border:3px solid rgba(255,255,255,.25)}
+  .rl-piste i.termine{background:var(--vert);border-color:var(--vert)}
+  .rl-piste i.en-cours{border-color:var(--turq);box-shadow:0 0 0 5px rgba(34,211,238,.2)}
+  .rl-mini dl{margin:0;display:grid;gap:10px}
+  .rl-mini dt{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--turq)}
+  .rl-mini dd{margin:2px 0 0;color:#fff;font-weight:700}
+  .rl-mini dd small{color:var(--doux);font-weight:500}
+  @media (max-width:760px){.rl-ban .rl-in{grid-template-columns:1fr;gap:22px}}
   @media (max-width:760px){
     .rl-ligne{left:18px}
     .rl-etape{grid-template-columns:36px 1fr;gap:12px;margin:0 0 18px}
@@ -238,4 +258,36 @@ async function carte(vue) {
     L.circle([s.lat, s.lon], { radius: (s.rayon_km || 5) * 1000, color: "#3DDC84", weight: 1, fillColor: "#3DDC84", fillOpacity: .25 }).addTo(m);
   }
   if (pts.length) m.fitBounds(L.latLngBounds(pts.map(s => [s.lat, s.lon])).pad(0.6), { maxZoom: 8 });
+}
+
+/** Bloc de la page d'accueil (14/12/2026, Vincent : « mettre le visuel sur l'accueil ») : où en est le projet, en un coup d'œil. */
+export function brancherBandeauLancement(racine) {
+  const boite = racine?.querySelector("[data-bandeau-lancement]");
+  if (!boite) return;
+  styles();
+  const faites = ETAPES.filter(e => e.etat === "termine").length;
+  const iCours = ETAPES.findIndex(e => e.etat !== "termine");
+  const cours = ETAPES.find(e => e.etat === "en-cours") || ETAPES[iCours];
+  const suivante = ETAPES.slice(iCours + 1).find(e => e.etat === "a-venir");
+  const pct = iCours < 0 ? 100 : (iCours / (ETAPES.length - 1)) * 100;
+  boite.outerHTML = `<section class="rl rl-ban" aria-labelledby="rl-ban-titre">
+    <div class="rl-halo" style="width:560px;height:560px;left:-200px;top:-220px;background:radial-gradient(circle,rgba(61,220,132,.14),transparent 65%)" aria-hidden="true"></div>
+    <div class="rl-in">
+      <div>
+        <h2 id="rl-ban-titre">${tr("En route vers")} <span class="rl-grad">${tr("le lancement")}</span></h2>
+        <p class="rl-accroche">${tr("Une vision. Une technologie. Une nouvelle expérience du nettoyage.")}</p>
+        <p class="rl-statut"><i aria-hidden="true"></i>${lance() ? tr("Cleaneroo est lancé") : tr("Lancement prévu au printemps 2027")}</p>
+        <div class="rl-boutons"><a class="rl-btn" href="#/lancement">${tr("Voir toutes les étapes")}</a></div>
+      </div>
+      <div class="rl-mini">
+        <div class="rl-piste" style="--rl-fait:${pct}%" role="img" aria-label="${esc(`${faites} ${tr("étapes terminées sur")} ${ETAPES.length}`)}">
+          ${ETAPES.map(e => `<i class="${e.etat}" title="${esc(tr(e.titre))}"></i>`).join("")}</div>
+        <dl>
+          <div><dt>${tr("Étapes terminées")}</dt><dd>${faites} / ${ETAPES.length}</dd></div>
+          ${cours ? `<div><dt>${tr("En cours")}</dt><dd>${esc(tr(cours.titre))} <small>· ${esc(tr(cours.periode))}</small></dd></div>` : ""}
+          ${suivante ? `<div><dt>${tr("Prochaine étape")}</dt><dd>${esc(tr(suivante.titre))} <small>· ${esc(tr(suivante.periode))}</small></dd></div>` : ""}
+        </dl>
+      </div>
+    </div></section>`;
+  traduire(racine.querySelector(".rl-ban") || racine);
 }
