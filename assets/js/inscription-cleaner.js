@@ -13,7 +13,8 @@ import { icone } from "./icones.js";
 import { esc } from "./commun.js";
 import { consulterEntreprise, comparerTitulaire } from "./siret-officiel.js";
 import { champCodeParrain, oublierCodeParrain } from "./parrainage.js";
-import { chercherAdresse, chargerLeaflet } from "./cartes.js";
+import { chercherAdresse } from "./cartes.js";
+import { curseurZoneHtml, brancherCurseurZone } from "./zone-km.js";
 
 const CLE = "cleaneroo-inscription-cleaner";
 const QUALITES = ["Gérant(e)", "Président(e)", "Directeur(rice) général(e)", "Responsable d'exploitation", "Associé(e)", "Autre"];
@@ -134,8 +135,7 @@ function etapeVous() {
     <div class="grille-2"><label class="champ">${tr("Code postal où vous intervenez")}<input name="cp" inputmode="numeric" maxlength="5" autocomplete="off" value="${esc(etat.cp)}" required></label>
       <label class="champ">${tr("Ville où vous intervenez")}<input name="ville" maxlength="100" autocomplete="off" value="${esc(etat.ville)}" required></label></div>
     <div class="ic-zone"><p class="ic-zone-titre"><b>${tr("Votre zone d'intervention")}</b><small>${tr("Jusqu'à quelle distance acceptez-vous de vous déplacer ? Vous ne recevrez que les missions de cette zone. Vous pourrez la changer à tout moment.")}</small></p>
-      <div class="ic-km" role="radiogroup" aria-label="${esc(tr("Votre zone d'intervention"))}">${REGLES.ZONES_KM.filter(k => k <= 50).map(k => `<label><input type="radio" name="zoneKm" value="${k}" ${Number(etat.zoneKm) === k ? "checked" : ""}><span>${k} km</span></label>`).join("")}</div>
-      <div class="ic-carte-zone" data-carte-zone hidden></div><p class="petit muet" data-legende-zone></p></div>
+      ${curseurZoneHtml(etat.zoneKm, "zoneKm")}</div>
     <p class="erreur" data-erreur role="alert"></p>
     <div class="ic-actions"><button type="button" class="bouton secondaire" data-retour>‹ ${tr("Retour")}</button><button type="submit" class="bouton plein">${tr("Continuer")}</button></div>`;
 }
@@ -284,7 +284,7 @@ function garderChamps(f) {
   for (const k of ["siret", "raisonSociale", "rue", "cpEntreprise", "communeEntreprise", "qualite", "prenom", "nom", "telephone", "cp", "ville", "email"])
     if (f[k] && typeof f[k].value === "string") etat[k] = k === "siret" ? chiffres(f[k].value) : f[k].value.trim();
   const c = f.querySelector("[name=civilite]:checked"); if (c) etat.civilite = c.value;
-  const z = f.querySelector("[name=zoneKm]:checked"); if (z) etat.zoneKm = Number(z.value);
+  if (f.zoneKm) etat.zoneKm = Number(f.zoneKm.value) || etat.zoneKm;
 }
 
 async function creer(vue, f, email) {
@@ -333,36 +333,20 @@ export function friseSuite(enCreation = false) {
     <ol class="ic-frise">${etapes.map(([t, d, ok]) => `<li class="${ok ? "faite" : ""}"><span>${ok ? "✓" : ""}</span><div><b>${tr(t)}</b><small>${tr(d)}</small></div></li>`).join("")}</ol></div>`;
 }
 
-/* Étape 2 : aperçu de la zone d'intervention sur une carte (cercle autour de la ville saisie par le Cleaner). */
-let carteZone = null;
-async function brancherZone(vue, f) {
-  const boite = vue.querySelector("[data-carte-zone]"), legende = vue.querySelector("[data-legende-zone]");
-  let centre = null, cle = "";
-  const maj = async () => {
-    const km = Number(f.querySelector("[name=zoneKm]:checked")?.value || etat.zoneKm), cp = f.cp.value.trim(), ville = f.ville.value.trim();
-    const k = `${cp}|${ville.toLowerCase()}`;
-    if (k !== cle) {
-      cle = k;
-      centre = /^[0-9]{5}$/.test(cp) && ville.length > 1 ? await chercherAdresse(ville, cp).catch(() => null) : null;
-      // 08/12/2026 (Vincent) : la zone se calcule autour de la ville saisie, jamais autour de l'adresse du SIRET.
-    }
-    if (!centre || !boite.isConnected) { boite.hidden = true; legende.textContent = ""; return; }
-    try {
-      const L = await chargerLeaflet();
-      boite.hidden = false;
-      if (carteZone && carteZone.getContainer() !== boite) { carteZone.remove(); carteZone = null; }
-      if (!carteZone) {
-        carteZone = L.map(boite, { zoomControl: false, attributionControl: true, scrollWheelZoom: false, dragging: false, doubleClickZoom: false, touchZoom: false });
-        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "© OpenStreetMap" }).addTo(carteZone);
-      }
-      carteZone.eachLayer(l => { if (!(l instanceof L.TileLayer)) carteZone.removeLayer(l); });
-      const cercle = L.circle([centre.lat, centre.lon], { radius: km * 1000, color: "#12A234", weight: 2, fillColor: "#12A234", fillOpacity: .12 }).addTo(carteZone);
-      L.circleMarker([centre.lat, centre.lon], { radius: 6, color: "#fff", weight: 2, fillColor: "#12A234", fillOpacity: 1 }).addTo(carteZone);
-      carteZone.fitBounds(cercle.getBounds(), { padding: [10, 10] });
-      legende.textContent = `${tr("Zone de")} ${km} km ${tr("autour de")} ${centre.ville || ville}.`;
-    } catch { boite.hidden = true; }
+/* Étape 2 : zone d'intervention, curseur de 5 à 200 km et carte à l'échelle autour de la ville saisie (zone-km.js, 14/12/2026).
+   08/12/2026 (Vincent) : la zone se calcule autour de la ville saisie, jamais autour de l'adresse du SIRET. */
+function brancherZone(vue, f) {
+  const racine = vue.querySelector(".zk");
+  if (!racine) return;
+  let cle = "", memo = null;
+  const centre = async () => {
+    const cp = f.cp.value.trim(), ville = f.ville.value.trim(), k = `${cp}|${ville.toLowerCase()}`;
+    if (k === cle) return memo;
+    cle = k;
+    const a = /^[0-9]{5}$/.test(cp) && ville.length > 1 ? await chercherAdresse(ville, cp).catch(() => null) : null;
+    memo = a ? { lat: a.lat, lon: a.lon, nom: a.ville || ville } : null;
+    return memo;
   };
-  f.querySelectorAll("[name=zoneKm]").forEach(r => r.addEventListener("change", () => { etat.zoneKm = Number(r.value); sauver(); maj(); }));
-  f.cp.addEventListener("change", maj); f.ville.addEventListener("change", maj);
-  maj();
+  const z = brancherCurseurZone(racine, { centre, surChangement: km => { etat.zoneKm = km; sauver(); } });
+  f.cp.addEventListener("change", z.majCentre); f.ville.addEventListener("change", z.majCentre);
 }

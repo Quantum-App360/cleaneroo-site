@@ -7047,4 +7047,10 @@ export const T = [
   ["Formules et commission", "Plans and commission", "Formule e commissione", "Fórmulas y comisión"],
   ["Gratuit par défaut, sans abonnement", "Free by default, no subscription", "Gratuita per impostazione predefinita, senza abbonamento", "Gratuita por defecto, sin suscripción"],
   ["option Pro offerte 3 mois aux inscrits jusqu'au", "Pro option free for 3 months for sign-ups until", "opzione Pro offerta per 3 mesi agli iscritti fino al", "opción Pro gratis durante 3 meses para los inscritos hasta el"],
+  ["Distance maximale de déplacement", "Maximum travel distance", "Distanza massima di spostamento", "Distancia máxima de desplazamiento"],
+  ["Autour de chez vous", "Around your home", "Intorno a casa vostra", "Alrededor de su casa"],
+  ["Votre secteur", "Your area", "La vostra zona", "Su zona"],
+  ["Votre département et au-delà", "Your department and beyond", "Il vostro dipartimento e oltre", "Su departamento y más allá"],
+  ["Grande zone : trajets à votre charge", "Large area: travel at your own expense", "Zona ampia: spostamenti a vostro carico", "Zona amplia: desplazamientos a su cargo"],
+  ["Indiquez votre code postal et votre ville pour voir votre zone sur la carte.", "Enter your postcode and town to see your area on the map.", "Indicate il codice postale e la città per vedere la vostra zona sulla mappa.", "Indique su código postal y su ciudad para ver su zona en el mapa."],
 ];

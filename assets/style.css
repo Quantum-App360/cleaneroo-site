@@ -5309,3 +5309,24 @@ body .entete-pro.entete-societe.avec-logo .surtitre { color: #7CE3C1; }
 .bloc.dv-regles { padding-top: 20px; }
 .dv-formules-pli { margin-bottom: 0; }
 .dv-regles .conteneur > .titre-section:first-child { margin-top: 0; }
+/* 14/12/2026 : zone d'intervention du Cleaner, curseur 5 à 200 km et carte à l'échelle (zone-km.js) */
+.zk { margin: 6px 0 10px; }
+.zk-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.zk-valeur { font-size: 28px; font-weight: 800; color: var(--primaire, #0A9BD6); font-variant-numeric: tabular-nums; }
+.zk-aide { font-size: 14px; color: var(--texte-doux, #64748B); }
+.zk-curseur, .zk-curseur:hover, .zk-curseur:focus { -webkit-appearance: none; appearance: none; width: 100%; height: 34px; background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0; cursor: pointer; }
+.zk-curseur::-webkit-slider-runnable-track { height: 8px; border-radius: 999px;
+  background: linear-gradient(90deg, #3DDC84 0%, #0A9678 var(--zk-pct), var(--separateur, #E3E8EF) var(--zk-pct)); }
+.zk-curseur::-moz-range-track { height: 8px; border-radius: 999px; background: var(--separateur, #E3E8EF); }
+.zk-curseur::-moz-range-progress { height: 8px; border-radius: 999px; background: linear-gradient(90deg, #3DDC84, #0A9678); }
+.zk-curseur::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -10px; border-radius: 50%;
+  background: #fff; border: 3px solid #0A9678; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.zk-curseur::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid #0A9678; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.zk-curseur:focus-visible { outline: none; }
+.zk-curseur:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--primaire, #0A9BD6); outline-offset: 2px; }
+.zk-graduations { position: relative; height: 18px; margin: 0 14px 8px; font-size: 12px; color: var(--texte-doux, #64748B); }
+.zk-graduations span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.zk-graduations span:first-child { transform: none; left: -14px !important; }
+.zk-graduations span:last-child { transform: translateX(-100%); left: calc(100% + 14px) !important; }
+.zk-carte { height: 260px; border-radius: 14px; overflow: hidden; border: 1px solid var(--separateur, #E3E8EF); z-index: 0; }
+.zk-legende { margin: 6px 0 0; }

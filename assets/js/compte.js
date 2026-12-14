@@ -5,6 +5,7 @@ import { bandeauEspace } from "./photos-rubriques.js";
 import { blocParrainage, brancherParrainage, champCodeParrain, oublierCodeParrain, monParrainage } from "./parrainage.js";
 import { surveiller } from "./sons.js";
 import { chercherAdresse, chargerLeaflet } from "./cartes.js";
+import { curseurZoneHtml, brancherCurseurZone } from "./zone-km.js";
 import { brancherFormulesCleaneur } from "./formules-cleaneur.js";
 import { boutonPartagerCleaneur } from "./devenir-cleaneur.js";
 import { afficherFactures } from "./factures.js";
@@ -806,15 +807,13 @@ function formulaireProfil(p, cleaneur) {
       <label class="champ">Code postal<input name="code_postal" inputmode="numeric" maxlength="5" value="${esc(p.code_postal)}" autocomplete="postal-code"></label></div>
     <label class="champ">Ville<input name="ville" maxlength="100" value="${esc(p.ville)}" autocomplete="address-level2"></label>
     ${!cleaneur && (p.statuts || []).includes("entreprise") ? champSecteur(p.secteur || "") : ""}
-    ${cleaneur ? `<div class="grille-2"><label class="champ">Numéro SIRET (14 chiffres)<input name="siret" inputmode="numeric" maxlength="17" value="${esc(p.siret)}"></label>
-      <label class="champ">Périmètre d'intervention<select name="zone_km">${[...new Set([...REGLES.ZONES_KM, p.zone_km || REGLES.ZONE_KM_DEFAUT])].sort((a, b) => a - b)
-        .map(km => `<option value="${km}" ${km === (p.zone_km || REGLES.ZONE_KM_DEFAUT) ? "selected" : ""}>${km} km autour de chez moi</option>`).join("")}</select></label></div>
+    ${cleaneur ? `<label class="champ">Numéro SIRET (14 chiffres)<input name="siret" inputmode="numeric" maxlength="17" value="${esc(p.siret)}"></label>
       <label class="champ">Adresse professionnelle (numéro et rue)<input name="adresse" maxlength="160" value="${esc(p.adresse || "")}" autocomplete="street-address"></label>
       <p class="petit" style="margin:2px 0 6px">Déclaration « services à la personne » (si vous en avez une) : elle figure sur vos factures et sur les attestations fiscales de vos clients particuliers (crédit d'impôt).</p>
       <div class="grille-2"><label class="champ">Numéro de déclaration SAP (récépissé NOVA)<input name="sap_numero" maxlength="40" value="${esc(p.sap_numero || "")}"></label>
         <label class="champ">Date de la déclaration SAP<input name="sap_date" type="date" value="${esc(p.sap_date || "")}"></label></div>
-      <div class="carte-perimetre" id="carte-perimetre" aria-label="Carte de votre zone d'intervention"></div>
-      <p class="petit" id="legende-perimetre" style="margin:6px 0 12px"></p>
+      <p style="margin:12px 0 4px;font-weight:600;font-size:14px">${tr("Votre zone d'intervention")}</p>
+      ${curseurZoneHtml(p.zone_km || REGLES.ZONE_KM_DEFAUT, "zone_km")}
       <p style="margin:6px 0 4px;font-weight:600;font-size:14px">Prestations que je propose</p>
       ${RUBRIQUES.map(r => `<label class="case"><input type="checkbox" name="prestation" value="${r.id}" ${p.prestations?.includes(r.id) ? "checked" : ""}> <span>${icone(r.icone)} ${r.nom}</span></label>`).join("")}` : ""}
     <p class="erreur" id="erreur-profil" style="margin:8px 0 0"></p>
@@ -831,37 +830,20 @@ async function positionCommune(cp, ville) {
   const f = (await r.json()).features?.[0];
   return f ? { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], nom: f.properties.city || f.properties.label } : null;
 }
+// 14/12/2026 : curseur de 5 à 200 km et carte à l'échelle (zone-km.js), à la place de la liste 5 à 100 km.
 function brancherCarte(f) {
-  const boite = document.getElementById("carte-perimetre"), legende = document.getElementById("legende-perimetre");
-  if (!boite) return;
-  let carte = null, couche = null, point = null, derniere = "";
-  const maj = async () => {
-    const cp = f.code_postal.value.trim(), ville = f.ville.value.trim(), km = Number(f.zone_km.value) || REGLES.ZONE_KM_DEFAUT;
-    if (!/^[0-9]{5}$/.test(cp)) { boite.hidden = true; legende.textContent = tr("Indiquez votre code postal pour voir votre zone sur la carte."); return; }
-    try {
-      const cle = cp + "|" + ville.toLowerCase();
-      if (cle !== derniere || !point) { point = await positionCommune(cp, ville); derniere = cle; }
-      if (!point) { boite.hidden = true; legende.textContent = tr("Code postal introuvable : vérifiez-le pour voir votre zone."); return; }
-      const L = await chargerLeaflet();
-      boite.hidden = false;
-      if (!carte) {
-        carte = L.map(boite, { scrollWheelZoom: false, attributionControl: true, dragging: !L.Browser.mobile, touchZoom: false, tap: false });
-        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "© OpenStreetMap" }).addTo(carte);
-      }
-      const centre = [point.lat, point.lon];
-      carte.fitBounds(L.latLng(centre).toBounds(km * 2000), { padding: [12, 12] });
-      if (couche) couche.remove();
-      const cercle = L.circle(centre, { radius: km * 1000, color: "#1F8A80", weight: 2, fillColor: "#2EC4B6", fillOpacity: 0.18 });
-      couche = L.layerGroup([cercle, L.circleMarker(centre, { radius: 5, color: "#fff", weight: 2, fillColor: "#F27D5B", fillOpacity: 1 })]).addTo(carte);
-      setTimeout(() => carte.invalidateSize(), 50);
-      legende.textContent = `${km} km autour de ${point.nom}`;
-      traduire(legende);
-    } catch { boite.hidden = true; legende.textContent = ""; }
+  const racine = f.querySelector(".zk");
+  if (!racine) return;
+  let cle = "", memo = null;
+  const centre = async () => {
+    const cp = f.code_postal.value.trim(), ville = f.ville.value.trim(), k = cp + "|" + ville.toLowerCase();
+    if (!/^[0-9]{5}$/.test(cp)) return null;
+    if (k !== cle) { cle = k; memo = await positionCommune(cp, ville).catch(() => null); }
+    return memo;
   };
-  f.zone_km.addEventListener("change", maj);
-  f.code_postal.addEventListener("change", maj);
-  f.ville.addEventListener("change", maj);
-  maj();
+  const z = brancherCurseurZone(racine, { centre });
+  f.code_postal.addEventListener("change", z.majCentre);
+  f.ville.addEventListener("change", z.majCentre);
 }
 
 function brancherProfil(vue, p, cleaneur) {
