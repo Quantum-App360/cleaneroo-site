@@ -9,7 +9,7 @@ import { barreOnglets } from "./espaces.js";
 import { activerSuggestionsEntreprise } from "./suggestions-entreprise.js";
 import { activerSuggestionsAdresse } from "./suggestions-adresse.js";
 import { modeCleaneur, fixerMode, boutonMode, brancherBascule, blocChoixCleaneur } from "./mode.js";
-import { euros, duree, dateLongue, dateHeure, heure, reservationsFermees, MESSAGE_LANCEMENT, REGLES, offreConciergerieOuverte, dateCourte } from "./regles.js";
+import { euros, duree, dateLongue, dateHeure, heure, reservationsFermees, MESSAGE_LANCEMENT, REGLES, offreConciergerieOuverte, dateCourte, joursOffreLancement, finOffreLancement } from "./regles.js";
 
 // Langue : catalogue traduit avant tout affichage.
 traduireCatalogue(RUBRIQUES, TYPES_LIEU);
@@ -522,8 +522,12 @@ function pageComment() {
 
 /* Offre de lancement des Cleaneurs (mêmes valeurs que Regles.kt) */
 /** « Devenir Cleaneur » : les deux formules (Gratuit / Pro), avantages, inconvénients et offre de lancement. */
+// 14/12/2026 (Vincent) : l'abonnement ne doit pas être mis en avant ; les deux formules s'ouvrent au clic.
 function blocOffreCleaneurs() {
-  return `<h2 class="titre-section">${icone("paiement", { tuile: true })}Deux formules, à vous de choisir</h2>${blocFormulesCleaneur(null)}`;
+  const offre = joursOffreLancement() > 0
+    ? ` · ${tr("option Pro offerte 3 mois aux inscrits jusqu'au")} ${finOffreLancement().toLocaleDateString(LOCALE, { day: "numeric", month: "long", year: "numeric" })}` : "";
+  return `<details class="carte dv-formules-pli"><summary>${icone("paiement")}<b>${tr("Formules et commission")}</b>
+    <span class="petit muet">${tr("Gratuit par défaut, sans abonnement")}${offre}</span><span class="dv-voir">${tr("Voir le détail")} <span aria-hidden="true">›</span></span></summary>${blocFormulesCleaneur(null)}</details>`;
 }
 
 /** Page « Devenir Cleaneur » (recrutement, 26/11/2026) : vrai gain (après commission, frais Stripe et cotisations), formules,

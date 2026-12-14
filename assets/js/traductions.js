@@ -7044,4 +7044,7 @@ export const T = [
   ["AUTRES LIEUX D'EXCEPTION", "OTHER EXCEPTIONAL LOCATIONS", "ALTRI LUOGHI D'ECCEZIONE", "OTROS LUGARES EXCEPCIONALES"],
   ["Soyez parmi les premiers.", "Be among the first.", "Siate tra i primi.", "Sea de los primeros."],
   ["Les pré-inscrits sont prévenus en premier à l'ouverture des réservations.", "Pre-registered users are notified first when bookings open.", "I preiscritti vengono avvisati per primi all'apertura delle prenotazioni.", "Los preinscritos reciben el aviso en primer lugar cuando se abren las reservas."],
+  ["Formules et commission", "Plans and commission", "Formule e commissione", "Fórmulas y comisión"],
+  ["Gratuit par défaut, sans abonnement", "Free by default, no subscription", "Gratuita per impostazione predefinita, senza abbonamento", "Gratuita por defecto, sin suscripción"],
+  ["option Pro offerte 3 mois aux inscrits jusqu'au", "Pro option free for 3 months for sign-ups until", "opzione Pro offerta per 3 mesi agli iscritti fino al", "opción Pro gratis durante 3 meses para los inscritos hasta el"],
 ];

@@ -5294,3 +5294,13 @@ body .entete-pro.entete-societe.avec-logo .surtitre { color: #7CE3C1; }
 .entete .nav a.lien-vedette .point-vedette{width:8px;height:8px;border-radius:50%;background:#0FA396;box-shadow:0 0 0 0 rgba(15,163,150,.6);animation:pointVedette 2s ease-out infinite}
 @keyframes pointVedette{0%{box-shadow:0 0 0 0 rgba(15,163,150,.6)}100%{box-shadow:0 0 0 10px rgba(15,163,150,0)}}
 @media (prefers-reduced-motion: reduce){.entete .nav a.lien-vedette .point-vedette{animation:none}}
+/* 14/12/2026 : formules des Cleaners repliées sur la page Devenir Cleaner (abonnement visible au clic seulement) */
+.dv-formules-pli { margin-top: 20px; }
+.dv-formules-pli > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.dv-formules-pli > summary svg { width: 20px; height: 20px; flex: none; }
+.dv-formules-pli > summary .petit { font-weight: 400; }
+.dv-formules-pli[open] > summary { margin-bottom: 14px; }
+.dv-formules-pli > summary { list-style: none; }
+.dv-formules-pli > summary::-webkit-details-marker { display: none; }
+.dv-formules-pli .dv-voir { margin-left: auto; font-size: .9rem; white-space: nowrap; }
+.dv-formules-pli[open] .dv-voir span { display: inline-block; transform: rotate(90deg); }
