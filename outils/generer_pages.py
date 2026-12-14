@@ -8,7 +8,7 @@
 #   - les traductions des textes locaux des villes dans assets/js/traductions.js (bloc <villes-textes>).
 import io, json, os, re, html
 
-VERSION = "2026121415"
+VERSION = "2026121416"
 DATE_PLAN = "2026-11-06"        # date des pages dans sitemap.xml
 SITE = "https://cleaneroo.fr"
 
@@ -334,6 +334,9 @@ for chemin_c, route_c, titre_x, desc_x, image_x in [
     ("conciergerie", "#/compte/pro", "Cleaneroo pour les conciergeries · Vos logements prêts entre deux voyageurs",
      "Planning relié à Airbnb et Booking, tous vos logements sur un seul écran, accès, linge et consommables notés. Ménages entre deux voyageurs.",
      "partage-conciergerie.jpg"),
+    ("lancement", "#/lancement", "Cleaneroo · En route vers le lancement",
+     "De l'idée au lancement : les étapes de Cleaneroo. Inscriptions des Cleaners ouvertes, lancement prévu au printemps 2027.",
+     "partage-logo.jpg"),
     # 14/12/2026 (Vincent) : liens envoyés par texto après les appels de prospection, un par profil.
     ("independant", "#/devenir-cleaneur/inscription/independant", "Cleaneroo · Les missions de ménage viennent à vous",
      "Auto-entrepreneurs du ménage : vous recevez les missions près de chez vous, vous acceptez ou refusez. Payé chaque vendredi, factures automatiques. Inscription gratuite, sans engagement.",

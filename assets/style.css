@@ -5330,3 +5330,11 @@ body .entete-pro.entete-societe.avec-logo .surtitre { color: #7CE3C1; }
 .zk-graduations span:last-child { transform: translateX(-100%); left: calc(100% + 14px) !important; }
 .zk-carte { height: 260px; border-radius: 14px; overflow: hidden; border: 1px solid var(--separateur, #E3E8EF); z-index: 0; }
 .zk-legende { margin: 6px 0 0; }
+.zk-rapides { display: flex; gap: 6px; flex-wrap: nowrap; margin: 2px 0 12px; }
+.zk-rapide { flex: 1 1 0; min-width: 0; padding: 0 2px; white-space: nowrap; min-height: 40px; border-radius: 999px; border: 1px solid var(--separateur, #E3E8EF); background: transparent;
+  color: inherit; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+.zk-rapide[aria-pressed="true"] { background: linear-gradient(90deg, #3DDC84, #0A9678); color: #04201A; border-color: transparent; }
+.zk-rapide:focus-visible { outline: 3px solid var(--primaire, #0A9BD6); outline-offset: 2px; }
+.zk-trajet { margin: 6px 0 0; font-weight: 600; }
+.zk-communes { margin-top: 12px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--separateur, #E3E8EF); }
+.zk-communes p { margin: 6px 0 0; line-height: 1.6; }
