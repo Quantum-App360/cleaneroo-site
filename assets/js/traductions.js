@@ -7114,4 +7114,5 @@ export const T = [
   ["Cleaners validés", "Approved Cleaners", "Cleaner convalidati", "Cleaners validados"],
   ["Cleaners inscrits", "registered Cleaners", "Cleaner iscritti", "Cleaners inscritos"],
   ["Cleaner inscrit", "registered Cleaner", "Cleaner iscritto", "Cleaner inscrito"],
+  ["Chaque point est une personne inscrite pour faire le ménage, Cleaner indépendant ou salarié en CESU, placée à quelques kilomètres près : jamais de nom ni d'adresse.", "Each dot is a person who has signed up to clean, either a self-employed Cleaner or a CESU employee, placed to within a few kilometres: never a name or an address.", "Ogni punto è una persona iscritta per fare le pulizie, Cleaner indipendente o dipendente CESU, collocata con un'approssimazione di qualche chilometro: mai un nome né un indirizzo.", "Cada punto es una persona inscrita para limpiar, Cleaner independiente o empleado CESU, situada con unos kilómetros de margen: nunca un nombre ni una dirección."],
 ];
