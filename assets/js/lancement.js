@@ -8,7 +8,7 @@
 import { REGLES, reservationsFermees } from "./regles.js";
 import { tr, traduire } from "./langue.js";
 import { esc } from "./commun.js";
-import { secteursPublics } from "./donnees.js";
+import { secteursPublics, supabase } from "./donnees.js";
 import { chargerLeaflet } from "./cartes.js";
 
 export const ETAPES = [
@@ -162,11 +162,12 @@ export async function pageLancement(vue) {
       </section>
       <section class="rl-bloc">
         <h2>${tr("Où en est-on ?")}</h2>
-        <p>${tr("La carte montre les secteurs où des Cleaners validés sont déjà présents, arrondis pour ne jamais montrer d'adresse. Une zone n'apparaît ouverte aux réservations qu'après validation par l'équipe.")}</p>
-        <div class="rl-map" data-rl-carte role="img" aria-label="${esc(tr("Carte des secteurs où des Cleaners validés sont présents"))}"></div>
+        <p>${tr("La carte montre où les Cleaners sont déjà inscrits, regroupés par secteur d'environ 20 km : jamais de nom ni d'adresse. Une zone n'est ouverte aux réservations qu'après vérification des dossiers par l'équipe.")}</p>
+        <div class="rl-map" data-rl-carte role="img" aria-label="${esc(tr("Carte des secteurs où des Cleaners sont inscrits"))}"></div>
         <div class="rl-legende">
           <span><i style="background:#8EA3C8"></i>${tr("Inscriptions ouvertes : toute la métropole")}</span>
-          <span><i style="background:#3DDC84"></i>${tr("Cleaners présents")}</span>
+          <span><i style="background:#F5C451"></i>${tr("Cleaners inscrits, dossier en vérification")}</span>
+          <span><i style="background:#3DDC84"></i>${tr("Cleaners validés")}</span>
           <span data-rl-resa><i style="background:${reservationsFermees() ? "transparent;border:2px solid #22D3EE" : "#22D3EE"}"></i>${reservationsFermees() ? tr("Réservations : pas encore ouvertes") : tr("Réservations ouvertes")}</span>
         </div>
         <p class="petit" style="color:var(--doux);margin-top:14px">${tr("Outre-mer : pré-inscriptions ouvertes")}</p>
@@ -249,15 +250,23 @@ function brancher(vue, enCours) {
 async function carte(vue) {
   const boite = vue.querySelector("[data-rl-carte]");
   if (!boite) return;
-  const [L, secteurs] = await Promise.all([chargerLeaflet(), secteursPublics(null).catch(() => null)]);
+  const [L, secteurs, inscrits] = await Promise.all([chargerLeaflet(), secteursPublics(null).catch(() => null),
+    supabase.rpc("cleaners_inscrits_publics").then(r => r.error ? [] : r.data || [], () => [])]);
   if (!boite.isConnected) return;
   const m = L.map(boite, { scrollWheelZoom: false, attributionControl: true, zoomControl: true }).setView([46.6, 2.4], 5);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "© OpenStreetMap", className: "rl-tuiles" }).addTo(m);
+  // Inscrits (base-inscrits-publics.sql, 14/12/2026) : secteurs d'environ 20 km, cercle d'autant plus grand qu'ils sont nombreux.
+  const ins = (inscrits || []).filter(s => s.lat != null && s.lon != null);
+  for (const s of ins) {
+    L.circleMarker([s.lat, s.lon], { radius: Math.min(22, 7 + 3 * Math.sqrt(s.cleaners)), color: "#F5C451", weight: 2, fillColor: "#F5C451", fillOpacity: .35 })
+      .bindTooltip(`${s.cleaners} ${tr(s.cleaners > 1 ? "Cleaners inscrits" : "Cleaner inscrit")}`).addTo(m);
+  }
   const pts = (secteurs || []).filter(s => s.lat != null && s.lon != null);
   for (const s of pts) {
     L.circle([s.lat, s.lon], { radius: (s.rayon_km || 5) * 1000, color: "#3DDC84", weight: 1, fillColor: "#3DDC84", fillOpacity: .25 }).addTo(m);
   }
-  if (pts.length) m.fitBounds(L.latLngBounds(pts.map(s => [s.lat, s.lon])).pad(0.6), { maxZoom: 8 });
+  const tous = [...ins, ...pts];
+  if (tous.length) m.fitBounds(L.latLngBounds(tous.map(s => [s.lat, s.lon])).pad(0.4), { maxZoom: 8 });
 }
 
 /** Bloc de la page d'accueil (14/12/2026, Vincent : « mettre le visuel sur l'accueil ») : où en est le projet, en un coup d'œil. */

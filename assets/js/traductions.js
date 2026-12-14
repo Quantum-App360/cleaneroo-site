@@ -7108,4 +7108,10 @@ export const T = [
   ["étapes terminées sur", "milestones completed out of", "tappe completate su", "etapas completadas de"],
   ["Étapes terminées", "Milestones completed", "Tappe completate", "Etapas completadas"],
   ["Prochaine étape", "Next milestone", "Prossima tappa", "Próxima etapa"],
+  ["La carte montre où les Cleaners sont déjà inscrits, regroupés par secteur d'environ 20 km : jamais de nom ni d'adresse. Une zone n'est ouverte aux réservations qu'après vérification des dossiers par l'équipe.", "The map shows where Cleaners have already signed up, grouped into areas of about 20 km: never a name or an address. An area only opens for bookings once the team has checked the files.", "La mappa mostra dove i Cleaner sono già iscritti, raggruppati per zone di circa 20 km: mai un nome né un indirizzo. Una zona si apre alle prenotazioni solo dopo la verifica dei fascicoli da parte del team.", "El mapa muestra dónde ya hay Cleaners inscritos, agrupados por zonas de unos 20 km: nunca un nombre ni una dirección. Una zona solo se abre a reservas tras la verificación de los expedientes por el equipo."],
+  ["Carte des secteurs où des Cleaners sont inscrits", "Map of the areas where Cleaners have signed up", "Mappa delle zone in cui sono iscritti dei Cleaner", "Mapa de las zonas donde hay Cleaners inscritos"],
+  ["Cleaners inscrits, dossier en vérification", "Registered Cleaners, file being checked", "Cleaner iscritti, fascicolo in verifica", "Cleaners inscritos, expediente en verificación"],
+  ["Cleaners validés", "Approved Cleaners", "Cleaner convalidati", "Cleaners validados"],
+  ["Cleaners inscrits", "registered Cleaners", "Cleaner iscritti", "Cleaners inscritos"],
+  ["Cleaner inscrit", "registered Cleaner", "Cleaner iscritto", "Cleaner inscrito"],
 ];
