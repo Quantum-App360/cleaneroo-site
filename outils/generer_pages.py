@@ -8,7 +8,7 @@
 #   - les traductions des textes locaux des villes dans assets/js/traductions.js (bloc <villes-textes>).
 import io, json, os, re, html
 
-VERSION = "2026121407"
+VERSION = "2026121408"
 DATE_PLAN = "2026-11-06"        # date des pages dans sitemap.xml
 SITE = "https://cleaneroo.fr"
 
@@ -401,7 +401,7 @@ for tid, tnom, tvilles in [
 # Pages des lieux d'exception (12/12/2026, grand chantier, partie 4.2.9) : /menage-meribel/, /menage-cannes/… Même liste que assets/js/lieux.js.
 _lieux = re.findall(r'\["([a-z-]+)", "([^"]+)", "(\d{5})", "(station|littoral|ville)"(?:, \["([^"]+)", "([^"]+)"\])?\]', lire("assets/js/lieux.js"))
 # Image d'aperçu par famille (14/12/2026) : stations et littoral garderont le logo jusqu'à leurs images (prompts donnés à Vincent).
-IMAGE_LIEU = {"station": "partage-logo.jpg", "littoral": "partage-logo.jpg", "ville": "partage-client.jpg"}
+IMAGE_LIEU = {"station": "partage-station.jpg", "littoral": "partage-logo.jpg", "ville": "partage-client.jpg"}
 assert len(_lieux) >= 20, "liste des lieux d'exception illisible"
 for lslug, lnom, lcp, lgenre, lprep, lnomfr in _lieux:
     phrase = f"{lprep} {lnomfr}" if lprep else f"Ménage à {lnom}"
