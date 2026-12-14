@@ -62,6 +62,7 @@ export function brancherCurseurZone(racine, { centre, surChangement = () => {} }
     cache.value = String(km);
     if (!carte || !pos) return;
     const { couleur, opacite } = teinte(km);
+    if (!carte._loaded) carte.setView(pos, 10, { animate: false });   // Leaflet : un cercle ne se place qu'une fois la carte centrée
     if (!cercle) {
       cercle = L.circle(pos, { radius: km * 1000, color: couleur, weight: 2, fillColor: couleur, fillOpacity: opacite }).addTo(carte);
       point = L.circleMarker(pos, { radius: 6, color: "#fff", weight: 2, fillColor: "#F27D5B", fillOpacity: 1 }).addTo(carte);
@@ -70,7 +71,7 @@ export function brancherCurseurZone(racine, { centre, surChangement = () => {} }
       point.setLatLng(pos);
     }
     // Échelle stable : on ne change le zoom que si le cercle déborde ou devient trop petit (moins d'un tiers de la carte).
-    const ideal = carte.getBoundsZoom(cercle.getBounds(), false, L.point(24, 24));
+    const ideal = carte.getBoundsZoom(pos.toBounds(km * 2000), false, L.point(24, 24));
     const z = carte.getZoom();
     if (recadrer || z > ideal || ideal - z >= 2) carte.setView(pos, ideal, { animate: !recadrer });
     legende.textContent = pos.nom ? `${km} km ${tr("autour de")} ${pos.nom}` : "";
