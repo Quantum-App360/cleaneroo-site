@@ -158,7 +158,11 @@ function styles() {
   .ss-accueil-cleaneroo{left:50%;top:50%;transform:translate(-50%,-50%);border-color:rgba(245,196,81,.7)!important;border-style:dashed!important;white-space:nowrap}
   .ss-accueil-cleaneroo b{color:var(--or)!important}
   @media (max-width:980px){.ss-accueil-grille{grid-template-columns:1fr}.ss-accueil-visuel{height:380px}.ss-accueil-carte{height:260px}}
-  @media (max-width:600px){.ss-accueil{padding:44px 0}.ss-accueil-visuel{height:320px}.ss-accueil-carte{width:70%;height:210px}.ss-accueil-cleaneroo{white-space:normal;width:80%;text-align:center}}
+  /* 14/12/2026 (Vincent : « le visu beug ») : sur téléphone les deux photos et l'étiquette Cleaneroo se chevauchaient et cachaient
+     « Vous · Le salarié ». Elles s'empilent maintenant : photo du salarié, étiquette au milieu, photo du particulier. */
+  @media (max-width:600px){.ss-accueil{padding:44px 0}.ss-accueil-visuel{height:auto;display:flex;flex-direction:column}
+    .ss-accueil-carte{position:relative;width:88%;height:200px}.ss-accueil-carte.c1{order:1}.ss-accueil-carte.c2{order:3;margin-left:auto}
+    .ss-accueil-cleaneroo{order:2;position:relative;left:auto;top:auto;transform:none;align-self:center;margin:-14px 0;white-space:normal;text-align:center;max-width:92%;z-index:3}}
   @keyframes ssAurore{0%,100%{transform:translate(-6%,0)}50%{transform:translate(5%,-4%)}}
   @keyframes ssFlotte{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
   @keyframes ssBalaie{from{transform:translateX(-120%) skewX(-18deg)}to{transform:translateX(420%) skewX(-18deg)}}
