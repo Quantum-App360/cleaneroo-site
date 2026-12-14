@@ -8,7 +8,7 @@
 #   - les traductions des textes locaux des villes dans assets/js/traductions.js (bloc <villes-textes>).
 import io, json, os, re, html
 
-VERSION = "2026121411"
+VERSION = "2026121412"
 DATE_PLAN = "2026-11-06"        # date des pages dans sitemap.xml
 SITE = "https://cleaneroo.fr"
 
@@ -263,8 +263,9 @@ try:
 except Exception as x:
     raise SystemExit(f"Chiffres de la page Cleaneur non calculés : {x}")
 titre_c = "Cleaneroo recrute · Des missions de ménage près de chez vous"   # 14/12/2026 (Vincent) : plus de « jusqu'à … de l'heure » dans l'aperçu du lien
-desc_c = (f"En autoentrepreneur, à côté de votre activité ou à plein temps. Libre d'accepter, sans minimum ni exclusivité. "
-          f"Première mission accompagnée sans commission" + (f", {ch['moisPro']} mois de formule Pro offerts." if ch["offreOuverte"] else "."))
+# 14/12/2026 (Vincent) : aucune mention d'abonnement ni d'offre Pro dans l'aperçu des liens de prospection.
+desc_c = ("Des missions de ménage près de chez vous, en auto-entrepreneur ou avec votre société. Libre d'accepter, "
+          "sans minimum ni exclusivité. Payé chaque vendredi. Inscription gratuite, sans engagement.")
 # Offre de lancement terminée : la page doit être régénérée (VERSION + ce script) pour que l'aperçu ne la promette plus.
 src = lire("index.html")
 remplacements = [
@@ -333,6 +334,16 @@ for chemin_c, route_c, titre_x, desc_x, image_x in [
     ("conciergerie", "#/compte/pro", "Cleaneroo pour les conciergeries · Vos logements prêts entre deux voyageurs",
      "Planning relié à Airbnb et Booking, tous vos logements sur un seul écran, accès, linge et consommables notés. Ménages entre deux voyageurs.",
      "partage-conciergerie.jpg"),
+    # 14/12/2026 (Vincent) : liens envoyés par texto après les appels de prospection, un par profil.
+    ("independant", "#/devenir-cleaneur/inscription/independant", "Cleaneroo · Les missions de ménage viennent à vous",
+     "Auto-entrepreneurs du ménage : vous recevez les missions près de chez vous, vous acceptez ou refusez. Payé chaque vendredi, factures automatiques. Inscription gratuite, sans engagement.",
+     "partage-independant.jpg"),
+    ("societe", "#/devenir-cleaneur/inscription/societe", "Cleaneroo · Pilotez vos équipes de nettoyage",
+     "Sociétés de nettoyage : des missions en plus pour vos équipes, un back-office de pilotage, un espace par salarié et le suivi de votre chiffre d'affaires. Inscription gratuite, sans engagement.",
+     "partage-societe.jpg"),
+    ("cesu", "#/devenir-cleaneur/cesu", "Cleaneroo · De nouveaux employeurs près de chez vous",
+     "Salarié(e) chez des particuliers : la mise en relation est gratuite pour vous, sans SIRET. Votre salaire est versé par votre employeur, jamais par Cleaneroo.",
+     "partage-cesu.jpg"),
 ]:
     src = lire("index.html")
     for motif, par in [
