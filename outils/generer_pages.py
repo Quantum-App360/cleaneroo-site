@@ -8,7 +8,7 @@
 #   - les traductions des textes locaux des villes dans assets/js/traductions.js (bloc <villes-textes>).
 import io, json, os, re, html
 
-VERSION = "2026121405"
+VERSION = "2026121406"
 DATE_PLAN = "2026-11-06"        # date des pages dans sitemap.xml
 SITE = "https://cleaneroo.fr"
 
@@ -101,7 +101,7 @@ import catalogue_messages; catalogue_messages.generer()   # messages automatique
 # ------------------------------------------------------------------ Gabarit commun des pages statiques
 MENU = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
 
-def gabarit(chemin, titre, description, corps, attrs="", indexer=True, og_type="website"):
+def gabarit(chemin, titre, description, corps, attrs="", indexer=True, og_type="website", image="partage-client.jpg"):
     url = SITE + chemin
     autres = "".join(f'<a href="/menage/{v["slug"]}/">{e(v["nom"])}</a>' for v in VILLES)
     return f"""<!doctype html>
@@ -116,7 +116,7 @@ def gabarit(chemin, titre, description, corps, attrs="", indexer=True, og_type="
   <link rel="canonical" href="{url}">
   <meta property="og:title" content="{e(titre)}">
   <meta property="og:description" content="{e(description)}">
-  <meta property="og:image" content="{SITE}/assets/img/partage-logo.jpg">
+  <meta property="og:image" content="{SITE}/assets/img/{image}">
   <meta property="og:url" content="{url}">
   <meta property="og:type" content="{og_type}">
   <meta property="og:locale" content="fr_FR">
@@ -262,8 +262,8 @@ try:
     ch = json.loads(_sp.run(["node", "outils/chiffres_cleaneur.mjs"], check=True, capture_output=True, text=True).stdout)
 except Exception as x:
     raise SystemExit(f"Chiffres de la page Cleaneur non calculés : {x}")
-titre_c = f"Devenir Cleaner · Jusqu'à {ch['horaireAvant']}/h avant cotisations · Cleaneroo"   # nom affiché « Cleaner » (07/12/2026)
-desc_c = (f"Missions de ménage près de chez vous, en autoentrepreneur. Libre d'accepter, sans minimum ni exclusivité. "
+titre_c = "Cleaneroo recrute · Des missions de ménage près de chez vous"   # 14/12/2026 (Vincent) : plus de « jusqu'à … de l'heure » dans l'aperçu du lien
+desc_c = (f"En autoentrepreneur, à côté de votre activité ou à plein temps. Libre d'accepter, sans minimum ni exclusivité. "
           f"Première mission accompagnée sans commission" + (f", {ch['moisPro']} mois de formule Pro offerts." if ch["offreOuverte"] else "."))
 # Offre de lancement terminée : la page doit être régénérée (VERSION + ce script) pour que l'aperçu ne la promette plus.
 src = lire("index.html")
@@ -323,6 +323,32 @@ for motif, par in [
 src = src.replace("<head>\n", '<head>\n  <base href="/">\n  <script>history.replaceState(null, "", "/" + (location.hash || "#/sans-siret"));</script>\n', 1)
 ecrire("sans-siret/index.html", src)
 plan.append("/sans-siret/")
+
+# ------------------------------------------------------------------ Adresses courtes à partager (14/12/2026, Vincent) : /reserver/ (clients) et /conciergerie/.
+# Un lien « cleaneroo.fr/#/… » montre toujours l'aperçu général ; ces adresses ont leur propre image et leur propre texte.
+for chemin_c, route_c, titre_x, desc_x, image_x in [
+    ("reserver", "#/reserver", "Cleaneroo · Un intérieur propre, sans y penser",
+     "Prix affiché avant de réserver, Cleaners vérifiés, compte rendu photo. Paiement sécurisé à la réservation, versé au Cleaner après votre validation.",
+     "partage-client.jpg"),
+    ("conciergerie", "#/compte/pro", "Cleaneroo pour les conciergeries · Vos logements prêts entre deux voyageurs",
+     "Planning relié à Airbnb et Booking, tous vos logements sur un seul écran, accès, linge et consommables notés. Ménages entre deux voyageurs.",
+     "partage-conciergerie.jpg"),
+]:
+    src = lire("index.html")
+    for motif, par in [
+        (r"<title>.*?</title>", f"<title>{e(titre_x)}</title>"),
+        (r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{e(desc_x)}">'),
+        (r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{e(titre_x)}">'),
+        (r'<meta property="og:description" content="[^"]*">', f'<meta property="og:description" content="{e(desc_x)}">'),
+        (r'<meta property="og:image" content="[^"]*">', f'<meta property="og:image" content="{SITE}/assets/img/{image_x}">\n  <meta property="og:image:width" content="1200">\n  <meta property="og:image:height" content="630">'),
+        (r'<meta property="og:url" content="[^"]*">', f'<meta property="og:url" content="{SITE}/{chemin_c}/">'),
+        (r'<link rel="canonical" href="[^"]*">', f'<link rel="canonical" href="{SITE}/{chemin_c}/">'),
+    ]:
+        assert re.search(motif, src), motif
+        src = re.sub(motif, lambda m, par=par: par, src, count=1)
+    src = src.replace("<head>\n", f'<head>\n  <base href="/">\n  <script>history.replaceState(null, "", "/" + (location.hash || "{route_c}"));</script>\n', 1)
+    ecrire(f"{chemin_c}/index.html", src)
+    plan.append(f"/{chemin_c}/")
 
 # ------------------------------------------------------------------ Adresse courte /outre-mer/ (12/12/2026, Michael) : 7 territoires d'outre-mer.
 titre_o = "Cleaneroo en outre-mer : Guadeloupe, Martinique, Guyane, Réunion, Mayotte, Saint-Barth, Saint-Martin"
