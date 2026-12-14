@@ -139,9 +139,9 @@ export const REGLES = {
   // Périmètre d'intervention d'un Cleaneur (menu déroulant du profil), en km ; défaut 15 km.
   ZONES_KM: [5, 10, 15, 20, 25, 30, 40, 50, 75, 100],
   ZONE_KM_DEFAUT: 15,
-  // Plus grande zone proposée au curseur (zone-km.js). 100 km tant que outils/base-zone-200km.sql n'est pas appliqué sur Supabase
-  // (la base refuse plus de 100 km) ; passer à 200 juste après l'avoir appliqué.
-  ZONE_KM_MAX: 100,
+  // Plus grande zone proposée au curseur (zone-km.js). 200 km depuis outils/base-zone-200km.sql (appliqué le 14/12/2026 à 19 h 58)
+  // ; la base accepte 1 à 200 km et les fonctions de rapprochement plafonnent à 200 km.
+  ZONE_KM_MAX: 200,
   // Espace Pro : agenda relié aux calendriers iCal (Airbnb, Booking…).
   AGENDA_HORIZON_JOURS: 14,      // départs proposés « à programmer »
   AGENDA_CACHE_MIN: 15,          // calendrier relu au plus toutes les 15 min

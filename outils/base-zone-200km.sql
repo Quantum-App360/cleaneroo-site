@@ -1,3 +1,4 @@
+-- APPLIQUÉ en production le 14/12/2026 à 19 h 58 (6 fonctions : secteur_couvert, secteurs_publics, cibler_cleaneurs, cleaneurs_publics, tableau_prelancement, carte_ouverture ; contrôles à true).
 -- Zone d'intervention des Cleaners jusqu'à 200 km (14/12/2026, Vincent : curseur de 5 à 200 km à l'inscription et dans « Mon compte »).
 -- À appliquer AVANT de publier le site : sans elle, enregistrer plus de 100 km est refusé par la base.
 --
