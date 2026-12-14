@@ -31,7 +31,7 @@ export async function ecranPrelancement(vue, titre, brancherOnglets) {
       <div class="kpi"><b>${(t.dossiers || {}).VALIDE || 0}</b><span>Cleaners validés</span></div>
       <div class="kpi ${prets.length ? "" : "alerte"}"><b>${prets.length}</b><span>Secteurs prêts à ouvrir</span></div>
     </div>
-    ${nbTest ? `<p class="petit muet" style="margin:-4px 0 12px">${nbTest} compte${nbTest > 1 ? "s" : ""} de test exclu${nbTest > 1 ? "s" : ""} de ces chiffres (rubrique « Tous les comptes »).</p>` : ""}
+    ${nbTest ? `<p class="petit muet" style="margin:-4px 0 12px">${nbTest} compte${nbTest > 1 ? "s" : ""} de test exclu${nbTest > 1 ? "s" : ""} de ces chiffres (rubrique « Comptes clients », filtre « Tous les comptes »).</p>` : ""}
     <div class="carte" style="margin:0 0 12px" data-bo-outre-mer><h2 style="margin:0 0 8px;font-size:17px">Outre-mer : pré-inscriptions par territoire</h2><p class="petit muet">Chargement…</p></div>
     <div class="grille-2">
       <div class="carte"><h2 style="margin:0 0 8px;font-size:17px">Clients par type</h2>

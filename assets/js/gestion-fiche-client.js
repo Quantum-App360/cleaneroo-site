@@ -34,7 +34,7 @@ export async function ficheClient(vue, compte, { retour = () => {}, ouvrirDemand
   const nom = `${compte.prenom || ""} ${compte.nom || ""}`.trim() || compte.email || "Compte";
   const enCours = dem.filter(x => !["TERMINEE", "ANNULEE"].includes(x.statut)).length;
   const quand = x => x.creneau ? new Date(x.creneau).toLocaleDateString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit", year: "2-digit" }) : "Flexible";
-  vue.innerHTML = `<nav class="bo-fil" aria-label="Vous êtes ici"><button type="button" data-act="retour">Tous les comptes</button><span aria-hidden="true">›</span><b>${esc(nom)}</b></nav>
+  vue.innerHTML = `<nav class="bo-fil" aria-label="Vous êtes ici"><button type="button" data-act="retour">Comptes clients</button><span aria-hidden="true">›</span><b>${esc(nom)}</b></nav>
     <header class="bo-fiche-tete">
       <div class="bo-fiche-identite"><span class="bo-fiche-avatar client" aria-hidden="true">${esc(nom.charAt(0).toUpperCase())}</span>
         <div><h1>${esc(nom)}</h1>

@@ -90,7 +90,7 @@ function aller(id, f = null) {
   if (id === "demandes") filtre = f || null;
   if (id === "dossiers") { filtreDossiers = f || null; rechercheDossiers = ""; affichesDossiers = 50; }
   if (id === "inscriptions") filtreInscriptions = f || "TOUS";
-  if (id === "comptes") { filtreComptes = f || "TOUS"; rechercheComptes = ""; }
+  if (id === "comptes") { filtreComptes = f || "client"; rechercheComptes = ""; }
   liste(); window.scrollTo(0, 0);
 }
 
@@ -134,7 +134,7 @@ let onglet = "accueil";
 /** Rubriques du back-office : identifiant, nom, icône. */
 const RUBRIQUES_BO = [["prelancement", "Préparation du lancement", "equipe"], ["villes-ouverture", "Carte d'ouverture", "position"], ["conformite", "Dossier de conformité", "garantie"],
   ["parrainage", "Parrainage", "coeur"], ["reponses", "Réponses toutes prêtes", "message"], ["controle-auto", "Contrôle automatique", "recherche"], ["ouverture", "Ouverture des réservations", "cle"], ["demandes", "Demandes", "calendrier"], ["inscriptions", "Formulaires et rappels", "avis"], ["dossiers", "Dossiers Cleaners", "cleaneurs"], ["carte", "Carte des Cleaners", "position"], ["cesu", "Emploi sans SIRET (CESU et TESE)", "document"],
-  ["litiges", "Litiges", "garantie"], ["controle", "Selfies et avertissements", "photo"], ["support", "Support", "telephone"], ["secteurs", "Villes où recruter", "position"], ["zones", "Zones et partenaires", "position"], ["risques", "Risques de contournement", "garantie"], ["visites", "Visites", "instantane"], ["ia", "Cleaneroo AI", "instantane"], ["tarifs", "Tarifs", "paiement"], ["connexions", "Connexions logiciels", "logement"], ["comptes", "Tous les comptes", "equipe"], ["notifications", "Notifications", "cloche"], ["moncompte", "Mon compte", "equipe"],
+  ["litiges", "Litiges", "garantie"], ["controle", "Selfies et avertissements", "photo"], ["support", "Support", "telephone"], ["secteurs", "Villes où recruter", "position"], ["zones", "Zones et partenaires", "position"], ["risques", "Risques de contournement", "garantie"], ["visites", "Visites", "instantane"], ["ia", "Cleaneroo AI", "instantane"], ["tarifs", "Tarifs", "paiement"], ["connexions", "Connexions logiciels", "logement"], ["comptes", "Comptes clients", "equipe"], ["notifications", "Notifications", "cloche"], ["moncompte", "Mon compte", "equipe"],
   ["corriger", "À corriger (démo)", "document"], ["pilote", "Pilote et agents", "instantane"]];
 /** Menu du haut (2 décembre 2026) : 5 groupes ; le menu de gauche liste les rubriques du groupe ouvert. */
 const GROUPES = [["accueil", "Aujourd'hui", ["accueil", "notifications", "moncompte"]], ["pilote", "Pilote", ["pilote", "controle-auto"]], ["operations", "Demandes", ["demandes", "litiges", "support", "reponses"]],
@@ -209,7 +209,7 @@ const DESCRIPTIONS = {
   secteurs: "Les villes où des clients attendent un Cleaner : où recruter d'abord.",
   controle: "Les photos du jour à comparer à la pièce d'identité, et les avertissements (au 3e : banni).",
   cesu: "Emploi sans SIRET : salariés CESU (chez les particuliers) et TESE (chez les professionnels) : vérifier, valider, régler le service.",
-  comptes: "Tous les comptes du site. Cliquez une ligne pour ouvrir la fiche : demandes, logements, messages.",
+  comptes: "Les comptes clients. Cleaners et salariés CESU se gèrent dans le groupe Cleaners ; « Tous les comptes », en fin de filtres, les montre tous. Cliquez une ligne pour ouvrir la fiche.",
   inscriptions: "Les formulaires remplis sans compte : demandes de rappel, liste d'attente.",
   zones: "Les zones où l'on démarche, et les partenaires.", visites: "La fréquentation du site.",
   connexions: "Les conciergeries qui veulent relier leur logiciel de gestion.",
@@ -905,7 +905,7 @@ async function afficherRubrique(charge) {
 
 /* Tous les comptes (02/12/2026) : liste des comptes (e-mail, rôle, inscription, dernière connexion) et suppression
  * des comptes de test pour réutiliser la même adresse e-mail. Fonctions SQL : outils/base-admin-comptes.sql. */
-let rechercheComptes = "", filtreComptes = "TOUS";
+let rechercheComptes = "", filtreComptes = "client";
 const ROLE_COMPTE = { client: "Client", cleaneur: "Cleaner", admin: "Administrateur" };
 // 09/12/2026 : un salarié CESU n'est pas un client ; un compte de test est signalé et sort des chiffres.
 const roleCompte = c => c.salarie_cesu ? "salarie_cesu" : (c.role || "aucun");
@@ -915,8 +915,13 @@ async function listeComptes() {
   if (error) { vue.innerHTML = `${titreBO()}<p class="erreur">${esc(error.message)}</p>`; return; }
   const comptes = data || [];
   const n = r => comptes.filter(c => roleCompte(c) === r).length;
-  const FILTRES_C = [["TOUS", "Tous", comptes.length], ["client", "Clients", n("client")], ["salarie_cesu", "Salariés CESU", n("salarie_cesu")], ["cleaneur", "Cleaners", n("cleaneur")], ["admin", "Admins", n("admin")],
-    ...(comptes.some(c => c.compte_test) ? [["TEST", "Comptes de test", comptes.filter(c => c.compte_test).length]] : []), ["NON_CONFIRME", "E-mail non confirmé", comptes.filter(c => !c.email_confirme).length]];
+  // 14/12/2026 (Vincent : « côté admin, dans Clients, tu mets des Cleaners, c'est pas normal ») : cette rubrique est dans le groupe
+  // Clients, elle ne montre donc que des clients ; Cleaners et salariés CESU se gèrent dans le groupe Cleaners. « Tous les comptes »
+  // reste disponible en dernier filtre (comptes de test à supprimer, admins).
+  const estClient = c => roleCompte(c) === "client";
+  const FILTRES_C = [["client", "Clients", n("client")], ["NON_CONFIRME", "E-mail non confirmé", comptes.filter(c => estClient(c) && !c.email_confirme).length],
+    ...(comptes.some(c => estClient(c) && c.compte_test) ? [["TEST", "Comptes de test", comptes.filter(c => estClient(c) && c.compte_test).length]] : []),
+    ["TOUS", "Tous les comptes", comptes.length]];
   // Clients rangés par situation (étape 4 de la maquette, 10/12/2026) : calculé sur les vrais comptes, comptes de test exclus.
   const jours = d => d ? (Date.now() - new Date(d)) / 864e5 : Infinity;
   const SEGMENTS = [["SEG_RELANCER", "À relancer", "Déjà réservé, plus de visite depuis 60 jours", "#F08A68", c => (c.nb_demandes || 0) > 0 && jours(c.derniere_connexion) > 60],
@@ -935,7 +940,7 @@ async function listeComptes() {
     <div class="bo-situations" role="group" aria-label="Clients par situation">${SEGMENTS.map(([id, nom, aide, col, f]) => `<button type="button" class="bo-situation ${filtreComptes === id ? "choisi" : ""}" data-filtre-compte="${id}" style="--c:${col}" aria-pressed="${filtreComptes === id}">
       <b>${clientsReels.filter(f).length}</b><span class="bo-situation-nom">${nom}</span><span class="bo-situation-aide">${aide}</span></button>`).join("")}</div>`;
   const q = rechercheComptes.trim().toLowerCase();
-  const visibles = (seg ? clientsReels.filter(seg[4]) : comptes).filter(c => (seg || filtreComptes === "TOUS" || (filtreComptes === "NON_CONFIRME" ? !c.email_confirme : filtreComptes === "TEST" ? c.compte_test : roleCompte(c) === filtreComptes))
+  const visibles = (seg ? clientsReels.filter(seg[4]) : comptes).filter(c => (seg || filtreComptes === "TOUS" || (filtreComptes === "NON_CONFIRME" ? estClient(c) && !c.email_confirme : filtreComptes === "TEST" ? estClient(c) && c.compte_test : roleCompte(c) === filtreComptes))
     && (!q || `${c.email} ${c.prenom || ""} ${c.nom || ""}`.toLowerCase().includes(q)));
   const date = d => d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "–";
   vue.innerHTML = `${titreBO()}
