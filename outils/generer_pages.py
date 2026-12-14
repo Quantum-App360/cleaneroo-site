@@ -8,7 +8,7 @@
 #   - les traductions des textes locaux des villes dans assets/js/traductions.js (bloc <villes-textes>).
 import io, json, os, re, html
 
-VERSION = "2026121403"
+VERSION = "2026121405"
 DATE_PLAN = "2026-11-06"        # date des pages dans sitemap.xml
 SITE = "https://cleaneroo.fr"
 
@@ -116,7 +116,7 @@ def gabarit(chemin, titre, description, corps, attrs="", indexer=True, og_type="
   <link rel="canonical" href="{url}">
   <meta property="og:title" content="{e(titre)}">
   <meta property="og:description" content="{e(description)}">
-  <meta property="og:image" content="{SITE}/assets/img/partage.jpg">
+  <meta property="og:image" content="{SITE}/assets/img/partage-logo.jpg">
   <meta property="og:url" content="{url}">
   <meta property="og:type" content="{og_type}">
   <meta property="og:locale" content="fr_FR">
@@ -272,7 +272,7 @@ remplacements = [
     (r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{e(desc_c)}">'),
     (r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{e(titre_c)}">'),
     (r'<meta property="og:description" content="[^"]*">', f'<meta property="og:description" content="{e(desc_c)}">'),
-    (r'<meta property="og:image" content="[^"]*">', f'<meta property="og:image" content="{SITE}/assets/img/partage-cleaneur.jpg">\n  <meta property="og:image:width" content="1200">\n  <meta property="og:image:height" content="630">'),
+    (r'<meta property="og:image" content="[^"]*">', f'<meta property="og:image" content="{SITE}/assets/img/partage-cleaner.jpg">\n  <meta property="og:image:width" content="1200">\n  <meta property="og:image:height" content="630">'),
     (r'<meta property="og:url" content="[^"]*">', f'<meta property="og:url" content="{SITE}/cleaneur/">'),
     (r'<link rel="canonical" href="[^"]*">', f'<link rel="canonical" href="{SITE}/cleaneur/">'),
 ]
@@ -294,7 +294,7 @@ for motif, par in [
     (r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{e(desc_m)}">'),
     (r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{e(titre_m)}">'),
     (r'<meta property="og:description" content="[^"]*">', f'<meta property="og:description" content="{e(desc_m)}">'),
-    (r'<meta property="og:image" content="[^"]*">', f'<meta property="og:image" content="{SITE}/assets/img/partage-cleaneur.jpg">'),
+    (r'<meta property="og:image" content="[^"]*">', f'<meta property="og:image" content="{SITE}/assets/img/partage-cleaner.jpg">'),
     (r'<meta property="og:url" content="[^"]*">', f'<meta property="og:url" content="{SITE}/creer-micro-entreprise/">'),
     (r'<link rel="canonical" href="[^"]*">', f'<link rel="canonical" href="{SITE}/creer-micro-entreprise/">'),
 ]:
