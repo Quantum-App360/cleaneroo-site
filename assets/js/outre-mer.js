@@ -266,6 +266,8 @@ async function remplirPrixYachts(vue) {
   } catch { boite.querySelectorAll("[data-yacht-l]").forEach(el => { el.textContent = tr("sur l'estimation"); }); }
 }
 
+// 15/12/2026 (Vincent : « je clique, je suis en montagne, adapte le décor ») : une photo d'en-tête tropicale par territoire
+// (assets/img/outre-mer/en-tete-<territoire>.webp), au lieu de la photo du premier besoin, prise en métropole.
 function pageTerritoireHtml(t, c) {
   const info = INFOS[t.id], b0 = BESOINS[info.besoins[0]];
   const n = totalDe(c);
@@ -276,7 +278,8 @@ function pageTerritoireHtml(t, c) {
         <div class="om-compteur">${n >= 5 ? `<div><b>${c.cleaners + c.sans_siret}</b><span>${tr("Cleaners pré-inscrits")}</span></div><div><b>${c.clients}</b><span>${tr("clients pré-inscrits")}</span></div><div><b>${c.pros}</b><span>${tr("professionnels")}</span></div>`
           : `<div><b>${tr("Top départ")}</b><span>${tr("Soyez parmi les premiers inscrits de l'île")}</span></div>`}</div>
         <div class="om-actions"><a class="ss-btn" href="#/compte/creer">${tr("Je cherche un ménage")}</a><a class="om-btn2" href="#/devenir-cleaneur">${tr("Je deviens Cleaner")}</a></div></div>
-      <div class="om-hphoto"><img src="${IMG}${b0[2].replace("-640", "")}" alt=""></div></section>
+      <div class="om-hphoto"><img src="${IMG}outre-mer/en-tete-${t.id}.webp" srcset="${IMG}outre-mer/en-tete-${t.id}-480.webp 480w, ${IMG}outre-mer/en-tete-${t.id}.webp 900w"
+        sizes="(max-width: 980px) 92vw, 448px" width="900" height="1125" alt=""></div></section>
     <section class="ss-sec"><span class="ss-sur">${tr("VILLES")}</span><h2>${tr("Partout sur le territoire")}</h2>
       <div class="om-villes">${info.villes.map(v => `<span>${esc(v)}</span>`).join("")}<span>${tr("et toutes les communes")}</span></div></section>
     <section class="ss-sec"><span class="ss-sur">${tr("VOS BESOINS")}</span><h2>${tr("Ce que Cleaneroo fera pour vous")}</h2>
