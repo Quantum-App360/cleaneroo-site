@@ -88,7 +88,7 @@ function transitionCourte(versCleaneur, origine, puis) {
   v.setAttribute("aria-hidden", "true");
   v.style.setProperty("--x", `${x}px`); v.style.setProperty("--y", `${y}px`);
   v.innerHTML = `<span class="tm-halo h1"></span><span class="tm-halo h2"></span><span class="tm-bulles">${bulles}</span>
-    <span class="tm-centre"><span class="tm-tuile"><img src="/assets/img/logo-marque.svg?v=3" alt="" width="56" height="56"></span>
+    <span class="tm-centre"><span class="tm-tuile"><img src="/assets/img/logo-marque-400.webp" alt="" width="168" height="168"></span>
       <b>${tr(versCleaneur ? "Espace Cleaner" : "Espace client")}</b>
       <small>${tr(versCleaneur ? "Vos missions, près de chez vous" : "Le ménage, 100 % digitalisé et sécurisé")}</small>
       <span class="tm-barre"><i></i></span></span>`;

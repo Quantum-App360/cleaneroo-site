@@ -36,7 +36,7 @@ export function bandeauLancement() {
 
 /* ------------------------------------------------------------------ Chargement (8 novembre 2026) : logo Cleaneroo + silhouette de la page */
 export const LOGO_ATTENTE = (petit = false) => `<span class="logo-attente${petit ? " petit" : ""}" aria-hidden="true"><span class="halo"></span><span class="anneau"></span><span class="anneau a2"></span>
-  <span class="tuile"><img src="/assets/img/logo-marque.svg" alt="" width="72" height="72"><i class="buee"></i><i class="raclette"></i><i class="reflet"></i></span>
+  <span class="tuile"><img src="/assets/img/logo-marque-400.webp" alt="" width="116" height="116"><i class="buee"></i><i class="raclette"></i><i class="reflet"></i></span>
   <i class="bulle b1"></i><i class="bulle b2"></i><i class="bulle b3"></i><i class="bulle b4"></i><i class="etincelle e1"></i><i class="etincelle e2"></i><i class="etincelle e3"></i></span>`;
 /** Attente (16 novembre 2026), toujours centrée : le logo se couvre de buée, une raclette l'essuie, étincelles et bulles de savon,
  *  halo, double anneau en dégradé, texte avec points animés et barre de progression. Même animation que l'appli (Chargement.kt).
