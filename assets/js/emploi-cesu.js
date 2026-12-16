@@ -326,31 +326,35 @@ async function ecranAccueil(vue, d) {
   if ((d.contrats || []).some(c => c.statut === "A_SIGNER")) aFaire.push(tr("Un contrat de travail attend votre signature."));
   if (p.mineur && !["ACCEPTE", "A_VERIFIER"].includes(d.autorisation)) aFaire.push(`${tr(d.autorisation === "REFUSE" ? "Autorisation parentale refusée : envoyez-en une nouvelle." : "Déposez l'autorisation écrite de votre parent ou tuteur.")} <a href="#/emploi-cesu/profil">${tr("Mon profil")} ›</a>`);
   const JOURS = Object.fromEntries(CESU_JOURS), TACHES = Object.fromEntries(CESU_TACHES);
-  vue.innerHTML = `<section class="bloc"><div class="etroit">${bandeauApercu()}
-    ${bandeauEspace("cesu", `<div class="cesu-entete"><h1>${tr("Mon espace Emploi CESU")}</h1><a class="lien-bouton" href="#/emploi-cesu/compte">${tr("Mon compte")} ›</a></div><div class="trait-corail"></div>`)}${blocEtat()}
-    <div data-tese-choix></div>
-    ${parcours ? parcours.blocsSalarie(d) : ""}
-    ${aFaire.length ? `<h2 class="titre-section">${icone("alerte", { tuile: true })}${tr("À faire")}</h2><ul class="cesu-a-faire">${aFaire.map(x => `<li class="carte">${x}</li>`).join("")}</ul>` : ""}
-    <h2 class="titre-section">${icone("position", { tuile: true })}${tr("Offres près de chez vous")}</h2>
-    ${etatCesu === "inscriptions" ? `<p class="petit">${tr("Les premières offres arrivent bientôt : nous vous préviendrons dès qu'une offre près de chez vous correspond à votre profil.")}</p>`
-      : !valide ? `<p class="petit">${tr("Les offres s'affichent dès que votre profil est validé.")}</p>`
+  const P = parcours, nOffres = offres.filter(o => !o.deja_candidat).length;
+  const panneau = (id, html) => `<div class="czp" data-onglet-panneau="${id}"${id === "aujourdhui" ? "" : " hidden"}>${html}</div>`;
+  const listeOffres = etatCesu === "inscriptions" ? `<p class="czp-vide">${tr("Les premières offres arrivent bientôt : nous vous préviendrons dès qu'une offre près de chez vous correspond à votre profil.")}</p>`
+      : !valide ? `<p class="czp-vide">${tr("Les offres s'affichent dès que votre profil est validé.")}</p>`
       : offres.length ? `<div class="cesu-offres">${offres.map(o => `<div class="carte"><b>${esc(o.ville)}</b> <span class="petit">${esc(o.code_postal)}${o.km != null ? ` · ${o.km} km` : ""}</span>
           <p>${heures(o.minutes_semaine)} ${tr(o.rythme === "quinzaine" ? "une semaine sur deux" : "par semaine")} · ${euros(o.salaire_propose_c)} ${tr("net par heure")}</p>
           <p class="petit">${Object.keys(o.creneaux || {}).map(j => tr(JOURS[j] || j)).join(", ")}${o.taches?.length ? ` · ${o.taches.map(x => tr(TACHES[x] || x)).join(", ")}` : ""}
           ${o.debut_souhaite ? ` · ${tr("à partir du")} ${dateAn(o.debut_souhaite)}` : ""}</p>
-          ${parcours ? parcours.simulateur(o, d) : ""}
+          ${P ? P.simulateur(o, d) : ""}
           ${o.deja_candidat ? `<p class="petit muet">${tr("Candidature envoyée.")}</p>` : `<button class="bouton plein" data-candidater="${o.id}" data-salaire="${o.salaire_propose_c}">${tr("Je suis intéressé(e)")}</button>`}</div>`).join("")}</div>`
-      : `<p class="petit">${tr("Aucune offre près de chez vous pour l'instant.")}</p>`}
-    <h2 class="titre-section">${icone("equipe", { tuile: true })}${tr("Mes employeurs")}</h2>
-    ${contrats.length ? contrats.map(c => `<div class="carte"><b>${esc(c.employeur || "")}</b> · ${heures(c.minutes_semaine)} ${tr(c.rythme === "quinzaine" ? "une semaine sur deux" : "par semaine")} · ${euros(c.salaire_net_c)} ${tr("net par heure")}
-        ${c.fin_essai ? `<p class="petit">${tr("Fin de la période d'essai :")} ${dateAn(c.fin_essai)}</p>` : ""}</div>`).join("") : `<p class="petit">${tr("Aucun employeur pour l'instant.")}</p>`}
-    <h2 class="titre-section">${icone("paiement", { tuile: true })}${tr("Mes salaires")}</h2>${blocSalaires(d)}
-    ${bandeauGratuit()}
-    <h2 class="titre-section">${icone("document", { tuile: true })}${tr("Mes droits")}</h2>${blocDroits()}
+      : `<p class="czp-vide">${tr("Aucune offre près de chez vous pour l'instant.")}</p>`;
+  vue.innerHTML = `<section class="bloc cz-page cz-page-nuit"><div class="etroit">${bandeauApercu()}
+    ${P ? P.herosSalarie(d) : ""}
+    ${P ? P.ongletsEspace([["aujourdhui", "Aujourd'hui", aFaire.length], ["planning", "Planning"], ["offres", "Offres", nOffres], ["salaires", "Salaires et droits"]], "aujourdhui") : ""}
+    ${panneau("aujourdhui", `${blocEtat()}<div data-tese-choix></div>
+      ${aFaire.length ? `<h2 class="czp-titre">${tr("À faire")}</h2><ul class="czp-liste czp-afaire">${aFaire.map(x => `<li>${x}</li>`).join("")}</ul>` : ""}
+      ${P ? P.blocsSalarie(d, "aujourdhui") : ""}
+      <h2 class="czp-titre">${tr("Mes employeurs")}</h2>
+      ${contrats.length ? `<ul class="czp-liste">${contrats.map(c => `<li><b>${esc(c.employeur || "")}</b><span>${heures(c.minutes_semaine)} ${tr(c.rythme === "quinzaine" ? "une semaine sur deux" : "par semaine")} · ${euros(c.salaire_net_c)} ${tr("net par heure")}</span>
+        <span class="petit">${c.fin_essai ? `${tr("Fin de la période d'essai :")} ${dateAn(c.fin_essai)}` : ""}</span></li>`).join("")}</ul>` : `<p class="czp-vide">${tr("Aucun employeur pour l'instant.")}</p>`}
+      <p class="czs-compte"><a href="#/emploi-cesu/compte">${tr("Mon compte et mon profil")} ›</a></p>`)}
+    ${panneau("planning", P ? P.blocsSalarie(d, "planning") || "" : "")}
+    ${panneau("offres", `${P ? P.blocsSalarie(d, "candidatures") : ""}<h2 class="czp-titre">${tr("Offres près de chez vous")}</h2>${listeOffres}`)}
+    ${panneau("salaires", `<h2 class="czp-titre">${tr("Mes salaires")}</h2>${blocSalaires(d)}${bandeauGratuit()}<h2 class="czp-titre">${tr("Mes droits")}</h2>${blocDroits()}`)}
   </div></section>`;
   traduire(vue);
   brancherSalaires(vue, d);
   parcours?.brancherSalarie(vue, d, () => recharger(vue));
+  parcours?.brancherOnglets(vue, "cleaneroo-cesu-onglet-salarie");
   import("./emploi-tese.js").then(m => m.brancherChoixTese(vue)).catch(() => {});
 }
 

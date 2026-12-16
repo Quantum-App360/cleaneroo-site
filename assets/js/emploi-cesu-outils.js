@@ -232,3 +232,90 @@ export function simulateurOffre(o, d, R = REGLES) {
       <b>${euros(actuel)}</b><span class="cz-fleche">›</span><b class="cz-apres">${euros(actuel + plus)}</b><em>+ ${euros(plus)}</em></div>
     ${blocCompatibilite(c)}</div>`;
 }
+
+/* ================================================================== design 2 (17/12/2026) : héros + onglets */
+
+const moisNom = () => new Date().toLocaleDateString(LOCALE || "fr-FR", { month: "long" });
+const prenomsDe = liste => [...new Set(liste.filter(Boolean))].join(tr(" et "));
+
+/** Héros employeur : le mois en grand, une phrase qui dit où on en est, l'action du moment, et le relevé du mois (ticket). */
+export function herosEmployeur(d, R = REGLES) {
+  const auj = aujourdhui(), moisC = auj.slice(0, 7);
+  const contrats = (d.contrats || []).filter(c => c.statut === "EN_COURS");
+  const ceMois = (d.mois || []).filter(m => m.mois.startsWith(moisC));
+  const fait = ceMois.reduce((a, m) => a + m.minutes_effectuees + m.minutes_dues, 0);
+  const net = ceMois.reduce((a, m) => a + m.net_total_c, 0), cout = ceMois.reduce((a, m) => a + m.cout_estime_c, 0);
+  const aConfirmer = (d.passages || []).filter(v => v.statut === "A_CONFIRMER");
+  const aDeclarer = (d.mois || []).filter(m => m.statut === "A_DECLARER" || m.statut === "EN_RETARD");
+  const cands = (d.offres || []).flatMap(o => o.candidatures || []).filter(k => k.statut === "ENVOYEE");
+  const lignes = (d.passages || []).filter(v => v.date.startsWith(moisC) && v.date <= auj && !["PREVU"].includes(v.statut));
+  let phrase, action;
+  if (!contrats.length) {
+    phrase = cands.length ? `${cands.length} ${tr(cands.length > 1 ? "personnes ont répondu à votre offre." : "personne a répondu à votre offre.")}` : tr("Publiez une offre : les salarié(e)s vérifié(e)s près de chez vous la verront.");
+    action = cands.length ? ["recrutement", "Voir les candidatures"] : ["recrutement", "Publier une offre"];
+  } else {
+    phrase = `${prenomsDe(contrats.map(c => c.salarie))} ${tr(fait ? "a travaillé" : "n'a pas encore travaillé")}${fait ? ` ${heures(fait)}` : ""} ${tr("ce mois-ci.")}`;
+    action = aConfirmer.length ? ["mois", "Confirmer les heures"]
+      : aDeclarer.length ? ["mois", "Déclarer le mois au Cesu"] : ["salaries", "Voir le planning"];
+  }
+  const ligne = v => `<li><span>${jourCourt(v.date)}</span><i></i><span>${v.statut === "ANNULE_DU" ? tr("annulé, dû") : v.statut === "FERIE" ? tr("férié") : heures(v.minutes_retenues ?? v.minutes_prevues)}</span></li>`;
+  return `<header class="czh">
+    <div class="czh-gauche">
+      <p class="czh-annee">${tr("Mon salarié à domicile")}</p>
+      <h1 class="czh-mois">${moisNom()}</h1>
+      <p class="czh-phrase">${esc(phrase)}</p>
+      <button type="button" class="czh-action" data-aller-onglet="${action[0]}">${tr(action[1])}</button>
+      <p class="czh-role">${tr("Vous êtes l'employeur et vous déclarez au Cesu. Cleaneroo trouve la personne, prépare le contrat, suit les heures et fait les calculs ; il ne touche jamais au salaire.")}</p>
+    </div>
+    ${contrats.length ? `<aside class="czh-ticket" aria-label="${tr("Relevé du mois")}">
+      <p class="czh-ticket-titre">${tr("Relevé du mois")}</p>
+      ${lignes.length ? `<ul class="czh-lignes">${lignes.slice(-8).map(ligne).join("")}</ul>` : `<p class="czh-vide">${tr("Aucun passage pour l'instant ce mois-ci.")}</p>`}
+      <dl class="czh-totaux">
+        <div><dt>${tr("Heures")}</dt><dd>${heures(fait)}</dd></div>
+        <div><dt>${tr("Salaire net à verser")}</dt><dd>${euros(net)}</dd></div>
+        <div><dt>${tr("Coût avec cotisations")}</dt><dd>${euros(cout)}</dd></div>
+        <div class="czh-net"><dt>${tr("Après crédit d'impôt")}</dt><dd>${euros(cout - Math.round(cout / 2))}</dd></div>
+      </dl>
+      <p class="czh-ticket-note">${tr("Estimation, mise à jour à chaque passage confirmé.")}</p>
+    </aside>` : ""}
+  </header>`;
+}
+
+/** Onglets d'un espace : n'affiche que la partie choisie (data-onglet-panneau). */
+export function ongletsEspace(liste, actif) {
+  return `<nav class="czo" aria-label="${tr("Rubriques")}">${liste.map(([id, nom, n]) =>
+    `<button type="button" class="czo-onglet" data-onglet="${id}" aria-pressed="${id === actif}">${tr(nom)}${n ? `<span class="czo-n">${n}</span>` : ""}</button>`).join("")}</nav>`;
+}
+export function brancherOnglets(vue, cle) {
+  const choisir = id => {
+    vue.querySelectorAll("[data-onglet]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.onglet === id)));
+    vue.querySelectorAll("[data-onglet-panneau]").forEach(p => p.hidden = p.dataset.ongletPanneau !== id);
+    try { sessionStorage.setItem(cle, id); } catch { /* rien */ }
+  };
+  vue.querySelectorAll("[data-onglet]").forEach(b => b.onclick = () => choisir(b.dataset.onglet));
+  vue.querySelectorAll("[data-aller-onglet]").forEach(b => b.onclick = () => { choisir(b.dataset.allerOnglet); vue.querySelector(".czo")?.scrollIntoView({ behavior: "smooth", block: "start" }); });
+  let memo = null; try { memo = sessionStorage.getItem(cle); } catch { /* rien */ }
+  const premier = vue.querySelector("[data-onglet][aria-pressed=true]")?.dataset.onglet;
+  choisir(memo && vue.querySelector(`[data-onglet="${memo}"]`) ? memo : premier);
+}
+
+/** Héros salarié (espace Cleaner : nuit) : la phrase du jour en grand, et à droite le pointage du jour ou l'anneau de la semaine. */
+export function herosSalarie(d) {
+  const auj = aujourdhui(), passages = d.passages || [];
+  const duJour = passages.find(v => v.date === auj && ["PREVU", "FERIE", "EN_COURS"].includes(v.statut));
+  const prochain = passages.find(v => v.date > auj && v.statut === "PREVU");
+  const moisC = auj.slice(0, 7) + "-01", ceMois = (d.mois || []).filter(m => m.mois === moisC);
+  const net = ceMois.reduce((a, m) => a + m.net_total_c, 0), min = ceMois.reduce((a, m) => a + m.minutes_effectuees + m.minutes_dues, 0);
+  const contrat = id => (d.contrats || []).find(c => c.id === id);
+  const jourLong = x => new Date(x + "T12:00:00").toLocaleDateString(LOCALE || "fr-FR", { weekday: "long", day: "numeric" });
+  const phrase = duJour ? `${tr("Aujourd'hui")}, ${duJour.debut || ""} ${tr("chez")} ${esc(duJour.employeur || "")}.`
+    : prochain ? `${tr("Prochain passage")} ${jourLong(prochain.date)}, ${prochain.debut || ""}, ${tr("chez")} ${esc(prochain.employeur || "")}.`
+    : (d.contrats || []).some(c => c.statut === "EN_COURS") ? tr("Aucun passage prévu ces prochains jours.") : tr("Votre premier employeur vous attend dans l'onglet Offres.");
+  return `<header class="czs">
+    <div class="czs-gauche"><p class="czs-sur">${tr("Mon emploi CESU")}</p>
+      <h1 class="czs-phrase">${phrase}</h1>
+      ${(d.contrats || []).some(c => c.statut === "EN_COURS") ? `<p class="czs-mois">${tr("Ce mois-ci")} <b>${euros(net)}</b> ${tr("net pour")} <b>${heures(min)}</b></p>` : ""}
+      <p class="czs-gratuit">${tr("Gratuit pour vous. Votre salaire vous est versé par votre employeur, jamais par Cleaneroo.")}</p></div>
+    <div class="czs-droite">${duJour ? blocPointage(duJour, contrat(duJour.contrat_id)) : (d.contrats || []).some(c => c.statut === "EN_COURS") ? cockpitSalarie(d) : ""}</div>
+  </header>`;
+}

@@ -5481,3 +5481,114 @@ body .entete-pro.entete-societe.avec-logo .surtitre { color: #7CE3C1; }
   .cz-copie { grid-template-columns: 1fr auto; } .cz-copie span { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { .cz-aurore, .cz-gros-bouton, .cz-onde { animation: none; } }
+
+/* ===== Emploi CESU, design 2 (17/12/2026) : un héros typographique + le relevé du mois comme pièce maîtresse, onglets, listes sobres ===== */
+.cz-page { --encre: #0B2F33; --bleu: #0596C4; --vert: #0DC88D; --trait: #DCE8EA; --papier: #FFFFFF; }
+.cz-sur { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 700; }
+.czh { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, .75fr); gap: 40px; align-items: end; padding: 12px 0 34px; }
+.czh-annee { margin: 0; font-size: 15px; font-weight: 600; color: var(--bleu); }
+.czh-mois { margin: 2px 0 14px; font-size: clamp(60px, 10vw, 118px); line-height: .9; font-weight: 800; letter-spacing: -.05em; color: var(--encre); }
+.czh-mois::first-letter { text-transform: uppercase; }
+.czh-phrase { margin: 0 0 22px; font-size: clamp(19px, 2.2vw, 24px); line-height: 1.35; font-weight: 500; color: var(--encre); max-width: 26ch; }
+.czh-action { border: 0; cursor: pointer; font: inherit; font-size: 16px; font-weight: 700; padding: 15px 26px; border-radius: 999px; color: #fff; background: var(--encre);
+  box-shadow: 0 14px 30px -16px rgba(11,47,51,.7); transition: transform .15s, background .2s; }
+.czh-action:hover { background: #124449; } .czh-action:active { transform: scale(.97); }
+.czh-action:focus-visible, .czo-onglet:focus-visible { outline: 3px solid var(--bleu); outline-offset: 3px; }
+.czh-role { margin: 22px 0 0; font-size: 13px; line-height: 1.5; color: #4E6A6E; max-width: 52ch; }
+/* Le relevé : un ticket de papier, perforé en haut et en bas */
+.czh-ticket { position: relative; background: var(--papier); padding: 26px 24px 20px; border-radius: 6px; color: var(--encre);
+  box-shadow: 0 1px 0 rgba(11,47,51,.04), 0 24px 50px -24px rgba(11,47,51,.35), 0 6px 14px -8px rgba(11,47,51,.18);
+  -webkit-mask: radial-gradient(circle 7px at 50% 0, transparent 98%, #000) 0 0 / 18px 51% repeat-x, radial-gradient(circle 7px at 50% 100%, transparent 98%, #000) 0 100% / 18px 51% repeat-x;
+          mask: radial-gradient(circle 7px at 50% 0, transparent 98%, #000) 0 0 / 18px 51% repeat-x, radial-gradient(circle 7px at 50% 100%, transparent 98%, #000) 0 100% / 18px 51% repeat-x; }
+.czh-ticket-titre { margin: 0 0 12px; font-size: 15px; font-weight: 800; }
+.czh-lignes { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 7px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.czh-lignes li { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: baseline; }
+.czh-lignes li span:first-child { text-transform: capitalize; }
+.czh-lignes i { border-bottom: 2px dotted #BFD3D6; transform: translateY(-4px); }
+.czh-vide { font-size: 14px; color: #4E6A6E; }
+.czh-totaux { margin: 0; padding-top: 12px; border-top: 2px dashed #CFE0E2; display: grid; gap: 6px; font-variant-numeric: tabular-nums; }
+.czh-totaux div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; } .czh-totaux dt { color: #4E6A6E; } .czh-totaux dd { margin: 0; font-weight: 700; }
+.czh-totaux .czh-net { margin-top: 4px; font-size: 18px; } .czh-totaux .czh-net dt { color: var(--encre); font-weight: 700; } .czh-totaux .czh-net dd { color: #0A9E6F; font-weight: 800; }
+.czh-ticket-note { margin: 12px 0 0; font-size: 12px; color: #6B8387; }
+/* Onglets : un trait sous l'onglet actif, pas des pastilles */
+.czo { display: flex; gap: 26px; border-bottom: 1px solid var(--trait); margin: 0 0 22px; overflow-x: auto; scrollbar-width: none; }
+.czo-onglet { position: relative; border: 0; background: none; cursor: pointer; font: inherit; font-size: 16px; font-weight: 600; color: #5B7478; padding: 12px 0 14px; white-space: nowrap; }
+.czo-onglet[aria-pressed="true"] { color: var(--encre); }
+.czo-onglet[aria-pressed="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--bleu); }
+.czo-n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 8px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #fff; background: #E0623A; vertical-align: 2px; }
+/* Contenu des onglets : des lignes, pas une pile de cartes */
+.czp-titre { margin: 26px 0 10px; font-size: 19px; font-weight: 700; color: var(--encre); }
+.czp > .czp-titre:first-child { margin-top: 4px; }
+.czp-ligne { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; padding: 16px 18px; border-radius: 14px; background: var(--papier); border: 1px solid var(--trait); margin-bottom: 10px; }
+.czp-ligne > div:first-child { display: grid; gap: 3px; } .czp-ligne span { font-size: 14px; color: #36565A; } .czp-ligne small { font-size: 12px; color: #6B8387; }
+.czp-ligne .cesu-boutons { margin: 0; }
+.czp-liste { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--trait); }
+.czp-liste li { display: grid; grid-template-columns: 180px 1fr auto; gap: 12px; align-items: center; padding: 13px 2px; border-bottom: 1px solid var(--trait); font-size: 15px; }
+.czp-liste li b { text-transform: capitalize; } .czp-liste li span { color: #36565A; }
+.czp-vide { padding: 22px; border-radius: 14px; border: 1px dashed #BFD3D6; color: #4E6A6E; font-size: 15px; }
+.cz-page .carte, .cz-page .cesu-offre { box-shadow: none; border: 1px solid var(--trait); border-radius: 14px; }
+.cz-page .cz { box-shadow: none; } .cz-page .cz-clair { background: var(--papier); border-color: var(--trait); }
+.cz-page .cz-clair .cz-aurore { display: none; }
+@media (max-width: 760px) {
+  .czh { grid-template-columns: 1fr; gap: 26px; } .czh-mois { margin-bottom: 10px; }
+  .czp-ligne { grid-template-columns: 1fr; } .czp-liste li { grid-template-columns: 1fr auto; } .czp-liste li span { grid-column: 1; }
+}
+.cz-page .etroit { max-width: 1040px; }
+.czh { grid-template-columns: minmax(0, 1fr) 320px; }
+.czh-mois { font-size: clamp(54px, 8.4vw, 104px); overflow-wrap: anywhere; }
+/* Mois : un relevé compact */
+.czm { padding: 18px 20px; border-radius: 16px; background: #fff; border: 1px solid var(--trait); margin-bottom: 12px; }
+.czm.a-faire { border-color: rgba(224,98,58,.35); box-shadow: inset 4px 0 0 #E0623A; }
+.czm header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.czm h3 { margin: 0; font-size: 18px; font-weight: 700; } .czm h3::first-letter { text-transform: uppercase; } .czm h3 span { font-weight: 500; color: #4E6A6E; }
+.czm-chiffres { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 14px 0 0; border-top: 1px solid var(--trait); }
+.czm-chiffres div { padding: 12px 14px 4px 0; display: grid; gap: 2px; align-content: start; }
+.czm-chiffres div + div { padding-left: 14px; border-left: 1px solid var(--trait); }
+.czm-chiffres dt { font-size: 12px; color: #4E6A6E; } .czm-chiffres dd { margin: 0; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.czm-chiffres dd.vert { color: #0A9E6F; } .czm-chiffres small { font-size: 11px; color: #6B8387; }
+.czm-note { margin: 12px 0 0; font-size: 12px; color: #6B8387; }
+.czm .cz-declaration { margin: 16px 0 12px; padding: 16px; border-radius: 12px; background: #F3F8F9; border: 0; }
+.czm .cz-copie { background: #fff; border: 1px solid var(--trait); border-style: solid; }
+.cz-page .bouton.plein { background: var(--encre); background-image: none; box-shadow: 0 12px 26px -16px rgba(11,47,51,.7); color: #fff; }
+.cz-page .bouton.secondaire { border-color: var(--trait); color: var(--encre); }
+@media (max-width: 760px) { .czh { grid-template-columns: 1fr; } .czm-chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); } .czm-chiffres div:nth-child(3) { border-left: 0; padding-left: 0; } }
+.cz-page > .etroit { width: min(1040px, 100% - 32px); }
+.czh-mois { overflow-wrap: normal; font-size: clamp(48px, 7.2vw, 92px); }
+.cz-page .cz-etapes a { display: inline; padding: 0; background: none; border: 0; color: var(--bleu); font-weight: 700; }
+body.lt-site .cz-page .bouton.plein, .cz-page .bouton.plein { color: #fff; }
+.cz-page .cz-etapes b { display: inline; }
+.czp-ligne .cesu-boutons { flex-wrap: nowrap; }
+@media (max-width: 760px) { .czp-ligne .cesu-boutons { flex-wrap: wrap; } }
+/* Espace salarié CESU : charte Cleaner (nuit bleu pétrole, vert pour l'action) */
+.cz-page-nuit { --encre: #EEF6F9; --trait: rgba(166,185,195,.16); --papier: #0D1E28; background: radial-gradient(900px 420px at 85% -10%, rgba(4,190,229,.14), transparent 70%), #06121A; color: #EEF6F9; }
+.cz-page-nuit .czs { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(300px, .9fr); gap: 36px; align-items: center; padding: 18px 0 34px; }
+.czs-sur { margin: 0; font-size: 15px; font-weight: 600; color: #7FDDF2; }
+.czs-phrase { margin: 6px 0 16px; font-size: clamp(34px, 5vw, 58px); line-height: 1.02; font-weight: 800; letter-spacing: -.035em; color: #fff; max-width: 15ch; }
+.czs-phrase::first-letter { text-transform: uppercase; }
+.czs-mois { margin: 0 0 10px; font-size: 18px; color: #A6B9C3; } .czs-mois b { color: #F5C451; font-weight: 800; }
+.czs-gratuit { margin: 0; font-size: 13px; color: #7F949E; max-width: 46ch; }
+.czs-droite .cz { margin: 0; } .czs-droite .cz-cockpit-tete h2 { font-size: 20px; }
+.czs-droite .cz-cockpit-corps { grid-template-columns: 1fr; justify-items: center; }
+.czs-compte a { color: #7FDDF2; font-weight: 700; }
+.cz-page-nuit .czo { border-color: var(--trait); } .cz-page-nuit .czo-onglet { color: #8FA6B0; } .cz-page-nuit .czo-onglet[aria-pressed="true"] { color: #fff; }
+.cz-page-nuit .czo-onglet[aria-pressed="true"]::after { background: #1AD934; }
+.cz-page-nuit .czp-titre { color: #fff; }
+.cz-page-nuit .carte, .cz-page-nuit .cesu-contrat, .cz-page-nuit .cesu-passage, .cz-page-nuit details.carte { background: #0D1E28; border: 1px solid var(--trait); color: #EEF6F9; box-shadow: none; }
+.cz-page-nuit .petit, .cz-page-nuit .muet, .cz-page-nuit p { color: inherit; } .cz-page-nuit .petit { color: #A6B9C3; }
+.cz-page-nuit .czp-liste li span, .cz-page-nuit .czp-ligne span { color: #A6B9C3; }
+.cz-page-nuit .czp-vide { border-color: var(--trait); color: #A6B9C3; }
+.cz-page-nuit input, .cz-page-nuit select, .cz-page-nuit textarea { background: #0A1820; color: #EEF6F9; border-color: rgba(166,185,195,.3); }
+.cz-page-nuit .bouton.plein, body.lt-site .cz-page-nuit .bouton.plein { background: #1AD934; color: #04210A; box-shadow: 0 12px 26px -14px rgba(26,217,52,.7); }
+.cz-page-nuit .bouton.secondaire { background: transparent; color: #EEF6F9; border-color: rgba(166,185,195,.35); }
+.cz-page-nuit a:not(.bouton) { color: #7FDDF2; }
+.cz-page-nuit .tableau-simple th, .cz-page-nuit .tableau-simple td { border-color: var(--trait); color: #EEF6F9; } .cz-page-nuit .tableau-simple th { color: #A6B9C3; }
+.cz-page-nuit .cz-simu-ligne { background: rgba(245,196,81,.08); border-color: rgba(245,196,81,.3); } .cz-page-nuit .cz-simu-ligne .cz-apres { color: #F5C451; } .cz-page-nuit .cz-simu-ligne em { color: #1AD934; }
+.cz-page-nuit .cz-compat { background: rgba(4,190,229,.06); border-color: rgba(4,190,229,.18); } .cz-page-nuit .cz-crit i { background: rgba(255,255,255,.08); }
+.cz-page-nuit .cz-anneau-fond { stroke: rgba(255,255,255,.08); }
+.cz-page-nuit .cesu-pastille { background: rgba(4,190,229,.14); color: #7FDDF2; }
+.cz-page-nuit .cesu-texte-contrat { background: #0A1820; color: #D6E3E9; }
+.cz-page-nuit .czp-afaire li { display: block; }
+@media (max-width: 760px) { .cz-page-nuit .czs { grid-template-columns: 1fr; gap: 22px; } }
+.cz-page-nuit .cesu-apercu { color: #4A3500; }
+body.lt-site .cz-page-nuit input:not([type=checkbox]):not([type=radio]), body.lt-site .cz-page-nuit select, body.lt-site .cz-page-nuit textarea { background: #0A1820 !important; color: #EEF6F9 !important; border-color: rgba(166,185,195,.3) !important; }
+.cz-page-nuit .bouton:not(.plein):not(.secondaire), body.lt-site .cz-page-nuit .bouton:not(.plein):not(.secondaire) { background: transparent; color: #7FDDF2; border: 1px solid rgba(4,190,229,.5); box-shadow: none; }
