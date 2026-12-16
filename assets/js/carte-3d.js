@@ -164,17 +164,18 @@ export async function carteQuartier(boite, options = {}) {
   const C = clair(boite), ADD = C ? THREE.NormalBlending : THREE.AdditiveBlending;
   const { OrbitControls } = await import("/assets/vendor/OrbitControls.js");
   const a2 = new THREE.Color(couleur(boite, "--lt-a2", "#1AD934")), corail = new THREE.Color("#FA8C66");
+  const a1 = new THREE.Color(couleur(boite, "--lt-a1", "#04BEE5"));   // turquoise : bâtiments et grille (16/12, moins monochrome)
   const { scene, camera, controls, boucle, detruire, labels } = base(THREE, OrbitControls, boite, { cible: options.cible || [0, 0, 0], pos: options.camera || [9, 11, 12], auto: true });
-  scene.fog = new THREE.FogExp2(C ? 0xeef6f5 : 0x050d0a, C ? 0.025 : 0.035);
-  scene.add(new THREE.AmbientLight(C ? 0xffffff : 0x99bb99, C ? 0.95 : 0.5));
+  scene.fog = new THREE.FogExp2(C ? 0xeef6f5 : 0x06121a, C ? 0.025 : 0.035);
+  scene.add(new THREE.AmbientLight(C ? 0xffffff : 0xa9c4d0, C ? 0.95 : 0.5));
   const l = new THREE.DirectionalLight(0xffffff, C ? 1.6 : 1.1); l.position.set(10, 20, 6); scene.add(l);
   // Sol
-  const sol = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: C ? 0xe4efee : 0x07140e, roughness: 0.9 }));
+  const sol = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: C ? 0xe4efee : 0x06121a, roughness: 0.9 }));
   sol.rotation.x = -Math.PI / 2; scene.add(sol);
-  const grille = new THREE.GridHelper(60, 60, a2.getHex(), a2.getHex()); grille.material.transparent = true; grille.material.opacity = 0.08; scene.add(grille);
+  const grille = new THREE.GridHelper(60, 60, a1.getHex(), a1.getHex()); grille.material.transparent = true; grille.material.opacity = 0.08; scene.add(grille);
   // Bâtiments (instanciés), rues tous les 3 îlots
   const n = 900, boite3 = new THREE.BoxGeometry(1, 1, 1); boite3.translate(0, 0.5, 0);
-  const bat = new THREE.InstancedMesh(boite3, new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.25, roughness: 0.45, emissive: a2, emissiveIntensity: C ? 0.02 : 0.07 }), n);
+  const bat = new THREE.InstancedMesh(boite3, new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.25, roughness: 0.45, emissive: a1, emissiveIntensity: C ? 0.02 : 0.07 }), n);
   const bas = new THREE.Color(C ? 0xffffff : 0x0d2230), hautC = new THREE.Color(C ? 0x9fdcea : 0x2f5d6e), cc = new THREE.Color();
   const m4 = new THREE.Matrix4(); let i = 0; const graine = s => { const x = Math.sin(s * 12.9898) * 43758.5453; return x - Math.floor(x); };
   for (let gx = -15; gx <= 15 && i < n; gx++) for (let gz = -15; gz <= 15 && i < n; gz++) {

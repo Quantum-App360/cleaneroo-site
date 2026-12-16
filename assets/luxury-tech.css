@@ -828,3 +828,60 @@ body.lt-site .ht-tuile { transition: transform .2s, box-shadow .2s; } body.lt-si
 body.lt-site .ht-tuile.choisi { box-shadow: 0 0 0 3px #04BEE5, 0 0 24px -4px rgba(4,190,229,.9) !important; }
 /* Entreprise : chiffres lumineux, prochaine prestation et réservations rapides qui s'animent */
 body.lt-site.espace-app .tuiles-entreprise b, body.lt-site.espace-app .chiffres-entreprise b { background: linear-gradient(110deg, #3D7FE8, #04BEE5, #0DC88D); -webkit-background-clip: text; background-clip: text; color: transparent !important; filter: drop-shadow(0 0 10px rgba(4,190,229,.35)); }
+
+/* ===== Espace Cleaner moins monochrome (16/12/2026, retour de Vincent : « trop vert, pas agréable à regarder »).
+   Fond nuit bleu pétrole (charte #0B2F33), le vert #1AD934 reste la couleur d'action et de statut ;
+   turquoise pour l'information et les cartes, or pour les gains, corail pour les alertes. ===== */
+.lt.lt-cleaner { --lt-nuit: #06121A; --lt-nuit-2: #0D1E28; --lt-doux: #A6B9C3; --lt-a1: #04BEE5; --lt-a2: #1AD934; --lt-a3: #7CF08B;
+  --lt-halo-1: rgba(4,190,229,.20); --lt-halo-2: rgba(26,217,52,.10); --lt-verre-plein: rgba(10,24,32,.94); }
+.lt.lt-cleaner .lt-connecte-direct, .lt.lt-cleaner .lt-connecte-chiffres { background: linear-gradient(150deg, rgba(4,190,229,.07), rgba(255,255,255,.02)), #0D1E28; }
+body.lt-site .lt.lt-cleaner .lt-connecte-curseur b { color: #F5C451; }
+body.lt-site .lt.lt-cleaner.lt-connecte input[type=range]::-webkit-slider-runnable-track { background: linear-gradient(90deg, #04BEE5, #1AD934); box-shadow: 0 0 12px rgba(4,190,229,.4); }
+body.lt-site .lt.lt-cleaner.lt-connecte input[type=range]::-moz-range-track { background: linear-gradient(90deg, #04BEE5, #1AD934); }
+.lt.lt-cleaner.lt-dv-cockpit { background: radial-gradient(600px 380px at 88% 0%, rgba(4,190,229,.18), transparent 70%), radial-gradient(520px 360px at 0% 80%, rgba(26,217,52,.10), transparent 70%), #06121A; }
+body.lt-site.espace-app.mode-cleaneur { background: #06121A; }
+body.lt-site.espace-app.mode-cleaneur #vue::before {
+  background: radial-gradient(38vw 30vw at 12% 8%, rgba(4,190,229,.16), transparent 70%), radial-gradient(34vw 28vw at 92% 22%, rgba(26,217,52,.10), transparent 70%),
+    radial-gradient(40vw 30vw at 70% 100%, rgba(5,150,196,.12), transparent 70%), radial-gradient(26vw 20vw at 30% 70%, rgba(245,196,81,.06), transparent 70%); }
+body.lt-site.espace-app.mode-cleaneur #vue::after { background-image: linear-gradient(rgba(4,190,229,.16) 1px, transparent 1px), linear-gradient(90deg, rgba(4,190,229,.16) 1px, transparent 1px); }
+body.lt-site.espace-app.mode-cleaneur #vue :is(h1, .titre-page) { background-image: linear-gradient(100deg, #EEF6F9 0%, #04BEE5 40%, #1AD934 58%, #EEF6F9 100%); }
+body.lt-site.espace-app.mode-cleaneur #vue :is(.carte, .ma-journee, .tuile-tdb, .chiffre-jour) { background: linear-gradient(150deg, rgba(4,190,229,.06), rgba(255,255,255,.02)), rgba(12,26,34,.84) !important;
+  border: 1px solid rgba(166,185,195,.16) !important; box-shadow: 0 30px 60px -36px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.06) !important; }
+body.lt-site.espace-app.mode-cleaneur #vue :is(a.carte, .tuile-tdb, .ligne-compte, .raccourci):hover { box-shadow: 0 22px 40px -22px rgba(0,0,0,.8), 0 0 0 2px rgba(4,190,229,.35); }
+body.lt-site.espace-app.mode-cleaneur #vue .tuile-tdb b, body.lt-site.espace-app.mode-cleaneur #vue .chiffre-jour b { background: linear-gradient(110deg, #FFFFFF, #9BE7F7); -webkit-background-clip: text; background-clip: text; text-shadow: none; }
+body.lt-site.espace-app.mode-cleaneur #vue .lt-releve { box-shadow: 0 30px 50px -28px rgba(0,0,0,.8), 0 0 0 2px rgba(4,190,229,.4), 0 0 40px -12px rgba(4,190,229,.6) !important; }
+body.lt-site.espace-app.mode-cleaneur #vue .vide-compte { background: radial-gradient(260px 160px at 50% 0%, rgba(4,190,229,.14), transparent 70%), rgba(255,255,255,.03); border-color: rgba(4,190,229,.28); }
+body.lt-site.espace-app.mode-cleaneur #vue .vide-compte::before { background: radial-gradient(circle at 35% 30%, #fff, #9BE7F7 30%, #04BEE5 60%, #0596C4); box-shadow: 0 0 30px rgba(4,190,229,.6); }
+body.lt-site.mode-cleaneur [data-dispo]:hover { box-shadow: 0 30px 50px -28px rgba(0,0,0,.8), 0 0 0 2px rgba(4,190,229,.4), 0 0 40px -12px rgba(4,190,229,.6) !important; }
+/* Gains : or (argent gagné), plus seulement du vert */
+body.lt-site.mode-cleaneur .ca-montant { background: linear-gradient(110deg, #FFF6DE, #F5C451 45%, #D9A62E); -webkit-background-clip: text; background-clip: text; }
+body.lt-site.mode-cleaneur .ligne-activite:hover { background: rgba(4,190,229,.06); }
+body.lt-site.mode-cleaneur .ligne-activite.total { background: linear-gradient(90deg, rgba(245,196,81,.16), rgba(245,196,81,.03)); box-shadow: inset 3px 0 0 #F5C451; }
+body.lt-site.mode-cleaneur .ligne-activite.total b, body.lt-site.mode-cleaneur .ligne-activite.total span:last-child { color: #F5C451; text-shadow: 0 0 14px rgba(245,196,81,.45); }
+body.lt-site.mode-cleaneur .barres-ca .colonnes i.net { background: linear-gradient(180deg, #9BE7F7, #04BEE5 60%, #0596C4) !important; box-shadow: 0 0 16px -2px rgba(4,190,229,.7); }
+body.lt-site.mode-cleaneur .barres-ca .colonnes i.brut { background: rgba(166,185,195,.22) !important; }
+body.lt-site.mode-cleaneur .barres-ca .barre-ca.futur .colonnes i { background: repeating-linear-gradient(135deg, rgba(4,190,229,.3) 0 5px, transparent 5px 10px) !important; }
+body.lt-site.mode-cleaneur #vue select, body.lt-site.mode-cleaneur #vue input:not([type=checkbox]):not([type=radio]):not([type=range]) { border-color: rgba(166,185,195,.25) !important; }
+body.lt-site.mode-cleaneur #vue :is(select, input):focus { border-color: #04BEE5 !important; box-shadow: 0 0 0 4px rgba(4,190,229,.18); }
+body.lt-site.mode-cleaneur .carte-cleaneroo .maplibregl-marker > div { filter: drop-shadow(0 0 10px rgba(4,190,229,.6)); }
+/* Menu latéral et barre du téléphone : nuit neutre, icônes de couleurs variées, vert pour l'onglet actif */
+@media (min-width: 1100px) {
+  body.lt-site.mode-cleaneur .menu-lateral[data-espace]:not([hidden]) { background: linear-gradient(180deg, rgba(10,24,32,.95), rgba(6,16,22,.95)) !important; }
+  body.lt-site.mode-cleaneur .menu-lateral[data-espace]:not([hidden])::after { background: linear-gradient(180deg, transparent, #04BEE5 20%, #1AD934 50%, transparent 60%, transparent) 0 0 / 100% 300%; }
+  body.lt-site.mode-cleaneur .menu-lateral .menu-lateral-espace { background: linear-gradient(135deg, rgba(4,190,229,.14), rgba(26,217,52,.06)) !important; border-color: rgba(4,190,229,.3); }
+  body.lt-site.mode-cleaneur .menu-lateral nav a { color: #D6E3E9 !important; }
+  body.lt-site.mode-cleaneur .menu-lateral nav a:nth-child(6n+1) { --c: #1AD934; } body.lt-site.mode-cleaneur .menu-lateral nav a:nth-child(6n+2) { --c: #04BEE5; }
+  body.lt-site.mode-cleaneur .menu-lateral nav a:nth-child(6n+3) { --c: #F5C451; } body.lt-site.mode-cleaneur .menu-lateral nav a:nth-child(6n+4) { --c: #FA8C66; }
+  body.lt-site.mode-cleaneur .menu-lateral nav a:nth-child(6n+5) { --c: #9BE7F7; } body.lt-site.mode-cleaneur .menu-lateral nav a:nth-child(6n+6) { --c: #7CF08B; }
+  body.lt-site.mode-cleaneur .menu-lateral nav a :is(> .ico, .ico-onglet > .ico) { background: color-mix(in srgb, var(--c) 16%, #0A1820); color: var(--c); }
+  body.lt-site.mode-cleaneur .menu-lateral nav a.actif { background: rgba(255,255,255,.06) !important; }
+  body.lt-site.mode-cleaneur .menu-lateral .menu-separateur { background: linear-gradient(90deg, transparent, rgba(4,190,229,.4), transparent); }
+}
+body.lt-site.avec-menu.mode-cleaneur .barre-onglets:not([hidden]) { background: rgba(10,24,32,.9) !important; border-color: rgba(4,190,229,.22) !important; }
+body.lt-site.mode-cleaneur .entete { background: rgba(8,20,28,.92); border-bottom-color: rgba(4,190,229,.2); }
+.lt.lt-cleaner .lt-sur { color: #7FDDF2; }
+body.lt-site.mode-cleaneur .bandeau-espace .surtitre { background-image: linear-gradient(90deg, #04BEE5, #1AD934); }
+body.lt-site.mode-cleaneur .lancement { background: linear-gradient(90deg, rgba(4,190,229,.16), rgba(26,217,52,.10)), #0A1A24 !important; border-color: rgba(4,190,229,.2) !important; }
+body.lt-site.mode-cleaneur .lancement a { color: #7FDDF2 !important; }
+body.lt-site.avec-menu.mode-cleaneur .barre-onglets .onglet:not(.actif), body.lt-site.avec-menu.mode-cleaneur .barre-onglets .onglet:not(.actif) .ico { color: #A6B9C3 !important; }
+body.lt-site.mode-cleaneur .entete :is(.cloche, .bouton-icone) .ico { color: #7FDDF2; }
