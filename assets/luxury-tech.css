@@ -779,3 +779,17 @@ body.lt-site .lt-gain { display: inline-flex; align-items: baseline; gap: 5px; m
 body.lt-site .lt-gain b { font-size: 14px; }
 body.lt-site .lt-gain-ligne { margin: 6px 0 2px; } body.lt-site .lt-gain-ligne .lt-gain { margin-left: 0; }
 body.lt-site.mode-cleaneur [data-dispo]:hover { box-shadow: 0 30px 50px -28px rgba(0,0,0,.8), 0 0 0 2px rgba(26,217,52,.45), 0 0 40px -12px rgba(26,217,52,.7) !important; }
+/* Cleaner > Revenus : chiffre géant lumineux, barres néon qui poussent, reste pour vous en évidence */
+body.lt-site.mode-cleaneur .ca-montant { font-size: clamp(40px, 5vw, 64px) !important; letter-spacing: -.03em; background: linear-gradient(110deg, #EAF7EE, #7CF08B 40%, #1AD934); -webkit-background-clip: text; background-clip: text; color: transparent !important; filter: drop-shadow(0 0 18px rgba(26,217,52,.45)); }
+body.lt-site.mode-cleaneur .ligne-activite { border-radius: 12px; padding-left: 8px; padding-right: 8px; transition: background .2s; }
+body.lt-site.mode-cleaneur .ligne-activite:hover { background: rgba(26,217,52,.06); }
+body.lt-site.mode-cleaneur .ligne-activite.total { margin-top: 6px; border-top: 0 !important; background: linear-gradient(90deg, rgba(26,217,52,.16), rgba(26,217,52,.03)); box-shadow: inset 3px 0 0 #1AD934; }
+body.lt-site.mode-cleaneur .ligne-activite.total b, body.lt-site.mode-cleaneur .ligne-activite.total span:last-child { color: #7CF08B; text-shadow: 0 0 14px rgba(26,217,52,.6); }
+body.lt-site.mode-cleaneur .barres-ca .colonnes i.net { background: linear-gradient(180deg, #7CF08B, #1AD934 60%, #12872A) !important; box-shadow: 0 0 16px -2px rgba(26,217,52,.8); animation: lt-pousse .9s var(--lt-courbe, ease) both; transform-origin: bottom; }
+body.lt-site.mode-cleaneur .barres-ca .colonnes i.brut { background: rgba(124,240,139,.22) !important; animation: lt-pousse .9s var(--lt-courbe, ease) both; transform-origin: bottom; }
+body.lt-site.mode-cleaneur .barres-ca .barre-ca.futur .colonnes i { background: repeating-linear-gradient(135deg, rgba(26,217,52,.3) 0 5px, transparent 5px 10px) !important; box-shadow: none; }
+@keyframes lt-pousse { from { transform: scaleY(0); } }
+body.lt-site.mode-cleaneur .jauge-activite span, body.lt-site.mode-cleaneur .objectif-ca .jauge span { background: linear-gradient(90deg, #12B82A, #1AD934, #7CF08B) !important; box-shadow: 0 0 14px rgba(26,217,52,.8); }
+body.lt-site.mode-cleaneur #vue select, body.lt-site.mode-cleaneur #vue input:not([type=checkbox]):not([type=radio]):not([type=range]) { background: rgba(255,255,255,.04) !important; border-color: rgba(26,217,52,.25) !important; color: #EAF7EE !important; }
+body.lt-site.mode-cleaneur #vue :is(select, input):focus { outline: none; border-color: #1AD934 !important; box-shadow: 0 0 0 4px rgba(26,217,52,.18); }
+@media (prefers-reduced-motion: reduce) { body.lt-site.mode-cleaneur .barres-ca .colonnes i { animation: none; } }
