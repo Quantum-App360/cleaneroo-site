@@ -683,3 +683,58 @@ body.lt-site .assistant .choix-a button, body.lt-site .assistant-sujets button, 
 body.lt-site .assistant .choix-a button:hover, body.lt-site .assistant-sujets :is(button, a):hover { transform: translateY(-2px); border-color: #04BEE5 !important; box-shadow: 0 10px 22px -12px rgba(4,190,229,.9); }
 body.lt-site .saisie-assistant input:focus { outline: none; border-color: #04BEE5 !important; box-shadow: 0 0 0 4px rgba(4,190,229,.18); }
 @media (prefers-reduced-motion: reduce) { body.lt-site.espace-app #vue .vide-compte::before, body.lt-site.espace-app #vue .vide-compte::after { animation: none; } }
+
+/* ================================================================ MENU LATÉRAL des espaces (ordinateur) : panneau de verre, tuiles d'icônes lumineuses,
+   onglet actif avec barre néon et bordure qui tourne, lumière qui parcourt le bord. Client clair, Cleaner sombre vert. */
+@media (min-width: 1100px) {
+  body.lt-site .menu-lateral[data-espace]:not([hidden]) { background: linear-gradient(180deg, rgba(255,255,255,.9), rgba(236,247,248,.84)) !important; -webkit-backdrop-filter: blur(20px) saturate(150%); backdrop-filter: blur(20px) saturate(150%);
+    border-right: 0 !important; box-shadow: 10px 0 40px -20px rgba(11,47,51,.35) !important; padding: 18px 14px 16px; gap: 4px; }
+  body.lt-site .menu-lateral[data-espace]:not([hidden])::after { content: ""; position: fixed; top: 64px; bottom: 0; left: calc(var(--largeur-menu) - 1px); width: 1px; pointer-events: none;
+    background: linear-gradient(180deg, transparent, #04BEE5 20%, #0DC88D 50%, transparent 60%, transparent) 0 0 / 100% 300%; animation: lt-bord 6s linear infinite; }
+  @keyframes lt-bord { from { background-position: 0 100%; } to { background-position: 0 -200%; } }
+  /* Carte de l'espace en haut */
+  body.lt-site .menu-lateral .menu-lateral-espace { position: relative; border-radius: 18px; padding: 12px !important; background: linear-gradient(135deg, rgba(4,190,229,.14), rgba(13,200,141,.10)) !important; border: 1px solid rgba(4,190,229,.3); overflow: hidden; }
+  body.lt-site .menu-lateral .menu-lateral-espace::before { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.4) 50%, transparent 70%) 0 0 / 250% 100%; animation: lt-reflet 5s linear infinite; pointer-events: none; z-index: 0; }
+  body.lt-site .menu-lateral .menu-lateral-espace > * { position: relative; z-index: 1; }
+  body.lt-site .menu-lateral .menu-lateral-espace .tuile-espace { box-shadow: 0 0 0 3px rgba(255,255,255,.7), 0 8px 22px -6px rgba(4,190,229,.8); }
+  body.lt-site .menu-lateral .menu-lateral-espace .nom-espace { color: #0B2F33 !important; font-weight: 800; letter-spacing: -.01em; }
+  /* Entrées : tuile d'icône colorée (une couleur par entrée), glissement au survol */
+  body.lt-site .menu-lateral nav a { --c: #04BEE5; position: relative; color: #16343A !important; font-weight: 650; padding: 7px 10px !important; border-radius: 14px; background: none !important; transition: transform .22s var(--lt-courbe, ease), background .22s, box-shadow .22s; }
+  body.lt-site .menu-lateral nav a:nth-child(6n+2) { --c: #0DC88D; } body.lt-site .menu-lateral nav a:nth-child(6n+3) { --c: #3D7FE8; } body.lt-site .menu-lateral nav a:nth-child(6n+4) { --c: #FA8C66; }
+  body.lt-site .menu-lateral nav a:nth-child(6n+5) { --c: #7A5CF0; } body.lt-site .menu-lateral nav a:nth-child(6n+6) { --c: #D9A62E; }
+  body.lt-site .menu-lateral nav a :is(> .ico, .ico-onglet > .ico) { width: 34px; height: 34px; padding: 8px; border-radius: 11px; color: var(--c) !important; background: color-mix(in srgb, var(--c) 13%, #fff); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 25%, transparent); transition: background .22s, color .22s, box-shadow .22s, transform .22s; }
+  body.lt-site .menu-lateral nav.menu-secondaire a { font-weight: 550; font-size: 14px; padding: 5px 10px !important; }
+  body.lt-site .menu-lateral nav.menu-secondaire a :is(> .ico, .ico-onglet > .ico) { width: 28px; height: 28px; padding: 6px; border-radius: 9px; }
+  body.lt-site .menu-lateral nav a:hover { transform: translateX(4px); background: rgba(255,255,255,.85) !important; box-shadow: 0 10px 24px -16px color-mix(in srgb, var(--c) 90%, transparent); }
+  body.lt-site .menu-lateral nav a:hover :is(> .ico, .ico-onglet > .ico) { background: var(--c); color: #fff !important; box-shadow: 0 0 18px -2px var(--c); transform: rotate(-6deg) scale(1.06); }
+  /* Onglet actif : verre blanc, barre néon à gauche, bordure dégradée qui tourne, tuile pleine */
+  body.lt-site .menu-lateral nav a.actif { background: #fff !important; color: #0B2F33 !important; font-weight: 800; box-shadow: 0 14px 30px -16px color-mix(in srgb, var(--c) 95%, transparent) !important; isolation: isolate; }
+  body.lt-site .menu-lateral nav a.actif::before { content: ""; position: absolute; left: -14px; top: 18%; bottom: 18%; width: 4px; border-radius: 0 4px 4px 0; background: linear-gradient(180deg, var(--c), #0DC88D); box-shadow: 0 0 14px 2px var(--c); }
+  body.lt-site .menu-lateral nav a.actif::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none; background: conic-gradient(from var(--lt-angle, 0deg), transparent 0 55%, var(--c) 75%, #0DC88D 88%, transparent 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: lt-aura 4s linear infinite; }
+  body.lt-site .menu-lateral nav a.actif :is(> .ico, .ico-onglet > .ico) { background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 55%, #0DC88D)); color: #fff !important; box-shadow: 0 6px 16px -4px var(--c); }
+  body.lt-site .menu-lateral .menu-separateur { border: 0; height: 1px; margin: 10px 6px; background: linear-gradient(90deg, transparent, rgba(4,190,229,.45), rgba(13,200,141,.45), transparent); }
+  /* Bas : « Être rappelé » en bouton lumineux */
+  body.lt-site .menu-lateral .menu-lateral-bas { border-top: 0 !important; }
+  body.lt-site .menu-lateral .menu-lateral-bas button { width: 100%; justify-content: center; font-weight: 800; border-radius: 14px; color: #03202A !important; background: linear-gradient(110deg, #0596C4, #04BEE5 50%, #0DC88D) !important; box-shadow: 0 12px 28px -12px rgba(4,190,229,.9); }
+  body.lt-site .menu-lateral .menu-lateral-bas button .ico { color: #03202A !important; }
+  body.lt-site .menu-lateral .menu-compteur { box-shadow: 0 0 10px rgba(250,140,102,.8); }
+  /* Cleaner : même menu en sombre vert */
+  body.lt-site.mode-cleaneur .menu-lateral[data-espace]:not([hidden]) { background: linear-gradient(180deg, rgba(8,24,16,.94), rgba(4,14,9,.94)) !important; box-shadow: 10px 0 40px -20px rgba(0,0,0,.8) !important; }
+  body.lt-site.mode-cleaneur .menu-lateral[data-espace]:not([hidden])::after { background: linear-gradient(180deg, transparent, #1AD934 20%, #7CF08B 50%, transparent 60%, transparent) 0 0 / 100% 300%; }
+  body.lt-site.mode-cleaneur .menu-lateral .menu-lateral-espace { background: linear-gradient(135deg, rgba(26,217,52,.16), rgba(124,240,139,.06)) !important; border-color: rgba(26,217,52,.35); }
+  body.lt-site.mode-cleaneur .menu-lateral .menu-lateral-espace::before { background: linear-gradient(110deg, transparent 30%, rgba(124,240,139,.18) 50%, transparent 70%) 0 0 / 250% 100%; }
+  body.lt-site.mode-cleaneur .menu-lateral .menu-lateral-espace .nom-espace { color: #EAF7EE !important; }
+  body.lt-site.mode-cleaneur .menu-lateral nav a { --c: #1AD934; color: #CFEFD8 !important; }
+  body.lt-site.mode-cleaneur .menu-lateral nav a:nth-child(6n+2) { --c: #7CF08B; } body.lt-site.mode-cleaneur .menu-lateral nav a:nth-child(6n+3) { --c: #04BEE5; } body.lt-site.mode-cleaneur .menu-lateral nav a:nth-child(6n+4) { --c: #F5C451; }
+  body.lt-site.mode-cleaneur .menu-lateral nav a :is(> .ico, .ico-onglet > .ico) { background: color-mix(in srgb, var(--c) 14%, #06140C); }
+  body.lt-site.mode-cleaneur .menu-lateral nav a:hover { background: rgba(255,255,255,.05) !important; }
+  body.lt-site.mode-cleaneur .menu-lateral nav a.actif { background: rgba(26,217,52,.10) !important; color: #fff !important; }
+  body.lt-site.mode-cleaneur .menu-lateral nav a.actif :is(> .ico, .ico-onglet > .ico) { color: #04210A !important; background: linear-gradient(135deg, #7CF08B, #1AD934); box-shadow: 0 0 18px -2px #1AD934; }
+  body.lt-site .menu-lateral nav, body.lt-site .menu-lateral nav a, body.lt-site .menu-lateral .nom-espace { opacity: 1 !important; }
+  body.lt-site:not(.mode-cleaneur) .menu-lateral nav.menu-secondaire a { color: #2E5A60 !important; }
+  body.lt-site.mode-cleaneur .menu-lateral .menu-separateur { background: linear-gradient(90deg, transparent, rgba(26,217,52,.45), transparent); }
+  body.lt-site.mode-cleaneur .menu-lateral .menu-lateral-bas button { background: linear-gradient(110deg, #12B82A, #1AD934, #7CF08B) !important; color: #04210A !important; box-shadow: 0 12px 28px -12px rgba(26,217,52,.9); }
+  body.lt-site.mode-cleaneur .menu-lateral .menu-lateral-bas button .ico { color: #04210A !important; }
+  @media (prefers-reduced-motion: reduce) { body.lt-site .menu-lateral[data-espace]::after, body.lt-site .menu-lateral .menu-lateral-espace::before, body.lt-site .menu-lateral nav a.actif::after { animation: none; } }
+}
