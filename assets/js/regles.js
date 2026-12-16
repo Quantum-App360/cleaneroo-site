@@ -396,6 +396,7 @@ export const REGLES = {
   CESU_TAUX_SALARIAL_PM: 219,
   CESU_TAUX_PATRONAL_PM: 474,
   CESU_DEDUCTION_PATRONALE_C: 200,       // par heure
+  CESU_DEDUCTION_PATRONALE_DROM_C: 370,  // par heure en Guadeloupe, Martinique, Guyane, La Réunion (17/12/2026, à confirmer par l'expert-comptable)
   CESU_SEMAINE_MIN_MINUTES: 120,         // 2 h
   CESU_SEMAINE_MAX_MINUTES: 420,         // 7 h : 7 × 52 / 12 = 30 h 20, sous les 32 h par mois
   CESU_SEMAINE_PAS_MINUTES: 30,

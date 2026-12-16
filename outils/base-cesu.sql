@@ -21,6 +21,7 @@ create table if not exists public.cesu_reglages (
   taux_salarial_pm smallint not null default 219 check (taux_salarial_pm between 0 and 999),
   taux_patronal_pm smallint not null default 474 check (taux_patronal_pm between 0 and 999),
   deduction_patronale_c integer not null default 200 check (deduction_patronale_c >= 0),
+  deduction_patronale_drom_c integer not null default 370 check (deduction_patronale_drom_c >= 0),  -- DROM (17/12/2026, base-cesu-parcours.sql)
   semaine_min_minutes smallint not null default 120,
   semaine_max_minutes smallint not null default 420,
   semaine_pas_minutes smallint not null default 30,

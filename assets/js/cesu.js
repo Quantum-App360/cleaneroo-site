@@ -18,13 +18,30 @@ export function cesuPlancherNetC(niveau = REGLES.CESU_NIVEAU_DEFAUT, R = REGLES)
 }
 
 /** Pour un salaire net convenu par heure (congés payés compris) : brut, part patronale, coût, cotisations, crédit d'impôt estimés. */
-export function cesuHeure(netC, R = REGLES) {
+export function cesuHeure(netC, R = REGLES, cp = "") {
   const brutC = arrondiDiv(netC * 1000, 1000 - R.CESU_TAUX_SALARIAL_PM);
-  const patronalC = Math.max(0, arrondiDiv(brutC * R.CESU_TAUX_PATRONAL_PM, 1000) - R.CESU_DEDUCTION_PATRONALE_C);
+  const patronalC = Math.max(0, arrondiDiv(brutC * R.CESU_TAUX_PATRONAL_PM, 1000) - cesuDeductionC(cp, R));
   const coutC = brutC + patronalC;
   const creditC = arrondiDiv(coutC, 2);
   return { netC, brutC, patronalC, coutC, cotisationsC: coutC - netC, creditC, apresCreditC: coutC - creditC };
 }
+
+/* Outre-mer (17/12/2026) : même règle que cesu_territoire / cesu_territoire_ok côté serveur.
+ * CESU : métropole, Guadeloupe, Martinique, Guyane, La Réunion. TESE : les mêmes plus Saint-Martin.
+ * Pas encore : Mayotte, Saint-Barthélemy, Saint-Pierre-et-Miquelon (et Saint-Martin pour le CESU), à vérifier auprès de l'Urssaf. */
+export function cesuTerritoire(cp) {
+  const c = String(cp || "").replace(/\s/g, "");
+  if (!/^\d{5}$/.test(c)) return null;
+  if (c === "97133") return "saint-barthelemy";
+  if (c === "97150") return "saint-martin";
+  return { 971: "guadeloupe", 972: "martinique", 973: "guyane", 974: "reunion", 975: "saint-pierre-et-miquelon", 976: "mayotte" }[c.slice(0, 3)]
+    || (/^9[78]/.test(c) ? "autre" : "metropole");
+}
+const DROM = ["guadeloupe", "martinique", "guyane", "reunion"];
+export const cesuTerritoireOk = (cp, dispositif = "cesu") =>
+  [...(dispositif === "tese" ? ["metropole", ...DROM, "saint-martin"] : ["metropole", ...DROM])].includes(cesuTerritoire(cp));
+/** Déduction patronale par heure : 2 € en métropole, 3,70 € dans les DROM. */
+export const cesuDeductionC = (cp, R = REGLES) => DROM.includes(cesuTerritoire(cp)) ? R.CESU_DEDUCTION_PATRONALE_DROM_C : R.CESU_DEDUCTION_PATRONALE_C;
 
 /** Semaines par an selon le rythme : chaque semaine (52) ou une semaine sur deux (26). */
 export const cesuSemainesAn = rythme => (rythme === "quinzaine" ? 26 : 52);
@@ -33,8 +50,8 @@ export const cesuSemainesAn = rythme => (rythme === "quinzaine" ? 26 : 52);
 export const cesuMinutesMois = (minutesSemaine, rythme = "semaine") => minutesSemaine * cesuSemainesAn(rythme) / 12;
 
 /** Montants d'un mois moyen pour un salaire net par heure et un besoin hebdomadaire. */
-export function cesuMois(netC, minutesSemaine, rythme = "semaine", R = REGLES) {
-  const h = cesuHeure(netC, R);
+export function cesuMois(netC, minutesSemaine, rythme = "semaine", R = REGLES, cp = "") {
+  const h = cesuHeure(netC, R, cp);
   const parAn = minutesSemaine * cesuSemainesAn(rythme);      // minutes par an ; montant du mois = horaire × parAn / (12 × 60)
   const mois = horaireC => arrondiDiv(horaireC * parAn, 720);
   const netMoisC = mois(netC), coutMoisC = mois(h.coutC);
@@ -104,13 +121,14 @@ export const CESU_AVANT_ACTIVER = [
   "Cumul indépendant et salarié, droit de rétractation tranchés",
   "Jours fériés chômés et mensualisation du salaire validés",
   "Autres obligations de l'employeur à mentionner (frais de transport, santé au travail) vérifiées",
+  "Saint-Barthélemy, Saint-Martin et Mayotte : CESU vérifié auprès de l'Urssaf (fermés en attendant)",
 ];
 
 /** Correspondance entre les colonnes de cesu_reglages et les constantes de regles.js (test « mêmes valeurs »). */
 export const CESU_REGLAGES_COLONNES = {
   minima_brut_c: "CESU_MINIMA_BRUT_C", smic_brut_c: "CESU_SMIC_BRUT_C", niveau_defaut: "CESU_NIVEAU_DEFAUT", cp_pct: "CESU_CP_PCT",
   cp_inclus_max_h_mois: "CESU_CP_INCLUS_MAX_H_MOIS", taux_salarial_pm: "CESU_TAUX_SALARIAL_PM", taux_patronal_pm: "CESU_TAUX_PATRONAL_PM",
-  deduction_patronale_c: "CESU_DEDUCTION_PATRONALE_C", semaine_min_minutes: "CESU_SEMAINE_MIN_MINUTES", semaine_max_minutes: "CESU_SEMAINE_MAX_MINUTES",
+  deduction_patronale_c: "CESU_DEDUCTION_PATRONALE_C", deduction_patronale_drom_c: "CESU_DEDUCTION_PATRONALE_DROM_C", semaine_min_minutes: "CESU_SEMAINE_MIN_MINUTES", semaine_max_minutes: "CESU_SEMAINE_MAX_MINUTES",
   semaine_pas_minutes: "CESU_SEMAINE_PAS_MINUTES", net_pas_c: "CESU_NET_PAS_C", declaration_jour_limite: "CESU_DECLARATION_JOUR_LIMITE",
   cesuplus_debit_jo: "CESU_CESUPLUS_DEBIT_JO", cesuplus_versement_jo: "CESU_CESUPLUS_VERSEMENT_JO", essai_max_mois: "CESU_ESSAI_MAX_MOIS",
   titre_sejour_jo: "CESU_TITRE_SEJOUR_JO", confirmation_h: "CESU_CONFIRMATION_H", saisie_tardive_j: "CESU_SAISIE_TARDIVE_J",

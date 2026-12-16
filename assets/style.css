@@ -5356,3 +5356,28 @@ body .entete-pro.entete-societe.avec-logo .surtitre { color: #7CE3C1; }
 .zk-trajet { margin: 6px 0 0; font-weight: 600; }
 .zk-communes { margin-top: 12px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--separateur, #E3E8EF); }
 .zk-communes p { margin: 6px 0 0; line-height: 1.6; }
+
+/* Emploi CESU, parcours complet (17/12/2026) : salarié et employeur */
+.cesu-pastille { display: inline-block; margin-left: 6px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(5,150,196,.12); color: #0596C4; vertical-align: middle; }
+.cesu-pastille.vert { background: rgba(13,200,141,.14); color: #0A9E6F; } .cesu-pastille.or { background: rgba(217,166,46,.16); color: #9A6E0E; }
+.cesu-pastille.corail { background: rgba(250,140,102,.16); color: #C8502B; } .cesu-pastille.doux { background: rgba(11,47,51,.07); color: #5B6E72; }
+.cesu-boutons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.cesu-liste { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
+.cesu-liste li { padding: 10px 12px; border-radius: 12px; background: rgba(11,47,51,.04); }
+.cesu-texte-contrat { white-space: pre-wrap; font: 13px/1.55 inherit; font-family: inherit; background: rgba(11,47,51,.04); padding: 12px; border-radius: 12px; max-height: 420px; overflow: auto; }
+.cesu-mois-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 10px 0; }
+.cesu-mois-grille > div { display: grid; gap: 2px; padding: 10px; border-radius: 12px; background: rgba(5,150,196,.06); }
+.cesu-mois-grille b { font-size: 18px; }
+.cesu-candidat { border-top: 1px solid rgba(11,47,51,.1); padding-top: 12px; margin-top: 12px; }
+.cesu-candidat.fini { opacity: .6; }
+.cesu-candidat p { margin: 4px 0; }
+.cesu-sous-form, .cesu-cand-form { display: grid; gap: 10px; margin-top: 12px; padding: 12px; border-radius: 14px; background: rgba(5,150,196,.05); border: 1px solid rgba(5,150,196,.18); }
+.cesu-grille-creneaux { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 14px; }
+.cesu-grille-creneaux > div { display: grid; gap: 2px; }
+.cesu-taches { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 4px 14px; }
+.cesu-jour-ligne { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; margin-bottom: 6px; }
+.cesu-passage.aujourdhui { border: 2px solid #0DC88D; box-shadow: 0 10px 26px -16px rgba(13,200,141,.6); }
+.cesu-employeur .cesu-deux, .cesu-form-offre .cesu-deux { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cesu-form-offre fieldset { border: 0; padding: 0; margin: 12px 0; }
+.cesu-form-offre legend { font-weight: 700; margin-bottom: 6px; }
+@media (max-width: 560px) { .cesu-employeur .cesu-deux, .cesu-form-offre .cesu-deux, .cesu-jour-ligne { grid-template-columns: 1fr; } }

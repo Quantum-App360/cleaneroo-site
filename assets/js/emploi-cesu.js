@@ -126,7 +126,10 @@ export async function brancherEspaceCesu(racine) {
   const d = await rpc("cesu_mon_espace").catch(() => null);
   const ouvert = !!d?.profil && d.profil.statut !== "RETIRE";
   if (boite.closest(".discret")) { boite.outerHTML = `<li><a href="${ouvert ? "#/emploi-cesu" : "#/devenir-cleaneur/cesu"}">${tr("Emploi CESU")} ›</a></li>`; traduire(racine); return; }
-  boite.outerHTML = `<a class="carte ligne-compte" href="${ouvert ? "#/emploi-cesu" : "#/devenir-cleaneur/cesu"}">${icone("document", { tuile: true })}
+  const employeur = await rpc("cesu_ouvert").catch(() => false);
+  const lienEmployeur = employeur ? `<a class="carte ligne-compte" href="#/emploi-cesu/employeur">${icone("equipe", { tuile: true })}
+    <div class="corps"><b>${tr("Mon salarié à domicile (CESU)")}</b><p class="petit" style="margin:2px 0 0">${tr("Trouver et employer un(e) salarié(e) pour l'entretien de mon domicile.")}</p></div><span class="aller" aria-hidden="true">›</span></a>` : "";
+  boite.outerHTML = lienEmployeur + `<a class="carte ligne-compte" href="${ouvert ? "#/emploi-cesu" : "#/devenir-cleaneur/cesu"}">${icone("document", { tuile: true })}
     <div class="corps"><b>${tr("Emploi CESU")}</b><p class="petit" style="margin:2px 0 0">${tr(ouvert ? "Ouvrir mon espace Emploi CESU." : "Salarié(e) chez des particuliers, sans SIRET. Gratuit pour vous.")}</p></div><span class="aller" aria-hidden="true">›</span></a>`;
   traduire(racine);
 }
@@ -160,6 +163,7 @@ export async function pageEmploiCesu(vue, sous = "") {
   if (!(await cesuVisible())) return pageAbsente(vue);
   const s = await session().catch(() => null);
   if (location.hash !== ici) return;
+  if (sous === "employeur") { const { pageEmployeurCesu } = await import("./emploi-cesu-parcours.js"); return pageEmployeurCesu(vue); }
   if (!s) {
     await chargerParametres();
     if (location.hash !== ici) return;
@@ -168,6 +172,8 @@ export async function pageEmploiCesu(vue, sous = "") {
       <p>${tr(etatCesu === "inscriptions" ? "Connectez-vous, ou créez votre compte, pour vous inscrire." : "Connectez-vous pour créer votre espace Emploi CESU.")}</p><p><a class="bouton" href="#/compte">${tr(etatCesu === "inscriptions" ? "Se connecter ou créer un compte" : "Se connecter")}</a></p></div></section>`;
     traduire(vue); return;
   }
+  if (sous === "employeur") { const { pageEmployeurCesu } = await import("./emploi-cesu-parcours.js"); return pageEmployeurCesu(vue); }
+  await rpc("cesu_rafraichir").catch(() => {});
   const [donnees] = await Promise.all([rpc("cesu_mon_espace").catch(() => null), chargerParametres()]);
   if (location.hash !== ici) return;
   if (!donnees) { vue.innerHTML = `<section class="bloc"><div class="etroit"><p class="erreur">${tr("Le service est momentanément indisponible. Réessayez dans quelques minutes.")}</p></div></section>`; traduire(vue); return; }
@@ -305,6 +311,7 @@ function brancherProfil(vue, f) {
 async function ecranAccueil(vue, d) {
   const p = d.profil, valide = p.statut === "VALIDE";
   const offres = valide ? await rpc("cesu_offres_proches").catch(() => []) : [];
+  const parcours = await import("./emploi-cesu-parcours.js").catch(() => null);
   const contrats = (d.contrats || []).filter(c => c.statut === "EN_COURS" || c.statut === "SUIVI_ARRETE");
   const aFaire = [];
   if (!valide) aFaire.push(p.motif ? `${tr("Votre profil doit être complété :")} ${esc(p.motif)} <a href="#/emploi-cesu/profil">${tr("Modifier mon profil")} ›</a>`
@@ -314,8 +321,7 @@ async function ecranAccueil(vue, d) {
   vue.innerHTML = `<section class="bloc"><div class="etroit">${bandeauApercu()}
     ${bandeauEspace("cesu", `<div class="cesu-entete"><h1>${tr("Mon espace Emploi CESU")}</h1><a class="lien-bouton" href="#/emploi-cesu/compte">${tr("Mon compte")} ›</a></div><div class="trait-corail"></div>`)}${blocEtat()}
     <div data-tese-choix></div>
-    <h2 class="titre-section">${icone("calendrier", { tuile: true })}${tr("Prochain passage")}</h2>
-    <p class="petit">${tr("Aucun passage prévu pour l'instant.")}</p>
+    ${parcours ? parcours.blocsSalarie(d) : ""}
     ${aFaire.length ? `<h2 class="titre-section">${icone("alerte", { tuile: true })}${tr("À faire")}</h2><ul class="cesu-a-faire">${aFaire.map(x => `<li class="carte">${x}</li>`).join("")}</ul>` : ""}
     <h2 class="titre-section">${icone("position", { tuile: true })}${tr("Offres près de chez vous")}</h2>
     ${etatCesu === "inscriptions" ? `<p class="petit">${tr("Les premières offres arrivent bientôt : nous vous préviendrons dès qu'une offre près de chez vous correspond à votre profil.")}</p>`
@@ -324,7 +330,7 @@ async function ecranAccueil(vue, d) {
           <p>${heures(o.minutes_semaine)} ${tr(o.rythme === "quinzaine" ? "une semaine sur deux" : "par semaine")} · ${euros(o.salaire_propose_c)} ${tr("net par heure")}</p>
           <p class="petit">${Object.keys(o.creneaux || {}).map(j => tr(JOURS[j] || j)).join(", ")}${o.taches?.length ? ` · ${o.taches.map(x => tr(TACHES[x] || x)).join(", ")}` : ""}
           ${o.debut_souhaite ? ` · ${tr("à partir du")} ${dateAn(o.debut_souhaite)}` : ""}</p>
-          <p class="petit muet">${tr(o.deja_candidat ? "Candidature envoyée." : "Les candidatures ouvrent à la prochaine étape de l'aperçu.")}</p></div>`).join("")}</div>`
+          ${o.deja_candidat ? `<p class="petit muet">${tr("Candidature envoyée.")}</p>` : `<button class="bouton plein" data-candidater="${o.id}" data-salaire="${o.salaire_propose_c}">${tr("Je suis intéressé(e)")}</button>`}</div>`).join("")}</div>`
       : `<p class="petit">${tr("Aucune offre près de chez vous pour l'instant.")}</p>`}
     <h2 class="titre-section">${icone("equipe", { tuile: true })}${tr("Mes employeurs")}</h2>
     ${contrats.length ? contrats.map(c => `<div class="carte"><b>${esc(c.employeur || "")}</b> · ${heures(c.minutes_semaine)} ${tr(c.rythme === "quinzaine" ? "une semaine sur deux" : "par semaine")} · ${euros(c.salaire_net_c)} ${tr("net par heure")}
@@ -335,6 +341,7 @@ async function ecranAccueil(vue, d) {
   </div></section>`;
   traduire(vue);
   brancherSalaires(vue, d);
+  parcours?.brancherSalarie(vue, d, () => recharger(vue));
   import("./emploi-tese.js").then(m => m.brancherChoixTese(vue)).catch(() => {});
 }
 
