@@ -91,12 +91,13 @@ async function cockpitClient(ancre, espace) {
 }
 
 /* ---------------------------------------------------------------- Cleaner (sombre, vert) : radar de zone et simulateur de revenus */
-async function cockpitCleaner(ancre) {
+async function cockpitCleaner(ancre, visiteur = false) {
   const [{ monProfil }, R, E] = await Promise.all([import("./donnees.js"), import("./regles.js"), import("./estimation.js")]);
-  const p = await monProfil().catch(() => null);
+  const p = visiteur ? {} : await monProfil().catch(() => null);
   if (!ancre.isConnected || !p) return;
   const cp = p.code_postal || "", zone = p.zone_km || R.REGLES.ZONE_KM_DEFAUT || 10, fermees = R.reservationsFermees?.();
-  const html = `<div class="lt lt-cleaner lt-connecte" data-lt-connecte>
+  const html = `${visiteur ? `<section class="lt lt-cleaner lt-dv-cockpit" data-lt-connecte><div class="alt-conteneur">
+      <span class="lt-sur">${tr("Votre futur espace Cleaner")}</span><h2 class="lt-titre-2" style="margin:8px 0 18px">${tr("Votre zone, vos missions, vos revenus.")}</h2>` : ""}<div class="lt lt-cleaner lt-connecte"${visiteur ? "" : " data-lt-connecte"}>
     <div class="lt-connecte-grille">
       <div class="lt-carte lt-aura lt-connecte-direct">
         <div class="lt-ligne" style="justify-content:space-between"><span class="lt-sur">${tr("Mon radar de missions")}</span><span class="lt-pastille" style="font-size:11px;padding:4px 10px"><span class="lt-point"></span>${tr("Zone de")} ${esc(zone)} km</span></div>
@@ -114,9 +115,10 @@ async function cockpitCleaner(ancre) {
         <p class="lt-petit" data-seuil style="margin:12px 0 0"></p>
         <p class="lt-petit" style="margin:6px 0 0;opacity:.75" data-base></p>
       </div>
-    </div></div>`;
+    </div></div>${visiteur ? "</div></section>" : ""}`;
   ancre.insertAdjacentHTML("afterend", html);
   const bloc = ancre.nextElementSibling, simu = bloc.querySelector("[data-simu-cleaner]");
+  if (visiteur) bloc.querySelector(".lt-sur + span, .lt-pastille")?.replaceChildren(tr("Exemple"));
   // Prix réel d'un ménage standard (62 m², ponctuel) dans la zone du Cleaner, frais de service exclus (ce que touche le Cleaner se calcule dessus)
   const b = { rubriqueId: "home", formuleId: "ponctuel", surface: 62, chambres: 2, sdb: 1, niveaux: 1, fenetres: 8, typeLieuId: "", salissure: "NORMAL",
     taches: [], tachesPerso: [], consommablesChoisis: [], engagementMois: 0, flexible: false, panier: [], codePostal: cp };
@@ -142,6 +144,9 @@ async function cockpitCleaner(ancre) {
 /** Appelée à chaque changement de #vue (app.js) : ajoute le cockpit une seule fois par page. */
 export function enrichirConnecteLT(vue) {
   if (vue.querySelector("[data-lt-connecte],[data-lt-connecte-attente]")) return;
+  // Devenir Cleaner (page publique, côté Cleaner : sombre vert) : aperçu du futur espace sous l'en-tête
+  const dv = vue.querySelector("section.heros-cleaner");
+  if (dv && document.body.classList.contains("page-devenir")) { dv.dataset.ltConnecteAttente = "1"; cockpitCleaner(dv, true).catch(() => {}); return; }
   // Accueil d'un client (#/tableau)
   const tdb = vue.querySelector("section.tableau .conteneur");
   if (tdb) {

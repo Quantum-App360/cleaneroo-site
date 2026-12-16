@@ -7185,4 +7185,6 @@ export const T = [
   ["Les nouvelles demandes de votre zone s'affichent dans « Missions », adresse exacte après acceptation.", "New requests in your area appear in “Jobs”, exact address after acceptance.", "Le nuove richieste della tua zona appaiono in « Missioni », indirizzo esatto dopo l'accettazione.", "Las nuevas solicitudes de tu zona aparecen en « Misiones », dirección exacta tras la aceptación."],
   ["ménages par semaine.", "cleanings per week.", "pulizie a settimana.", "limpiezas por semana."],
   ["ménage par semaine.", "cleaning per week.", "pulizia a settimana.", "limpieza por semana."],
+  ["Votre futur espace Cleaner", "Your future Cleaner space", "Il tuo futuro spazio Cleaner", "Tu futuro espacio Cleaner"],
+  ["Votre zone, vos missions, vos revenus.", "Your area, your jobs, your income.", "La tua zona, le tue missioni, i tuoi guadagni.", "Tu zona, tus misiones, tus ingresos."],
 ];

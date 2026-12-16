@@ -463,3 +463,18 @@ body.lt-site .lt.lt-cleaner.lt-connecte input[type=range]::-moz-range-thumb { wi
 body.lt-site .lt.lt-cleaner .lt-connecte-curseur, body.lt-site .lt.lt-cleaner .lt-connecte-curseur span { color: var(--lt-doux); }
 body.lt-site .lt.lt-cleaner .lt-connecte-curseur b { color: #7CF08B; }
 @media (max-width: 420px) { .lt .lt-etapes[style*="--n:5"] .lt-etape span { font-size: 10px; } }
+/* Devenir Cleaner : aperçu du futur espace (sombre vert, charte Cleaner) */
+.lt.lt-cleaner.lt-dv-cockpit { padding: clamp(36px, 6vw, 72px) 0; color: var(--lt-texte); background: radial-gradient(600px 380px at 88% 0%, rgba(26,217,52,.20), transparent 70%), radial-gradient(520px 360px at 0% 80%, rgba(124,240,139,.10), transparent 70%), #050D0A; }
+.lt.lt-cleaner.lt-dv-cockpit .lt-connecte { margin: 0; }
+/* Espaces connectés (application web) : même style partout. Client clair (halos bleu-vert), Cleaner sombre (halos verts). */
+body.lt-site.espace-app:not(.mode-cleaneur) #vue { background: radial-gradient(700px 420px at 100% 0%, rgba(4,190,229,.10), transparent 70%), radial-gradient(600px 400px at 0% 100%, rgba(13,200,141,.08), transparent 70%); }
+body.lt-site.espace-app.mode-cleaneur #vue { background: radial-gradient(700px 420px at 100% 0%, rgba(26,217,52,.10), transparent 70%), radial-gradient(600px 400px at 0% 100%, rgba(124,240,139,.06), transparent 70%); }
+body.lt-site .menu-lateral nav a { transition: background .2s, transform .2s, box-shadow .2s; }
+body.lt-site .menu-lateral nav a:hover { transform: translateX(3px); }
+body.lt-site:not(.mode-cleaneur) .menu-lateral nav a:is([aria-current], .actif) { box-shadow: 0 12px 30px -14px rgba(13,200,141,.9); }
+body.lt-site.mode-cleaneur .menu-lateral nav a:is([aria-current], .actif) { box-shadow: 0 12px 30px -12px rgba(26,217,52,.9); }
+body.lt-site.espace-app #vue :is(a.carte, .bloc-tdb, .tuile-tdb, .ligne-compte, .raccourci) { transition: transform .3s cubic-bezier(.2,.8,.2,1), box-shadow .3s; }
+body.lt-site.espace-app:not(.mode-cleaneur) #vue :is(a.carte, .tuile-tdb, .ligne-compte, .raccourci):hover { transform: translateY(-3px); box-shadow: 0 22px 40px -26px rgba(11,47,51,.45), 0 0 0 3px rgba(4,190,229,.12); }
+body.lt-site.espace-app.mode-cleaneur #vue :is(a.carte, .tuile-tdb, .ligne-compte, .raccourci):hover { transform: translateY(-3px); box-shadow: 0 22px 40px -22px rgba(0,0,0,.8), 0 0 0 2px rgba(26,217,52,.35); }
+body.lt-site.espace-app.mode-cleaneur #vue .tuile-tdb b { text-shadow: 0 0 18px rgba(26,217,52,.45); }
+@media (prefers-reduced-motion: reduce) { body.lt-site .menu-lateral nav a, body.lt-site.espace-app #vue :is(a.carte, .tuile-tdb, .ligne-compte, .raccourci) { transition: none; transform: none !important; } }
