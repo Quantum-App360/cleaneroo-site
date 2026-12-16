@@ -150,6 +150,7 @@ export function enrichirConnecteLT(vue) {
   relief(vue);
   if (vue.querySelector("#ma-journee")) journeeCleaner(vue).catch(() => {});
   if (vue.querySelector("[data-dispo]")) gainsMissions(vue).catch(() => {});
+  anneauDossier(vue);
   if (/^#\/compte\/particulier/.test(location.hash) || location.hash === "#/compte") coffreFiscal(vue).catch(() => {});
   if (vue.querySelector("[data-lt-connecte],[data-lt-connecte-attente]")) return;
   // Devenir Cleaner (page publique, côté Cleaner : sombre vert) : aperçu du futur espace sous l'en-tête
@@ -382,7 +383,7 @@ async function heroPrestations(vue) {
 function relief(vue) {
   if (vue.dataset.ltRelief || !matchMedia("(hover: hover) and (pointer: fine)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   vue.dataset.ltRelief = "1";
-  const SEL = "a.carte, .ligne-compte, .tuile-tdb, .lt-connecte-tuile, .vitrine-point";
+  const SEL = "a.carte, .ligne-compte, .ligne-compte-app, .tuile-tdb, .lt-connecte-tuile, .vitrine-point, .chiffre-jour";
   vue.addEventListener("pointermove", e => { const c = e.target.closest?.(SEL); if (!c) return; const b = c.getBoundingClientRect();
     c.style.setProperty("--rx", `${((e.clientY - b.top) / b.height - .5) * -5}deg`); c.style.setProperty("--ry", `${((e.clientX - b.left) / b.width - .5) * 5}deg`);
     c.style.setProperty("--mx", `${e.clientX - b.left}px`); c.style.setProperty("--my", `${e.clientY - b.top}px`); c.classList.add("lt-releve"); });
@@ -446,4 +447,12 @@ async function gainsMissions(vue) {
     const net = R.revenuCleaneurC(centimes, formule, true, p.code_postal || "");
     c.querySelector(".haut").insertAdjacentHTML("afterend", `<div class="lt-gain-ligne"><span class="lt-gain" title="${esc(tr("Après la commission de votre formule"))}">${tr("Vous touchez")} <b>${eur(net)}</b></span></div>`);
   });
+}
+
+/** Cleaner > Préparez votre lancement : anneau d'avancement du dossier (mêmes étapes et même compte que la jauge d'origine). */
+function anneauDossier(vue) {
+  const carte = vue.querySelector(".lancement-cleaner"); if (!carte || carte.querySelector(".lt-anneau-dossier")) return;
+  const n = carte.querySelector(".demarrage-jauge b")?.textContent.match(/(\d+)\s*\/\s*(\d+)/); if (!n) return;
+  const pct = Math.round(+n[1] / Math.max(1, +n[2]) * 100);
+  carte.querySelector(".lancement-cleaner-haut")?.insertAdjacentHTML("beforeend", `<div class="lt lt-cleaner lt-anneau-dossier"><div class="lt-anneau" style="--p:${pct}"><span>${pct} %</span></div></div>`);
 }

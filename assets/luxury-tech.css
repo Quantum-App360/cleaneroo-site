@@ -793,3 +793,7 @@ body.lt-site.mode-cleaneur .jauge-activite span, body.lt-site.mode-cleaneur .obj
 body.lt-site.mode-cleaneur #vue select, body.lt-site.mode-cleaneur #vue input:not([type=checkbox]):not([type=radio]):not([type=range]) { background: rgba(255,255,255,.04) !important; border-color: rgba(26,217,52,.25) !important; color: #EAF7EE !important; }
 body.lt-site.mode-cleaneur #vue :is(select, input):focus { outline: none; border-color: #1AD934 !important; box-shadow: 0 0 0 4px rgba(26,217,52,.18); }
 @media (prefers-reduced-motion: reduce) { body.lt-site.mode-cleaneur .barres-ca .colonnes i { animation: none; } }
+.lt.lt-anneau-dossier { background: none; margin-left: auto; flex: none; }
+.lt.lt-anneau-dossier .lt-anneau { width: 84px; height: 84px; font-size: 17px; background: radial-gradient(closest-side, #06140C 78%, transparent 80% 100%), conic-gradient(#1AD934 calc(var(--p) * 1%), rgba(124,240,139,.12) 0); filter: drop-shadow(0 0 12px rgba(26,217,52,.55)); color: #7CF08B; }
+body.lt-site .lancement-cleaner-haut { display: flex; align-items: center; gap: 14px; }
+body.lt-site.mode-cleaneur .ligne-compte-app .tuile-ligne { box-shadow: 0 0 16px -4px currentColor; }
