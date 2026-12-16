@@ -154,8 +154,8 @@ export function blocReassurance({ compact = false } = {}) {
 /* ------------------------------------------------------------------ Paiement : formulations uniques et moyens acceptés (prompt 2, partie 3) */
 export const PAIEMENT_COURT = "Paiement sécurisé à la réservation, versé au Cleaneur après votre validation";
 export const PAIEMENT_LONG = "Vous réglez en réservant, par paiement sécurisé Stripe. Votre argent est conservé en sécurité et n'est versé au Cleaneur qu'à la fin de l'intervention, une fois que vous l'avez validée.";
-/** Moyens de paiement affichés : cartes toujours, Apple Pay et Google Pay seulement si PORTEFEUILLES_ACTIFS. */
-export const moyensPaiement = () => [["visa", "Visa"], ["mastercard", "Mastercard"], ["cb", "CB"],
+/** Moyens de paiement affichés (American Express ajoutée le 16/12/2026, acceptée par Stripe avec les autres cartes) : cartes toujours, Apple Pay et Google Pay seulement si PORTEFEUILLES_ACTIFS. */
+export const moyensPaiement = () => [["visa", "Visa"], ["mastercard", "Mastercard"], ["amex", "American Express"], ["cb", "CB"],
   ...(PORTEFEUILLES_ACTIFS ? [["apple-pay", "Apple Pay"], ["google-pay", "Google Pay"]] : [])];
 /** Rangée des moyens de paiement et mention Stripe (étape 5, pied de page, bande « Vos garanties »). */
 export const logosPaiement = ({ classe = "" } = {}) => {
