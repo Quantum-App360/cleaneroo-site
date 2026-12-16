@@ -1,0 +1,146 @@
+/* ================================================================================================
+   CLEANEROO LUXURY TECH · design system (phase 2 de la refonte, 16/12/2026)
+   Couche À PART : chaque règle est préfixée par .lt et n'agit que dans un conteneur .lt.
+   Rien ne change sur le site tant que l'interrupteur NOUVEAU_DESIGN (phase 3) n'est pas allumé.
+   Couleurs de la marque reprises de style.css (:root), jamais redessinées.
+   Thèmes : .lt-client (bleu → vert, défaut), .lt-cleaner (vert sombre), .lt-premium (or, Saint-Barth).
+   Mode léger : .lt-leger (téléphones modestes) et prefers-reduced-motion : pas de flou, pas de 3D, pas d'animation.
+   ================================================================================================ */
+.lt {
+  --lt-nuit: #04101A; --lt-nuit-2: #071A26; --lt-texte: #EAF6FA; --lt-doux: #9FC2CE; --lt-trait: rgba(255,255,255,.12);
+  --lt-verre: linear-gradient(150deg, rgba(255,255,255,.12), rgba(255,255,255,.035));
+  --lt-verre-plein: rgba(10,30,42,.92);
+  --lt-a1: #0596C4; --lt-a2: #04BEE5; --lt-a3: #0DC88D; --lt-accent: #04BEE5; --lt-accent-texte: #03202A;
+  --lt-degrade: linear-gradient(110deg, var(--lt-a1) 0%, var(--lt-a2) 45%, var(--lt-a3) 100%);
+  --lt-halo-1: rgba(4,190,229,.40); --lt-halo-2: rgba(13,200,141,.26);
+  --lt-corail: #FA8C66; --lt-or: #F5C451; --lt-succes: #0DC88D; --lt-erreur: #FF7A85;
+  --lt-r-s: 12px; --lt-r: 20px; --lt-r-l: 28px;
+  --lt-ombre: 0 24px 50px -22px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.18);
+  --lt-flou: blur(18px) saturate(140%);
+  --lt-vite: .18s; --lt-moyen: .4s; --lt-courbe: cubic-bezier(.2,.8,.2,1);
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: var(--lt-texte);
+  background: radial-gradient(600px 380px at 88% -6%, var(--lt-halo-1), transparent 70%), radial-gradient(520px 360px at -8% 60%, var(--lt-halo-2), transparent 70%), var(--lt-nuit);
+  -webkit-font-smoothing: antialiased;
+}
+.lt.lt-cleaner { --lt-nuit: #050D0A; --lt-nuit-2: #0A1A12; --lt-doux: #9DBBA3; --lt-a1: #12B82A; --lt-a2: #1AD934; --lt-a3: #7CF08B; --lt-accent: #1AD934; --lt-accent-texte: #04210A;
+  --lt-halo-1: rgba(26,217,52,.26); --lt-halo-2: rgba(124,240,139,.12); --lt-verre-plein: rgba(8,24,16,.94); }
+.lt.lt-premium { --lt-nuit: #05080F; --lt-nuit-2: #0B1020; --lt-doux: #C4C9D6; --lt-a1: #D9A62E; --lt-a2: #F5C451; --lt-a3: #FFE7A8; --lt-accent: #F5C451; --lt-accent-texte: #1E1503;
+  --lt-halo-1: rgba(245,196,81,.22); --lt-halo-2: rgba(127,227,200,.16); --lt-verre-plein: rgba(14,18,30,.94); }
+
+/* Typographie */
+.lt .lt-sur { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--lt-a3); }
+.lt .lt-titre-1 { font-size: clamp(32px, 5vw, 56px); line-height: 1.04; font-weight: 800; letter-spacing: -.035em; margin: 0; }
+.lt .lt-titre-2 { font-size: clamp(24px, 3vw, 34px); line-height: 1.12; font-weight: 800; letter-spacing: -.03em; margin: 0; }
+.lt .lt-titre-3 { font-size: 19px; font-weight: 700; letter-spacing: -.01em; margin: 0; }
+.lt .lt-texte { font-size: 16px; line-height: 1.6; color: var(--lt-doux); margin: 0; }
+.lt .lt-petit { font-size: 13px; color: var(--lt-doux); }
+.lt .lt-brillant { background: var(--lt-degrade); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lt .lt-chiffre { font-size: 34px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+
+/* Boutons (44 px minimum au toucher) */
+.lt .lt-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 22px; border-radius: 16px; border: 0; cursor: pointer;
+  font: inherit; font-weight: 800; font-size: 15px; text-decoration: none; transition: transform var(--lt-vite) var(--lt-courbe), box-shadow var(--lt-vite), background var(--lt-vite); }
+.lt .lt-btn .ico { width: 20px; height: 20px; }
+.lt .lt-btn-plein { color: var(--lt-accent-texte); background: var(--lt-degrade); box-shadow: 0 14px 32px -12px var(--lt-halo-1); }
+.lt .lt-btn-plein:hover { transform: translateY(-2px); box-shadow: 0 20px 40px -12px var(--lt-halo-1); }
+.lt .lt-btn-verre { color: var(--lt-texte); background: rgba(255,255,255,.07); border: 1px solid var(--lt-trait); }
+.lt .lt-btn-verre:hover { background: rgba(255,255,255,.12); }
+.lt .lt-btn-fantome { color: var(--lt-a2); background: transparent; padding: 0 12px; }
+.lt .lt-btn-danger { color: #fff; background: #B43F4A; }
+.lt .lt-btn:active { transform: scale(.97); }
+.lt .lt-btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
+.lt .lt-btn:focus-visible, .lt a:focus-visible, .lt button:focus-visible, .lt input:focus-visible { outline: 3px solid var(--lt-a2); outline-offset: 3px; }
+.lt .lt-btn-icone { width: 48px; padding: 0; }
+.lt .lt-roue { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; animation: lt-tourne .8s linear infinite; }
+
+/* Cartes en verre, flottantes, inclinables */
+.lt .lt-carte { position: relative; border-radius: var(--lt-r-l); padding: 20px; background: var(--lt-verre); border: 1px solid var(--lt-trait); box-shadow: var(--lt-ombre);
+  -webkit-backdrop-filter: var(--lt-flou); backdrop-filter: var(--lt-flou); transition: transform var(--lt-moyen) var(--lt-courbe), border-color var(--lt-vite); }
+.lt .lt-carte:hover { border-color: rgba(255,255,255,.24); }
+.lt .lt-scene { perspective: 900px; }
+.lt .lt-inclinable { transform-style: preserve-3d; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); will-change: transform; }
+.lt .lt-inclinable::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(400px circle at var(--mx, 50%) var(--my, 0%), rgba(255,255,255,.14), transparent 45%); }
+.lt .lt-flotte { animation: lt-flotte 6s ease-in-out infinite; }
+.lt .lt-carte-accent { background: linear-gradient(150deg, color-mix(in srgb, var(--lt-a2) 22%, transparent), rgba(255,255,255,.03)); border-color: color-mix(in srgb, var(--lt-a2) 45%, transparent); }
+
+/* Pastilles et statuts */
+.lt .lt-pastille { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 99px; font-size: 12px; font-weight: 700; background: rgba(255,255,255,.07); border: 1px solid var(--lt-trait); }
+.lt .lt-point { width: 8px; height: 8px; border-radius: 50%; background: var(--lt-succes); box-shadow: 0 0 10px var(--lt-succes); }
+.lt .lt-point.attente { background: var(--lt-or); box-shadow: 0 0 10px var(--lt-or); }
+.lt .lt-point.alerte { background: var(--lt-corail); box-shadow: 0 0 10px var(--lt-corail); }
+
+/* Progression (parcours en étapes) */
+.lt .lt-etapes { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 6px; }
+.lt .lt-etape i { display: block; height: 5px; border-radius: 5px; background: rgba(255,255,255,.14); overflow: hidden; position: relative; }
+.lt .lt-etape.faite i { background: var(--lt-degrade); }
+.lt .lt-etape.en-cours i::after { content: ""; position: absolute; inset: 0; width: 45%; border-radius: 5px; background: var(--lt-degrade); animation: lt-avance 1.6s var(--lt-courbe) infinite alternate; }
+.lt .lt-etape span { display: block; font-size: 12px; color: var(--lt-doux); margin-top: 8px; }
+.lt .lt-etape.faite span, .lt .lt-etape.en-cours span { color: var(--lt-texte); font-weight: 700; }
+
+/* Champs */
+.lt .lt-champ { display: flex; flex-direction: column; gap: 8px; font-size: 13px; font-weight: 700; color: var(--lt-doux); }
+.lt .lt-champ input { min-height: 50px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--lt-trait); background: rgba(255,255,255,.05); color: var(--lt-texte); font: inherit; font-size: 16px; }
+.lt .lt-champ input:focus { border-color: var(--lt-a2); box-shadow: 0 0 0 4px color-mix(in srgb, var(--lt-a2) 25%, transparent); outline: none; }
+.lt .lt-choix { display: flex; flex-wrap: wrap; gap: 8px; }
+.lt .lt-choix button { min-height: 44px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--lt-trait); background: rgba(255,255,255,.05); color: var(--lt-texte); font: inherit; font-weight: 700; cursor: pointer; }
+.lt .lt-choix button[aria-pressed="true"] { background: var(--lt-degrade); color: var(--lt-accent-texte); border-color: transparent; }
+
+/* Calendrier */
+.lt .lt-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; text-align: center; }
+.lt .lt-cal b { font-size: 11px; color: var(--lt-doux); font-weight: 700; }
+.lt .lt-cal button { min-height: 44px; border-radius: 12px; border: 1px solid transparent; background: rgba(255,255,255,.05); color: var(--lt-texte); font: inherit; font-weight: 700; cursor: pointer; position: relative; }
+.lt .lt-cal button[disabled] { opacity: .3; cursor: default; }
+.lt .lt-cal button.dispo::after { content: ""; position: absolute; left: 50%; bottom: 6px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--lt-a3); }
+.lt .lt-cal button[aria-pressed="true"] { background: var(--lt-degrade); color: var(--lt-accent-texte); }
+
+/* Graphique en barres animé */
+.lt .lt-barres { display: flex; align-items: flex-end; gap: 8px; height: 120px; }
+.lt .lt-barres i { flex: 1; border-radius: 8px 8px 4px 4px; background: rgba(255,255,255,.14); height: var(--h); transform-origin: bottom; animation: lt-monte .9s var(--lt-courbe) both; animation-delay: calc(var(--i) * 70ms); }
+.lt .lt-barres i.fort { background: var(--lt-degrade); }
+
+/* Carte de secteur stylisée (la vraie carte IGN en relief arrive en phase 4) */
+.lt .lt-plan { position: relative; height: 300px; border-radius: var(--lt-r-l); overflow: hidden; border: 1px solid color-mix(in srgb, var(--lt-a2) 30%, transparent); background: var(--lt-nuit-2); perspective: 700px; }
+.lt .lt-plan-sol { position: absolute; left: -30%; right: -30%; top: 6%; bottom: -60%; transform: rotateX(58deg); transform-origin: 50% 0;
+  background-image: linear-gradient(color-mix(in srgb, var(--lt-a3) 18%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--lt-a3) 18%, transparent) 1px, transparent 1px); background-size: 34px 34px; }
+.lt .lt-zone { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle, color-mix(in srgb, var(--lt-a2) 35%, transparent), transparent 70%); border: 1px dashed color-mix(in srgb, var(--lt-a3) 60%, transparent); }
+.lt .lt-repere { position: absolute; width: 14px; height: 14px; border-radius: 50%; transform: translate(-50%, -50%); background: var(--c, var(--lt-a2)); box-shadow: 0 0 16px var(--c, var(--lt-a2)); }
+.lt .lt-repere::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--c, var(--lt-a2)); animation: lt-onde 2.2s ease-out infinite; }
+.lt .lt-balayage { position: absolute; left: 50%; top: 55%; width: 220px; height: 220px; margin: -110px 0 0 -110px; border-radius: 50%; background: conic-gradient(color-mix(in srgb, var(--lt-a2) 35%, transparent), transparent 25%); animation: lt-tourne 6s linear infinite; pointer-events: none; }
+.lt .lt-panneau { position: absolute; padding: 12px 14px; border-radius: 16px; background: var(--lt-verre-plein); border: 1px solid var(--lt-trait); box-shadow: 0 16px 36px rgba(0,0,0,.55); max-width: 210px; }
+
+/* États : vide, chargement, erreur */
+.lt .lt-vide { text-align: center; padding: 28px 18px; border-radius: var(--lt-r-l); border: 1px dashed var(--lt-trait); }
+.lt .lt-vide .ico { width: 40px; height: 40px; color: var(--lt-a2); }
+.lt .lt-squelette { border-radius: 10px; background: linear-gradient(90deg, rgba(255,255,255,.05) 25%, rgba(255,255,255,.13) 50%, rgba(255,255,255,.05) 75%); background-size: 200% 100%; animation: lt-reflet 1.4s linear infinite; }
+.lt .lt-erreur { border-color: color-mix(in srgb, var(--lt-erreur) 50%, transparent); background: color-mix(in srgb, var(--lt-erreur) 10%, transparent); }
+
+/* Notification et fenêtre */
+.lt .lt-toast { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 18px; background: var(--lt-verre-plein); border: 1px solid var(--lt-trait); box-shadow: 0 18px 40px rgba(0,0,0,.5); animation: lt-arrive .45s var(--lt-courbe) both; }
+.lt .lt-voile { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(2,8,14,.62); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: lt-fondu .25s both; }
+.lt .lt-fenetre { width: min(460px, 100%); border-radius: var(--lt-r-l); padding: 26px; background: var(--lt-verre-plein); border: 1px solid var(--lt-trait); box-shadow: 0 40px 80px rgba(0,0,0,.6); animation: lt-arrive .4s var(--lt-courbe) both; }
+
+/* Grilles de mise en page */
+.lt .lt-grille { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.lt .lt-pile { display: flex; flex-direction: column; gap: 14px; }
+.lt .lt-ligne { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+@keyframes lt-flotte { 0%, 100% { transform: translateY(0) rotateX(6deg); } 50% { transform: translateY(-7px) rotateX(6deg); } }
+@keyframes lt-tourne { to { transform: rotate(360deg); } }
+@keyframes lt-onde { from { transform: scale(.6); opacity: .9; } to { transform: scale(2.6); opacity: 0; } }
+@keyframes lt-monte { from { transform: scaleY(0); } }
+@keyframes lt-avance { from { transform: translateX(0); } to { transform: translateX(122%); } }
+@keyframes lt-reflet { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes lt-arrive { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+@keyframes lt-fondu { from { opacity: 0; } }
+
+/* Mode léger (téléphones modestes) et « réduire les animations » : même rendu, sans flou, sans 3D, sans animation. */
+.lt.lt-leger .lt-carte, .lt.lt-leger .lt-voile { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.lt.lt-leger .lt-carte { background: var(--lt-verre-plein); }
+.lt.lt-leger .lt-inclinable { transform: none !important; }
+.lt.lt-leger .lt-plan-sol { transform: none; inset: 0; }
+.lt.lt-leger *, .lt.lt-leger *::before, .lt.lt-leger *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .lt *, .lt *::before, .lt *::after { animation: none !important; transition: none !important; }
+  .lt .lt-inclinable { transform: none !important; }
+}

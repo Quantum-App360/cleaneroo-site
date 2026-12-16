@@ -134,12 +134,12 @@ let onglet = "accueil";
 /** Rubriques du back-office : identifiant, nom, icône. */
 const RUBRIQUES_BO = [["prelancement", "Préparation du lancement", "equipe"], ["villes-ouverture", "Carte d'ouverture", "position"], ["conformite", "Dossier de conformité", "garantie"],
   ["parrainage", "Parrainage", "coeur"], ["reponses", "Réponses toutes prêtes", "message"], ["controle-auto", "Contrôle automatique", "recherche"], ["ouverture", "Ouverture des réservations", "cle"], ["demandes", "Demandes", "calendrier"], ["inscriptions", "Formulaires et rappels", "avis"], ["dossiers", "Dossiers Cleaners", "cleaneurs"], ["carte", "Carte des Cleaners", "position"], ["cesu", "Emploi sans SIRET (CESU et TESE)", "document"],
-  ["litiges", "Litiges", "garantie"], ["controle", "Selfies et avertissements", "photo"], ["support", "Support", "telephone"], ["secteurs", "Villes où recruter", "position"], ["zones", "Zones et partenaires", "position"], ["risques", "Risques de contournement", "garantie"], ["visites", "Visites", "instantane"], ["ia", "Cleaneroo AI", "instantane"], ["tarifs", "Tarifs", "paiement"], ["connexions", "Connexions logiciels", "logement"], ["comptes", "Comptes clients", "equipe"], ["notifications", "Notifications", "cloche"], ["moncompte", "Mon compte", "equipe"],
+  ["litiges", "Litiges", "garantie"], ["controle", "Selfies et avertissements", "photo"], ["support", "Support", "telephone"], ["secteurs", "Villes où recruter", "position"], ["zones", "Zones et partenaires", "position"], ["risques", "Risques de contournement", "garantie"], ["visites", "Visites", "instantane"], ["ia", "Cleaneroo AI", "instantane"], ["tarifs", "Tarifs", "paiement"], ["design", "Nouveau design (aperçu)", "instantane"], ["connexions", "Connexions logiciels", "logement"], ["comptes", "Comptes clients", "equipe"], ["notifications", "Notifications", "cloche"], ["moncompte", "Mon compte", "equipe"],
   ["corriger", "À corriger (démo)", "document"], ["pilote", "Pilote et agents", "instantane"]];
 /** Menu du haut (2 décembre 2026) : 5 groupes ; le menu de gauche liste les rubriques du groupe ouvert. */
 const GROUPES = [["accueil", "Aujourd'hui", ["accueil", "notifications", "moncompte"]], ["pilote", "Pilote", ["pilote", "controle-auto"]], ["operations", "Demandes", ["demandes", "litiges", "support", "reponses"]],
   ["cleaners", "Cleaners", ["dossiers", "carte", "secteurs", "controle", "cesu"]], ["clients", "Clients", ["comptes", "inscriptions", "parrainage", "zones", "visites", "connexions"]],
-  ["reglages", "Réglages", ["villes-ouverture", "prelancement", "ouverture", "conformite", "tarifs", "ia", "risques", "corriger"]]];
+  ["reglages", "Réglages", ["villes-ouverture", "prelancement", "ouverture", "conformite", "tarifs", "design", "ia", "risques", "corriger"]]];
 /** Rubriques déjà passées au style sombre (les autres suivront). */
 const RUBRIQUES_SOMBRES = RUBRIQUES_BO.map(x => x[0]);   // toutes les rubriques (harmonisation du 02/12/2026)
 const groupeDe = id => GROUPES.find(g => g[2].includes(id)) || GROUPES[0];
@@ -895,6 +895,7 @@ async function afficherRubrique(charge) {
   if (onglet === "support") return listeSupport();
   if (onglet === "controle") return listeControle();
   if (onglet === "tarifs") { const { ecranTarifs } = await import("./gestion-tarifs.js"); return ecranTarifs(vue, titreBO()); }
+  if (onglet === "design") { const { ecranDesign } = await import("./gestion-design.js"); return ecranDesign(vue, titreBO()); }   // refonte Luxury Tech, phase 2 (16/12/2026)
   if (onglet === "connexions") return listeConnexions();
   if (onglet === "comptes") return listeComptes();
   if (onglet === "corriger") { const { ecranNotes } = await import("./gestion-notes.js"); return ecranNotes(vue, titreBO()); }   // notes de la démo (partie 4)
