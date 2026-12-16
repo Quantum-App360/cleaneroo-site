@@ -7187,4 +7187,7 @@ export const T = [
   ["ménage par semaine.", "cleaning per week.", "pulizia a settimana.", "limpieza por semana."],
   ["Votre futur espace Cleaner", "Your future Cleaner space", "Il tuo futuro spazio Cleaner", "Tu futuro espacio Cleaner"],
   ["Votre zone, vos missions, vos revenus.", "Your area, your jobs, your income.", "La tua zona, le tue missioni, i tuoi guadagni.", "Tu zona, tus misiones, tus ingresos."],
+  ["Début dans", "Starts in", "Inizio tra", "Empieza en"],
+  ["Intervention en cours", "Service in progress", "Intervento in corso", "Servicio en curso"],
+  ["fin estimée à", "estimated end at", "fine stimata alle", "fin estimado a las"],
 ];

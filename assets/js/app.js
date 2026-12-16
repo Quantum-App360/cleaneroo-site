@@ -892,6 +892,11 @@ async function afficherPage() {
     vue.innerHTML = await pageDemande(decodeURIComponent(ref || ""), decodeURIComponent(jeton || ""));
     traduire(vue);
     window.scrollTo(0, 0);
+    // Nouveau design (16/12/2026) : mêmes outils de suivi que « Mes prestations » (compte à rebours, progression, crédit d'impôt, agenda).
+    if (designActif() && demandeAffichee) {
+      const da = demandeAffichee, ou = vue.querySelector(".progression")?.closest(".carte") || vue.querySelector("section .carte");
+      if (ou) import("./connecte-lt.js").then(m => { m.outilsSuivi(ou, da, tr((rubrique(da.rubrique_id) || { nom: da.rubrique_id }).nom), [da.ville, da.code_postal].filter(Boolean).join(" ")); }).catch(() => {});
+    }
     // Compte rendu pièce par pièce (photos avant / après, tâches, avis de l'IA) pour le client connecté.
     // Cleaneroo AI : prestations suivantes de la même proposition, à réserver ensuite.
     import("./assistant-ia-reservation.js").then(m => {

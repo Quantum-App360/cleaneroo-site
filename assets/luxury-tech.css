@@ -478,3 +478,23 @@ body.lt-site.espace-app:not(.mode-cleaneur) #vue :is(a.carte, .tuile-tdb, .ligne
 body.lt-site.espace-app.mode-cleaneur #vue :is(a.carte, .tuile-tdb, .ligne-compte, .raccourci):hover { transform: translateY(-3px); box-shadow: 0 22px 40px -22px rgba(0,0,0,.8), 0 0 0 2px rgba(26,217,52,.35); }
 body.lt-site.espace-app.mode-cleaneur #vue .tuile-tdb b { text-shadow: 0 0 18px rgba(26,217,52,.45); }
 @media (prefers-reduced-motion: reduce) { body.lt-site .menu-lateral nav a, body.lt-site.espace-app #vue :is(a.carte, .tuile-tdb, .ligne-compte, .raccourci) { transition: none; transform: none !important; } }
+
+/* ================================================================ Particulier > Mes réservations (et toutes les listes de prestations) */
+body.lt-site .table-demandes tbody tr td { transition: background .2s; }
+body.lt-site .table-demandes tr.choisie td:first-child { box-shadow: inset 4px 0 0 #04BEE5, inset 12px 0 18px -12px rgba(4,190,229,.6); }
+body.lt-site .etapes-demande li.fait::before { box-shadow: 0 0 10px rgba(4,190,229,.6); }
+body.lt-site .etapes-demande li.ici::before { animation: lt-ici 1.8s ease-in-out infinite; }
+@keyframes lt-ici { 50% { box-shadow: 0 0 0 9px rgba(250,140,102,0), 0 0 16px rgba(250,140,102,.8); } }
+body.lt-site .detail-demande { position: relative; isolation: isolate; }
+body.lt-site .detail-demande::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: conic-gradient(from var(--lt-angle, 0deg), transparent 0 60%, #04BEE5 75%, #0DC88D 88%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: lt-aura 7s linear infinite; }
+body.lt-site .puce-statut { box-shadow: 0 0 14px -6px currentColor; }
+.lt.lt-suivi { background: none; display: flex; flex-direction: column; gap: 10px; margin: 14px 0 4px; }
+.lt .lt-suivi-bloc { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 16px; border: 1px solid var(--lt-trait); background: color-mix(in srgb, var(--lt-a2) 6%, transparent); }
+.lt .lt-suivi-progres { height: 8px; border-radius: 8px; background: var(--lt-trait); overflow: hidden; }
+.lt .lt-suivi-progres i { display: block; height: 100%; width: 0; background: var(--lt-degrade); box-shadow: 0 0 14px var(--lt-a2); transition: width 1s var(--lt-courbe); }
+.lt .lt-suivi-credit { flex-direction: row; justify-content: space-between; align-items: center; }
+.lt .lt-suivi-credit b { font-size: 18px; color: #24735A; }
+.lt .lt-suivi-agenda { width: 100%; justify-content: center; }
+@media (prefers-reduced-motion: reduce) { body.lt-site .etapes-demande li.ici::before, body.lt-site .detail-demande::after { animation: none; } }

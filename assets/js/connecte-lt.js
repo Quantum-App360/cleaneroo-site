@@ -171,3 +171,36 @@ export function enrichirConnecteLT(vue) {
   ancre.dataset.ltConnecteAttente = "1";
   cockpitClient(ancre, espace).catch(() => {});
 }
+
+/* ---------------------------------------------------------------- Particulier > Mes réservations : outils de suivi dans le détail
+   Compte à rebours, progression pendant l'intervention (durée réelle de la demande), crédit d'impôt, ajout à l'agenda (.ics).
+   Appelée par demandes-bureau.js à chaque prestation choisie, seulement si le nouveau design est allumé. */
+const ics = s => String(s || "").replace(/[\;,]/g, m => "\\" + m).replace(/\n/g, "\\n");
+const icsDate = d => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+export function outilsSuivi(panneau, d, nomPresta, lieu) {
+  if (!panneau || !d || d.statut === "ANNULEE") return;
+  const debut = d.creneau ? new Date(d.creneau) : null, min = Number(d.duree_min) || 0;
+  const fin = debut && min ? new Date(debut.getTime() + min * 6e4) : null;
+  const enCours = ["SUR_PLACE", "EN_COURS"].includes(d.statut), finie = ["TERMINEE", "A_VALIDER"].includes(d.statut);
+  const blocs = [];
+  if (debut && !enCours && !finie && debut > new Date()) blocs.push(`<div class="lt-suivi-bloc"><span class="lt-petit">${tr("Début dans")}</span><div class="lt-rebours" data-rebours-suivi></div></div>`);
+  if (enCours && debut && fin) blocs.push(`<div class="lt-suivi-bloc"><span class="lt-petit">${tr("Intervention en cours")} · ${tr("fin estimée à")} ${heureCourte(fin)}</span><div class="lt-suivi-progres"><i data-progres></i></div></div>`);
+  if (d.credit_impot_c > 0 && d.estimation_c) blocs.push(`<div class="lt-suivi-bloc lt-suivi-credit"><span class="lt-petit">${tr("Après crédit d'impôt (50 %)")}</span><b>${eur(d.estimation_c - d.credit_impot_c)}</b></div>`);
+  if (debut && !finie) blocs.push(`<button type="button" class="lt-btn lt-btn-verre lt-suivi-agenda" data-ics>${icone("calendrier")} ${tr("Ajouter à mon agenda")}</button>`);
+  if (!blocs.length) return;
+  panneau.querySelector(".lt-suivi")?.remove();
+  const html = `<div class="lt lt-suivi">${blocs.join("")}</div>`;
+  const ancre = panneau.querySelector(".somme-demande");
+  ancre ? ancre.insertAdjacentHTML("beforebegin", html) : panneau.insertAdjacentHTML("beforeend", html);
+  rebours(panneau.querySelector("[data-rebours-suivi]"), d.creneau);
+  const barre = panneau.querySelector("[data-progres]");
+  if (barre) { const pas = () => { if (!barre.isConnected) return clearInterval(t); const k = Math.min(1, Math.max(0, (Date.now() - debut) / (fin - debut))); barre.style.width = `${Math.round(k * 100)}%`; }; const t = setInterval(pas, 15000); pas(); }
+  panneau.querySelector("[data-ics]")?.addEventListener("click", () => {
+    const fin2 = fin || new Date(debut.getTime() + 2 * 36e5);
+    const texte = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Cleaneroo//FR", "BEGIN:VEVENT", `UID:${d.reference}@cleaneroo.fr`, `DTSTAMP:${icsDate(new Date())}`,
+      `DTSTART:${icsDate(debut)}`, `DTEND:${icsDate(fin2)}`, `SUMMARY:${ics("Cleaneroo · " + nomPresta)}`, `LOCATION:${ics(lieu)}`, `DESCRIPTION:${ics(tr("Réf.") + " " + d.reference)}`, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([texte], { type: "text/calendar" })); a.download = `cleaneroo-${d.reference}.ics`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+}
+const heureCourte = q => q.toLocaleTimeString(loc(), { hour: "2-digit", minute: "2-digit" });

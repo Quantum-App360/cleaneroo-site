@@ -4,7 +4,7 @@
 // Uniquement des données réelles : le prénom du Cleaneur vient de infos_fil (même source que l'en-tête des messages).
 import { supabase } from "./donnees.js";
 import { rubrique } from "./catalogue.js";
-import { euros, dateCourte, dateLongue, heure, duree } from "./regles.js";
+import { euros, dateCourte, dateLongue, heure, duree, designActif } from "./regles.js";
 import { icone } from "./icones.js";
 import { tr, traduire } from "./langue.js";
 import { esc } from "./commun.js";
@@ -86,6 +86,8 @@ export function brancherTableauDemandes(vue, liste, biens) {
     boite.querySelectorAll("tbody tr").forEach(tr_ => tr_.classList.toggle("choisie", tr_.dataset.ref === ref));
     panneau.innerHTML = detailHtml(d, biens, prenoms.get(ref));
     traduire(panneau);
+    // Nouveau design (16/12/2026) : outils de suivi (compte à rebours, progression, crédit d'impôt, agenda), données réelles seulement.
+    if (designActif()) import("./connecte-lt.js").then(m => m.outilsSuivi(panneau, d, tr((rubrique(d.rubrique_id) || { nom: d.rubrique_id }).nom), lieuDemande(d, biens))).catch(() => {});
   };
   boite.querySelector("tbody").addEventListener("click", e => { const l = e.target.closest("tr[data-ref]"); if (l) choisir(l.dataset.ref); });
   boite.querySelector("tbody").addEventListener("keydown", e => { const l = e.target.closest("tr[data-ref]"); if (l && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); choisir(l.dataset.ref); } });
