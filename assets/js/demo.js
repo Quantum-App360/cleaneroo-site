@@ -87,9 +87,10 @@ if (DEMO) {
     get length() { return Object.keys(sessionStorage).filter(k => k.startsWith(P)).length; },
   };
   // Aperçu du nouveau design (16/12/2026) : l'interrupteur d'aperçu du vrai stockage suit l'administrateur dans la démo.
-  let apercuLT = null; try { apercuLT = window.localStorage.getItem("cleaneroo-apercu-lt"); } catch { /* rien */ }
+  let apercuLT = null, langueDemo = null; try { apercuLT = window.localStorage.getItem("cleaneroo-apercu-lt"); langueDemo = window.localStorage.getItem("cleaneroo-langue"); } catch { /* rien */ }
   try { Object.defineProperty(window, "localStorage", { value: memoire, configurable: true }); } catch { /* navigateur ancien */ }
   if (apercuLT === "1") memoire.setItem("cleaneroo-apercu-lt", "1");
+  if (langueDemo && !memoire.getItem("cleaneroo-langue")) memoire.setItem("cleaneroo-langue", langueDemo);   // la démo garde la langue choisie
 }
 
 // 2. Données fictives.
