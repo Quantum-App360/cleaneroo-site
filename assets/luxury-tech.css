@@ -751,3 +751,25 @@ body.lt-site .saisie-assistant input:focus { outline: none; border-color: #04BEE
   body.lt-site.avec-menu.mode-cleaneur .barre-onglets .onglet.actif .ico { color: #04210A; background: linear-gradient(110deg, #12B82A, #1AD934, #7CF08B); box-shadow: 0 6px 16px -4px rgba(26,217,52,.9); }
   body.lt-site.avec-menu #vue { padding-bottom: 24px; }
 }
+
+/* ================================================================ Cleaner : cartes en verre vert, Agenda « Ma journée en un coup d'œil » */
+body.lt-site.espace-app.mode-cleaneur #vue :is(.carte, .ma-journee, .tuile-tdb, .chiffre-jour) { background: linear-gradient(150deg, rgba(26,217,52,.07), rgba(255,255,255,.02)), rgba(6,18,12,.82) !important;
+  border: 1px solid rgba(26,217,52,.18) !important; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 30px 60px -36px rgba(0,0,0,.9), inset 0 1px 0 rgba(124,240,139,.08) !important; }
+body.lt-site.espace-app.mode-cleaneur #vue .jauge span, body.lt-site.espace-app.mode-cleaneur #vue .demarrage-jauge .jauge span { background: linear-gradient(90deg, #12B82A, #1AD934, #7CF08B) !important; box-shadow: 0 0 14px rgba(26,217,52,.8); }
+body.lt-site.espace-app.mode-cleaneur #vue .liste-preparation li.fait .coche { background: linear-gradient(135deg, #7CF08B, #1AD934) !important; box-shadow: 0 0 10px rgba(26,217,52,.8); color: #04210A; }
+body.lt-site.espace-app.mode-cleaneur #vue .tuile-tdb b, body.lt-site.espace-app.mode-cleaneur #vue .chiffre-jour b { background: linear-gradient(110deg, #EAF7EE, #7CF08B); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
+body.lt-site.espace-app.mode-cleaneur #vue .segments button.choisi { background: linear-gradient(110deg, #12B82A, #1AD934, #7CF08B) !important; color: #04210A !important; box-shadow: 0 10px 24px -10px rgba(26,217,52,.9); }
+.lt.lt-journee { background: none; margin: 12px 0 4px; }
+.lt .lt-frise { position: relative; height: 92px; border-radius: 18px; background: linear-gradient(180deg, rgba(26,217,52,.06), rgba(255,255,255,.02)); border: 1px solid rgba(26,217,52,.18); overflow: hidden; }
+.lt .lt-frise > i { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(124,240,139,.12); } .lt .lt-frise > i span { position: absolute; bottom: 4px; left: 4px; font-size: 10px; font-style: normal; color: rgba(207,239,216,.55); white-space: nowrap; }
+.lt .lt-frise-bloc { position: absolute; top: 12px; height: 46px; border-radius: 12px; padding: 5px 8px; overflow: hidden; display: flex; flex-direction: column; justify-content: center;
+  background: linear-gradient(135deg, #12B82A, #1AD934 60%, #7CF08B); color: #04210A; box-shadow: 0 0 22px -4px rgba(26,217,52,.85); animation: lt-arrive .5s var(--lt-courbe) both; animation-delay: calc(var(--i) * 120ms); }
+.lt .lt-frise-bloc b { font-size: 12px; } .lt .lt-frise-bloc span { font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lt .lt-frise-libre { position: absolute; top: 28px; height: 14px; border-top: 2px dashed rgba(124,240,139,.4); } .lt .lt-frise-libre span { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); font-size: 10px; color: #9FD8AE; white-space: nowrap; }
+.lt .lt-frise-maintenant { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #F5C451; box-shadow: 0 0 12px 2px rgba(245,196,81,.8); }
+.lt .lt-frise-maintenant::before { content: ""; position: absolute; top: -3px; left: -4px; width: 10px; height: 10px; border-radius: 50%; background: #F5C451; }
+.lt .lt-journee-chiffres { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+@media (max-width: 640px) { .lt .lt-journee-chiffres { grid-template-columns: 1fr 1fr; } }
+.lt .lt-journee-chiffres div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.03); border: 1px solid rgba(26,217,52,.15); }
+.lt .lt-journee-chiffres span { font-size: 11.5px; color: #9FD8AE; } .lt .lt-journee-chiffres b { font-size: 18px; color: #EAF7EE; }
+.lt .lt-journee-chiffres .net { border-color: #1AD934; box-shadow: 0 0 24px -10px #1AD934; } .lt .lt-journee-chiffres .net b { color: #7CF08B; }

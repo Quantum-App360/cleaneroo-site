@@ -148,6 +148,7 @@ export function enrichirConnecteLT(vue) {
   enrichirBiensLT(vue);
   if (/^#\/mes-demandes/.test(location.hash)) heroPrestations(vue).catch(() => {});
   relief(vue);
+  if (vue.querySelector("#ma-journee")) journeeCleaner(vue).catch(() => {});
   if (/^#\/compte\/particulier/.test(location.hash) || location.hash === "#/compte") coffreFiscal(vue).catch(() => {});
   if (vue.querySelector("[data-lt-connecte],[data-lt-connecte-attente]")) return;
   // Devenir Cleaner (page publique, côté Cleaner : sombre vert) : aperçu du futur espace sous l'en-tête
@@ -385,4 +386,45 @@ function relief(vue) {
     c.style.setProperty("--rx", `${((e.clientY - b.top) / b.height - .5) * -5}deg`); c.style.setProperty("--ry", `${((e.clientX - b.left) / b.width - .5) * 5}deg`);
     c.style.setProperty("--mx", `${e.clientX - b.left}px`); c.style.setProperty("--my", `${e.clientY - b.top}px`); c.classList.add("lt-releve"); });
   vue.addEventListener("pointerout", e => { const c = e.target.closest?.(SEL); if (c && !c.contains(e.relatedTarget)) { c.style.removeProperty("--rx"); c.style.removeProperty("--ry"); c.classList.remove("lt-releve"); } });
+}
+
+/* ---------------------------------------------------------------- Cleaner > Agenda : « Ma journée en un coup d'œil » (vue Jour)
+   Frise horaire 7 h – 21 h avec les vraies missions du jour (heure, durée, prestation), temps libres entre deux missions,
+   trait « maintenant » qui avance, et le bilan du jour : temps de travail, chiffre d'affaires, net estimé avec la vraie commission. */
+async function journeeCleaner(vue) {
+  const j = vue.querySelector("#ma-journee");
+  if (!j || j.querySelector("[data-lt-journee]")) return;
+  if (j.querySelector("[data-vue-journee].choisi")?.dataset.vueJournee !== "jour") return;
+  let porteur = j.parentElement; while (porteur && !porteur._missions) porteur = porteur.parentElement;
+  const toutes = porteur?._missions || [];
+  const titre = j.querySelector(".nav-journee b")?.textContent || "";
+  // Jour affiché : celui de la frise (décalage ‹ ›) — retrouvé d'après les missions listées, sinon aujourd'hui
+  const lignes = [...j.querySelectorAll(".ligne-journee")].length;
+  const auj = new Date(); auj.setHours(0, 0, 0, 0);
+  const memeJour = m => { const d = new Date(m.creneau); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const jours = [...new Set(toutes.filter(m => m.creneau && !["ANNULEE"].includes(m.statut)).map(memeJour))];
+  const cible = /aujourd|today|oggi|hoy/i.test(titre) ? auj.getTime() : (jours.find(t => toutes.filter(m => m.creneau && memeJour(m) === t).length === lignes) ?? auj.getTime());
+  const liste = toutes.filter(m => m.creneau && m.statut !== "ANNULEE" && memeJour(m) === cible).sort((a, b) => new Date(a.creneau) - new Date(b.creneau));
+  if (!liste.length) return;
+  const [{ monProfil }, R, { rubrique }] = await Promise.all([import("./donnees.js"), import("./regles.js"), import("./catalogue.js")]);
+  const p = await monProfil().catch(() => ({})) || {};
+  if (!j.isConnected || j.querySelector("[data-lt-journee]")) return;
+  const { proOffert } = await import("./formules-cleaneur.js");
+  const formule = p.role === "admin" || proOffert(p) || p.formule_cleaneur === "pro" ? "pro" : "gratuit", cp = p.code_postal || "";
+  const H0 = 7, H1 = 21, pos = d => Math.max(0, Math.min(100, ((d.getHours() + d.getMinutes() / 60) - H0) / (H1 - H0) * 100));
+  const travail = liste.reduce((t, m) => t + (Number(m.duree_min) || 0), 0), ca = liste.reduce((t, m) => t + (m.estimation_c || 0), 0);
+  const net = Math.max(0, R.revenuCleaneurC(ca, formule, true, cp));   // journée : commission seule (l'abonnement Pro est mensuel)
+  const blocs = liste.map((m, i) => { const d = new Date(m.creneau), f = new Date(d.getTime() + (m.duree_min || 60) * 6e4), r = rubrique(m.rubrique_id);
+    return `<div class="lt-frise-bloc" style="left:${pos(d)}%;width:${Math.max(3, pos(f) - pos(d))}%;--i:${i}" title="${esc(tr(r?.nom || ""))}"><b>${heureCourte(d)}</b><span>${esc(tr(r?.nom || ""))}</span></div>`; }).join("");
+  const libres = liste.slice(1).map((m, i) => { const fin = new Date(new Date(liste[i].creneau).getTime() + (liste[i].duree_min || 60) * 6e4), deb = new Date(m.creneau), min = Math.round((deb - fin) / 6e4);
+    return min > 0 ? `<div class="lt-frise-libre" style="left:${pos(fin)}%;width:${pos(deb) - pos(fin)}%"><span>${hm(min)}</span></div>` : ""; }).join("");
+  const graduations = Array.from({ length: H1 - H0 + 1 }, (_, k) => k % 2 ? "" : `<i style="left:${k / (H1 - H0) * 100}%"><span>${H0 + k} h</span></i>`).join("");
+  j.querySelector(".nav-journee")?.insertAdjacentHTML("afterend", `<div class="lt lt-cleaner lt-journee" data-lt-journee>
+    <div class="lt-frise">${graduations}${libres}${blocs}${cible === auj.getTime() ? `<div class="lt-frise-maintenant" data-maintenant></div>` : ""}</div>
+    <div class="lt-journee-chiffres">
+      <div><span>${tr("Missions")}</span><b>${liste.length}</b></div><div><span>${tr("Temps de travail")}</span><b>${hm(travail)}</b></div>
+      <div><span>${tr("Chiffre d'affaires")}</span><b>${eur(ca)}</b></div><div class="net"><span>${tr("Net estimé")} (${tr(formule === "pro" ? "Formule Pro" : "Formule Gratuit")}${formule === "pro" ? ", " + tr("hors abonnement") : ""})</span><b>${eur(net)}</b></div>
+    </div></div>`);
+  const trait = j.querySelector("[data-maintenant]");
+  if (trait) { const pas = () => { if (!trait.isConnected) return clearInterval(t); trait.style.left = `${pos(new Date())}%`; }; const t = setInterval(pas, 30000); pas(); }
 }

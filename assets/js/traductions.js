@@ -7229,4 +7229,6 @@ export const T = [
   ["Prestations éligibles", "Eligible services", "Servizi idonei", "Servicios elegibles"],
   ["Cleaneroo n'avance pas le crédit d'impôt : déclarez ces sommes, les impôts vous remboursent 50 % dans la limite du plafond légal.", "Cleaneroo does not advance the tax credit: declare these amounts and the tax office refunds 50% within the legal ceiling.", "Cleaneroo non anticipa il credito d'imposta: dichiara queste somme, il fisco ti rimborsa il 50% entro il tetto di legge.", "Cleaneroo no adelanta el crédito fiscal: declara estas cantidades y Hacienda te devuelve el 50 % dentro del límite legal."],
   ["Votre prochain ménage en deux minutes", "Your next cleaning in two minutes", "La tua prossima pulizia in due minuti", "Tu próxima limpieza en dos minutos"],
+  ["Net estimé", "Estimated net", "Netto stimato", "Neto estimado"],
+  ["hors abonnement", "excluding subscription", "escluso abbonamento", "sin la suscripción"],
 ];
