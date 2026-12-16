@@ -56,6 +56,7 @@ export function pageAccueilLT({ visiteur = true, fermees = false } = {}) {
           .map(([id, ic, nom]) => `<a href="#/reserver/${id}" class="alt-puce">${icone(ic)}<span>${tr(nom)}</span></a>`).join("")}</div>
         <div class="lt-ligne">
           <a class="lt-btn lt-btn-plein alt-grand" href="#/reserver">${tr("Voir mon prix en 30 secondes")}</a>
+          <button type="button" class="lt-btn lt-btn-verre alt-grand lt-voix-bouton" data-lt-voix>${icone("message")}${tr((window.SpeechRecognition || window.webkitSpeechRecognition) ? "Réserver à la voix" : "Réserver en une phrase")}</button>
           ${visiteur ? `<a class="lt-btn lt-btn-verre alt-grand" href="#/compte/creer">${icone("ajouter")}${tr("Créer mon espace")}</a>` : ""}
         </div>
         <div class="lt-ligne" style="gap:4px">
@@ -108,6 +109,8 @@ export function pageAccueilLT({ visiteur = true, fermees = false } = {}) {
 /** Branche l'accueil : cartes inclinables, carte 3D au défilement. */
 export function brancherAccueilLT(vue) {
   const racine = vue.querySelector(".accueil-lt"); if (!racine) return;
+  // Réserver en une phrase, à la voix ou au clavier (voix-lt.js)
+  if (racine.querySelector("[data-lt-voix]")) import("./voix-lt.js").then(m => m.brancherPhrase(racine)).catch(() => {});
   chargerFeuilleLT();
   racine.querySelectorAll("[data-inclinable]").forEach(c => {
     c.onpointermove = e => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;

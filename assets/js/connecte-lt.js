@@ -77,6 +77,7 @@ async function cockpitClient(ancre, espace) {
         <div class="lt-ligne" style="justify-content:space-between;margin-top:16px"><span class="lt-petit">${tr("Interventions sur 6 mois")}</span><span class="lt-petit">${parMois.reduce((a, b) => a + b, 0)}</span></div>
         <div class="lt-barres lt-connecte-barres">${parMois.map((n, i) => `<i class="${i === 5 ? "fort" : ""}" style="--h:${Math.max(4, Math.round(n / max * 100))}%;--i:${i}" title="${n}"></i>`).join("")}</div>
         <div class="lt-connecte-mois">${mois.map(m => `<span>${esc(m.toLocaleDateString(loc(), { month: "short" }).replace(".", ""))}</span>`).join("")}</div>
+        <button type="button" class="lt-btn lt-btn-verre lt-voix-bouton" data-lt-voix style="margin-top:14px">${icone("message")} ${tr((window.SpeechRecognition || window.webkitSpeechRecognition) ? "Réserver à la voix" : "Réserver en une phrase")}</button>
         <div class="lt-connecte-garanties">${[["bouclier-coche", "Cleaners vérifiés"], ["appareil-photo", "Compte rendu photo"], ["cadenas", "Paiement après validation"]]
           .map(([ic, t]) => `<span>${icone(ic)}${tr(t)}</span>`).join("")}</div>
       </div>
@@ -84,6 +85,7 @@ async function cockpitClient(ancre, espace) {
   ancre.insertAdjacentHTML("afterend", html);
   const bloc = ancre.nextElementSibling;
   rebours(bloc.querySelector("[data-rebours]"), d?.creneau);
+  import("./voix-lt.js").then(m => m.brancherPhrase(bloc)).catch(() => {});
   // Compteurs qui montent
   bloc.querySelectorAll("[data-compte]").forEach(b => { const fin = Number(b.dataset.compte); if (!b.dataset.compte) return; let k = 0;
     const t0 = performance.now(), pas = t => { k = Math.min(1, (t - t0) / 700); b.textContent = Math.round(fin * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(pas); }; requestAnimationFrame(pas); });
