@@ -135,3 +135,40 @@ export function brancherAccueilLT(vue) {
   // La carte s'arrête quand on quitte la page
   addEventListener("hashchange", () => { io.disconnect(); carte?.detruire?.(); }, { once: true });
 }
+
+/* ---------------------------------------------------------------- Espace Particulier enrichi (nouveau design, 16/12/2026)
+ * Ajoute sur la page d'arrivée et d'inscription : halos animés en fond, un écran « Suivi en direct » vivant (exemple : carte, trajet,
+ * Cleaner qui avance, étapes), une bordure lumineuse autour du formulaire et une bande de garanties sous le formulaire.
+ * Rien n'est retiré de la page ; seulement quand le nouveau design est allumé. */
+export function enrichirEspaceLT(vue) {
+  const page = vue.querySelector(".accueil-inscription:not(.inscription-pro)");
+  if (!page || page.dataset.lt) return;
+  page.dataset.lt = "1";
+  chargerFeuilleLT();
+  page.insertAdjacentHTML("afterbegin", `<div class="lt-ins-aurore" aria-hidden="true"><i></i><i></i><i></i></div>`);
+  const pres = page.querySelector(".ins-presentation .vitrine-espace");
+  pres?.insertAdjacentHTML("beforeend", `<div class="lt lt-ins-direct" aria-label="${tr("Suivi en direct")} (${tr("Exemple")})">
+    <div class="lt-carte lt-aura lt-ins-ecran">
+      <div class="lt-ligne" style="justify-content:space-between"><span class="lt-sur">${tr("Suivi en direct")}</span><span class="lt-pastille" style="font-size:11px;padding:4px 10px">${tr("Exemple")}</span></div>
+      <div class="lt-ins-plan">
+        <div class="lt-ins-scene"><svg viewBox="0 0 300 130" aria-hidden="true"><path class="lt-ins-route" d="M20 110 C 70 110, 80 60, 130 62 S 210 30, 270 28"></path></svg>
+        <span class="lt-ins-moi" style="left:270px;top:28px">${icone("logement")}</span>
+        <span class="lt-ins-cleaner"></span></div>
+      </div>
+      <div class="lt-ligne" style="justify-content:space-between;margin-top:12px"><div><b style="display:block">${tr("Cleaner en route")}</b><span class="lt-petit">${tr("Arrivée dans 12 min")}</span></div>
+        <div class="lt-anneau" style="--p:72;width:62px;height:62px;font-size:14px">72 %</div></div>
+      <div class="lt-etapes" style="--n:4;margin-top:12px"><div class="lt-etape faite"><i></i><span>${tr("Réservé")}</span></div><div class="lt-etape faite"><i></i><span>${tr("Confirmé")}</span></div>
+        <div class="lt-etape en-cours"><i></i><span>${tr("En route")}</span></div><div class="lt-etape"><i></i><span>${tr("Terminé")}</span></div></div>
+      <p class="lt-petit" style="margin:10px 0 0">${tr("Compte rendu photo de chaque pièce, à la fin.")}</p>
+    </div></div>`);
+  const form = page.querySelector(".ins-formulaire");
+  form?.classList.add("lt-ins-form");
+  form?.insertAdjacentHTML("beforeend", `<div class="lt-ins-garanties">${[["cadenas", "Paiement sécurisé par Stripe"], ["bouclier-coche", "Cleaners vérifiés"], ["credit-impot", "Crédit d'impôt selon éligibilité"]]
+    .map(([ic, t]) => `<span>${icone(ic)}${tr(t)}</span>`).join("")}</div>`);
+  // Cartes des avantages : légère inclinaison au survol
+  page.querySelectorAll(".vitrine-point").forEach(c => {
+    c.onpointermove = e => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      c.style.transform = `perspective(700px) rotateY(${(x - .5) * 8}deg) rotateX(${(.5 - y) * 8}deg) translateY(-3px)`; };
+    c.onpointerleave = () => { c.style.transform = ""; };
+  });
+}

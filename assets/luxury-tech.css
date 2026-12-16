@@ -300,3 +300,39 @@ body.lt-site .accueil-inscription:not(.inscription-pro) .ins-formulaire form.car
 body.lt-site .accueil-inscription:not(.inscription-pro) .ins-formulaire-titre b { color: #fff; }
 body.lt-site .accueil-inscription:not(.inscription-pro) .bouton-google { background: #fff !important; color: #1F2A30 !important; }
 @media (max-width: 760px) { body.lt-site .accueil-inscription:not(.inscription-pro) .ins-presentation::before { background: linear-gradient(180deg, rgba(4,16,26,.95), rgba(4,16,26,.8)); } }
+
+/* Espace Particulier enrichi (enrichirEspaceLT) */
+body.lt-site .accueil-inscription:not(.inscription-pro) { position: relative; }
+body.lt-site #vue:has(.accueil-inscription:not(.inscription-pro)) { overflow-x: clip; }
+body.lt-site .lt-ins-aurore { position: absolute; inset: -40px 0; pointer-events: none; z-index: -1; overflow: hidden; }
+body.lt-site .lt-ins-aurore i { position: absolute; width: 46vw; height: 46vw; max-width: 640px; max-height: 640px; border-radius: 50%; filter: blur(70px); opacity: .45; animation: alt-derive 18s ease-in-out infinite alternate; }
+body.lt-site .lt-ins-aurore i:nth-child(1) { left: 0; top: -10%; background: radial-gradient(circle, rgba(5,150,196,.7), transparent 65%); }
+body.lt-site .lt-ins-aurore i:nth-child(2) { right: 0; top: 20%; background: radial-gradient(circle, rgba(13,200,141,.5), transparent 65%); animation-duration: 23s; }
+body.lt-site .lt-ins-aurore i:nth-child(3) { left: 35%; bottom: -20%; background: radial-gradient(circle, rgba(250,140,102,.25), transparent 65%); animation-duration: 27s; }
+@keyframes alt-derive { from { transform: translate(0, 0) scale(1); } to { transform: translate(6%, 8%) scale(1.15); } }
+body.lt-site .accueil-inscription:not(.inscription-pro) .titre-vitrine { font-size: clamp(30px, 3.2vw, 48px); line-height: 1.04; }
+body.lt-site .accueil-inscription:not(.inscription-pro) .vitrine-point .tuile-ico { box-shadow: 0 0 26px -6px currentColor; }
+body.lt-site .lt-ins-direct { background: none; margin-top: 16px; max-width: 640px; }
+body.lt-site .lt-ins-ecran { background: rgba(4,16,26,.82); border-radius: 22px; padding: 16px; }
+body.lt-site .lt-ins-plan { position: relative; height: 130px; margin-top: 12px; border-radius: 16px; overflow: hidden; background: #071A26;
+  background-image: linear-gradient(rgba(4,190,229,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(4,190,229,.12) 1px, transparent 1px); background-size: 22px 22px; border: 1px solid rgba(4,190,229,.25); }
+body.lt-site .lt-ins-scene { position: absolute; left: 50%; top: 0; width: 300px; height: 130px; margin-left: -150px; }
+body.lt-site .lt-ins-scene svg { position: absolute; inset: 0; width: 300px; height: 130px; overflow: visible; }
+body.lt-site .lt-ins-route { fill: none; stroke: #04BEE5; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 8 7; filter: drop-shadow(0 0 6px #04BEE5); animation: lt-ins-tirets 1.2s linear infinite; }
+@keyframes lt-ins-tirets { to { stroke-dashoffset: -30; } }
+body.lt-site .lt-ins-moi { position: absolute; transform: translate(-50%, -50%); width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; color: #03202A;
+  background: linear-gradient(110deg,#04BEE5,#0DC88D); box-shadow: 0 0 22px rgba(4,190,229,.8); }
+body.lt-site .lt-ins-moi .ico { width: 20px; height: 20px; }
+body.lt-site .lt-ins-cleaner { position: absolute; left: 0; top: 0; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(26,217,52,.55), 0 0 20px #1AD934;
+  offset-path: path("M20 110 C 70 110, 80 60, 130 62 S 210 30, 270 28"); offset-rotate: 0deg; animation: lt-ins-trajet 7s cubic-bezier(.45,.05,.55,.95) infinite; }
+@keyframes lt-ins-trajet { 0% { offset-distance: 0%; } 85%, 100% { offset-distance: 100%; } }
+body.lt-site .lt-ins-form { position: relative; isolation: isolate; }
+body.lt-site .lt-ins-form::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none; z-index: 2;
+  background: conic-gradient(from var(--lt-angle, 0deg), transparent 0 55%, #04BEE5 72%, #0DC88D 84%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: lt-aura 6s linear infinite; }
+@property --lt-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes lt-aura { to { --lt-angle: 360deg; } }
+body.lt-site .lt-ins-garanties { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.1); font-size: 12.5px; color: #B7D3DD; }
+body.lt-site .lt-ins-garanties span { display: inline-flex; align-items: center; gap: 6px; }
+body.lt-site .lt-ins-garanties .ico { width: 18px; height: 18px; color: #7FE3C8; }
+@media (prefers-reduced-motion: reduce) { body.lt-site .lt-ins-aurore i, body.lt-site .lt-ins-route, body.lt-site .lt-ins-cleaner, body.lt-site .lt-ins-form::after { animation: none; } body.lt-site .lt-ins-cleaner { offset-distance: 60%; } }

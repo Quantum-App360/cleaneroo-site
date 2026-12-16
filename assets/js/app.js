@@ -31,7 +31,7 @@ import { blocPaiement } from "./paiement.js";
 import { CONDITIONS, CONFIDENTIALITE, MENTIONS, texteLegal, GESTION_AVIS } from "./legal.js";
 import { pageQuiSommesNous } from "./qui-sommes-nous.js";
 import { pageDesignSystem, brancherDesignSystem } from "./design-system.js";
-import { pageAccueilLT, brancherAccueilLT, chargerFeuilleLT } from "./accueil-lt.js";   // refonte Luxury Tech, phase 3 (16/12/2026)
+import { pageAccueilLT, brancherAccueilLT, chargerFeuilleLT, enrichirEspaceLT } from "./accueil-lt.js";   // refonte Luxury Tech, phase 3 (16/12/2026)
 import { transitionVitre } from "./vitre.js";
 import { compterPage } from "./compteur.js";
 import { suivreEnDirect, demoSuivi } from "./suivi-live.js";
@@ -823,7 +823,12 @@ async function afficherPage() {
   }
   try { document.body.classList.toggle("visiteur", !localStorage.getItem("cleaneroo-moi")); } catch { /* rien */ }
   // Nouveau design (refonte Luxury Tech) : en-tête, barre des espaces et bandeau de lancement restylés seulement quand il est allumé.
-  document.body.classList.toggle("lt-site", designActif()); if (designActif()) chargerFeuilleLT();   // barre du bas « Je m'inscris » (01/12/2026)
+  document.body.classList.toggle("lt-site", designActif()); if (designActif()) chargerFeuilleLT();
+  // Espaces enrichis (nouveau design) : ajoutés dès que la page d'un espace apparaît (construite par compte.js).
+  if (designActif() && !window.__ltObservateur) {
+    const v = document.getElementById("vue");
+    window.__ltObservateur = new MutationObserver(() => enrichirEspaceLT(v)); window.__ltObservateur.observe(v, { childList: true, subtree: true });
+  }   // barre du bas « Je m'inscris » (01/12/2026)
   document.body.classList.toggle("sans-rappel", route === "sans-siret" || route === "reserver" || route === "estimer" || route === "messages" || (route === "devenir-cleaneur" && (param === "inscription" || param === "cesu")) || route === "emploi-cesu" || route === "emploi-tese" || route === "outre-mer");
   // Pages d'inscription et de connexion (06/12/2026) : pas de barre « Être rappelé » en bas du téléphone, qui gênait la saisie ;
   // le bouton reste dans la barre du haut (icône téléphone sur mobile, bouton sur ordinateur).

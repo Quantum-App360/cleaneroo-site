@@ -7124,4 +7124,9 @@ export const T = [
   ["Touchez un territoire pour le découvrir.", "Tap a territory to discover it.", "Tocca un territorio per scoprirlo.", "Toca un territorio para descubrirlo."],
   ["Canapés et textiles", "Sofas and textiles", "Divani e tessili", "Sofás y textiles"],
   ["Vitres et vitrines", "Windows and shop fronts", "Vetri e vetrine", "Cristales y escaparates"],
+  ["Cleaner en route", "Cleaner on the way", "Cleaner in arrivo", "Cleaner en camino"],
+  ["Arrivée dans 12 min", "Arriving in 12 min", "Arrivo tra 12 min", "Llegada en 12 min"],
+  ["Réservé", "Booked", "Prenotato", "Reservado"],
+  ["Compte rendu photo de chaque pièce, à la fin.", "Photo report of every room at the end.", "Resoconto fotografico di ogni stanza, alla fine.", "Informe fotográfico de cada habitación, al final."],
+  ["Votre espace, prêt en 1 minute", "Your space, ready in 1 minute", "Il tuo spazio, pronto in 1 minuto", "Tu espacio, listo en 1 minuto"],
 ];
