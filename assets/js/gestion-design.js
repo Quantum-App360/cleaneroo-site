@@ -66,7 +66,7 @@ function page() {
       <div class="lt-pile" style="gap:6px;max-width:640px"><span class="lt-sur">Interrupteur du nouveau design</span>
         <div class="lt-titre-3" data-etat-design></div>
         <p class="lt-texte" style="font-size:14px">Aperçu : vous seul voyez le nouveau design, sur cet appareil. Pour tous : chaque visiteur le voit ; on peut l'éteindre à tout moment, l'ancien style revient aussitôt. Espaces déjà refaits : page d'accueil.</p></div>
-      <div class="lt-ligne"><a class="lt-btn lt-btn-plein" href="/#/" target="_blank" rel="noopener" data-apercu-on>${icone("instantane")}Voir le site en aperçu</a>
+      <div class="lt-ligne"><a class="lt-btn lt-btn-plein" href="/#/vitrine" target="_blank" rel="noopener" data-apercu-on>${icone("instantane")}Voir le site en aperçu</a>
         <button type="button" class="lt-btn lt-btn-verre" data-apercu-off>Arrêter l'aperçu</button>
         <button type="button" class="lt-btn lt-btn-verre" data-pour-tous></button></div>
     </div>
