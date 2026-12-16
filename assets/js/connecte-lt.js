@@ -146,6 +146,9 @@ async function cockpitCleaner(ancre, visiteur = false) {
 /** Appelée à chaque changement de #vue (app.js) : ajoute le cockpit une seule fois par page. */
 export function enrichirConnecteLT(vue) {
   enrichirBiensLT(vue);
+  if (/^#\/mes-demandes/.test(location.hash)) heroPrestations(vue).catch(() => {});
+  relief(vue);
+  if (/^#\/compte\/particulier/.test(location.hash) || location.hash === "#/compte") coffreFiscal(vue).catch(() => {});
   if (vue.querySelector("[data-lt-connecte],[data-lt-connecte-attente]")) return;
   // Devenir Cleaner (page publique, côté Cleaner : sombre vert) : aperçu du futur espace sous l'en-tête
   const dv = vue.querySelector("section.heros-cleaner");
@@ -293,4 +296,93 @@ function enrichirBiensLT(vue) {
       if (sc.ar) { const b = bloc.querySelector("[data-lt-ar]"); b.hidden = false; b.onclick = () => sc.lancerAR().catch(() => { b.textContent = tr("Réalité augmentée indisponible"); b.disabled = true; }); }
     };
   });
+}
+
+/* ---------------------------------------------------------------- Particulier > Mes factures : coffre-fort fiscal de l'année
+   Chiffres de la VRAIE attestation fiscale (fonction attestation_fiscale de la base, la même que le PDF) : sommes éligibles
+   (case 7DB), crédit d'impôt estimé (50 %, plafond légal de regles.js), jauge du plafond, dépenses éligibles par mois.
+   Cleaneroo n'avance pas le crédit d'impôt : c'est rappelé. Rien n'est affiché s'il n'y a aucune prestation cette année. */
+async function coffreFiscal(vue) {
+  const h2 = [...vue.querySelectorAll("h2.titre-section")].find(h => /factures|invoices|fatture|facturas/i.test(h.textContent));
+  if (!h2 || h2.previousElementSibling?.matches?.("[data-lt-coffre]") || h2.dataset.ltCoffre) return;
+  h2.dataset.ltCoffre = "1";
+  const [{ supabase }, R] = await Promise.all([import("./donnees.js"), import("./regles.js")]);
+  const annee = new Date().getFullYear();
+  const { data: a } = await supabase.rpc("attestation_fiscale", { p_annee: annee, p_mois: null }).then(x => x, () => ({ data: null }));
+  const lignes = (a?.lignes || []).filter(l => l.eligible);
+  if (!h2.isConnected || !lignes.length) return;
+  const eligibleC = lignes.reduce((t, l) => t + (Number(l.montant_c) || 0), 0), plafond = R.REGLES.CREDIT_IMPOT_PLAFOND_C, pct = R.REGLES.CREDIT_IMPOT_PCT;
+  const creditC = Math.round(Math.min(eligibleC, plafond) * pct / 100), part = Math.min(100, Math.round(eligibleC / plafond * 100));
+  const parMois = Array.from({ length: 12 }, (_, m) => lignes.filter(l => new Date(l.date_prestation || l.date).getMonth() === m).reduce((t, l) => t + (Number(l.montant_c) || 0), 0));
+  const max = Math.max(1, ...parMois), moisCourant = new Date().getMonth();
+  h2.insertAdjacentHTML("beforebegin", `<div class="lt lt-coffre" data-lt-coffre>
+    <div class="lt-ligne" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><span class="lt-sur">${tr("Coffre-fort fiscal")} ${annee}</span><span class="lt-pastille" style="font-size:11px">${icone("cadenas")} ${tr("Données de votre attestation officielle")}</span></div>
+    <div class="lt-coffre-grille">
+      <div class="lt-anneau lt-coffre-anneau" style="--p:${part}"><div><b>${eur(creditC)}</b><span>${tr("crédit d'impôt estimé")}</span></div></div>
+      <div class="lt-coffre-chiffres">
+        <div><span class="lt-petit">${tr("À déclarer (case 7DB)")}</span><b>${eur(eligibleC)}</b></div>
+        <div><span class="lt-petit">${tr("Plafond annuel utilisé")}</span><b>${part} %</b></div>
+        <div><span class="lt-petit">${tr("Prestations éligibles")}</span><b>${lignes.length}</b></div>
+      </div>
+      <div class="lt-coffre-mois"><div class="lt-barres">${parMois.map((c, m) => `<i class="${m === moisCourant ? "fort" : ""}" style="--h:${Math.max(3, Math.round(c / max * 100))}%;--i:${m}" title="${eur(c)}"></i>`).join("")}</div>
+        <div class="lt-connecte-mois">${parMois.map((_, m) => `<span>${esc(new Date(annee, m, 1).toLocaleDateString(loc(), { month: "narrow" }))}</span>`).join("")}</div></div>
+    </div>
+    <div class="lt-ligne" style="gap:10px;flex-wrap:wrap;margin-top:14px"><button type="button" class="lt-btn lt-btn-plein" data-attestation="${annee}">${icone("document")} ${tr("Attestation annuelle")} ${annee} (PDF)</button>
+      <span class="lt-petit">${tr("Cleaneroo n'avance pas le crédit d'impôt : déclarez ces sommes, les impôts vous remboursent 50 % dans la limite du plafond légal.")}</span></div></div>`);
+  const { brancherAttestations } = await import("./attestations.js");
+  brancherAttestations(h2.previousElementSibling);
+}
+
+/* ---------------------------------------------------------------- Mes prestations : bandeau « Prochaine intervention » (effet waouh, vraies données)
+   Anneau géant qui se remplit du jour de la réservation jusqu'au passage, compte à rebours, statut qui pulse, quartier 3D (illustration). */
+async function heroPrestations(vue) {
+  const onglets = vue.querySelector(".onglets-demandes");
+  if (!onglets || vue.querySelector("[data-lt-hero-presta]") || onglets.dataset.ltHero) return;
+  onglets.dataset.ltHero = "1";
+  const [{ demandesDuCompte }, { rubrique }, { prochaine }] = await Promise.all([import("./donnees.js"), import("./catalogue.js"), import("./tableau.js")]);
+  const demandes = await demandesDuCompte().catch(() => []);
+  if (!onglets.isConnected) return;
+  const d = prochaine(demandes), r = d && rubrique(d.rubrique_id), rang = d ? RANG[d.statut] ?? 0 : -1;
+  const faites = demandes.filter(x => x.statut === "TERMINEE"), aVenir = demandes.filter(x => !FINIES.includes(x.statut)).length;
+  const heures = faites.reduce((t, x) => t + (Number(x.duree_min) || 0), 0);
+  const C = 2 * Math.PI * 92;
+  onglets.insertAdjacentHTML("beforebegin", `<div class="lt lt-presta-hero" data-lt-hero-presta>
+    <div class="lt-presta-hero-fond" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="lt-presta-hero-texte">
+      <span class="lt-sur">${tr(d ? "Prochaine intervention" : "Aucune intervention prévue")}</span>
+      ${d ? `<h2>${esc(r ? tr(r.nom) : "")}</h2>
+        <p>${d.creneau ? esc(new Date(d.creneau).toLocaleDateString(loc(), { weekday: "long", day: "numeric", month: "long" })) + " · " + esc(heureCourte(new Date(d.creneau))) : tr("Date à fixer")}${d.ville ? " · " + esc(d.ville) : ""}</p>
+        <span class="lt-presta-statut"><i></i>${tr(ETAPES[Math.max(0, rang)])}</span>
+        ${d.reference && d.jeton ? `<a class="lt-btn lt-btn-plein" href="#/demande/${esc(d.reference)}/${esc(d.jeton)}">${icone("position")} ${tr("Suivre en direct")}</a>` : ""}`
+      : `<h2>${tr("Votre prochain ménage en deux minutes")}</h2><p>${tr("Le prix s'affiche tout de suite, avant de réserver.")}</p>
+        <div class="lt-ligne" style="gap:10px;flex-wrap:wrap"><a class="lt-btn lt-btn-plein" href="#/reserver">${icone("ajouter")} ${tr("Préparer une réservation")}</a>${(await import("./voix-lt.js")).boutonPhrase()}</div>`}
+      <div class="lt-presta-compteurs">${[[aVenir, "À venir"], [faites.length, "Réalisées"], [heures ? hm(heures) : "0 h", "De ménage fait"]].map(([v, n]) => `<div><b>${esc(v)}</b><span>${tr(n)}</span></div>`).join("")}</div>
+    </div>
+    ${d && d.creneau ? `<div class="lt-presta-anneau"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="ltg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0596C4"/><stop offset=".55" stop-color="#04BEE5"/><stop offset="1" stop-color="#0DC88D"/></linearGradient></defs>
+        <circle cx="100" cy="100" r="92" class="fond"/><circle cx="100" cy="100" r="92" class="plein" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-anneau/><circle cx="100" cy="100" r="74" class="interieur"/></svg>
+        <div class="lt-presta-anneau-texte"><span class="lt-petit">${tr("Début dans")}</span><div class="lt-rebours" data-rebours-hero></div></div></div>` : ""}
+    <div class="lt-presta-3d lt-scene-3d" data-quartier-hero></div></div>`);
+  const hero = onglets.previousElementSibling;
+  import("./voix-lt.js").then(m => m.brancherPhrase(hero)).catch(() => {});
+  if (d?.creneau) {
+    rebours(hero.querySelector("[data-rebours-hero]"), d.creneau);
+    const debut = new Date(d.cree_le || Date.now() - 864e5).getTime(), fin = new Date(d.creneau).getTime();
+    const k = Math.min(1, Math.max(0.02, (Date.now() - debut) / Math.max(1, fin - debut)));
+    requestAnimationFrame(() => setTimeout(() => { const c = hero.querySelector("[data-anneau]"); if (c) c.style.strokeDashoffset = String(C * (1 - k)); }, 150));
+  }
+  quartier(hero.querySelector("[data-quartier-hero]"), { etiquetteMoi: tr("Chez vous"), reperes: [], cible: [0, 0, 0], camera: [7, 9, 10] });
+  // Relief 3D qui suit la souris
+  hero.addEventListener("pointermove", e => { const b = hero.getBoundingClientRect(); hero.style.setProperty("--rx", `${((e.clientY - b.top) / b.height - .5) * -4}deg`); hero.style.setProperty("--ry", `${((e.clientX - b.left) / b.width - .5) * 6}deg`); });
+  hero.addEventListener("pointerleave", () => { hero.style.setProperty("--rx", "0deg"); hero.style.setProperty("--ry", "0deg"); });
+}
+
+/** Relief 3D léger qui suit la souris sur les cartes cliquables des espaces (ordinateur seulement, animations réduites respectées). */
+function relief(vue) {
+  if (vue.dataset.ltRelief || !matchMedia("(hover: hover) and (pointer: fine)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  vue.dataset.ltRelief = "1";
+  const SEL = "a.carte, .ligne-compte, .tuile-tdb, .lt-connecte-tuile, .vitrine-point";
+  vue.addEventListener("pointermove", e => { const c = e.target.closest?.(SEL); if (!c) return; const b = c.getBoundingClientRect();
+    c.style.setProperty("--rx", `${((e.clientY - b.top) / b.height - .5) * -5}deg`); c.style.setProperty("--ry", `${((e.clientX - b.left) / b.width - .5) * 5}deg`);
+    c.style.setProperty("--mx", `${e.clientX - b.left}px`); c.style.setProperty("--my", `${e.clientY - b.top}px`); c.classList.add("lt-releve"); });
+  vue.addEventListener("pointerout", e => { const c = e.target.closest?.(SEL); if (c && !c.contains(e.relatedTarget)) { c.style.removeProperty("--rx"); c.style.removeProperty("--ry"); c.classList.remove("lt-releve"); } });
 }

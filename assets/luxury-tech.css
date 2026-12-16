@@ -566,3 +566,97 @@ body.lt-site .lt-btn-jumeau.actif { background: linear-gradient(110deg,#0596C4,#
 .lt .lt-voix-compris span::first-letter { text-transform: uppercase; }
 .lt .lt-voix-compris em { font-style: normal; font-size: 13px; color: var(--lt-doux); width: 100%; }
 @media (prefers-reduced-motion: reduce) { .lt .lt-voix-micro.ecoute span, .lt .lt-voix-boite::after { animation: none; } }
+/* Mes factures : coffre-fort fiscal */
+.lt.lt-coffre { background: var(--lt-verre-plein); border-radius: 26px; padding: 18px; margin: 18px 0; border: 1px solid rgba(13,200,141,.3); box-shadow: 0 30px 60px -40px rgba(11,47,51,.45); position: relative; isolation: isolate; }
+.lt.lt-coffre::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none; background: conic-gradient(from var(--lt-angle, 0deg), transparent 0 60%, #0DC88D 76%, #F5C451 88%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: lt-aura 7s linear infinite; }
+.lt .lt-coffre-grille { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.3fr); gap: 20px; align-items: center; margin-top: 14px; }
+@media (max-width: 800px) { .lt .lt-coffre-grille { grid-template-columns: 1fr; justify-items: center; } }
+.lt .lt-coffre-anneau { width: 170px; height: 170px; --lt-a2: #0DC88D; }
+.lt .lt-coffre-anneau > div { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.lt .lt-coffre-anneau b { font-size: 26px; font-weight: 800; color: #24735A; } .lt .lt-coffre-anneau span { font-size: 11.5px; color: var(--lt-doux); max-width: 110px; }
+.lt .lt-coffre-chiffres { display: grid; gap: 10px; width: 100%; } .lt .lt-coffre-chiffres > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--lt-trait); }
+.lt .lt-coffre-chiffres b { font-size: 18px; } .lt .lt-coffre-mois { width: 100%; } .lt .lt-coffre-mois .lt-barres { height: 110px; }
+
+/* ================================================================ AMBIANCE FUTURISTE de tous les onglets des espaces connectés
+   Client : clair (aurores bleu-vert, grille holographique). Cleaner : sombre vert. Couches fixes derrière le contenu, sans clic. */
+body.lt-site.espace-app { background: #F2F8F8; }
+body.lt-site.espace-app.mode-cleaneur { background: #050D0A; }
+body.lt-site.espace-app #vue { position: relative; isolation: isolate; background: none !important; }
+body.lt-site.espace-app #vue::before, body.lt-site.espace-app #vue::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1; }
+body.lt-site.espace-app:not(.mode-cleaneur) #vue::before {
+  background: radial-gradient(38vw 30vw at 12% 8%, rgba(4,190,229,.20), transparent 70%), radial-gradient(34vw 28vw at 92% 22%, rgba(13,200,141,.16), transparent 70%),
+    radial-gradient(40vw 30vw at 70% 100%, rgba(5,150,196,.14), transparent 70%), radial-gradient(26vw 20vw at 30% 70%, rgba(250,140,102,.07), transparent 70%);
+  background-size: 140% 140%; animation: lt-aurore 26s ease-in-out infinite alternate; }
+body.lt-site.espace-app.mode-cleaneur #vue::before {
+  background: radial-gradient(38vw 30vw at 12% 8%, rgba(26,217,52,.16), transparent 70%), radial-gradient(34vw 28vw at 92% 22%, rgba(124,240,139,.10), transparent 70%), radial-gradient(40vw 30vw at 70% 100%, rgba(18,184,42,.12), transparent 70%);
+  background-size: 140% 140%; animation: lt-aurore 26s ease-in-out infinite alternate; }
+body.lt-site.espace-app #vue::after { top: 45%; transform: perspective(600px) rotateX(62deg); transform-origin: 50% 0; opacity: .55;
+  background-image: linear-gradient(rgba(5,150,196,.22) 1px, transparent 1px), linear-gradient(90deg, rgba(5,150,196,.22) 1px, transparent 1px); background-size: 56px 56px;
+  -webkit-mask: linear-gradient(to bottom, transparent, #000 35%, #000 70%, transparent); mask: linear-gradient(to bottom, transparent, #000 35%, #000 70%, transparent); animation: lt-grille 9s linear infinite; }
+body.lt-site.espace-app.mode-cleaneur #vue::after { background-image: linear-gradient(rgba(26,217,52,.18) 1px, transparent 1px), linear-gradient(90deg, rgba(26,217,52,.18) 1px, transparent 1px); }
+@keyframes lt-aurore { 0% { background-position: 0% 0%; } 50% { background-position: 60% 40%; } 100% { background-position: 100% 100%; } }
+@keyframes lt-grille { to { background-position: 0 56px; } }
+/* Titres lumineux */
+body.lt-site.espace-app #vue :is(h1, .titre-page) { background: linear-gradient(100deg, #0B2F33 0%, #0596C4 35%, #04BEE5 50%, #0DC88D 65%, #0B2F33 100%); background-size: 220% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: lt-titre 8s ease-in-out infinite; letter-spacing: -.03em; }
+body.lt-site.espace-app.mode-cleaneur #vue :is(h1, .titre-page) { background-image: linear-gradient(100deg, #EAF7EE 0%, #7CF08B 40%, #1AD934 55%, #EAF7EE 100%); }
+@keyframes lt-titre { 0%, 100% { background-position: 0% 0; } 50% { background-position: 100% 0; } }
+body.lt-site.espace-app #vue .trait-corail { width: 120px; height: 4px; background: linear-gradient(90deg, #FA8C66, #04BEE5, #0DC88D); box-shadow: 0 0 16px rgba(4,190,229,.6); }
+/* Cartes en verre */
+body.lt-site.espace-app:not(.mode-cleaneur) #vue :is(.carte, .onglets-demandes, .onglets-biens, .table-demandes) { background: rgba(255,255,255,.74); -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgba(255,255,255,.9); box-shadow: 0 24px 50px -32px rgba(11,47,51,.45), inset 0 1px 0 #fff; }
+body.lt-site.espace-app #vue :is(a.carte, .ligne-compte, .tuile-tdb, .lt-connecte-tuile, .vitrine-point) { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .25s var(--lt-courbe, ease), box-shadow .25s; }
+body.lt-site.espace-app:not(.mode-cleaneur) #vue .lt-releve { box-shadow: 0 30px 50px -28px rgba(11,47,51,.5), 0 0 0 2px rgba(4,190,229,.35), 0 0 40px -12px rgba(4,190,229,.7) !important;
+  background-image: radial-gradient(260px circle at var(--mx) var(--my), rgba(4,190,229,.12), transparent 60%) !important; }
+body.lt-site.espace-app.mode-cleaneur #vue .lt-releve { box-shadow: 0 30px 50px -28px rgba(0,0,0,.8), 0 0 0 2px rgba(26,217,52,.4), 0 0 40px -12px rgba(26,217,52,.7) !important; }
+/* Onglets en pilules lumineuses */
+body.lt-site.espace-app #vue :is(.onglets-demandes, .onglets-biens) button.actif, body.lt-site.espace-app #vue :is(.onglets-demandes, .onglets-biens) a.actif {
+  background: linear-gradient(110deg,#0596C4,#04BEE5 50%,#0DC88D) !important; color: #03202A !important; box-shadow: 0 12px 28px -12px rgba(4,190,229,.9); }
+/* Tableau des prestations : lignes en cartes de verre flottantes */
+body.lt-site.espace-app #vue .table-demandes { border-collapse: separate; border-spacing: 0 8px; background: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.lt-site.espace-app #vue .table-demandes thead th { background: none; border: 0; }
+body.lt-site.espace-app:not(.mode-cleaneur) #vue .table-demandes tbody td { background: rgba(255,255,255,.86) !important; border: 0 !important; box-shadow: none; }
+body.lt-site.espace-app #vue .table-demandes tbody td:first-child { border-radius: 16px 0 0 16px; } body.lt-site.espace-app #vue .table-demandes tbody td:last-child { border-radius: 0 16px 16px 0; }
+body.lt-site.espace-app #vue .table-demandes tbody tr { transition: transform .25s var(--lt-courbe, ease), filter .25s; filter: drop-shadow(0 10px 18px rgba(11,47,51,.08)); }
+body.lt-site.espace-app #vue .table-demandes tbody tr:hover { transform: translateY(-2px) scale(1.005); filter: drop-shadow(0 18px 26px rgba(4,190,229,.25)); }
+body.lt-site.espace-app:not(.mode-cleaneur) #vue .table-demandes tr.choisie td { background: rgba(225,246,250,.95) !important; }
+/* Détail : billet holographique, frise parcourue par une impulsion */
+body.lt-site.espace-app #vue .detail-demande { overflow: hidden; }
+body.lt-site.espace-app #vue .detail-demande::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: linear-gradient(90deg, #0596C4, #04BEE5, #0DC88D, #F5C451, #04BEE5); background-size: 300% 100%; animation: lt-reflet 6s linear infinite; }
+body.lt-site .etapes-demande li.fait::after { background: linear-gradient(180deg, #04BEE5, #0DC88D, #04BEE5) !important; background-size: 100% 300% !important; animation: lt-impulsion 2.4s linear infinite; box-shadow: 0 0 10px rgba(4,190,229,.7); }
+@keyframes lt-impulsion { from { background-position: 0 0; } to { background-position: 0 300%; } }
+@media (prefers-reduced-motion: reduce) { body.lt-site.espace-app #vue::before, body.lt-site.espace-app #vue::after, body.lt-site.espace-app #vue :is(h1, .titre-page), body.lt-site .etapes-demande li.fait::after, body.lt-site.espace-app #vue .detail-demande::before { animation: none; } }
+
+/* Mes prestations : bandeau « Prochaine intervention » */
+.lt.lt-presta-hero { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.3fr) auto minmax(0, 1fr); gap: 24px; align-items: center;
+  margin: 4px 0 22px; padding: 26px; border-radius: 30px; background: linear-gradient(135deg, rgba(255,255,255,.92), rgba(240,251,252,.82)); border: 1px solid rgba(255,255,255,.95);
+  box-shadow: 0 40px 80px -40px rgba(11,47,51,.5), inset 0 1px 0 #fff; transform: perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .3s var(--lt-courbe); }
+.lt.lt-presta-hero::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 2px; pointer-events: none; background: conic-gradient(from var(--lt-angle, 0deg), transparent 0 50%, #04BEE5 68%, #0DC88D 80%, #F5C451 90%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: lt-aura 5s linear infinite; }
+.lt .lt-presta-hero-fond { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.lt .lt-presta-hero-fond i { position: absolute; width: 380px; height: 380px; border-radius: 50%; filter: blur(60px); opacity: .45; animation: alt-derive 14s ease-in-out infinite alternate; }
+.lt .lt-presta-hero-fond i:nth-child(1) { left: -80px; top: -120px; background: #04BEE5; } .lt .lt-presta-hero-fond i:nth-child(2) { right: 10%; bottom: -200px; background: #0DC88D; animation-duration: 18s; }
+.lt .lt-presta-hero-fond i:nth-child(3) { left: 40%; top: -160px; width: 240px; height: 240px; background: #F5C451; opacity: .25; animation-duration: 22s; }
+.lt .lt-presta-hero-texte { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.lt .lt-presta-hero-texte h2 { margin: 0; font-size: clamp(26px, 3vw, 40px); letter-spacing: -.03em; line-height: 1.05; }
+.lt .lt-presta-hero-texte p { margin: 0; color: var(--lt-doux); }
+.lt .lt-presta-hero-texte p::first-letter { text-transform: uppercase; }
+.lt .lt-presta-statut { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 99px; font-weight: 800; font-size: 13px; color: #0A6F93; background: rgba(4,190,229,.12); border: 1px solid rgba(4,190,229,.4); }
+.lt .lt-presta-statut i { width: 9px; height: 9px; border-radius: 50%; background: #04BEE5; box-shadow: 0 0 0 0 rgba(4,190,229,.7); animation: lt-battement 1.6s ease-out infinite; }
+@keyframes lt-battement { to { box-shadow: 0 0 0 12px rgba(4,190,229,0); } }
+.lt .lt-presta-compteurs { display: flex; gap: 22px; margin-top: 8px; flex-wrap: wrap; }
+.lt .lt-presta-compteurs div { display: flex; flex-direction: column; } .lt .lt-presta-compteurs b { font-size: 26px; font-weight: 800; background: var(--lt-degrade); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lt .lt-presta-compteurs span { font-size: 12px; color: var(--lt-doux); }
+.lt .lt-presta-anneau { position: relative; width: 230px; height: 230px; }
+.lt .lt-presta-anneau svg { width: 100%; height: 100%; transform: rotate(-90deg); filter: drop-shadow(0 0 14px rgba(4,190,229,.5)); }
+.lt .lt-presta-anneau .fond { fill: none; stroke: rgba(11,47,51,.08); stroke-width: 12; } .lt .lt-presta-anneau .interieur { fill: rgba(255,255,255,.7); stroke: rgba(4,190,229,.25); stroke-width: 1; stroke-dasharray: 2 6; }
+.lt .lt-presta-anneau .plein { fill: none; stroke: url(#ltg); stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset 1.8s var(--lt-courbe); }
+.lt .lt-presta-anneau-texte { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.lt .lt-presta-anneau-texte .lt-rebours { gap: 4px; } .lt .lt-presta-anneau-texte .lt-rebours span { min-width: 33px; padding: 4px 2px; } .lt .lt-presta-anneau-texte .lt-rebours b { font-size: 16px; }
+.lt .lt-presta-3d { height: 230px; border-radius: 22px; }
+@media (max-width: 1100px) { .lt.lt-presta-hero { grid-template-columns: 1fr auto; } .lt .lt-presta-3d { display: none; } }
+@media (max-width: 640px) { .lt.lt-presta-hero { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 20px; } .lt .lt-presta-hero-texte { align-items: center; } .lt .lt-presta-anneau { width: 200px; height: 200px; } }
+@media (prefers-reduced-motion: reduce) { .lt.lt-presta-hero::after, .lt .lt-presta-hero-fond i, .lt .lt-presta-statut i { animation: none; } }
+/* Carte du suivi : fond holographique visible pendant le chargement des rues */
+body.lt-site .lt-carte-suivi { background: radial-gradient(60% 60% at 50% 50%, rgba(4,190,229,.12), transparent 70%), linear-gradient(rgba(5,150,196,.12) 1px, transparent 1px) 0 0 / 40px 40px, linear-gradient(90deg, rgba(5,150,196,.12) 1px, transparent 1px) 0 0 / 40px 40px, #EEF7F8; }
