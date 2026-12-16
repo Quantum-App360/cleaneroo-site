@@ -885,3 +885,34 @@ body.lt-site.mode-cleaneur .lancement { background: linear-gradient(90deg, rgba(
 body.lt-site.mode-cleaneur .lancement a { color: #7FDDF2 !important; }
 body.lt-site.avec-menu.mode-cleaneur .barre-onglets .onglet:not(.actif), body.lt-site.avec-menu.mode-cleaneur .barre-onglets .onglet:not(.actif) .ico { color: #A6B9C3 !important; }
 body.lt-site.mode-cleaneur .entete :is(.cloche, .bouton-icone) .ico { color: #7FDDF2; }
+
+/* ===== Espace Cleaner, niveau 2 (16/12/2026) : chaque bloc a sa couleur de la charte ===== */
+body.lt-site.mode-cleaneur .bandeau-espace h1 { background: linear-gradient(100deg, #FFFFFF 0%, #9BE7F7 35%, #04BEE5 55%, #1AD934 80%, #FFFFFF 100%) 0 0 / 220% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent !important; animation: lt-titre-brille 7s ease-in-out infinite alternate; }
+@keyframes lt-titre-brille { to { background-position: 100% 0; } }
+/* Cartes : un liseré lumineux de couleur différente en haut de chaque bloc */
+body.lt-site.espace-app.mode-cleaneur #vue .pilotage .carte { position: relative; overflow: hidden; --c: #04BEE5; }
+body.lt-site.espace-app.mode-cleaneur #vue .pilotage .carte::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--c), transparent); box-shadow: 0 0 18px 1px var(--c); opacity: .9; }
+body.lt-site.espace-app.mode-cleaneur #vue .lancement-cleaner { --c: #04BEE5; }
+body.lt-site.espace-app.mode-cleaneur #vue .socle-accueil { --c: #F5C451; }
+body.lt-site.espace-app.mode-cleaneur #vue .pilotage-cote .carte:nth-child(odd) { --c: #FA8C66; }
+body.lt-site.espace-app.mode-cleaneur #vue .pilotage-cote .carte:nth-child(even) { --c: #1AD934; }
+body.lt-site.espace-app.mode-cleaneur #vue .lancement-cleaner .jauge span { background: linear-gradient(90deg, #04BEE5, #1AD934) !important; box-shadow: 0 0 14px rgba(4,190,229,.6); }
+/* Tuiles « Performance » : une couleur par chiffre */
+body.lt-site.espace-app.mode-cleaneur #vue .tuiles-tdb .tuile-tdb { --c: #04BEE5; border-color: color-mix(in srgb, var(--c) 30%, transparent) !important;
+  background: radial-gradient(140px 90px at 100% 0%, color-mix(in srgb, var(--c) 22%, transparent), transparent 70%), rgba(12,26,34,.86) !important; }
+body.lt-site.espace-app.mode-cleaneur #vue .tuiles-tdb .tuile-tdb:nth-child(4n+2) { --c: #F5C451; }
+body.lt-site.espace-app.mode-cleaneur #vue .tuiles-tdb .tuile-tdb:nth-child(4n+3) { --c: #FA8C66; }
+body.lt-site.espace-app.mode-cleaneur #vue .tuiles-tdb .tuile-tdb:nth-child(4n+4) { --c: #1AD934; }
+body.lt-site.espace-app.mode-cleaneur #vue .tuiles-tdb .tuile-tdb b { background: linear-gradient(110deg, #FFFFFF, var(--c)) !important; -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important; }
+body.lt-site.espace-app.mode-cleaneur #vue .tuiles-tdb .tuile-tdb:hover { box-shadow: 0 22px 40px -22px rgba(0,0,0,.8), 0 0 0 2px color-mix(in srgb, var(--c) 45%, transparent), 0 0 30px -8px var(--c) !important; }
+/* Cockpit : radar turquoise, gains or */
+body.lt-site .lt.lt-cleaner .lt-connecte-direct { box-shadow: inset 0 2px 0 #04BEE5, 0 0 40px -20px #04BEE5; }
+body.lt-site .lt.lt-cleaner .lt-connecte-chiffres { box-shadow: inset 0 2px 0 #F5C451, 0 0 40px -20px #F5C451; }
+body.lt-site .lt.lt-cleaner .lt-connecte-chiffres .lt-sur { color: #F5C451; }
+/* Liens et pied de page */
+body.lt-site.espace-app.mode-cleaneur #vue a:not(.bouton):not(.carte):not(.tuile-tdb):not(.lt-btn):not([class*="onglet"]) { color: #7FDDF2; }
+body.lt-site.mode-cleaneur footer.pied { background: radial-gradient(500px 220px at 85% 0%, rgba(4,190,229,.10), transparent 70%), #06121A !important; border-top: 1px solid rgba(4,190,229,.15); }
+body.lt-site.mode-cleaneur footer.pied .liens a { color: #A6B9C3 !important; } body.lt-site.mode-cleaneur footer.pied .liens a:hover { color: #7FDDF2 !important; }
+@media (prefers-reduced-motion: reduce) { body.lt-site.mode-cleaneur .bandeau-espace h1 { animation: none; } }
