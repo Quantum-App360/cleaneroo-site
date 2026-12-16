@@ -1,5 +1,5 @@
 {
- "maj": "2026-12-12",
+ "maj": "2026-12-16",
  "explication": "Mémoire du robot de contrôle : chaque type de défaut déjà rencontré, sa cause, la règle retenue et la prévention. Lue au début de chaque passage, complétée à la fin.",
  "lecons": [
   {"id": "trad-manquante", "depuis": "2026-12-10", "vu": 72, "probleme": "Texte affiché dans une autre langue (non traduit)",
