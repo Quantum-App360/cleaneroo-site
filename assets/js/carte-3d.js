@@ -434,3 +434,46 @@ export async function jumeau3D(boite, { pieces = [], surface = 50, choisir } = {
   }
   return { ar, lancerAR, detruire };
 }
+
+/* ---------------------------------------------------------------- Étage d'hôtel en 3D (espace connecté Hôtel > Pilotage > Plan, nouveau design, 16/12/2026)
+ * Les VRAIES chambres de l'étage affiché, de part et d'autre du couloir, chacune à la couleur de son état réel (celle des tuiles du plan),
+ * les autres étages en dalles de verre au-dessus et au-dessous. Clic sur une chambre : options.choisir(id).
+ * rangees : [[{ id, code, couleur }], [{...}]] (côté gauche, côté droit) ; etages : nombre total ; rang : rang de l'étage affiché (0 = bas). */
+export async function etage3D(boite, { rangees = [[], []], etages = 1, rang = 0, choisir } = {}) {
+  if (modeLeger(boite)) return null;
+  const THREE = await import("/assets/vendor/three.module.min.js");
+  const C = clair(boite), ADD = C ? THREE.NormalBlending : THREE.AdditiveBlending;
+  const { OrbitControls } = await import("/assets/vendor/OrbitControls.js");
+  const n = Math.max(1, ...rangees.map(r => r.length)), L = n * 1.3, HE = 1.4;
+  const { scene, camera, controls, renderer, boucle, detruire, labels } = base(THREE, OrbitControls, boite, { cible: [0, rang * HE + .5, 0], pos: [L * .42, rang * HE + L * .33 + 2.2, L * .5 + 2.6], auto: true });
+  controls.autoRotateSpeed = 0.3;
+  scene.fog = new THREE.FogExp2(C ? 0xeef6f5 : 0x04101a, 0.02);
+  scene.add(new THREE.AmbientLight(0xffffff, C ? 1 : .6)); const dl = new THREE.DirectionalLight(0xffffff, 1); dl.position.set(6, 14, 8); scene.add(dl);
+  // Dalles des étages (verre), l'étage affiché plus lumineux
+  for (let k = 0; k < etages; k++) {
+    const dalle = new THREE.Mesh(new THREE.BoxGeometry(L + .8, .08, 4.6), new THREE.MeshStandardMaterial({ color: C ? 0xdcebee : 0x0a2230, transparent: true, opacity: k === rang ? .95 : .25, depthWrite: k === rang }));
+    dalle.position.y = k * HE; scene.add(dalle);
+    if (k !== rang) { const bord = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(L + .8, HE * .9, 4.6)), new THREE.LineBasicMaterial({ color: C ? 0x0596c4 : 0x7fe3f7, transparent: true, opacity: .18 })); bord.position.y = k * HE + HE * .45; scene.add(bord); }
+  }
+  // Couloir lumineux et chambres
+  const couloir = new THREE.Mesh(new THREE.PlaneGeometry(L, .7), new THREE.MeshBasicMaterial({ color: 0x04bee5, transparent: true, opacity: .25, blending: ADD, depthWrite: false }));
+  couloir.rotation.x = -Math.PI / 2; couloir.position.y = rang * HE + .06; scene.add(couloir);
+  const boites = [];
+  rangees.forEach((r, cote) => r.forEach((u, i) => {
+    const coul = new THREE.Color(u.couleur || "#04BEE5");
+    const mat = new THREE.MeshStandardMaterial({ color: C ? coul.clone().lerp(new THREE.Color(0xffffff), .3) : 0x0b2a36, emissive: coul, emissiveIntensity: C ? .3 : .5, transparent: true, opacity: .8 });
+    const b = new THREE.Mesh(new THREE.BoxGeometry(1.15, .9, 1.7), mat);
+    b.position.set(-L / 2 + .65 + i * 1.3, rang * HE + .5, cote ? 1.25 : -1.25); b.userData = { id: u.id }; scene.add(b); boites.push(b);
+    const ar = new THREE.LineSegments(new THREE.EdgesGeometry(b.geometry), new THREE.LineBasicMaterial({ color: C ? 0x0596c4 : 0x7fe3f7, transparent: true, opacity: .8 })); ar.position.copy(b.position); scene.add(ar);
+    const ou = b.position.clone().add(new THREE.Vector3(0, .62, 0)); labels.ajouter(u.id, u.code, () => ou);
+  }));
+  const scan = new THREE.Mesh(new THREE.PlaneGeometry(L + .8, 4.6), new THREE.MeshBasicMaterial({ color: 0x04bee5, transparent: true, opacity: .1, blending: ADD, depthWrite: false, side: THREE.DoubleSide }));
+  scan.rotation.x = -Math.PI / 2; scene.add(scan);
+  boucle((dt, t) => { scan.position.y = rang * HE + .1 + (Math.sin(t * 1.2) * .5 + .5) * 1; boites.forEach((b, i) => { b.material.emissiveIntensity = (C ? .28 : .45) + Math.sin(t * 2 + i * .7) * .06; }); });
+  const ray = new THREE.Raycaster(), m = new THREE.Vector2(); let bas = null;
+  renderer.domElement.addEventListener("pointerdown", e => { bas = [e.clientX, e.clientY]; });
+  renderer.domElement.addEventListener("pointerup", e => { if (!bas || Math.hypot(e.clientX - bas[0], e.clientY - bas[1]) > 6) return;
+    const r2 = renderer.domElement.getBoundingClientRect(); m.set((e.clientX - r2.left) / r2.width * 2 - 1, -(e.clientY - r2.top) / r2.height * 2 + 1);
+    ray.setFromCamera(m, camera); const h = ray.intersectObjects(boites)[0]; if (h) { labels.choisir(h.object.userData.id); choisir?.(h.object.userData.id); } });
+  return { detruire };
+}

@@ -7235,4 +7235,6 @@ export const T = [
   ["Après la commission de votre formule", "After your plan's commission", "Dopo la commissione della tua formula", "Tras la comisión de tu plan"],
   ["biens localisés", "properties located", "immobili localizzati", "inmuebles localizados"],
   ["bien localisé", "property located", "immobile localizzato", "inmueble localizado"],
+  ["Étage en 3D, en direct", "Floor in 3D, live", "Piano in 3D, in diretta", "Planta en 3D, en directo"],
+  ["Touchez une chambre pour ouvrir sa fiche", "Tap a room to open its card", "Tocca una camera per aprire la sua scheda", "Toca una habitación para abrir su ficha"],
 ];

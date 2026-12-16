@@ -820,3 +820,9 @@ body.lt-site.espace-app .bien-pro { transition: box-shadow .3s; } body.lt-site.e
 body.lt-site .carte-cleaneroo .maplibregl-marker > div, body.lt-site .carte-cleaneroo .maplibregl-marker svg { filter: drop-shadow(0 0 10px rgba(4,190,229,.65)); }
 body.lt-site.mode-cleaneur .carte-cleaneroo .maplibregl-marker > div { filter: drop-shadow(0 0 10px rgba(26,217,52,.65)); }
 body.lt-site.mode-cleaneur .lt-carte-suivi { background: radial-gradient(60% 60% at 50% 50%, rgba(26,217,52,.12), transparent 70%), linear-gradient(rgba(26,217,52,.12) 1px, transparent 1px) 0 0 / 40px 40px, linear-gradient(90deg, rgba(26,217,52,.12) 1px, transparent 1px) 0 0 / 40px 40px, #06140C; }
+/* Hôtel > Plan : étage en 3D */
+.lt.lt-etage-3d { background: rgba(255,255,255,.78); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-radius: 26px; padding: 16px; margin: 10px 0 14px; border: 1px solid rgba(4,190,229,.3); box-shadow: 0 30px 60px -40px rgba(11,47,51,.5); }
+.lt .lt-etage-3d-boite { height: 320px; margin-top: 10px; border-radius: 18px; }
+.lt.lt-etage-3d .lt-etiquette-3d { font-size: 10.5px; padding: 2px 7px; }
+body.lt-site .ht-tuile { transition: transform .2s, box-shadow .2s; } body.lt-site .ht-tuile:hover { transform: translateY(-3px) scale(1.03); box-shadow: 0 12px 24px -12px rgba(11,47,51,.5); }
+body.lt-site .ht-tuile.choisi { box-shadow: 0 0 0 3px #04BEE5, 0 0 24px -4px rgba(4,190,229,.9) !important; }

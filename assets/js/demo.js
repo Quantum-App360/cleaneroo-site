@@ -244,6 +244,10 @@ export function baseDemo(situation = "actif") {
       ...piecesAdminDemo()],
     cleaneurs_admin: cleanersAdminDemo(),
     periodes_fermees: [], factures: [], avis: [], messages: [], propositions,
+    // Hôtel de démonstration (16/12/2026) : 2 étages de 6 chambres et leur état du jour, pour le plan et l'étage en 3D
+    unites: [1, 2].flatMap(e => Array.from({ length: 6 }, (_, i) => ({ id: `demo-u${e}${i + 1}`, client_id: ID, code: `${e}0${i + 1}`, niveau: String(e), actif: true, nature: "chambre" }))),
+    unites_jour: [1, 2].flatMap(e => Array.from({ length: 6 }, (_, i) => ({ unite_id: `demo-u${e}${i + 1}`, client_id: ID, jour: new Date().toISOString().slice(0, 10),
+      statut: ["depart", "en_cours", "controle", "recouche", "occupe", "a_controler"][(i + e) % 6] }))),
   };
 }
 const propositionDemo = (d, cleaneur, prenom, frais) => ({ id: `demo-p-${d.reference}-${cleaneur}`, reference: d.reference, cleaneur_id: cleaneur, prenom,

@@ -151,6 +151,7 @@ export function enrichirConnecteLT(vue) {
   if (vue.querySelector("#ma-journee")) journeeCleaner(vue).catch(() => {});
   if (vue.querySelector("[data-dispo]")) gainsMissions(vue).catch(() => {});
   anneauDossier(vue);
+  if (vue.querySelector(".ht-grille-plan")) etageHotel3D(vue).catch(() => {});
   if (/^#\/compte\/particulier/.test(location.hash) || location.hash === "#/compte") coffreFiscal(vue).catch(() => {});
   if (vue.querySelector("[data-lt-connecte],[data-lt-connecte-attente]")) return;
   // Devenir Cleaner (page publique, côté Cleaner : sombre vert) : aperçu du futur espace sous l'en-tête
@@ -457,3 +458,20 @@ function anneauDossier(vue) {
   carte.querySelector(".lancement-cleaner-haut")?.insertAdjacentHTML("beforeend", `<div class="lt lt-cleaner lt-anneau-dossier"><div class="lt-anneau" style="--p:${pct}"><span>${pct} %</span></div></div>`);
 }
 
+
+/* ---------------------------------------------------------------- Hôtel > Pilotage > Plan : l'étage affiché en 3D (vraies chambres, vraies couleurs d'état) */
+async function etageHotel3D(vue) {
+  const plan = vue.querySelector(".ht-grille-plan .ht-plan .ht-etage");
+  if (!plan) return;
+  const cle = [...plan.querySelectorAll("[data-ht-unite]")].map(t => t.dataset.htUnite + t.style.background).join("|");
+  const prec = vue.querySelector(".lt-etage-3d");
+  if (prec && prec.dataset.cle === cle) return;
+  prec?._scene?.detruire?.(); prec?.remove();
+  const rangees = [...plan.querySelectorAll(".ht-rangee")].slice(0, 2).map(r => [...r.querySelectorAll("[data-ht-unite]")].map(t => ({ id: t.dataset.htUnite, code: t.querySelector("b")?.textContent.replace("VIP", "").trim() || "", couleur: t.style.background })));
+  const puces = [...vue.querySelectorAll("[data-ht-niveau]")], rang = Math.max(0, puces.findIndex(p => p.classList.contains("choisi")));
+  plan.closest(".ht-grille-plan").insertAdjacentHTML("beforebegin", `<div class="lt lt-etage-3d" data-cle="${esc(cle)}"><div class="lt-ligne" style="justify-content:space-between"><span class="lt-sur">${tr("Étage en 3D, en direct")}</span><span class="lt-petit">${tr("Touchez une chambre pour ouvrir sa fiche")}</span></div><div class="lt-scene-3d lt-etage-3d-boite"></div></div>`);
+  const bloc = vue.querySelector(".lt-etage-3d");
+  const m = await import("./carte-3d.js");
+  bloc._scene = await m.etage3D(bloc.querySelector(".lt-etage-3d-boite"), { rangees, etages: Math.max(1, puces.length), rang, choisir: id => vue.querySelector(`.ht-plan [data-ht-unite="${CSS.escape(id)}"]`)?.click() }).catch(() => null);
+  if (!bloc._scene) bloc.remove();
+}
