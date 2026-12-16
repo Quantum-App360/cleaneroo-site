@@ -260,58 +260,57 @@ body.lt-site .lancement { background: linear-gradient(90deg, rgba(5,150,196,.20)
 body.lt-site .lancement b { color: #fff; } body.lt-site .lancement a { color: #7FE3F7; }
 
 /* ================================================================ Espaces (page d'arrivée et d'inscription des 4 espaces clients et du Cleaner)
-   Nouveau design seulement (body.lt-site), limité aux pages .accueil-inscription simples (particulier, Cleaner) ; conciergerie, hôtellerie
-   et entreprise (.inscription-pro) gardent leur style en attendant leur propre refonte. */
-body.lt-site #vue:has(.accueil-inscription:not(.inscription-pro)) { background: radial-gradient(700px 420px at 85% 0%, rgba(4,190,229,.30), transparent 70%), radial-gradient(600px 420px at 0% 70%, rgba(13,200,141,.18), transparent 70%), #04101A; color: #EAF6FA; }
-body.lt-site .accueil-inscription:not(.inscription-pro) .vitrine-espace { border-radius: 28px; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 40px 90px -40px rgba(0,0,0,.9); }
-body.lt-site .accueil-inscription:not(.inscription-pro) .surtitre { color: #7FE3C8; letter-spacing: .14em; }
-body.lt-site .accueil-inscription:not(.inscription-pro) .titre-vitrine { letter-spacing: -.03em; }
-body.lt-site .accueil-inscription:not(.inscription-pro) .vitrine-point { background: rgba(6,20,30,.72) !important; border: 1px solid rgba(255,255,255,.14); color: #EAF6FA; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+   Nouveau design seulement (body.lt-site), pages d'arrivée et d'inscription des espaces (.accueil-inscription), y compris conciergerie, hôtellerie et entreprise (.inscription-pro). */
+body.lt-site #vue:has(.accueil-inscription) { background: radial-gradient(700px 420px at 85% 0%, rgba(4,190,229,.30), transparent 70%), radial-gradient(600px 420px at 0% 70%, rgba(13,200,141,.18), transparent 70%), #04101A; color: #EAF6FA; }
+body.lt-site .accueil-inscription .vitrine-espace { border-radius: 28px; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 40px 90px -40px rgba(0,0,0,.9); }
+body.lt-site .accueil-inscription .surtitre { color: #7FE3C8; letter-spacing: .14em; }
+body.lt-site .accueil-inscription .titre-vitrine { letter-spacing: -.03em; }
+body.lt-site .accueil-inscription .vitrine-point { background: rgba(6,20,30,.72) !important; border: 1px solid rgba(255,255,255,.14); color: #EAF6FA; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   box-shadow: 0 20px 40px -24px rgba(0,0,0,.8); transition: transform .3s cubic-bezier(.2,.8,.2,1), border-color .2s; }
-body.lt-site .accueil-inscription:not(.inscription-pro) .vitrine-point:hover { transform: translateY(-3px); border-color: rgba(4,190,229,.5); }
-body.lt-site .accueil-inscription:not(.inscription-pro) .vitrine-point b, body.lt-site .accueil-inscription:not(.inscription-pro) .vitrine-point h3, body.lt-site .accueil-inscription:not(.inscription-pro) .vitrine-point strong { color: #fff; }
-body.lt-site .accueil-inscription:not(.inscription-pro) .vitrine-point p, body.lt-site .accueil-inscription:not(.inscription-pro) .vitrine-point span:not(.tuile-ico) { color: #B7D3DD; }
-body.lt-site .accueil-inscription:not(.inscription-pro) .ins-formulaire-titre { color: #fff; }
-body.lt-site .accueil-inscription:not(.inscription-pro) .petit, body.lt-site .accueil-inscription:not(.inscription-pro) .muet { color: #9FC2CE; }
-body.lt-site .accueil-inscription:not(.inscription-pro) a { color: #7FE3F7; }
-body.lt-site .accueil-inscription:not(.inscription-pro) form.carte { background: linear-gradient(150deg, rgba(255,255,255,.10), rgba(255,255,255,.03)); border: 1px solid rgba(255,255,255,.14); color: #EAF6FA;
+body.lt-site .accueil-inscription .vitrine-point:hover { transform: translateY(-3px); border-color: rgba(4,190,229,.5); }
+body.lt-site .accueil-inscription .vitrine-point b, body.lt-site .accueil-inscription .vitrine-point h3, body.lt-site .accueil-inscription .vitrine-point strong { color: #fff; }
+body.lt-site .accueil-inscription .vitrine-point p, body.lt-site .accueil-inscription .vitrine-point span:not(.tuile-ico) { color: #B7D3DD; }
+body.lt-site .accueil-inscription .ins-formulaire-titre { color: #fff; }
+body.lt-site .accueil-inscription .petit, body.lt-site .accueil-inscription .muet { color: #9FC2CE; }
+body.lt-site .accueil-inscription a { color: #7FE3F7; }
+body.lt-site .accueil-inscription form.carte { background: linear-gradient(150deg, rgba(255,255,255,.10), rgba(255,255,255,.03)); border: 1px solid rgba(255,255,255,.14); color: #EAF6FA;
   -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-radius: 26px; box-shadow: 0 40px 80px -40px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.16); }
-body.lt-site .accueil-inscription:not(.inscription-pro) .champ { color: #CFE6EE; }
-body.lt-site .accueil-inscription:not(.inscription-pro) .champ input, body.lt-site .accueil-inscription:not(.inscription-pro) .champ select, body.lt-site .accueil-inscription:not(.inscription-pro) .champ textarea {
+body.lt-site .accueil-inscription .champ { color: #CFE6EE; }
+body.lt-site .accueil-inscription .champ input, body.lt-site .accueil-inscription .champ select, body.lt-site .accueil-inscription .champ textarea {
   background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.16); color: #fff; border-radius: 14px; }
-body.lt-site .accueil-inscription:not(.inscription-pro) .champ input::placeholder { color: #6F93A0; }
-body.lt-site .accueil-inscription:not(.inscription-pro) .champ input:focus, body.lt-site .accueil-inscription:not(.inscription-pro) .champ select:focus { border-color: #04BEE5; box-shadow: 0 0 0 4px rgba(4,190,229,.22); outline: none; }
-body.lt-site .accueil-inscription:not(.inscription-pro) .champ-mdp button, body.lt-site .accueil-inscription:not(.inscription-pro) .champ-mdp .ico { color: #CFE6EE; }
-body.lt-site .accueil-inscription:not(.inscription-pro) .segments { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); }
-body.lt-site .accueil-inscription:not(.inscription-pro) .segments button { color: #CFE6EE; }
-body.lt-site .accueil-inscription:not(.inscription-pro) .segments button.choisi { background: linear-gradient(110deg,#0596C4,#04BEE5,#0DC88D); color: #03202A; }
-body.lt-site .accueil-inscription:not(.inscription-pro) .bouton.plein:not(.secondaire) { background: linear-gradient(110deg,#0596C4,#04BEE5 45%,#0DC88D); color: #03202A; box-shadow: 0 16px 34px -14px rgba(4,190,229,.85); }
-body.lt-site .accueil-inscription:not(.inscription-pro) .bouton.secondaire { background: rgba(255,255,255,.06); color: #fff; border: 1px solid rgba(255,255,255,.2); }
-body.lt-site .accueil-inscription:not(.inscription-pro) .case { color: #CFE6EE; }
-body.lt-site .accueil-inscription:not(.inscription-pro) .erreur { color: #FF9AA3; }
-body.lt-site .accueil-inscription:not(.inscription-pro) .ins-presentation { border: 1px solid rgba(255,255,255,.12); box-shadow: 0 40px 90px -40px rgba(0,0,0,.9); }
-body.lt-site .accueil-inscription:not(.inscription-pro) .ins-presentation::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+body.lt-site .accueil-inscription .champ input::placeholder { color: #6F93A0; }
+body.lt-site .accueil-inscription .champ input:focus, body.lt-site .accueil-inscription .champ select:focus { border-color: #04BEE5; box-shadow: 0 0 0 4px rgba(4,190,229,.22); outline: none; }
+body.lt-site .accueil-inscription .champ-mdp button, body.lt-site .accueil-inscription .champ-mdp .ico { color: #CFE6EE; }
+body.lt-site .accueil-inscription .segments { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); }
+body.lt-site .accueil-inscription .segments button { color: #CFE6EE; }
+body.lt-site .accueil-inscription .segments button.choisi { background: linear-gradient(110deg,#0596C4,#04BEE5,#0DC88D); color: #03202A; }
+body.lt-site .accueil-inscription .bouton.plein:not(.secondaire) { background: linear-gradient(110deg,#0596C4,#04BEE5 45%,#0DC88D); color: #03202A; box-shadow: 0 16px 34px -14px rgba(4,190,229,.85); }
+body.lt-site .accueil-inscription .bouton.secondaire { background: rgba(255,255,255,.06); color: #fff; border: 1px solid rgba(255,255,255,.2); }
+body.lt-site .accueil-inscription .case { color: #CFE6EE; }
+body.lt-site .accueil-inscription .erreur { color: #FF9AA3; }
+body.lt-site .accueil-inscription .ins-presentation { border: 1px solid rgba(255,255,255,.12); box-shadow: 0 40px 90px -40px rgba(0,0,0,.9); }
+body.lt-site .accueil-inscription .ins-presentation::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: linear-gradient(100deg, rgba(4,16,26,.97) 0%, rgba(4,16,26,.88) 46%, rgba(4,16,26,.45) 72%, rgba(4,16,26,.15) 100%); }
-body.lt-site .accueil-inscription:not(.inscription-pro) .titre-vitrine { color: #fff; }
-body.lt-site .accueil-inscription:not(.inscription-pro) .ins-presentation > p.petit { background: rgba(13,200,141,.16); color: #7FE3C8; border: 1px solid rgba(13,200,141,.4); }
-body.lt-site .accueil-inscription:not(.inscription-pro) .ins-formulaire { background: linear-gradient(150deg, rgba(255,255,255,.10), rgba(255,255,255,.035)), rgba(4,16,26,.6); border: 1px solid rgba(255,255,255,.14);
+body.lt-site .accueil-inscription .titre-vitrine { color: #fff; }
+body.lt-site .accueil-inscription .ins-presentation > p.petit { background: rgba(13,200,141,.16); color: #7FE3C8; border: 1px solid rgba(13,200,141,.4); }
+body.lt-site .accueil-inscription .ins-formulaire { background: linear-gradient(150deg, rgba(255,255,255,.10), rgba(255,255,255,.035)), rgba(4,16,26,.6); border: 1px solid rgba(255,255,255,.14);
   -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 40px 80px -40px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.16); }
-body.lt-site .accueil-inscription:not(.inscription-pro) .ins-formulaire form.carte { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-body.lt-site .accueil-inscription:not(.inscription-pro) .ins-formulaire-titre b { color: #fff; }
-body.lt-site .accueil-inscription:not(.inscription-pro) .bouton-google { background: #fff !important; color: #1F2A30 !important; }
-@media (max-width: 760px) { body.lt-site .accueil-inscription:not(.inscription-pro) .ins-presentation::before { background: linear-gradient(180deg, rgba(4,16,26,.95), rgba(4,16,26,.8)); } }
+body.lt-site .accueil-inscription .ins-formulaire form.carte { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.lt-site .accueil-inscription .ins-formulaire-titre b { color: #fff; }
+body.lt-site .accueil-inscription .bouton-google { background: #fff !important; color: #1F2A30 !important; }
+@media (max-width: 760px) { body.lt-site .accueil-inscription .ins-presentation::before { background: linear-gradient(180deg, rgba(4,16,26,.95), rgba(4,16,26,.8)); } }
 
 /* Espace Particulier enrichi (enrichirEspaceLT) */
-body.lt-site .accueil-inscription:not(.inscription-pro) { position: relative; }
-body.lt-site #vue:has(.accueil-inscription:not(.inscription-pro)) { overflow-x: clip; }
+body.lt-site .accueil-inscription { position: relative; }
+body.lt-site #vue:has(.accueil-inscription) { overflow-x: clip; }
 body.lt-site .lt-ins-aurore { position: absolute; inset: -40px 0; pointer-events: none; z-index: -1; overflow: hidden; }
 body.lt-site .lt-ins-aurore i { position: absolute; width: 46vw; height: 46vw; max-width: 640px; max-height: 640px; border-radius: 50%; filter: blur(70px); opacity: .45; animation: alt-derive 18s ease-in-out infinite alternate; }
 body.lt-site .lt-ins-aurore i:nth-child(1) { left: 0; top: -10%; background: radial-gradient(circle, rgba(5,150,196,.7), transparent 65%); }
 body.lt-site .lt-ins-aurore i:nth-child(2) { right: 0; top: 20%; background: radial-gradient(circle, rgba(13,200,141,.5), transparent 65%); animation-duration: 23s; }
 body.lt-site .lt-ins-aurore i:nth-child(3) { left: 35%; bottom: -20%; background: radial-gradient(circle, rgba(250,140,102,.25), transparent 65%); animation-duration: 27s; }
 @keyframes alt-derive { from { transform: translate(0, 0) scale(1); } to { transform: translate(6%, 8%) scale(1.15); } }
-body.lt-site .accueil-inscription:not(.inscription-pro) .titre-vitrine { font-size: clamp(30px, 3.2vw, 48px); line-height: 1.04; }
-body.lt-site .accueil-inscription:not(.inscription-pro) .vitrine-point .tuile-ico { box-shadow: 0 0 26px -6px currentColor; }
+body.lt-site .accueil-inscription .titre-vitrine { font-size: clamp(30px, 3.2vw, 48px); line-height: 1.04; }
+body.lt-site .accueil-inscription .vitrine-point .tuile-ico { box-shadow: 0 0 26px -6px currentColor; }
 body.lt-site .lt-ins-direct { background: none; margin-top: 16px; max-width: 640px; }
 body.lt-site .lt-ins-ecran { background: rgba(4,16,26,.82); border-radius: 22px; padding: 16px; }
 body.lt-site .lt-ins-plan { position: relative; height: 130px; margin-top: 12px; border-radius: 16px; overflow: hidden; background: #071A26;
@@ -352,3 +351,79 @@ body.lt-site .lt-ins-compteurs b { color: #fff; font-size: 16px; }
 body.lt-site .lt-ins-prix { text-align: center; padding: 14px; border-radius: 18px; background: radial-gradient(circle at 50% 0%, rgba(4,190,229,.2), transparent 70%), rgba(255,255,255,.04); border: 1px solid rgba(4,190,229,.3); }
 body.lt-site .lt-ins-prix .lt-chiffre { font-size: clamp(34px, 3.4vw, 44px); }
 body.lt-site .lt-ins-prix .lt-pastille { color: #A6EFD3; }
+
+/* Espaces professionnels (.inscription-pro : conciergerie, hôtellerie, entreprise) */
+body.lt-site .bloc-pro, body.lt-site .bloc-pro.bloc-hotel { background: transparent !important; }
+body.lt-site .inscription-pro .titre-vitrine { color: #fff; font-size: clamp(32px, 3.6vw, 54px); line-height: 1.02; }
+body.lt-site .inscription-pro .titre-degrade { background: linear-gradient(110deg,#04BEE5,#0DC88D); -webkit-background-clip: text; background-clip: text; color: transparent; }
+body.lt-site .inscription-pro .ins-chapo { color: #B7D3DD; }
+body.lt-site .inscription-pro .trait-titre { background: linear-gradient(90deg,#04BEE5,#0DC88D); }
+body.lt-site .inscription-pro .choix-haut { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); }
+body.lt-site .inscription-pro .choix-haut button { color: #CFE6EE; }
+body.lt-site .inscription-pro .choix-haut button[aria-selected="true"] { background: linear-gradient(110deg,#0596C4,#04BEE5,#0DC88D); color: #03202A; }
+body.lt-site .inscription-pro .pastille-offre { background: rgba(245,196,81,.12); border: 1px solid rgba(245,196,81,.45); color: #F7DB98; }
+body.lt-site .inscription-pro .pastille-offre b, body.lt-site .inscription-pro .pastille-offre strong { color: #FFE7A8; }
+body.lt-site .inscription-pro .pastille-ouvertes { background: rgba(13,200,141,.14); border: 1px solid rgba(13,200,141,.4); color: #7FE3C8; }
+body.lt-site .inscription-pro .hot-photo, body.lt-site .inscription-pro .ins-photo { border-radius: 26px; overflow: hidden; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 40px 80px -40px rgba(0,0,0,.9), 0 0 60px -20px rgba(4,190,229,.35); }
+body.lt-site .inscription-pro .hot-planning { background: linear-gradient(150deg, rgba(255,255,255,.10), rgba(255,255,255,.03)), rgba(4,16,26,.82) !important; border: 1px solid rgba(255,255,255,.14);
+  color: #EAF6FA; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 40px 80px -40px rgba(0,0,0,.9); }
+body.lt-site .inscription-pro .hot-planning * { border-color: rgba(255,255,255,.08) !important; }
+body.lt-site .inscription-pro .hot-planning, body.lt-site .inscription-pro .hot-planning b, body.lt-site .inscription-pro .hot-planning td, body.lt-site .inscription-pro .hot-planning th,
+body.lt-site .inscription-pro .hot-planning .hot-planning-titre, body.lt-site .inscription-pro .hot-planning li { color: #EAF6FA; }
+body.lt-site .inscription-pro .hot-planning th, body.lt-site .inscription-pro .hot-planning thead tr { background: rgba(255,255,255,.05) !important; color: #9FC2CE; }
+body.lt-site .inscription-pro .hot-planning .muet, body.lt-site .inscription-pro .hot-planning small, body.lt-site .inscription-pro .hot-planning .petit { color: #9FC2CE; }
+body.lt-site .inscription-pro .cg-menu { background: rgba(4,16,26,.9) !important; }
+body.lt-site .inscription-pro .cg-lignes li, body.lt-site .inscription-pro .hot-planning tbody tr { background: rgba(255,255,255,.03) !important; transition: background .3s; }
+body.lt-site .inscription-pro .hot-exemple { background: rgba(245,196,81,.14); color: #F7DB98; border: 1px solid rgba(245,196,81,.4); }
+body.lt-site .inscription-pro .vitrine-point, body.lt-site .inscription-pro .hot-avantages .carte, body.lt-site .inscription-pro .ins-avantages .carte { background: rgba(6,20,30,.72) !important; border: 1px solid rgba(255,255,255,.14); color: #EAF6FA; }
+body.lt-site .inscription-pro .vitrine-point p, body.lt-site .inscription-pro .ins-avantages p { color: #B7D3DD; }
+body.lt-site .inscription-pro .ins-formulaire .ico-champ, body.lt-site .inscription-pro .ins-formulaire .ico-champ .ico { color: #7FE3C8; }
+body.lt-site .inscription-pro .onglets-pro { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); }
+body.lt-site .inscription-pro .onglets-pro button { color: #CFE6EE; }
+body.lt-site .inscription-pro .onglets-pro button.choisi { background: linear-gradient(110deg,#0596C4,#04BEE5,#0DC88D); color: #03202A; }
+body.lt-site .inscription-pro .ins-formulaire-titre, body.lt-site .inscription-pro .ins-formulaire-titre b { color: #fff; }
+body.lt-site .inscription-pro .lien-parrain { color: #7FE3F7; }
+body.lt-site .inscription-pro #form-compte .champ { color: #CFE6EE; }
+body.lt-site .inscription-pro #form-compte input:not([type=checkbox]):not([type=radio]), body.lt-site .inscription-pro #form-compte select {
+  background: rgba(255,255,255,.05); border: 1.5px solid rgba(255,255,255,.16); color: #fff; }
+body.lt-site .inscription-pro #form-compte select option { background: #0A1C26; color: #fff; }
+body.lt-site .inscription-pro #form-compte input::placeholder { color: #6F93A0; }
+body.lt-site .inscription-pro #form-compte input:focus, body.lt-site .inscription-pro #form-compte select:focus { border-color: #04BEE5; box-shadow: 0 0 0 4px rgba(4,190,229,.22); }
+body.lt-site .inscription-pro .ico-champ { color: #7FE3C8; }
+body.lt-site .inscription-pro #form-compte .petit, body.lt-site .inscription-pro #form-compte small { color: #9FC2CE; }
+/* Cockpit des espaces professionnels (enrichirEspaceProLT) */
+body.lt-site .inscription-pro .ins-lancement, body.lt-site .hot-bandeau { background: rgba(13,200,141,.12) !important; border: 1px solid rgba(13,200,141,.35); color: #CFE6EE !important; }
+body.lt-site .hot-bandeau b, body.lt-site .hot-bandeau strong { color: #fff; }
+body.lt-site .inscription-pro .hot-planning li, body.lt-site .inscription-pro .hot-planning tbody tr { animation: lt-pro-ligne 6s ease-in-out infinite; animation-delay: calc(var(--i, 0) * 1.5s); }
+@keyframes lt-pro-ligne { 0%, 70%, 100% { box-shadow: none; } 80% { box-shadow: inset 3px 0 0 #04BEE5, 0 0 24px -8px rgba(4,190,229,.8); } }
+.lt.lt-pro-cockpit { background: none; padding: clamp(30px, 5vw, 70px) 0 clamp(40px, 6vw, 90px); }
+.lt .lt-pro-grille-cockpit { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 18px; align-items: stretch; }
+.lt .lt-pro-outil { background: rgba(4,16,26,.82); border-radius: 26px; padding: 20px; }
+.lt .lt-pro-prix { margin: 16px 0 6px; padding: 18px; border-radius: 20px; text-align: center; background: radial-gradient(circle at 50% 0%, rgba(4,190,229,.22), transparent 70%), rgba(255,255,255,.04); border: 1px solid rgba(4,190,229,.3); }
+.lt .lt-pro-prix .lt-chiffre { font-size: clamp(36px, 3.6vw, 50px); }
+.lt .lt-pro-inclus { list-style: none; margin: 12px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.lt .lt-pro-inclus li { display: flex; gap: 8px; align-items: center; font-size: 14px; color: #CFE6EE; }
+.lt .lt-pro-inclus .ico { width: 18px; height: 18px; color: #0DC88D; flex-shrink: 0; }
+.lt .lt-pro-3d-boite { background: rgba(4,16,26,.82); border-radius: 26px; padding: 18px; display: flex; flex-direction: column; }
+.lt .lt-pro-3d { flex: 1; min-height: 340px; margin-top: 12px; border-radius: 18px; }
+.lt .lt-pro-compteurs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+.lt .lt-pro-compteurs div { text-align: center; padding: 10px; border-radius: 16px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); }
+.lt .lt-pro-compteurs b { display: block; font-size: 28px; font-weight: 800; }
+.lt .lt-pro-compteurs div:nth-child(1) b { color: #F5C451; } .lt .lt-pro-compteurs div:nth-child(2) b { color: #04BEE5; } .lt .lt-pro-compteurs div:nth-child(3) b { color: #0DC88D; }
+.lt .lt-pro-compteurs span { font-size: 12px; color: #9FC2CE; }
+.lt .lt-pro-grille { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+@media (max-width: 520px) { .lt .lt-pro-grille { grid-template-columns: repeat(4, 1fr); } }
+.lt .lt-pro-chambre { position: relative; aspect-ratio: 1; border-radius: 14px; display: grid; place-items: center; font-weight: 800; border: 1px solid; transition: background .5s, border-color .5s, box-shadow .5s; }
+.lt .lt-pro-chambre i { position: absolute; bottom: 7px; width: 7px; height: 7px; border-radius: 50%; }
+.lt .lt-pro-chambre[data-etat="prep"] { background: rgba(245,196,81,.10); border-color: rgba(245,196,81,.45); color: #F7DB98; } .lt .lt-pro-chambre[data-etat="prep"] i { background: #F5C451; }
+.lt .lt-pro-chambre[data-etat="cours"] { background: rgba(4,190,229,.14); border-color: rgba(4,190,229,.55); color: #9BE9F7; } .lt .lt-pro-chambre[data-etat="cours"] i { background: #04BEE5; box-shadow: 0 0 10px #04BEE5; animation: lt-onde 1.6s ease-out infinite; }
+.lt .lt-pro-chambre[data-etat="fini"] { background: rgba(13,200,141,.14); border-color: rgba(13,200,141,.55); color: #A6EFD3; } .lt .lt-pro-chambre[data-etat="fini"] i { background: #0DC88D; }
+.lt .lt-pro-chambre.flash { animation: lt-pro-flash .7s ease-out; }
+@keyframes lt-pro-flash { from { box-shadow: 0 0 0 0 rgba(255,255,255,.7); transform: scale(1.08); } to { box-shadow: 0 0 0 14px rgba(255,255,255,0); transform: scale(1); } }
+.lt .lt-pro-barre { height: 8px; border-radius: 8px; margin-top: 14px; background: rgba(255,255,255,.08); overflow: hidden; }
+.lt .lt-pro-barre i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg,#04BEE5,#0DC88D); transition: width .6s cubic-bezier(.2,.8,.2,1); }
+/* Suite des pages conciergerie et hôtellerie (.hot-detail) : cartes claires d'origine, texte foncé gardé, ombres profondes sur le fond nuit */
+body.lt-site .hot-detail { color: #0B2F33; }
+body.lt-site .hot-detail > * > .carte, body.lt-site .hot-detail .carte { box-shadow: 0 40px 80px -40px rgba(0,0,0,.85); }
+body.lt-site .hot-detail h2.titre-section { color: #fff !important; }
+body.lt-site .hot-detail h2.titre-section .tuile-ico { box-shadow: 0 0 24px -6px #04BEE5; }

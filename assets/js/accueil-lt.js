@@ -5,7 +5,7 @@
 // Carte 3D des territoires (carte-3d.js) chargée seulement quand elle arrive à l'écran ; en mode léger : carte 2D.
 import { tr } from "./langue.js";
 import { icone } from "./icones.js";
-import { REGLES } from "./regles.js";
+import { REGLES, offreConciergerieOuverte } from "./regles.js";
 import { RACCOURCIS_VITRINE } from "./catalogue.js";
 
 const IMG = "/assets/img/";
@@ -221,4 +221,106 @@ export function enrichirEspaceLT(vue) {
       c.style.transform = `perspective(700px) rotateY(${(x - .5) * 8}deg) rotateX(${(.5 - y) * 8}deg) translateY(-3px)`; };
     c.onpointerleave = () => { c.style.transform = ""; };
   });
+}
+
+/* ---------------------------------------------------------------- Espaces professionnels enrichis (nouveau design, 16/12/2026)
+ * Sous la page d'inscription (sans toucher à sa grille) : une section « cockpit » propre à chaque espace.
+ *  - Conciergerie : simulateur d'abonnement (vraies tranches de regles.js) et vos logements en 3D.
+ *  - Hôtellerie : tableau des chambres qui vit (exemple) et votre établissement en 3D.
+ *  - Entreprise : simulateur de prix des bureaux (vrais tarifs) et vos locaux en 3D. */
+export function enrichirEspaceProLT(vue) {
+  const page = vue.querySelector(".accueil-inscription.inscription-pro");
+  if (!page || page.dataset.lt) return;
+  page.dataset.lt = "1";
+  chargerFeuilleLT();
+  const conc = page.classList.contains("inscription-conciergerie"), hotel = !conc && page.classList.contains("inscription-hotel");
+  const type = conc ? "conciergerie" : hotel ? "hotel" : "entreprise";
+  page.querySelector(".ins-formulaire")?.classList.add("lt-ins-form");
+  page.querySelectorAll(".hot-planning li, .hot-planning tbody tr").forEach((l, i) => l.style.setProperty("--i", i));
+  const outil = {
+    conciergerie: () => `<div class="lt-carte lt-pro-outil" data-simu-abo>
+      <div class="lt-ligne" style="justify-content:space-between"><span class="lt-sur">${tr("Votre abonnement")}</span>${offreConciergerieOuverte() ? `<span class="lt-pastille" style="color:#F7DB98;border-color:rgba(245,196,81,.5)">${tr("Offre Conciergerie fondatrice")}</span>` : ""}</div>
+      <label class="lt-ins-curseur" style="margin-top:14px"><span>${tr("Logements")} <b data-v="n">12</b></span><input type="range" min="1" max="150" value="12" data-c="n"></label>
+      <div class="lt-pro-prix"><div class="lt-chiffre lt-brillant" data-prix>—</div><span class="lt-petit">${tr("par mois HT")}</span></div>
+      <ul class="lt-pro-inclus" data-inclus></ul>
+      <p class="lt-petit" data-seuil></p>
+    </div>`,
+    hotel: () => `<div class="lt-carte lt-pro-outil" data-chambres>
+      <div class="lt-ligne" style="justify-content:space-between"><span class="lt-sur">${tr("Planning des chambres")}</span><span class="lt-pastille">${tr("Exemple")}</span></div>
+      <div class="lt-pro-compteurs"><div><b data-n="prep">0</b><span>${tr("À préparer")}</span></div><div><b data-n="cours">0</b><span>${tr("En cours")}</span></div><div><b data-n="fini">0</b><span>${tr("Terminée")}</span></div></div>
+      <div class="lt-pro-grille">${Array.from({ length: 12 }, (_, i) => `<div class="lt-pro-chambre" data-etat="prep"><b>${101 + i + (i > 5 ? 94 : 0)}</b><i></i></div>`).join("")}</div>
+      <div class="lt-pro-barre"><i data-barre></i></div>
+    </div>`,
+    entreprise: () => `<div class="lt-carte lt-pro-outil" data-simu-bureaux>
+      <div class="lt-ligne" style="justify-content:space-between"><span class="lt-sur">${tr("Votre prix en direct")}</span>
+        <div class="lt-choix"><button type="button" aria-pressed="true" data-f="regulier">${tr("Entretien régulier")}</button><button type="button" aria-pressed="false" data-f="ponctuel">${tr("Nettoyage ponctuel")}</button></div></div>
+      <label class="lt-ins-curseur" style="margin-top:14px"><span>${tr("Surface")} <b data-v="s">150 m²</b></span><input type="range" min="30" max="1000" step="10" value="150" data-c="s"></label>
+      <div class="lt-pro-prix"><div class="lt-chiffre lt-brillant" data-prix>—</div><span class="lt-petit" data-duree></span></div>
+      <p class="lt-petit">${tr("Prix réel du tarif en vigueur, frais de service compris, sans option.")}</p>
+    </div>`,
+  }[type]();
+  const titre = { conciergerie: "Tous vos logements, en direct", hotel: "Votre établissement, en direct", entreprise: "Vos locaux, en direct" }[type];
+  page.insertAdjacentHTML("afterend", `<section class="lt lt-client lt-pro-cockpit">
+    <div class="alt-conteneur">
+      <div class="lt-pile" style="gap:8px;margin-bottom:22px"><span class="lt-sur">${tr("Votre futur cockpit")}</span><h2 class="lt-titre-2">${tr(titre)}</h2></div>
+      <div class="lt-pro-grille-cockpit">${outil}
+        <div class="lt-carte lt-aura lt-pro-3d-boite"><div class="lt-ligne" style="justify-content:space-between"><span class="lt-sur">${tr("Votre quartier, en direct")}</span><span class="lt-pastille">${tr("Exemple")}</span></div>
+          <div class="lt-scene-3d lt-pro-3d" data-quartier-pro></div></div>
+      </div>
+    </div></section>`);
+  const section = page.nextElementSibling;
+  const eur = (c, d = 0) => (c / 100).toLocaleString(document.documentElement.lang || "fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: d, maximumFractionDigits: 2 });
+  // Conciergerie : vraies tranches d'abonnement
+  const abo = section.querySelector("[data-simu-abo]");
+  if (abo) {
+    const maj = async () => {
+      const R = await import("./regles.js"), n = Number(abo.querySelector('[data-c="n"]').value);
+      abo.querySelector('[data-v="n"]').textContent = n;
+      const t = R.tranchePour(n);
+      if (!t) { abo.querySelector("[data-prix]").textContent = tr("Sur devis"); abo.querySelector("[data-inclus]").innerHTML = ""; abo.querySelector("[data-seuil]").textContent = ""; return; }
+      abo.querySelector("[data-prix]").textContent = eur(R.prixAbonnementProC(t, n));
+      abo.querySelector("[data-inclus]").innerHTML = (t.inclus || []).map(x => `<li>${icone("valide")}${tr(x)}</li>`).join("");
+      abo.querySelector("[data-seuil]").textContent = `${tr("Plus avantageux que les frais de service dès")} ${eur(R.seuilAbonnementProC(t, n))} ${tr("de ménages par mois.")}`;
+    };
+    abo.querySelector('[data-c="n"]').oninput = () => maj().catch(() => {}); maj().catch(() => {});
+  }
+  // Hôtellerie : chambres qui passent d'un état à l'autre (exemple)
+  const ch = section.querySelector("[data-chambres]");
+  if (ch) {
+    const tuiles = [...ch.querySelectorAll(".lt-pro-chambre")], ordre = ["prep", "cours", "fini"];
+    tuiles.forEach((t, i) => { t.dataset.etat = ordre[i % 3]; });
+    const compter = () => { const n = e => tuiles.filter(t => t.dataset.etat === e).length;
+      ch.querySelector('[data-n="prep"]').textContent = n("prep"); ch.querySelector('[data-n="cours"]').textContent = n("cours"); ch.querySelector('[data-n="fini"]').textContent = n("fini");
+      ch.querySelector("[data-barre]").style.width = `${Math.round(n("fini") / tuiles.length * 100)}%`; };
+    compter();
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const tick = () => { if (!ch.isConnected) return; const t = tuiles[Math.floor(Math.random() * tuiles.length)];
+        t.dataset.etat = ordre[(ordre.indexOf(t.dataset.etat) + 1) % 3]; t.classList.remove("flash"); void t.offsetWidth; t.classList.add("flash"); compter(); setTimeout(tick, 1400); };
+      setTimeout(tick, 1400);
+    }
+  }
+  // Entreprise : vrais tarifs des bureaux
+  const bu = section.querySelector("[data-simu-bureaux]");
+  if (bu) {
+    let formule = "regulier";
+    const maj = async () => {
+      const E = await import("./estimation.js"), s = Number(bu.querySelector('[data-c="s"]').value);
+      bu.querySelector('[data-v="s"]').textContent = `${s} m²`;
+      const b = { rubriqueId: "office", formuleId: formule, typeLieuId: "bureaux", surface: s, chambres: 0, sdb: 1, niveaux: 1, fenetres: 8, salissure: "NORMAL",
+        taches: [], tachesPerso: [], consommablesChoisis: [], engagementMois: 0, flexible: false, panier: [], codePostal: "" };
+      const r = E.calculer(E.entreeEstimation(b, false, null));
+      bu.querySelector("[data-prix]").textContent = r.devisObligatoire ? tr("Sur devis") : eur(r.totalAPayerC, 2);
+      bu.querySelector("[data-duree]").textContent = r.devisObligatoire ? "" : `${tr("par passage")} · ${tr("Durée")} : ${Math.floor(r.dureeMin / 60)} h ${String(r.dureeMin % 60).padStart(2, "0")}${r.nombreCleaneurs > 1 ? ` · ${r.nombreCleaneurs} Cleaners` : ""}`;
+    };
+    bu.querySelector('[data-c="s"]').oninput = () => maj().catch(() => {});
+    bu.querySelectorAll("[data-f]").forEach(x => x.onclick = () => { formule = x.dataset.f; bu.querySelectorAll("[data-f]").forEach(y => y.setAttribute("aria-pressed", String(y === x))); maj().catch(() => {}); });
+    maj().catch(() => {});
+  }
+  // Quartier en 3D, chargé à l'arrivée à l'écran
+  const q = section.querySelector("[data-quartier-pro]");
+  const reperes = { conciergerie: [[-6, 5, "accent", "Appartement Opéra"], [5, -4, "accent", "Le Marais"], [4, 5.5, "corail", "Loft Bastille"]],
+    hotel: [[-6, 5, "accent", tr("Votre établissement")]], entreprise: [[-6, 5, "accent", tr("Vos locaux")]] }[type];
+  const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; io.disconnect();
+    import("./carte-3d.js").then(m => m.carteQuartier(q, { etiquetteMoi: tr("Cleaner en route"), reperes, cible: [-2, 0, 2], camera: [6, 10, 13] })).catch(() => {}); }, { rootMargin: "200px" });
+  io.observe(q);
 }
