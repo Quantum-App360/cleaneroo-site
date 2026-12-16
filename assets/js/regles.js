@@ -207,7 +207,7 @@ export const REGLES = {
   ZONE_SAINT_BARTH_CP: ["97133"],
   // Refonte Luxury Tech, phase 3 (16/12/2026) : interrupteur du nouveau design du site, ÉTEINT par défaut. Allumé par une publication
   // depuis le back-office (Réglages > Nouveau design), qui passe par la table tarifs (versions, retour en arrière). Éteint : ancien style partout.
-  NOUVEAU_DESIGN: false,
+  NOUVEAU_DESIGN: true,   // allumé pour tous le 16/12/2026 (Michael : « Ouvre à tous, on valide »)
   // Niche premium Saint-Barthélemy (12/12/2026, décision de Michael : « secteur très riche, il faut créer une niche là-bas ») :
   // en plus des prix +50 %, frais de service, commissions et abonnements propres à l'île. Vaut pour une adresse ou un Cleaner en 97133.
   SAINT_BARTH: {
