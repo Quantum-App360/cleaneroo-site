@@ -660,3 +660,26 @@ body.lt-site .etapes-demande li.fait::after { background: linear-gradient(180deg
 @media (prefers-reduced-motion: reduce) { .lt.lt-presta-hero::after, .lt .lt-presta-hero-fond i, .lt .lt-presta-statut i { animation: none; } }
 /* Carte du suivi : fond holographique visible pendant le chargement des rues */
 body.lt-site .lt-carte-suivi { background: radial-gradient(60% 60% at 50% 50%, rgba(4,190,229,.12), transparent 70%), linear-gradient(rgba(5,150,196,.12) 1px, transparent 1px) 0 0 / 40px 40px, linear-gradient(90deg, rgba(5,150,196,.12) 1px, transparent 1px) 0 0 / 40px 40px, #EEF7F8; }
+
+/* ================================================================ Messages, favoris, notifications, aide : états vides holographiques, assistant lumineux */
+body.lt-site.espace-app #vue .vide-compte { position: relative; padding: 108px 22px 26px; border: 1px solid rgba(4,190,229,.3); border-radius: 26px; overflow: hidden;
+  background: radial-gradient(260px 160px at 50% 0%, rgba(4,190,229,.14), transparent 70%), rgba(255,255,255,.7); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+body.lt-site.espace-app.mode-cleaneur #vue .vide-compte { background: radial-gradient(260px 160px at 50% 0%, rgba(26,217,52,.16), transparent 70%), rgba(255,255,255,.03); border-color: rgba(26,217,52,.3); }
+body.lt-site.espace-app #vue .vide-compte::before { content: ""; position: absolute; left: 50%; top: 22px; width: 64px; height: 64px; margin-left: -32px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #7FE3F7 30%, #04BEE5 60%, #0596C4); box-shadow: 0 0 30px rgba(4,190,229,.7), inset -6px -8px 16px rgba(3,32,42,.25); animation: lt-flotte 4s ease-in-out infinite; }
+body.lt-site.espace-app #vue .vide-compte::after { content: ""; position: absolute; left: 50%; top: 10px; width: 112px; height: 88px; margin-left: -56px; border-radius: 50%; border: 1.5px solid rgba(4,190,229,.45);
+  border-left-color: transparent; border-bottom-color: rgba(13,200,141,.6); transform: rotateX(68deg); animation: lt-orbite 5s linear infinite; }
+body.lt-site.espace-app.mode-cleaneur #vue .vide-compte::before { background: radial-gradient(circle at 35% 30%, #fff, #9CF5A8 30%, #1AD934 60%, #12872A); box-shadow: 0 0 30px rgba(26,217,52,.7); }
+@keyframes lt-flotte { 50% { transform: translateY(-6px); } }
+@keyframes lt-orbite { from { transform: rotateX(68deg) rotateZ(0); } to { transform: rotateX(68deg) rotateZ(360deg); } }
+/* Page d'aide : en-tête clair côté client (charte) */
+body.lt-site:not(.mode-cleaneur) .fond-cleaneroo.page-tete { background: radial-gradient(600px 300px at 85% 0%, rgba(4,190,229,.18), transparent 70%), radial-gradient(500px 300px at 0% 100%, rgba(13,200,141,.14), transparent 70%), linear-gradient(180deg, #FFFFFF, #EEF8F8) !important; color: #0B2F33 !important; }
+body.lt-site:not(.mode-cleaneur) .fond-cleaneroo.page-tete :is(p, .surtitre-qsn) { color: #2E5A60 !important; }
+body.lt-site:not(.mode-cleaneur) .fond-cleaneroo.page-tete h1 { background: linear-gradient(100deg, #0B2F33, #0596C4 40%, #04BEE5 55%, #0DC88D 70%, #0B2F33) 0 0 / 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: lt-titre 8s ease-in-out infinite; }
+/* Assistant : bulles de verre, réponses du robot en dégradé, choix en pilules lumineuses */
+body.lt-site .assistant .bulle-a.bot { background: linear-gradient(135deg, rgba(4,190,229,.14), rgba(13,200,141,.12)) !important; border: 1px solid rgba(4,190,229,.3); box-shadow: 0 10px 24px -16px rgba(4,190,229,.8); }
+body.lt-site .assistant .bulle-a:not(.bot) { background: linear-gradient(110deg,#0596C4,#04BEE5) !important; color: #fff !important; }
+body.lt-site .assistant .choix-a button, body.lt-site .assistant-sujets button, body.lt-site .assistant-sujets a { transition: transform .2s, box-shadow .2s, border-color .2s; }
+body.lt-site .assistant .choix-a button:hover, body.lt-site .assistant-sujets :is(button, a):hover { transform: translateY(-2px); border-color: #04BEE5 !important; box-shadow: 0 10px 22px -12px rgba(4,190,229,.9); }
+body.lt-site .saisie-assistant input:focus { outline: none; border-color: #04BEE5 !important; box-shadow: 0 0 0 4px rgba(4,190,229,.18); }
+@media (prefers-reduced-motion: reduce) { body.lt-site.espace-app #vue .vide-compte::before, body.lt-site.espace-app #vue .vide-compte::after { animation: none; } }

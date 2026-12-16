@@ -7221,4 +7221,12 @@ export const T = [
   ["Micro refusé : vous pouvez écrire la phrase.", "Microphone blocked: you can type the sentence.", "Microfono negato: puoi scrivere la frase.", "Micrófono denegado: puedes escribir la frase."],
   ["Je n'ai rien entendu : réessayez ou écrivez la phrase.", "I didn't hear anything: try again or type the sentence.", "Non ho sentito nulla: riprova o scrivi la frase.", "No he oído nada: inténtalo de nuevo o escribe la frase."],
   ["C'est noté. Vérifiez puis voyez votre prix.", "Got it. Check, then see your price.", "Fatto. Verifica e poi vedi il prezzo.", "Anotado. Compruébalo y mira tu precio."],
+  ["Coffre-fort fiscal", "Tax vault", "Cassaforte fiscale", "Caja fuerte fiscal"],
+  ["Données de votre attestation officielle", "Data from your official certificate", "Dati del tuo attestato ufficiale", "Datos de tu certificado oficial"],
+  ["crédit d'impôt estimé", "estimated tax credit", "credito d'imposta stimato", "crédito fiscal estimado"],
+  ["À déclarer (case 7DB)", "To declare (box 7DB)", "Da dichiarare (casella 7DB)", "A declarar (casilla 7DB)"],
+  ["Plafond annuel utilisé", "Annual ceiling used", "Tetto annuo utilizzato", "Límite anual utilizado"],
+  ["Prestations éligibles", "Eligible services", "Servizi idonei", "Servicios elegibles"],
+  ["Cleaneroo n'avance pas le crédit d'impôt : déclarez ces sommes, les impôts vous remboursent 50 % dans la limite du plafond légal.", "Cleaneroo does not advance the tax credit: declare these amounts and the tax office refunds 50% within the legal ceiling.", "Cleaneroo non anticipa il credito d'imposta: dichiara queste somme, il fisco ti rimborsa il 50% entro il tetto di legge.", "Cleaneroo no adelanta el crédito fiscal: declara estas cantidades y Hacienda te devuelve el 50 % dentro del límite legal."],
+  ["Votre prochain ménage en deux minutes", "Your next cleaning in two minutes", "La tua prossima pulizia in due minuti", "Tu próxima limpieza en dos minutos"],
 ];
