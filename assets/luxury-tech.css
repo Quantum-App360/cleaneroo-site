@@ -498,3 +498,13 @@ body.lt-site .puce-statut { box-shadow: 0 0 14px -6px currentColor; }
 .lt .lt-suivi-credit b { font-size: 18px; color: #24735A; }
 .lt .lt-suivi-agenda { width: 100%; justify-content: center; }
 @media (prefers-reduced-motion: reduce) { body.lt-site .etapes-demande li.ici::before, body.lt-site .detail-demande::after { animation: none; } }
+
+/* ================================================================ Suivi en direct (suivi-live.js) : carte inclinée, immeubles 3D, itinéraire lumineux */
+body.lt-site .suivi-live { border-radius: 26px; box-shadow: 0 40px 80px -40px rgba(11,47,51,.5), 0 0 0 1px rgba(4,190,229,.25); }
+body.lt-site .lt-carte-suivi .pin-cleaneur b { background: linear-gradient(135deg,#0596C4,#04BEE5 55%,#0DC88D); box-shadow: 0 0 0 4px #fff, 0 0 26px 6px rgba(4,190,229,.7); }
+body.lt-site .lt-carte-suivi .pin-maison span { box-shadow: 0 0 0 6px rgba(13,200,141,.18), 0 0 30px rgba(13,200,141,.6); }
+body.lt-site .panneau-live { background: rgba(255,255,255,.92); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+body.lt-site .eta-live { background: conic-gradient(from var(--lt-angle, 0deg), #0596C4, #04BEE5, #0DC88D, #0596C4) !important; animation: lt-aura 5s linear infinite; box-shadow: 0 14px 30px -12px rgba(4,190,229,.8); border-radius: 20px; }
+body.lt-site .eta-live b { font-size: 28px; letter-spacing: -.02em; }
+body.lt-site .etapes-live span.fait { border-image: linear-gradient(90deg,#0596C4,#0DC88D) 1; }
+@media (prefers-reduced-motion: reduce) { body.lt-site .eta-live { animation: none; } }

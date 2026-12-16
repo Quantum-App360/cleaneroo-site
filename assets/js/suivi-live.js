@@ -2,7 +2,7 @@
 // Même écran que l'application (SuiviCarte.kt). Carte Cleaneroo (MapLibre, cartes.js ; Leaflet en secours), itinéraire OSRM,
 // adresse : Base Adresse Nationale.
 import { icone } from "./icones.js";
-import { REGLES, heure } from "./regles.js";
+import { REGLES, heure, designActif } from "./regles.js";
 import { traduire, tr } from "./langue.js";
 import { suivrePosition, supabase } from "./donnees.js";
 import { webglDisponible, chargerMaplibre, styleCleaneroo, themeCarte, PALETTES_CARTE, chargerLeaflet } from "./cartes.js";
@@ -23,7 +23,10 @@ async function carteSuivi(el, arrivee, prenom) {
       const gl = await chargerMaplibre(), theme = themeCarte(), c = PALETTES_CARTE[theme];
       el.classList.add("carte-cleaneroo", `carte-${theme}`);
       const carte = new gl.Map({ container: el, style: styleCleaneroo(theme), center: [arrivee.lon, arrivee.lat], zoom: 14, attributionControl: false, locale: { "Map.Title": tr("Carte") },
-        cooperativeGestures: true, dragRotate: false, pitchWithRotate: false, touchPitch: false });
+        cooperativeGestures: true, dragRotate: false, pitchWithRotate: false, touchPitch: false,
+        // Nouveau design (16/12/2026) : vue inclinée avec immeubles en relief, comme une vue de pilotage
+        ...(designActif() ? { pitch: 56, bearing: -14, maxPitch: 70, dragRotate: true, pitchWithRotate: true, touchPitch: true } : {}) });
+      const lt = designActif();
       carte.addControl(new gl.AttributionControl({ compact: true }), "bottom-right");
       const maison = document.createElement("div"); maison.className = "pin-maison"; maison.innerHTML = `<span>${icone("logement")}</span>`;
       new gl.Marker({ element: maison, anchor: "bottom" }).setLngLat([arrivee.lon, arrivee.lat]).addTo(carte);
@@ -34,7 +37,22 @@ async function carteSuivi(el, arrivee, prenom) {
       carte.on("load", () => {
         carte.addSource("route", { type: "geojson", data: ligne([]) });
         carte.addLayer({ id: "route-ombre", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#0E3B40", "line-width": 10, "line-opacity": .12 } });
-        carte.addLayer({ id: "route", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": c.trajet, "line-width": 5 } });
+        if (lt) {
+          // Immeubles en 3D (hauteurs réelles des tuiles OpenMapTiles), halo lumineux sous l'itinéraire
+          try { carte.addLayer({ id: "batiments-3d", type: "fill-extrusion", source: "omt", "source-layer": "building", minzoom: 13,
+            paint: { "fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 8], 0, theme === "nuit" ? "#12303A" : "#F4FAFB", 60, theme === "nuit" ? "#1F5A6A" : "#BFE4EC"],
+              "fill-extrusion-height": ["coalesce", ["get", "render_height"], 8], "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0], "fill-extrusion-opacity": .9 } }); } catch { /* tuiles sans bâtiments */ }
+          carte.addLayer({ id: "route-halo", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#04BEE5", "line-width": 16, "line-blur": 8, "line-opacity": .45 } });
+        }
+        carte.addLayer({ id: "route", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": lt ? "#0596C4" : c.trajet, "line-width": 5 } });
+        if (lt) {
+          // Flux lumineux qui file le long de l'itinéraire, vers le logement
+          carte.addLayer({ id: "route-flux", type: "line", source: "route", layout: { "line-cap": "butt", "line-join": "round" }, paint: { "line-color": "#FFFFFF", "line-width": 3, "line-opacity": .9, "line-dasharray": [0, 4, 3] } });
+          const PAS = [[0, 4, 3], [0.5, 4, 2.5], [1, 4, 2], [1.5, 4, 1.5], [2, 4, 1], [2.5, 4, 0.5], [3, 4, 0], [0, 0.5, 3, 3.5], [0, 1, 3, 3], [0, 1.5, 3, 2.5], [0, 2, 3, 2], [0, 2.5, 3, 1.5], [0, 3, 3, 1], [0, 3.5, 3, 0.5]];
+          let k = 0; const fil = setInterval(() => { if (!carte.getLayer("route-flux")) return clearInterval(fil); k = (k + 1) % PAS.length; carte.setPaintProperty("route-flux", "line-dasharray", PAS[k]); }, 90);
+          carte.on("remove", () => clearInterval(fil));
+          el.classList.add("lt-carte-suivi");
+        }
         pret = true; if (enAttente) carte.getSource("route").setData(ligne(enAttente));
       });
       const bornes = pts => { const lo = pts.map(p => p[1]), la = pts.map(p => p[0]); return [[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]]; };
