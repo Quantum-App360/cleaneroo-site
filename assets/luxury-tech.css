@@ -916,3 +916,20 @@ body.lt-site.espace-app.mode-cleaneur #vue a:not(.bouton):not(.carte):not(.tuile
 body.lt-site.mode-cleaneur footer.pied { background: radial-gradient(500px 220px at 85% 0%, rgba(4,190,229,.10), transparent 70%), #06121A !important; border-top: 1px solid rgba(4,190,229,.15); }
 body.lt-site.mode-cleaneur footer.pied .liens a { color: #A6B9C3 !important; } body.lt-site.mode-cleaneur footer.pied .liens a:hover { color: #7FDDF2 !important; }
 @media (prefers-reduced-motion: reduce) { body.lt-site.mode-cleaneur .bandeau-espace h1 { animation: none; } }
+/* Accueil : écran du téléphone Cleaner = une mission proposée (16/12/2026, à la place du radar) */
+.lt .alt-mission { margin-top: 12px; padding: 10px; border-radius: 16px; background: rgba(13,30,40,.92); border: 1px solid rgba(4,190,229,.28); box-shadow: inset 0 2px 0 #04BEE5, 0 12px 26px -16px rgba(4,190,229,.6); }
+.lt .alt-mission-tete { display: flex; justify-content: space-between; align-items: center; font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #7FDDF2; }
+.lt .alt-mission-tete em { font-style: normal; font-weight: 600; letter-spacing: 0; text-transform: none; color: #A6B9C3; }
+.lt .alt-plan { display: block; width: 100%; height: auto; margin: 8px 0; border-radius: 10px; background: #0A1820; }
+.lt .alt-plan circle[stroke] { animation: lt-pulse-zone 2.4s ease-in-out infinite; transform-origin: 118px 46px; }
+@keyframes lt-pulse-zone { 50% { opacity: .55; } }
+.lt .alt-mission-ligne { display: flex; justify-content: space-between; gap: 6px; font-size: 10px; color: #A6B9C3; margin-top: 4px; }
+.lt .alt-mission-ligne b { color: #fff; font-size: 12px; }
+.lt .alt-mission-boutons { display: grid; grid-template-columns: 1fr 1.4fr; gap: 6px; margin-top: 9px; font-size: 11px; text-align: center; }
+.lt .alt-mission-boutons span { padding: 7px; border-radius: 10px; background: rgba(255,255,255,.06); color: #D6E3E9; }
+.lt .alt-mission-boutons b { padding: 7px; border-radius: 10px; background: linear-gradient(110deg, #04BEE5, #1AD934); color: #04210A; }
+@media (prefers-reduced-motion: reduce) { .lt .alt-plan circle[stroke] { animation: none; } }
+.lt .alt-mission-infos { display: grid; gap: 2px; font-size: 10px; color: #A6B9C3; line-height: 1.35; }
+.lt .alt-mission-infos b { color: #fff; font-size: 12px; }
+.lt .alt-mission-boutons { grid-template-columns: 1.4fr 1fr; }
+.lt .alt-exemple { display: block; margin-top: 6px; font-size: 9px; font-style: normal; color: #7F949E; }

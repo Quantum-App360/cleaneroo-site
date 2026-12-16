@@ -7237,4 +7237,9 @@ export const T = [
   ["bien localisé", "property located", "immobile localizzato", "inmueble localizado"],
   ["Étage en 3D, en direct", "Floor in 3D, live", "Piano in 3D, in diretta", "Planta en 3D, en directo"],
   ["Touchez une chambre pour ouvrir sa fiche", "Tap a room to open its card", "Tocca una camera per aprire la sua scheda", "Toca una habitación para abrir su ficha"],
+  ["Nouvelle mission", "New job", "Nuova missione", "Nueva misión"],
+  ["Logement · 62 m²", "Home · 62 m²", "Alloggio · 62 m²", "Vivienda · 62 m²"],
+  ["Secteur à 1 km", "Area 1 km away", "Zona a 1 km", "Zona a 1 km"],
+  ["Adresse après acceptation", "Address once accepted", "Indirizzo dopo l'accettazione", "Dirección tras aceptar"],
+  ["Passer", "Skip", "Salta", "Omitir"],
 ];

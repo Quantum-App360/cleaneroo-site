@@ -31,11 +31,21 @@ const telClient = () => `<div class="alt-ecran" style="background:radial-gradien
   <div class="lt-etapes" style="--n:4;margin-top:12px"><div class="lt-etape faite"><i></i></div><div class="lt-etape faite"><i></i></div><div class="lt-etape en-cours"><i></i></div><div class="lt-etape"><i></i></div></div>
   <div class="lt-btn lt-btn-plein" style="width:100%;margin-top:14px;min-height:42px;font-size:13px;box-sizing:border-box">${tr("Réserver un ménage")}</div>
   <img src="${IMG}client-accueil-780.webp" alt="" style="width:100%;height:160px;object-fit:cover;border-radius:16px;margin-top:12px"></div>`;
-const telCleaner = () => `<div class="alt-ecran" style="background:radial-gradient(220px 160px at 100% 0%,rgba(26,217,52,.3),transparent 70%),#050D0A;color:#E9F7EC">
+const telCleaner = () => `<div class="alt-ecran" style="background:radial-gradient(220px 160px at 100% 0%,rgba(4,190,229,.22),transparent 70%),#06121A;color:#EEF6F9">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><b style="font-size:14px">${tr("Je suis Cleaner")}</b><span class="lt-pastille" style="font-size:10px;padding:3px 8px;color:#7CF08B"><span class="lt-point"></span>${tr("Disponible")}</span></div>
-  <div class="alt-radar"><div class="alt-sol"></div><div class="lt-balayage" style="width:140px;height:140px;margin:-70px 0 0 -70px;background:conic-gradient(rgba(26,217,52,.4),transparent 25%)"></div>
-    <div class="lt-repere" style="left:50%;top:55%;--c:#fff"></div><div class="lt-repere" style="left:70%;top:35%;--c:#FA8C66"></div><div class="lt-repere" style="left:30%;top:72%;--c:#1AD934"></div></div>
-  <img src="${IMG}cleaner-accueil-780.webp" alt="" style="width:100%;height:150px;object-fit:cover;object-position:top;border-radius:16px;margin-top:10px"></div>`;
+  <div class="alt-mission">
+    <div class="alt-mission-tete"><span>${tr("Nouvelle mission")}</span></div>
+    <svg class="alt-plan" viewBox="0 0 200 92" aria-hidden="true">
+      <path d="M0 28 H200 M0 64 H200 M46 0 V92 M118 0 V92 M162 0 V92" stroke="rgba(166,185,195,.18)" stroke-width="7"/>
+      <path d="M0 46 C60 40 90 70 200 52" stroke="rgba(166,185,195,.12)" stroke-width="4" fill="none"/>
+      <circle cx="118" cy="46" r="30" fill="rgba(4,190,229,.14)" stroke="#04BEE5" stroke-dasharray="4 4"/>
+      <circle cx="46" cy="70" r="6" fill="#fff"/><path d="M46 70 Q80 40 112 46" stroke="#1AD934" stroke-width="2" stroke-dasharray="3 4" fill="none"/>
+    </svg>
+    <div class="alt-mission-infos"><b>${tr("Logement · 62 m²")}</b><span>${tr("Demain")} · 9:00 · ${tr("Secteur à 1 km")}</span><span>${tr("Adresse après acceptation")}</span></div>
+    <div class="alt-mission-boutons"><b>${tr("Accepter")}</b><span>${tr("Passer")}</span></div>
+  </div>
+  <em class="alt-exemple">${tr("Exemple")}</em>
+  <img src="${IMG}cleaner-accueil-780.webp" alt="" style="width:100%;height:110px;object-fit:cover;object-position:top;border-radius:16px;margin-top:10px"></div>`;
 const telPremium = () => `<div class="alt-ecran" style="background:linear-gradient(180deg,rgba(3,11,18,.1),rgba(3,11,18,.95) 62%),url(${IMG}outre-mer/en-tete-saint-barthelemy-480.webp) center/cover;display:flex;flex-direction:column;justify-content:flex-end">
   <span class="lt-pastille" style="align-self:flex-start;color:#F7DB98;border-color:rgba(245,196,81,.6);font-size:9px;letter-spacing:.12em">SAINT-BARTHÉLEMY</span>
   <div style="font-weight:800;font-size:20px;line-height:1.1;margin-top:8px">${tr("Villas et yachts,")}<br><span style="background:linear-gradient(110deg,#F5C451,#7FE3C8);-webkit-background-clip:text;background-clip:text;color:transparent">${tr("prêts à chaque arrivée.")}</span></div>
