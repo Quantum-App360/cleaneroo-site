@@ -122,6 +122,7 @@ export const CESU_AVANT_ACTIVER = [
   "Jours fériés chômés et mensualisation du salaire validés",
   "Autres obligations de l'employeur à mentionner (frais de transport, santé au travail) vérifiées",
   "Saint-Barthélemy, Saint-Martin et Mayotte : CESU vérifié auprès de l'Urssaf (fermés en attendant)",
+  "Salariés de 16 et 17 ans : autorisation parentale, horaires et clause du contrat validés par l'avocate",
 ];
 
 /** Correspondance entre les colonnes de cesu_reglages et les constantes de regles.js (test « mêmes valeurs »). */

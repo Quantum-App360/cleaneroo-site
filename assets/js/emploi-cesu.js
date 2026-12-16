@@ -203,10 +203,12 @@ function ecranInscription(vue, d) {
   else if (e === 2) {
     const etatPiece = { ACCEPTE: "Pièce d'identité vérifiée.", A_VERIFIER: "Pièce d'identité reçue : vérification en cours.", REFUSE: "Pièce d'identité refusée : envoyez-en une nouvelle." }[d.identite];
     corps = `<h2>${tr("Identité")}</h2>
-    <p>${tr("Cleaneroo vérifie votre pièce d'identité. Il faut être majeur(e). Aucun autre document n'est demandé.")}</p>
+    <p>${tr("Cleaneroo vérifie votre pièce d'identité. À partir de 16 ans. Aucun SIRET, aucune assurance, aucun autre document n'est demandé, sauf l'autorisation d'un parent avant 18 ans.")}</p>
     ${etatPiece ? `<p class="${d.identite === "REFUSE" ? "erreur" : "petit"}">${tr(etatPiece)}</p>` : ""}
     ${d.identite === "ACCEPTE" || d.identite === "A_VERIFIER" ? "" : `<label class="champ">${tr("Pièce d'identité (photo ou PDF, 10 Mo maximum)")}<input type="file" name="piece" accept="image/*,application/pdf"></label>`}
-    <label class="case"><input type="checkbox" name="majeur" ${p.majeur_certifie ? "checked" : ""}> <span>${tr("Je certifie être majeur(e).")}</span></label>
+    ${choixAge(p.mineur ? "16" : p.majeur_certifie ? "18" : "", p.representant_legal)}
+    ${p.mineur || !p.majeur_certifie ? `<div data-bloc-mineur${p.mineur ? "" : " hidden"}>${["ACCEPTE", "A_VERIFIER"].includes(d.autorisation) ? `<p class="petit">${tr(d.autorisation === "ACCEPTE" ? "Autorisation parentale vérifiée." : "Autorisation parentale reçue : vérification en cours.")}</p>`
+      : `<label class="champ">${tr("Autorisation écrite et signée de votre parent ou tuteur (photo ou PDF)")}<input type="file" name="autorisation" accept="image/*,application/pdf"></label>`}</div>` : ""}
     <p class="erreur" data-erreur></p><p><button type="button" class="bouton" data-suivant>${tr("Continuer")}</button></p>`;
   }
   else if (e === 3) corps = formulaireProfil(p, d.plancher_net_c);
@@ -222,16 +224,21 @@ function ecranInscription(vue, d) {
   const f = vue.querySelector("form"), erreur = m => { const x = vue.querySelector("[data-erreur]"); if (x) x.textContent = tr(m); };
   vue.querySelector("[data-precedent]")?.addEventListener("click", () => { assistant.etape--; ecranInscription(vue, d); });
   if (e === 3) brancherProfil(vue, f);
+  if (e === 2) brancherAge(f);
   vue.querySelector("[data-suivant]")?.addEventListener("click", async ev => {
     const b = ev.currentTarget; b.disabled = true;
     try {
       if (e === 2) {
-        if (!f.majeur.checked) { erreur("Cochez la case : il faut être majeur(e)."); return; }
-        const fichier = f.piece?.files?.[0];
+        const age = f.age?.value || "", rep = (f.representant?.value || "").trim();
+        if (!age) { erreur("Indiquez votre âge : 18 ans ou plus, ou 16-17 ans."); return; }
+        if (age === "16" && rep.length < 3) { erreur("Indiquez le nom de votre parent ou tuteur."); return; }
+        const fichier = f.piece?.files?.[0], auto = f.autorisation?.files?.[0];
         if (!fichier && !["ACCEPTE", "A_VERIFIER"].includes(d.identite)) { erreur("Ajoutez votre pièce d'identité."); return; }
+        if (age === "16" && !auto && !["ACCEPTE", "A_VERIFIER"].includes(d.autorisation)) { erreur("Ajoutez l'autorisation signée de votre parent ou tuteur."); return; }
         if (fichier) { analyserDocument(await deposerDocument("identite", fichier)); d.identite = "A_VERIFIER"; }
-        await rpc("cesu_creer_profil", { p: { majeur: true } });
-        d.profil = { ...(d.profil || {}), majeur_certifie: true };
+        if (age === "16" && auto) { await deposerDocument("autorisation_parentale", auto); d.autorisation = "A_VERIFIER"; }
+        await rpc("cesu_creer_profil", { p: age === "16" ? { mineur: true, representant_legal: rep } : { majeur: true, mineur: false } });
+        d.profil = { ...(d.profil || {}), majeur_certifie: age === "18", mineur: age === "16", representant_legal: rep };
       }
       if (e === 4) {
         if (!f.charte.checked) { erreur("Cochez la case pour accepter la charte."); return; }
@@ -317,6 +324,7 @@ async function ecranAccueil(vue, d) {
   if (!valide) aFaire.push(p.motif ? `${tr("Votre profil doit être complété :")} ${esc(p.motif)} <a href="#/emploi-cesu/profil">${tr("Modifier mon profil")} ›</a>`
     : d.identite === "REFUSE" ? `${tr("Pièce d'identité refusée : envoyez-en une nouvelle.")}` : tr("Votre profil est en cours de vérification par Cleaneroo."));
   if ((d.contrats || []).some(c => c.statut === "A_SIGNER")) aFaire.push(tr("Un contrat de travail attend votre signature."));
+  if (p.mineur && !["ACCEPTE", "A_VERIFIER"].includes(d.autorisation)) aFaire.push(`${tr(d.autorisation === "REFUSE" ? "Autorisation parentale refusée : envoyez-en une nouvelle." : "Déposez l'autorisation écrite de votre parent ou tuteur.")} <a href="#/emploi-cesu/profil">${tr("Mon profil")} ›</a>`);
   const JOURS = Object.fromEntries(CESU_JOURS), TACHES = Object.fromEntries(CESU_TACHES);
   vue.innerHTML = `<section class="bloc"><div class="etroit">${bandeauApercu()}
     ${bandeauEspace("cesu", `<div class="cesu-entete"><h1>${tr("Mon espace Emploi CESU")}</h1><a class="lien-bouton" href="#/emploi-cesu/compte">${tr("Mon compte")} ›</a></div><div class="trait-corail"></div>`)}${blocEtat()}
@@ -402,6 +410,27 @@ function ecranCompte(vue, d) {
   };
 }
 
+/* Âge (17/12/2026, décision de Michael) : CESU dès 16 ans, TESE dès 18 ans. De 16 à 17 ans : nom du représentant légal et son autorisation
+ * écrite (vérifiée par Cleaneroo avant la validation du profil). L'employeur reste seul responsable des règles applicables aux mineurs. */
+function choixAge(valeur, representant) {
+  return `<fieldset class="cesu-age"><legend>${tr("Votre âge")}</legend>
+    <label class="case"><input type="radio" name="age" value="18"${valeur === "18" ? " checked" : ""}> <span>${tr("J'ai 18 ans ou plus.")}</span></label>
+    <label class="case"><input type="radio" name="age" value="16"${valeur === "16" ? " checked" : ""}> <span>${tr("J'ai 16 ou 17 ans.")}</span></label>
+    <div data-age-mineur${valeur === "16" ? "" : " hidden"}>
+      <label class="champ"><span>${tr("Nom et lien de votre parent ou tuteur (exemple : Marie Martin, mère)")}</span><input name="representant" maxlength="160" value="${esc(representant || "")}"></label>
+      <p class="petit">${tr("Avant 18 ans, il faut l'autorisation écrite et signée de votre parent ou tuteur, à déposer dans votre espace. Vous ne travaillez jamais entre 22 h et 6 h. Le TESE (employeurs professionnels) est réservé aux 18 ans et plus.")}</p>
+    </div></fieldset>`;
+}
+function brancherAge(f) {
+  const maj = () => {
+    const mineur = f.age?.value === "16";
+    f.querySelector("[data-age-mineur]")?.toggleAttribute("hidden", !mineur);
+    f.closest("section")?.querySelector("[data-bloc-mineur]")?.toggleAttribute("hidden", !mineur);
+    if (f.tese) { f.tese.disabled = mineur; if (mineur) f.tese.checked = false; }
+  };
+  f.querySelectorAll("[name=age]").forEach(x => x.addEventListener("change", maj)); maj();
+}
+
 /* ------------------------------------------------------------------ pré-inscription d'un visiteur (02/12/2026, demande de Vincent) */
 // « Je m'inscris gratuitement » mène directement ici : prénom, nom, téléphone, e-mail, mot de passe, ville et zone de travail,
 // majorité et charte. Le compte est créé avec ces informations ; l'e-mail doit être confirmé (code à 6 chiffres ou lien), puis le salarié
@@ -426,7 +455,7 @@ function formulairePreinscription(vue) {
       <fieldset class="cesu-rayon"><legend>${tr("Je peux travailler jusqu'à")}</legend>
         <div class="pastilles-km">${RAYONS_CESU.map(k => `<label><input type="radio" name="rayon" value="${k}"${k === 15 ? " checked" : ""}><span>${k} km</span></label>`).join("")}</div>
         <p class="petit">${tr("autour de chez moi.")}</p></fieldset>
-      <label class="case"><input type="checkbox" name="majeur" required> <span>${tr("J'ai 18 ans ou plus.")}</span></label>
+      ${choixAge("", "")}
       <label class="case"><input type="checkbox" name="tese"${teseDemande() ? " checked" : ""}> <span>${tr("J'accepte aussi d'être employé par des professionnels (hôtels, campings, conciergeries) avec le TESE, dès son ouverture.")} <a href="#/emploi-tese">${tr("En savoir plus")}</a></span></label>
       <label class="case"><input type="checkbox" name="charte" required> <span>${tr("J'accepte la charte du salarié CESU :")}</span></label>
       <ol class="cesu-charte-courte">${CESU_CHARTE.map(l => `<li>${tr(l)}</li>`).join("")}</ol>
@@ -439,6 +468,7 @@ function formulairePreinscription(vue) {
   traduire(vue);
   const f = vue.querySelector("[data-preinscription]"), err = vue.querySelector("[data-erreur]");
   f.cp.oninput = () => { f.cp.value = f.cp.value.replace(/\D/g, "").slice(0, 5); };
+  brancherAge(f);
   const dire = t => { err.hidden = false; err.textContent = tr(t); err.scrollIntoView({ block: "center", behavior: "smooth" }); };
   f.onsubmit = async e => {
     e.preventDefault(); err.hidden = true;
@@ -450,7 +480,9 @@ function formulairePreinscription(vue) {
     if (emailJetableCesu(v("email"))) return dire("Les adresses e-mail jetables ne sont pas acceptées.");
     if (f.mdp.value.length < 10) return dire("Le mot de passe doit faire au moins 10 caractères.");
     if (!/^\d{5}$/.test(v("cp")) || !v("ville")) return dire("Indiquez votre code postal et votre ville.");
-    if (!f.majeur.checked) return dire("Il faut avoir 18 ans ou plus.");
+    const age = f.age.value, rep = (f.representant?.value || "").trim();
+    if (!age) return dire("Indiquez votre âge : 18 ans ou plus, ou 16-17 ans.");
+    if (age === "16" && rep.length < 3) return dire("Indiquez le nom de votre parent ou tuteur.");
     if (!f.charte.checked) return dire("Acceptez la charte du salarié CESU pour continuer.");
     const b = f.querySelector("button[type=submit]"); b.disabled = true;
     const pos = await chercherAdresse(`${v("cp")} ${v("ville")}`, v("cp")).catch(() => null);
@@ -458,7 +490,7 @@ function formulairePreinscription(vue) {
     try {
       const r = await creerCompte({ email: v("email"), mdp: f.mdp.value, statuts: ["particulier"], prenom: v("prenom"), nom: v("nom"), telephone: tel,
         codePostal: v("cp"), ville: pos?.ville || v("ville"), redirection: "emploi-cesu",
-        cesu: { code_postal: v("cp"), ville: pos?.ville || v("ville"), lat: pos?.lat ?? null, lon: pos?.lon ?? null, rayon_km: rayon, majeur: true, charte: REGLES.CESU_VERSION_CHARTE, tese: !!f.tese.checked } });
+        cesu: { code_postal: v("cp"), ville: pos?.ville || v("ville"), lat: pos?.lat ?? null, lon: pos?.lon ?? null, rayon_km: rayon, majeur: age === "18", mineur: age === "16", representant_legal: age === "16" ? rep : "", charte: REGLES.CESU_VERSION_CHARTE, tese: age === "18" && !!f.tese.checked } });
       const { ecranConfirmerEmail } = await import("./compte.js");
       if (r === "connecte") { location.hash = "#/emploi-cesu"; return; }
       if (r === "existe") { b.disabled = false; return dire("Cette adresse e-mail a déjà un compte Cleaneroo : connectez-vous, puis ouvrez l'espace Emploi CESU."); }

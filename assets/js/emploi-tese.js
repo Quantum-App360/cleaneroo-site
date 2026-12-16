@@ -221,6 +221,7 @@ export async function brancherChoixTese(racine) {
       inter.disabled = true;
       const r = await rpc(inter.dataset.teInter === "pro" ? "tese_choix_pro" : "tese_choix_salarie", { [inter.dataset.teInter === "pro" ? "p_interesse" : "p_accepte"]: inter.checked }).catch(() => "erreur");
       inter.disabled = false; ok.hidden = false;
+      if (r === "age") { inter.checked = false; ok.textContent = tr("Le TESE est réservé aux 18 ans et plus. Le CESU reste ouvert dès 16 ans."); return; }
       if (r !== "ok") { inter.checked = !inter.checked; ok.textContent = tr("Le service est momentanément indisponible. Réessayez dans quelques minutes."); return; }
       ok.textContent = tr(inter.checked ? "C'est noté : vous serez prévenu dès l'ouverture." : "C'est noté.");
     };

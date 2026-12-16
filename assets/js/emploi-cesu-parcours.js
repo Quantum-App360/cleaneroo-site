@@ -34,6 +34,7 @@ const MESSAGES = {
   adresse: "Indiquez l'adresse complète.", jour: "Ce passage ne peut pas être pointé aujourd'hui.", minutes: "Indiquez une durée entre 15 minutes et 12 heures.",
   motif: "Indiquez la durée réelle et la raison de la correction.", texte: "Entre 10 et 300 caractères.", usage_logement: "Indiquez s'il s'agit de votre résidence principale ou secondaire.",
   coupe: "Ce service n'est pas encore ouvert.",
+  horaires_mineur: "Avec un(e) salarié(e) de 16 ou 17 ans : horaires entre 6 h et 22 h, 8 h par jour au plus.",
 };
 const message = code => tr(MESSAGES[code] || "Le service est momentanément indisponible. Réessayez dans quelques minutes.");
 async function agir(bouton, appel, apres) {
@@ -224,7 +225,7 @@ function blocCandidat(k, o) {
   const fini = ["REFUSEE", "ACCEPTEE"].includes(k.statut);
   return `<div class="cesu-candidat${fini ? " fini" : ""}" data-zone>
     ${!fini ? blocCompatibilite(compatibilite(o, k)) : ""}
-    <b>${esc(k.prenom || "")}</b> ${pastille(LIBELLE_CANDIDATURE[k.statut] || k.statut, k.statut === "REFUSEE" ? "doux" : "")}${k.km != null ? ` <span class="petit">· ${k.km} km</span>` : ""}
+    <b>${esc(k.prenom || "")}</b> ${pastille(LIBELLE_CANDIDATURE[k.statut] || k.statut, k.statut === "REFUSEE" ? "doux" : "")}${k.km != null ? ` <span class="petit">· ${k.km} km</span>` : ""}${k.mineur ? ` ${pastille("16-17 ans", "or")}` : ""}
     <p class="petit">${esc(k.ville || "")} · ${k.experience_ans ? `${k.experience_ans} ${tr("ans d'expérience")}` : tr("Débutant(e)")}${k.a_references ? ` · ${tr("a des références")}` : ""} · ${euros(k.salaire_demande_c)} ${tr("net par heure demandé")}</p>
     ${k.taches?.length ? `<p class="petit">${k.taches.map(x => tr(TACHES[x] || x)).join(", ")}</p>` : ""}
     ${k.presentation ? `<p>« ${esc(k.presentation)} »</p>` : ""}${k.message ? `<p class="petit">${tr("Message :")} ${esc(k.message)}</p>` : ""}
@@ -233,7 +234,7 @@ function blocCandidat(k, o) {
     ${k.statut === "ENTRETIEN_CONFIRME" || k.statut === "CONTRAT_PROPOSE" ? `<p>${tr("Entretien :")} <b>${dateHeure(k.entretien_retenu)}</b>${k.telephone ? ` · ${esc(k.telephone)}` : ""}</p>` : ""}
     ${!fini ? `<div class="cesu-boutons">
       ${k.statut === "ENVOYEE" || k.statut === "ENTRETIEN_PROPOSE" ? `<button class="bouton" data-entretien="${k.id}">${tr("Proposer un entretien")}</button>` : ""}
-      ${k.statut === "ENTRETIEN_CONFIRME" ? `<button class="bouton plein" data-contrat="${k.id}" data-salaire="${k.salaire_demande_c}" data-minutes="${o.minutes_semaine}" data-ville="${esc(o.code_postal + " " + o.ville)}">${tr("Proposer le contrat")}</button>` : ""}
+      ${k.statut === "ENTRETIEN_CONFIRME" ? `<button class="bouton plein" data-mineur="${k.mineur ? 1 : ""}" data-contrat="${k.id}" data-salaire="${k.salaire_demande_c}" data-minutes="${o.minutes_semaine}" data-ville="${esc(o.code_postal + " " + o.ville)}">${tr("Proposer le contrat")}</button>` : ""}
       ${k.statut !== "CONTRAT_PROPOSE" ? `<button class="lien-bouton" data-refuser="${k.id}">${tr("Ne pas retenir")}</button>` : `<span class="petit">${tr("En attente de la signature du salarié.")}</span>`}</div>` : ""}
     <div data-form></div><p class="erreur" data-erreur hidden></p></div>`;
 }
@@ -323,6 +324,7 @@ function brancherEmployeur(vue, d, recharger) {
       <label class="champ"><span>${tr("Salaire net par heure")}</span><input type="number" step="0.10" data-sal value="${(Number(b.dataset.salaire) / 100).toFixed(2)}"></label>
       <label class="case"><input type="checkbox" data-essai checked> <span>${tr("Période d'essai d'un mois")}</span></label>
       <label class="champ"><span>${tr("Absences prévues (vacances, par exemple ; facultatif)")}</span><input data-abs maxlength="300"></label>
+      ${b.dataset.mineur ? `<p class="petit">${tr("Salarié(e) de 16 ou 17 ans : horaires entre 6 h et 22 h, 8 h par jour au plus. En tant qu'employeur, vous êtes responsable du respect des règles applicables aux jeunes travailleurs.")}</p>` : ""}
       <p class="petit muet">${tr("Le contrat est rédigé à partir de ces informations ; vous le signez en l'envoyant. Le modèle doit encore être validé par notre avocate avant l'ouverture au public.")}</p>
       <button class="bouton plein" data-envoyer-contrat>${tr("Signer et envoyer le contrat")}</button></div>`;
     traduire(boite);

@@ -41,9 +41,11 @@ export async function ecranCesu(vue, titre, rebrancher = () => {}) {
     <h2 class="titre-section" style="margin-top:6px">Salariés inscrits (${(g.profils || []).length})</h2>
     <p class="petit">Cliquez sur une personne pour voir ses coordonnées, ce qui manque à son dossier, et la relancer.</p>
     <div data-fiche></div>
-    ${(g.profils || []).length ? `<table class="tableau-simple"><tr><th>Inscrit le</th><th>Nom</th><th>Secteur</th><th>Expérience</th><th>Salaire souhaité</th><th>Majeur</th><th>Pièce d'identité</th><th>Statut</th><th></th></tr>
+    ${(g.profils || []).length ? `<table class="tableau-simple"><tr><th>Inscrit le</th><th>Nom</th><th>Secteur</th><th>Expérience</th><th>Salaire souhaité</th><th>Âge</th><th>Pièce d'identité</th><th>Statut</th><th></th></tr>
       ${g.profils.map(p => `<tr class="ligne-cesu" data-fiche-id="${p.id}" tabindex="0" style="cursor:pointer"><td>${date(p.cree_le)}</td><td><b>${esc(p.prenom)} ${esc(p.nom)}</b></td><td>${esc(p.code_postal)} ${esc(p.ville)}</td><td>${p.experience_ans} an(s)</td>
-        <td>${p.salaire_souhaite_c ? euros(p.salaire_souhaite_c) + " net/h" : ""}</td><td>${p.majeur ? "oui" : "non"}</td>
+        <td>${p.salaire_souhaite_c ? euros(p.salaire_souhaite_c) + " net/h" : ""}</td><td>${p.mineur ? `<b>16-17 ans</b><br><small>${esc(p.representant_legal || "représentant non indiqué")}</small><br>autorisation : ${p.autorisation
+          ? `${esc({ ACCEPTE: "acceptée", A_VERIFIER: "à vérifier", REFUSE: "refusée" }[p.autorisation.statut] || p.autorisation.statut)} <button type="button" class="lien-bouton" data-voir="${esc(p.autorisation.chemin)}">Voir</button>${p.autorisation.statut === "A_VERIFIER" ? ` <button type="button" class="lien-bouton" data-accepter-piece="${p.autorisation.id}">Accepter</button>` : ""}`
+          : "non envoyée"}` : p.majeur ? "oui" : "non"}</td>
         <td>${p.identite ? `${esc({ ACCEPTE: "acceptée", A_VERIFIER: "à vérifier", REFUSE: "refusée" }[p.identite.statut] || p.identite.statut)}
           <button type="button" class="lien-bouton" data-voir="${esc(p.identite.chemin)}">Voir</button>
           ${p.identite.statut === "A_VERIFIER" ? `<button type="button" class="lien-bouton" data-accepter-piece="${p.identite.id}">Accepter</button>` : ""}` : "non envoyée"}</td><td>${esc(STATUTS[p.statut] || p.statut)}</td>
@@ -54,7 +56,7 @@ export async function ecranCesu(vue, titre, rebrancher = () => {}) {
       <p style="margin:0 0 10px"><b>${esc(ETATS[g.etat] || g.etat)}</b></p>
       <div class="segments">${["off", "apercu", "inscriptions", "public"].map(e => `<button type="button" data-etat="${e}" class="${g.etat === e ? "choisi" : ""}" ${e === "public" && manques.length ? "disabled title=\"Liste « Avant d'activer » incomplète\"" : ""}>${{ off: "Coupé", apercu: "Aperçu", inscriptions: "Pré-inscriptions", public: "Public" }[e]}</button>`).join("")}</div>
       <p class="petit" data-retour-etat></p></div>
-    <div class="carte" style="margin:12px 0"><h3 style="margin:0 0 6px">Avant d'activer (${8 - manques.length}/8)</h3>
+    <div class="carte" style="margin:12px 0"><h3 style="margin:0 0 6px">Avant d'activer (${CESU_AVANT_ACTIVER.length - manques.length}/${CESU_AVANT_ACTIVER.length})</h3>
       <p class="petit">Chaque point est coché par un compte de gestion, avec son nom et la date. Tant qu'il en manque un, le service ne peut pas être ouvert au public. Le point 1 retire aussi le bandeau « Modèle en cours de validation juridique ».</p>
       <ol>${CESU_AVANT_ACTIVER.map((t, i) => { const c = aa[String(i + 1)];
         return `<li><label class="case"><input type="checkbox" data-point="${i + 1}" ${c ? "checked" : ""}> <span>${esc(t)}${c ? ` <small class="muet">· ${esc(c.par)}, le ${date(c.le)}</small>` : ""}</span></label></li>`; }).join("")}</ol></div>

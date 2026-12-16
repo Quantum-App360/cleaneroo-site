@@ -28,9 +28,29 @@ export async function alertesAdmin() {
   return (data || []).slice().sort((a, b) => (a.lu - b.lu) || (new Date(b.cree_le) - new Date(a.cree_le)));
 }
 
+/* Interrupteurs d'ouverture (17/12/2026, Michael : « le bouton d'activation doit être visible et nous ne devons jamais l'oublier ») :
+ * toujours affichés sur l'accueil, jamais repliés. Chaque service dit s'il est ouvert au public, ce qui manque, et mène à son bouton. */
+const ETATS_CESU = { off: "Coupé", apercu: "Aperçu (gestion et testeurs)", inscriptions: "Inscriptions des salariés seulement", public: "Ouvert au public" };
+function blocInterrupteurs(i) {
+  if (!i) return "";
+  const nm = (i.cesu_manques || []).length, ouvertCesu = i.cesu_etat === "public";
+  const carte = (titre, ouvert, etat, detail, bouton) => `<div class="bo-interrupteur ${ouvert ? "ouvert" : "ferme"}">
+    <span class="bo-inter-voyant" aria-hidden="true"></span><div><b>${titre}</b><span>${esc(etat)}</span><small>${detail}</small></div>
+    <button type="button" class="bo-inter-bouton" data-aller="cesu">${bouton} ›</button></div>`;
+  return `<section class="bo-verre bo-interrupteurs" aria-label="Interrupteurs d'ouverture">
+    <h2>Interrupteurs d'ouverture</h2>
+    ${carte("Emploi CESU (particuliers)", ouvertCesu, ETATS_CESU[i.cesu_etat] || i.cesu_etat,
+      ouvertCesu ? `${i.cesu_inscrits} salarié(s) inscrit(s)` : `${nm ? `${nm} point${nm > 1 ? "s" : ""} « Avant d'activer » à cocher` : "Liste « Avant d'activer » complète"} · ${i.cesu_inscrits} inscrit(s), ${i.cesu_a_verifier} à vérifier`,
+      ouvertCesu ? "Régler" : nm ? "Voir ce qui manque" : "Activer pour le public")}
+    ${carte("Emploi TESE (professionnels)", i.tese_ouvert, i.tese_ouvert ? "Ouvert" : "Fermé",
+      `${i.tese_salaries} salarié(s) d'accord · ${i.tese_pros} pro(s) intéressé(s)`, i.tese_ouvert ? "Régler" : "Ouvrir le TESE")}
+  </section>`;
+}
+
 export async function ecranAccueil(vue, { aller, actif = () => true, ouvrirAlerte = null, libelleAlerte = () => "", chercher = null }) {
   vue.innerHTML = `<div class="bo-accueil"><div class="bo-accueil-centre"><span class="bo-accueil-date">Chargement…</span></div></div>`;
-  const [profil, alertes, p] = await Promise.all([monProfil().catch(() => null), alertesAdmin().catch(() => []), chargerPilotage()]);
+  const [profil, alertes, p, inter] = await Promise.all([monProfil().catch(() => null), alertesAdmin().catch(() => []), chargerPilotage(),
+    supabase.rpc("interrupteurs_ouverture").then(r => r.data).catch(() => null)]);
   if (!actif()) return null;
   const c = chiffres(p), actions = actionsPrioritaires(p, c);
   const nonLues = alertes.filter(n => !n.lu);
@@ -70,6 +90,7 @@ export async function ecranAccueil(vue, { aller, actif = () => true, ouvrirAlert
             <li class="${c.secteursPrets ? "fait" : "manque"}"><span class="bo-point-ico">${c.secteursPrets ? "✓" : "!"}</span><span>Au moins un secteur prêt (Cleaner validé et client qui attend)</span>${c.secteursPrets ? "" : `<button type="button" class="bo-lien" data-aller="prelancement">Voir ›</button>`}</li></ul>
           <button type="button" class="bo-lien" data-aller="ouverture">Ouvrir la page « Ouverture des réservations » ›</button>
         </details>
+        ${blocInterrupteurs(inter)}
       </div>
       <section class="bo-verre bo-afaire" aria-labelledby="titre-afaire">
         <h2 id="titre-afaire">À faire${actions.length ? `<span class="bo-pastille-corail">${actions.length}</span>` : ""}</h2>
