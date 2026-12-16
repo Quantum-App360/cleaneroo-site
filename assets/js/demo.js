@@ -124,9 +124,9 @@ const BIENS = {
   entreprise: [{ id: "demo-b2", nom: "Bureaux du centre", type: "bureaux", categorie: "logement", rue: "3 rue Carnot", codePostal: "05000", ville: "Gap", surface: 140, chambres: 0, sdb: 2, lat: 44.56, lon: 6.08 }],
   hotellerie: [{ id: "demo-b3", nom: "Chambre 12", type: "chambre", categorie: "logement", rue: "8 route des Alpes", codePostal: "05000", ville: "Gap", surface: 22, chambres: 1, sdb: 1 },
     { id: "demo-b4", nom: "Chambre 14", type: "chambre", categorie: "logement", rue: "8 route des Alpes", codePostal: "05000", ville: "Gap", surface: 25, chambres: 1, sdb: 1 }],
-  pro: [{ id: "demo-b5", nom: "T2 Vieille ville", type: "appartement", categorie: "logement", rue: "4 rue de France", codePostal: "05000", ville: "Gap", surface: 38, chambres: 1, sdb: 1 },
-    { id: "demo-b6", nom: "Chalet Orcières", type: "maison", categorie: "logement", rue: "Les Estaris", codePostal: "05170", ville: "Orcières", surface: 95, chambres: 4, sdb: 2 },
-    { id: "demo-b7", nom: "Studio Serre-Ponçon", type: "studio", categorie: "logement", rue: "Port de Savines", codePostal: "05160", ville: "Savines-le-Lac", surface: 24, chambres: 0, sdb: 1 }],
+  pro: [{ id: "demo-b5", nom: "T2 Vieille ville", type: "appartement", categorie: "logement", rue: "4 rue de France", codePostal: "05000", ville: "Gap", surface: 38, chambres: 1, sdb: 1, lat: 44.5597, lon: 6.0789 },
+    { id: "demo-b6", nom: "Chalet Orcières", type: "maison", categorie: "logement", rue: "Les Estaris", codePostal: "05170", ville: "Orcières", surface: 95, chambres: 4, sdb: 2, lat: 44.6857, lon: 6.3264 },
+    { id: "demo-b7", nom: "Studio Serre-Ponçon", type: "studio", categorie: "logement", rue: "Port de Savines", codePostal: "05160", ville: "Savines-le-Lac", surface: 24, chambres: 0, sdb: 1, lat: 44.5265, lon: 6.4041 }],
 };
 const demande = (n, rubrique, statut, j, extra = {}) => ({ id: `demo-d${n}`, reference: `DEMO-${100 + n}`, jeton: "demo", rubrique_id: rubrique, statut, creneau: jour(j, 10), cree_le: jour(j - 5),
   client_id: ID, cleaneur_id: statut === "PUBLIEE" || statut === "VERIFICATION" ? null : "demo-cleaner", ville: "Gap", code_postal: "05000", adresse: "12 avenue de la Démo", rue: "12 avenue de la Démo", prenom: "Camille", nom: "Démo",

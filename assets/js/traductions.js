@@ -7233,4 +7233,6 @@ export const T = [
   ["hors abonnement", "excluding subscription", "escluso abbonamento", "sin la suscripción"],
   ["Vous touchez", "You get", "Ricevi", "Recibes"],
   ["Après la commission de votre formule", "After your plan's commission", "Dopo la commissione della tua formula", "Tras la comisión de tu plan"],
+  ["biens localisés", "properties located", "immobili localizzati", "inmuebles localizados"],
+  ["bien localisé", "property located", "immobile localizzato", "inmueble localizado"],
 ];

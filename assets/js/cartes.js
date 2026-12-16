@@ -263,6 +263,16 @@ export async function afficherCarte(boite, options = {}) {
   });
   carte.addControl(new gl.AttributionControl({ compact: true }), "bottom-right");
   carte.addControl(new gl.NavigationControl({ showCompass: relief, visualizePitch: relief }), "top-right");
+  // Nouveau design (16/12/2026) : carte inclinée, immeubles en relief (hauteurs réelles des tuiles), fond holographique pendant le chargement
+  if (document.body?.classList.contains("lt-site")) {
+    boite.classList.add("lt-carte-suivi");
+    carte.on("load", () => {
+      if (!relief && !carte.getLayer("batiments-3d")) try { carte.addLayer({ id: "batiments-3d", type: "fill-extrusion", source: "omt", "source-layer": "building", minzoom: 13,
+        paint: { "fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 8], 0, theme === "cleaneur" ? "#12302A" : "#F4FAFB", 60, theme === "cleaneur" ? "#1F5A3A" : "#BFE4EC"],
+          "fill-extrusion-height": ["coalesce", ["get", "render_height"], 8], "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0], "fill-extrusion-opacity": .88 } }); } catch { /* tuiles sans bâtiments */ }
+      carte.easeTo({ pitch: 48, bearing: -10, duration: reduit() ? 0 : 1400 });
+    });
+  }
   if (relief) carte.addControl(new ControleRelief(), "top-right");
   // Fond de carte injoignable (réseau, bloqueur) : message clair au bout de 7 s, les épingles restent affichées.
   let fondCharge = false, erreurs = 0;

@@ -383,7 +383,7 @@ async function heroPrestations(vue) {
 function relief(vue) {
   if (vue.dataset.ltRelief || !matchMedia("(hover: hover) and (pointer: fine)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   vue.dataset.ltRelief = "1";
-  const SEL = "a.carte, .ligne-compte, .ligne-compte-app, .tuile-tdb, .lt-connecte-tuile, .vitrine-point, .chiffre-jour";
+  const SEL = "a.carte, .ligne-compte, .ligne-compte-app, .tuile-tdb, .lt-connecte-tuile, .vitrine-point, .chiffre-jour, .raccourci, .tuile-chiffre";
   vue.addEventListener("pointermove", e => { const c = e.target.closest?.(SEL); if (!c) return; const b = c.getBoundingClientRect();
     c.style.setProperty("--rx", `${((e.clientY - b.top) / b.height - .5) * -5}deg`); c.style.setProperty("--ry", `${((e.clientX - b.left) / b.width - .5) * 5}deg`);
     c.style.setProperty("--mx", `${e.clientX - b.left}px`); c.style.setProperty("--my", `${e.clientY - b.top}px`); c.classList.add("lt-releve"); });
@@ -456,3 +456,4 @@ function anneauDossier(vue) {
   const pct = Math.round(+n[1] / Math.max(1, +n[2]) * 100);
   carte.querySelector(".lancement-cleaner-haut")?.insertAdjacentHTML("beforeend", `<div class="lt lt-cleaner lt-anneau-dossier"><div class="lt-anneau" style="--p:${pct}"><span>${pct} %</span></div></div>`);
 }
+
