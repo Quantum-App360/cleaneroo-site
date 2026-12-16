@@ -149,6 +149,7 @@ export function enrichirConnecteLT(vue) {
   if (/^#\/mes-demandes/.test(location.hash)) heroPrestations(vue).catch(() => {});
   relief(vue);
   if (vue.querySelector("#ma-journee")) journeeCleaner(vue).catch(() => {});
+  if (vue.querySelector("[data-dispo]")) gainsMissions(vue).catch(() => {});
   if (/^#\/compte\/particulier/.test(location.hash) || location.hash === "#/compte") coffreFiscal(vue).catch(() => {});
   if (vue.querySelector("[data-lt-connecte],[data-lt-connecte-attente]")) return;
   // Devenir Cleaner (page publique, côté Cleaner : sombre vert) : aperçu du futur espace sous l'en-tête
@@ -427,4 +428,22 @@ async function journeeCleaner(vue) {
     </div></div>`);
   const trait = j.querySelector("[data-maintenant]");
   if (trait) { const pas = () => { if (!trait.isConnected) return clearInterval(t); trait.style.left = `${pos(new Date())}%`; }; const t = setInterval(pas, 30000); pas(); }
+}
+
+/* ---------------------------------------------------------------- Cleaner > Missions disponibles : gain net sur chaque mission
+   Prix affiché de la mission (le vrai) moins la vraie commission de la formule du Cleaner (Saint-Barthélemy compris). */
+let profilCache = null;
+async function gainsMissions(vue) {
+  const cartes = [...vue.querySelectorAll("[data-dispo]")].filter(c => !c.querySelector(".lt-gain"));
+  if (!cartes.length) return;
+  const [{ monProfil }, R, { proOffert }] = await Promise.all([import("./donnees.js"), import("./regles.js"), import("./formules-cleaneur.js")]);
+  profilCache = profilCache || await monProfil().catch(() => ({})) || {};
+  const p = profilCache, formule = p.role === "admin" || proOffert(p) || p.formule_cleaneur === "pro" ? "pro" : "gratuit";
+  cartes.forEach(c => {
+    const b = c.querySelector(".haut b"); if (!b || c.querySelector(".lt-gain")) return;
+    const centimes = Math.round(parseFloat(b.textContent.replace(/[^\d,.-]/g, "").replace(/\s/g, "").replace(",", ".")) * 100);
+    if (!Number.isFinite(centimes) || centimes <= 0) return;
+    const net = R.revenuCleaneurC(centimes, formule, true, p.code_postal || "");
+    c.querySelector(".haut").insertAdjacentHTML("afterend", `<div class="lt-gain-ligne"><span class="lt-gain" title="${esc(tr("Après la commission de votre formule"))}">${tr("Vous touchez")} <b>${eur(net)}</b></span></div>`);
+  });
 }

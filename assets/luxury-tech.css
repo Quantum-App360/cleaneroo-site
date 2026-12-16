@@ -773,3 +773,9 @@ body.lt-site.espace-app.mode-cleaneur #vue .segments button.choisi { background:
 .lt .lt-journee-chiffres div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.03); border: 1px solid rgba(26,217,52,.15); }
 .lt .lt-journee-chiffres span { font-size: 11.5px; color: #9FD8AE; } .lt .lt-journee-chiffres b { font-size: 18px; color: #EAF7EE; }
 .lt .lt-journee-chiffres .net { border-color: #1AD934; box-shadow: 0 0 24px -10px #1AD934; } .lt .lt-journee-chiffres .net b { color: #7CF08B; }
+/* Missions disponibles : gain net en néon, cartes qui s'allument */
+body.lt-site .lt-gain { display: inline-flex; align-items: baseline; gap: 5px; margin-left: 10px; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; color: #04210A;
+  background: linear-gradient(110deg, #12B82A, #1AD934, #7CF08B); box-shadow: 0 0 18px -4px rgba(26,217,52,.9); white-space: nowrap; }
+body.lt-site .lt-gain b { font-size: 14px; }
+body.lt-site .lt-gain-ligne { margin: 6px 0 2px; } body.lt-site .lt-gain-ligne .lt-gain { margin-left: 0; }
+body.lt-site.mode-cleaneur [data-dispo]:hover { box-shadow: 0 30px 50px -28px rgba(0,0,0,.8), 0 0 0 2px rgba(26,217,52,.45), 0 0 40px -12px rgba(26,217,52,.7) !important; }

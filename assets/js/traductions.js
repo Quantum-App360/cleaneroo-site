@@ -7231,4 +7231,6 @@ export const T = [
   ["Votre prochain ménage en deux minutes", "Your next cleaning in two minutes", "La tua prossima pulizia in due minuti", "Tu próxima limpieza en dos minutos"],
   ["Net estimé", "Estimated net", "Netto stimato", "Neto estimado"],
   ["hors abonnement", "excluding subscription", "escluso abbonamento", "sin la suscripción"],
+  ["Vous touchez", "You get", "Ricevi", "Recibes"],
+  ["Après la commission de votre formule", "After your plan's commission", "Dopo la commissione della tua formula", "Tras la comisión de tu plan"],
 ];
