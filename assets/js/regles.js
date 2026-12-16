@@ -5,7 +5,7 @@ import { langue, LOCALE } from "./langue.js";
 // Montants en centimes, durées en minutes.
 export const REGLES = {
   // WhatsApp « Support Cleaneroo » (22/11/2026) : numéro de Michael, lié au téléphone de Vincent (appareil connecté).
-  WHATSAPP_SUPPORT: "33626876518",
+  WHATSAPP_SUPPORT: "33698751338",   // numéro de Cleaneroo (Michael, 16/12/2026)
   // Conciergerie : seuil d'alerte par défaut d'un article du stock d'un bien (13 novembre 2026).
   STOCK_SEUIL_DEFAUT: 2,
   // Dommages voyageurs (24/11/2026) : demande à déposer au plus tard 14 jours après le départ (règle Airbnb), alerte à 5 jours, urgente à 2 jours.
