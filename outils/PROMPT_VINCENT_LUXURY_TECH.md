@@ -175,6 +175,13 @@ Exécute aussi les points 4.2 à 4.9 de `outils/PROMPT_VINCENT_2026-12-12.md` :
 
 ## 8. ORDRE DE TRAVAIL (phases, mise en ligne à la fin de chacune)
 
+**Une phase par séance.** Vincent lance ce prompt en précisant la phase (« exécute la phase 3 »). Prends ton temps : ne passe à la phase suivante que dans une nouvelle séance. À la fin de chaque phase, écris dans `REPRISE.md` (section « Refonte Luxury Tech ») ce qui est fait, ce qui reste et les points d'attention, pour que la séance suivante reparte de là. Au début d'une séance, lis d'abord cette section.
+
+**Validation de Michael après la phase 2.** Une fois le design system prêt, n'applique rien sur les autres espaces. Mets-le sur une page de démonstration (`#/design-system`) et envoie à Vincent les captures téléphone et ordinateur pour Michael. La phase 3 ne démarre qu'avec l'accord écrit de Michael, noté dans `REPRISE.md`.
+
+**Interrupteur de retour en arrière.** Dès la phase 3, le nouveau design s'active par un réglage `NOUVEAU_DESIGN` dans `regles.js`, modifiable depuis le back-office (écran Tarifs ou Réglages), avec son équivalent Android et iOS. Éteint, le site revient à l'ancien style sans rien perdre. Garde l'ancien style tant que Michael n'a pas validé la refonte complète.
+
+
 1. **Audit** de l'existant, avec une liste des risques.
 2. **Design system Luxury Tech** sur les jetons existants : site, puis Android et iOS.
 3. **Socle commun** : composants, navigation, transitions, mode léger.
@@ -184,7 +191,7 @@ Exécute aussi les points 4.2 à 4.9 de `outils/PROMPT_VINCENT_2026-12-12.md` :
 7. **Saint-Barthélemy et yachts.**
 8. **CESU et TESE** par territoire, support, conciergeries, hôtels, entreprises.
 9. **Missions métier** du prompt du 12/12.
-10. **Contrôle final** par une équipe qui n'a pas vu le travail, puis mise en ligne des trois sites et des deux applications au même niveau.
+10. **Contrôle final** par une équipe qui n'a pas vu le travail, captures envoyées à Michael, puis mise en ligne des trois sites et des deux applications au même niveau.
 
 Organise des équipes en parallèle (design, cartes 3D, espaces, métier, juridique, sécurité, applications, contrôle) et vérifie toi-même leur travail avant chaque envoi.
 
