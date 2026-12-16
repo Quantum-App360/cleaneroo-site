@@ -738,3 +738,16 @@ body.lt-site .saisie-assistant input:focus { outline: none; border-color: #04BEE
   body.lt-site.mode-cleaneur .menu-lateral .menu-lateral-bas button .ico { color: #04210A !important; }
   @media (prefers-reduced-motion: reduce) { body.lt-site .menu-lateral[data-espace]::after, body.lt-site .menu-lateral .menu-lateral-espace::before, body.lt-site .menu-lateral nav a.actif::after { animation: none; } }
 }
+/* Barre d'onglets du téléphone : verre flottant, onglet actif en pastille lumineuse */
+@media (max-width: 1099px) {
+  body.lt-site.avec-menu .barre-onglets:not([hidden]) { left: 10px; right: 10px; bottom: 10px; border-radius: 22px; padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: rgba(255,255,255,.82) !important; -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%); border: 1px solid rgba(255,255,255,.95) !important; box-shadow: 0 18px 40px -16px rgba(11,47,51,.45) !important; }
+  body.lt-site.avec-menu .barre-onglets .onglet { border-radius: 16px; transition: transform .2s, color .2s; }
+  body.lt-site.avec-menu .barre-onglets .onglet .ico { transition: transform .25s var(--lt-courbe, ease); }
+  body.lt-site.avec-menu .barre-onglets .onglet.actif { color: #0A6F93 !important; font-weight: 800; }
+  body.lt-site.avec-menu .barre-onglets .onglet.actif .ico { width: 40px; height: 30px; padding: 5px 9px; border-radius: 99px; color: #fff; background: linear-gradient(110deg, #0596C4, #04BEE5, #0DC88D); box-shadow: 0 6px 16px -4px rgba(4,190,229,.9); transform: translateY(-2px); }
+  body.lt-site.avec-menu.mode-cleaneur .barre-onglets:not([hidden]) { background: rgba(8,24,16,.88) !important; border-color: rgba(26,217,52,.25) !important; }
+  body.lt-site.avec-menu.mode-cleaneur .barre-onglets .onglet.actif { color: #7CF08B !important; }
+  body.lt-site.avec-menu.mode-cleaneur .barre-onglets .onglet.actif .ico { color: #04210A; background: linear-gradient(110deg, #12B82A, #1AD934, #7CF08B); box-shadow: 0 6px 16px -4px rgba(26,217,52,.9); }
+  body.lt-site.avec-menu #vue { padding-bottom: 24px; }
+}
