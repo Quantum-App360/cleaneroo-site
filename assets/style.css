@@ -4053,6 +4053,20 @@ body.mode-cleaneur .cesu-apercu { background: #4A3500; color: #FFE2A0; }
 .ic-carte-zone { height: 210px; border-radius: 12px; overflow: hidden; z-index: 0; }
 /* Back-office : carte des Cleaners */
 .bo-carte { height: 560px; border-radius: 14px; overflow: hidden; border: 1px solid #E3E8EF; z-index: 0; }
+/* Carte de pilotage (refonte Luxury Tech, 16/12/2026) : satellite IGN, sombre avec relief, globe */
+.bo-carte.bo-carte-pilotage { height: min(720px, 78vh); border-radius: 26px; border: 1px solid rgba(4,190,229,.3); background: #04101A; box-shadow: 0 30px 70px -30px rgba(0,0,0,.8); }
+.bo-pilotage-barre { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin: 10px 0 12px; }
+.bo-pilotage-groupe { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.bo-pilotage-groupe button { min-height: 42px; padding: 0 14px; border-radius: 99px; border: 1px solid rgba(255,255,255,.14); background: rgba(4,16,26,.75); color: #EAF6FA; font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.bo-pilotage-groupe button:hover { background: rgba(4,190,229,.18); }
+.bo-pilotage-groupe button[aria-pressed="true"] { background: linear-gradient(110deg,#0596C4,#04BEE5,#0DC88D); color: #03202A; border-color: transparent; }
+.bo-pilotage-groupe button:focus-visible { outline: 3px solid #04BEE5; outline-offset: 2px; }
+.popup-pilotage .maplibregl-popup-content { background: rgba(6,20,30,.94); color: #EAF6FA; border: 1px solid rgba(4,190,229,.35); border-radius: 18px; box-shadow: 0 20px 50px rgba(0,0,0,.6); padding: 14px 16px; }
+.popup-pilotage .maplibregl-popup-content .bo-popup p { color: #B7D3DD; }
+.popup-pilotage .maplibregl-popup-content a { color: #7FE3F7; }
+.popup-pilotage .maplibregl-popup-close-button { color: #EAF6FA; font-size: 18px; width: 32px; height: 32px; }
+.popup-pilotage.maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: rgba(6,20,30,.94); }
+.popup-pilotage.maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: rgba(6,20,30,.94); }
 .bo-carte-filtres { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 8px 0 12px; }
 .bo-carte-filtres label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
 .bo-pastille { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }

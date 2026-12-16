@@ -3,7 +3,8 @@
 // l'adresse du SIRET seulement à défaut. Couleur selon l'état du dossier. Données : carte_cleaneurs (administration seulement,
 // outils/base-inscription-cleaners.sql). Rien n'est modifié depuis cet écran ; « Ouvrir le dossier » mène à Dossiers Cleaneurs.
 import { supabase } from "./donnees.js";
-import { chargerLeaflet, chercherAdresse } from "./cartes.js";
+import { chargerLeaflet, chercherAdresse, webglDisponible } from "./cartes.js";
+import { cartePilotage, TERRITOIRES_VUES } from "./carte-pilotage.js";   // carte détaillée Luxury Tech (16/12/2026)
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ETATS = {
@@ -39,6 +40,16 @@ function etatDe(c) {
 }
 
 let carte = null;
+/** Fiche d'un Cleaner (carte de pilotage et carte de secours). */
+const popupDe = c => `<div class="bo-popup"><b>${esc(c.prenom)} ${esc(c.nom)}</b>${c.raison_sociale ? `<br>${esc(c.raison_sociale)}` : ""}
+  <p>${esc(TYPES[c.type] || c.type)} · ${ETATS[c.etat][0]}</p>
+  <p><small>Intervient (ville saisie, centre de sa zone)</small><br>${esc(`${c.code_postal || ""} ${c.ville || ""}`.trim() || "commune non renseignée")} · ${c.zone_km ?? "—"} km${c.precision_position === "adresse" ? "<br><small>Aucune zone enregistrée : placé à l'adresse de l'entreprise</small>" : ""}</p>
+  ${c.adresse ? `<p><small>Adresse du SIRET (pour information)</small><br>${esc(c.adresse)}</p>` : ""}
+  ${c.telephone ? `<p><a href="tel:${esc(c.telephone)}">${esc(c.telephone)}</a></p>` : ""}
+  ${c.siret ? `<p>SIRET ${esc(c.siret)}</p>` : ""}
+  ${alertesDe(c).length ? `<p style="color:#D0485A">À vérifier : ${alertesDe(c).map(esc).join(", ")}</p>` : ""}
+  <button type="button" class="bouton petit-bouton" data-ouvrir="${c.id}">Ouvrir le dossier</button></div>`;
+let pilotage = null;
 
 // 14/12/2026 (Vincent : « l'affichage de la carte est très long ») : avant, tout attendait l'un après l'autre (base, salariés CESU,
 // une fiche par salarié, puis une recherche d'adresse par Cleaner sans position, sans limite de temps, puis la bibliothèque de carte).
@@ -88,6 +99,10 @@ export async function ecranCarte(vue, titre, ouvrirDossier = () => {}, rebranche
       <span class="bo-pastille" style="background:${coul}"></span>${nom} (${compte(k)})</label>`).join("")}
       ${cesu.length ? `<label><input type="checkbox" data-cesu checked> <span class="bo-pastille" style="background:#fff;border:2px solid #3D7FE8"></span>Salariés CESU (${cesu.length})</label>` : ""}
       <label><input type="checkbox" data-zones checked> Afficher les zones</label></div>
+    <div class="bo-pilotage-barre" data-barre-pilotage hidden>
+      <div class="bo-pilotage-groupe" role="group" aria-label="Fond de carte"><button type="button" data-vue="satellite" aria-pressed="true">Satellite</button><button type="button" data-vue="sombre" aria-pressed="false">Sombre et relief</button><button type="button" data-relief aria-pressed="false">Relief 3D</button></div>
+      <div class="bo-pilotage-groupe bo-pilotage-terr">${Object.entries(TERRITOIRES_VUES).map(([id, v]) => `<button type="button" data-terr="${id}">${esc(v.nom)}</button>`).join("")}</div>
+    </div>
     <div class="bo-carte" id="bo-carte"></div>
     <div class="bo-carte-liste"><table class="tableau-simple"><tr><th>Cleaner</th><th>Type</th><th>Secteur (ville saisie)</th><th>Zone</th><th>Dossier</th><th>À vérifier</th></tr>
       ${tous.map(c => `<tr data-ligne="${c.id}"><td><b>${esc(c.prenom)} ${esc(c.nom)}</b>${c.raison_sociale ? `<br><small>${esc(c.raison_sociale)}</small>` : ""}</td>
@@ -95,6 +110,49 @@ export async function ecranCarte(vue, titre, ouvrirDossier = () => {}, rebranche
         <td data-zone-km="${c.id}">${c.zone_km ?? "—"} km</td><td><span class="bo-pastille" style="background:${ETATS[c.etat][1]}"></span> ${ETATS[c.etat][0]}</td>
         <td>${alertesDe(c).map(esc).join(", ")}</td></tr>`).join("")}</table></div>`;
   rebrancher();
+  // Carte de pilotage (satellite IGN, sombre avec relief, globe) quand le navigateur affiche WebGL ; sinon la carte Leaflet d'avant.
+  if (webglDisponible()) {
+    const boite = vue.querySelector("#bo-carte"); boite.classList.add("bo-carte-pilotage");
+    pilotage?.detruire?.(); pilotage = null;
+    const pointsDe = () => {
+      const zones = vue.querySelector("[data-zones]").checked, avecCesu = vue.querySelector("[data-cesu]")?.checked ?? true;
+      return { zones, pts: places().filter(c => choisis.has(c.etat) && (avecCesu || !c.cesu)).map(c => ({ id: c.id, lat: c.lat, lon: c.lon, couleur: ETATS[c.etat][1],
+        zoneKm: c.zone_km, zoneLat: c.zone_lat, zoneLon: c.zone_lon })) };
+    };
+    try {
+      const { pts, zones } = pointsDe();
+      pilotage = await cartePilotage(boite, { points: pts, avecZones: zones, popup: id => { const c = tous.find(x => x.id === id); return c ? popupDe(c) : ""; }, onOuvrir: ouvrirDossier });
+    } catch { pilotage = null; }
+    if (pilotage) {
+      const barre = vue.querySelector("[data-barre-pilotage]"); barre.hidden = false;
+      const redessiner = () => { const { pts, zones } = pointsDe(); pilotage.maj(pts, zones); };
+      vue.querySelectorAll("[data-etat]").forEach(c => c.onchange = () => { c.checked ? choisis.add(c.dataset.etat) : choisis.delete(c.dataset.etat); redessiner(); });
+      vue.querySelector("[data-zones]").onchange = redessiner;
+      vue.querySelector("[data-cesu]")?.addEventListener("change", redessiner);
+      barre.querySelectorAll("[data-vue]").forEach(b => b.onclick = () => { pilotage.vue(b.dataset.vue); barre.querySelectorAll("[data-vue]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); });
+      const rb = barre.querySelector("[data-relief]");
+      rb.onclick = () => { const on = rb.getAttribute("aria-pressed") !== "true"; rb.setAttribute("aria-pressed", String(on)); pilotage.relief(on); };
+      barre.querySelectorAll("[data-terr]").forEach(b => b.onclick = () => pilotage.voler(b.dataset.terr));
+      vue.querySelectorAll("[data-ligne]").forEach(tr => tr.onclick = () => {
+        const c = tous.find(x => x.id === tr.dataset.ligne);
+        if (c?.lat != null) { pilotage.allerA(c.lon, c.lat, 12); setTimeout(() => pilotage.fiche(c.id, [c.lon, c.lat]), 900); boite.scrollIntoView({ behavior: "smooth", block: "center" }); }
+        else ouvrirDossier(tr.dataset.ligne);
+      });
+      // Après l'affichage : fiches CESU et communes à placer, puis mise à jour des points
+      const majResume = () => { const r = vue.querySelector("#bo-carte-resume"); if (r) r.textContent = resume(); };
+      const suite = [];
+      if (cesu.length) suite.push(Promise.all(cesu.map(c => avecDelai(supabase.rpc("cesu_fiche_salarie", { p_id: c.id }).then(r => r.data, () => null), 6000).then(f => {
+        c.zone_km = f?.rayon_km ?? null; c.telephone = f?.telephone || "";
+        const td = vue.querySelector(`[data-zone-km="${c.id}"]`); if (td) td.textContent = `${c.zone_km ?? "—"} km`; }))));
+      if (aPlacer.length) suite.push(Promise.all(aPlacer.map(async c => {
+        const a = await avecDelai(chercherAdresse(cleCommune(c), c.code_postal || "").catch(() => null), 4000);
+        if (a?.lat != null) { c.lat = a.lat; c.lon = a.lon; c.precision_position = "commune"; cache[cleCommune(c)] = [a.lat, a.lon]; }
+        c._fini = true; })).then(() => ecrireCache(cache)));
+      if (suite.length) { await Promise.all(suite); if (vue.isConnected) { redessiner(); majResume(); } }
+      return;
+    }
+    boite.classList.remove("bo-carte-pilotage");
+  }
   const L = await leaflet;
   if (!vue.isConnected || !vue.querySelector("#bo-carte")) return;
   if (!L) { vue.querySelector("#bo-carte").innerHTML = `<p class="erreur" style="padding:16px">La carte n'a pas pu se charger.</p>`; return; }
@@ -114,14 +172,7 @@ export async function ecranCarte(vue, titre, ouvrirDossier = () => {}, rebranche
       const coul = ETATS[c.etat][1];
       if (zones && c.zone_km) L.circle([c.zone_lat ?? c.lat, c.zone_lon ?? c.lon], { radius: c.zone_km * 1000, color: coul, weight: 1, fillColor: coul, fillOpacity: .06 }).addTo(couche);
       const m = L.circleMarker([c.lat, c.lon], { radius: 9, color: c.cesu ? "#3D7FE8" : "#fff", weight: c.cesu ? 3 : 2, fillColor: coul, fillOpacity: 1, dashArray: c.precision_position === "commune" ? "3" : null })
-        .bindPopup(() => `<div class="bo-popup"><b>${esc(c.prenom)} ${esc(c.nom)}</b>${c.raison_sociale ? `<br>${esc(c.raison_sociale)}` : ""}
-          <p>${esc(TYPES[c.type] || c.type)} · ${ETATS[c.etat][0]}</p>
-          <p><small>Intervient (ville saisie, centre de sa zone)</small><br>${esc(`${c.code_postal || ""} ${c.ville || ""}`.trim() || "commune non renseignée")} · ${c.zone_km ?? "—"} km${c.precision_position === "adresse" ? "<br><small>Aucune zone enregistrée : placé à l'adresse de l'entreprise</small>" : ""}</p>
-          ${c.adresse ? `<p><small>Adresse du SIRET (pour information)</small><br>${esc(c.adresse)}</p>` : ""}
-          ${c.telephone ? `<p><a href="tel:${esc(c.telephone)}">${esc(c.telephone)}</a></p>` : ""}
-          ${c.siret ? `<p>SIRET ${esc(c.siret)}</p>` : ""}
-          ${alertesDe(c).length ? `<p style="color:#D0485A">À vérifier : ${alertesDe(c).map(esc).join(", ")}</p>` : ""}
-          <button type="button" class="bouton petit-bouton" data-ouvrir="${c.id}">Ouvrir le dossier</button></div>`)
+        .bindPopup(() => popupDe(c))
         .addTo(couche);
       marqueurs.set(c.id, m);
     }

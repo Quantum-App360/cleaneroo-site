@@ -137,6 +137,10 @@ export const PALETTES_CARTE = {
   cleaneur: { fond: "#0E1A1C", eau: "#10303A", vert: "#13302A", bois: "#143328", habitat: "#132426", route: "#1F3437", bord: "#0E1A1C",
     majeure: "#28464A", bordMajeure: "#0E1A1C", autoroute: "#3B4A3A", bordAutoroute: "#0E1A1C", chemin: "#24393C", bati: "#1A2B2E", batiHaut: "#22383B",
     texte: "#93ABA9", halo: "#0E1A1C", ville: "#ECF5F3", marque: "#1AD934", trajet: "#3FE07A" },
+  // Nuit (refonte Luxury Tech, 16/12/2026) : back-office et cartes 3D, fond nuit à reflets turquoise.
+  nuit: { fond: "#04101A", eau: "#06263A", vert: "#0A2128", bois: "#0B2A2B", habitat: "#0A1C26", route: "#12323F", bord: "#04101A",
+    majeure: "#1C4A5A", bordMajeure: "#04101A", autoroute: "#22647A", bordAutoroute: "#04101A", chemin: "#143440", bati: "#0F2C3A", batiHaut: "#2B6C80",
+    texte: "#8FB7C4", halo: "#04101A", ville: "#EAF6FA", marque: "#04BEE5", trajet: "#04BEE5" },
 };
 
 const NOM = ["coalesce", ["get", "name:fr"], ["get", "name:latin"], ["get", "name"]];
