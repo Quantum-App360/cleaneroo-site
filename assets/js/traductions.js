@@ -7190,4 +7190,12 @@ export const T = [
   ["Début dans", "Starts in", "Inizio tra", "Empieza en"],
   ["Intervention en cours", "Service in progress", "Intervento in corso", "Servicio en curso"],
   ["fin estimée à", "estimated end at", "fine stimata alle", "fin estimado a las"],
+  ["Revoir le ménage", "Replay the cleaning", "Rivedi la pulizia", "Volver a ver la limpieza"],
+  ["pièces en avant / après", "rooms in before / after", "stanze prima / dopo", "habitaciones antes / después"],
+  ["pièce en avant / après", "room in before / after", "stanza prima / dopo", "habitación antes / después"],
+  ["Pièce précédente", "Previous room", "Stanza precedente", "Habitación anterior"],
+  ["Pièce suivante", "Next room", "Stanza successiva", "Habitación siguiente"],
+  ["Pause", "Pause", "Pausa", "Pausa"],
+  ["Lecture", "Play", "Riproduci", "Reproducir"],
+  ["Revoir", "Replay", "Rivedi", "Volver a ver"],
 ];

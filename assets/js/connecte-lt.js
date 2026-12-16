@@ -204,3 +204,58 @@ export function outilsSuivi(panneau, d, nomPresta, lieu) {
   });
 }
 const heureCourte = q => q.toLocaleTimeString(loc(), { hour: "2-digit", minute: "2-digit" });
+
+/* ---------------------------------------------------------------- Compte rendu : « Revoir le ménage » (lecture automatique pièce par pièce)
+   Reprend le compte rendu déjà affiché (vraies photos avant / après, vraies tâches, vrai avis de l'IA) et le rejoue comme un film :
+   le rideau glisse de « avant » à « après », les tâches se cochent une à une, puis pièce suivante. Rien n'est inventé. */
+export function replayMenage(boite) {
+  const pieces = [...boite.querySelectorAll(".piece-rendu")].filter(p => p.querySelector(".comparateur"));
+  if (!pieces.length || boite.querySelector("[data-replay]")) return;
+  const titre = boite.querySelector(".titre-section");
+  titre?.insertAdjacentHTML("afterend", `<div class="lt lt-replay-appel"><button type="button" class="lt-btn lt-btn-plein" data-replay>${icone("repeter")} ${tr("Revoir le ménage")}</button>
+    <span class="lt-petit">${pieces.length} ${tr(pieces.length > 1 ? "pièces en avant / après" : "pièce en avant / après")}</span></div>`);
+  boite.querySelector("[data-replay]").onclick = () => ouvrirReplay(pieces);
+}
+function ouvrirReplay(pieces) {
+  const donnees = pieces.map(p => ({ nom: p.querySelector(".haut b")?.textContent || "", ia: p.querySelector(".haut .tampon")?.outerHTML || "",
+    avant: p.querySelector(".comparateur img:not(.apres)")?.src, apres: p.querySelector(".comparateur img.apres")?.src,
+    heures: [...p.querySelectorAll("figcaption")].map(f => f.textContent), taches: [...p.querySelectorAll(".taches-rendu li")].map(l => [l.textContent.replace(/^[✓○]\s*/, ""), l.classList.contains("fait")]) }));
+  const fond = document.createElement("div");
+  fond.className = "lt lt-replay"; fond.setAttribute("role", "dialog"); fond.setAttribute("aria-modal", "true"); fond.setAttribute("aria-label", tr("Revoir le ménage"));
+  fond.innerHTML = `<div class="lt-replay-boite">
+    <div class="lt-replay-haut"><span class="lt-sur">${tr("Revoir le ménage")}</span><button type="button" class="lt-btn lt-btn-verre" data-fermer aria-label="${tr("Fermer")}">✕</button></div>
+    <div class="lt-replay-pistes">${donnees.map((_, i) => `<i data-piste="${i}"><b></b></i>`).join("")}</div>
+    <div class="lt-replay-scene"><img data-av alt=""><img data-ap alt="" class="apres"><span class="lt-replay-ligne"></span><span class="lt-replay-et av">${tr("Avant")}</span><span class="lt-replay-et ap">${tr("Après")}</span></div>
+    <div class="lt-replay-bas"><div><b data-nom></b><span class="lt-petit" data-heures></span><span data-ia></span></div><ul data-taches></ul></div>
+    <div class="lt-replay-commandes"><button type="button" class="lt-btn lt-btn-verre" data-prec aria-label="${tr("Pièce précédente")}">‹</button>
+      <button type="button" class="lt-btn lt-btn-plein" data-pause>${tr("Pause")}</button><button type="button" class="lt-btn lt-btn-verre" data-suiv aria-label="${tr("Pièce suivante")}">›</button></div></div>`;
+  document.body.appendChild(fond);
+  const $ = s => fond.querySelector(s);
+  let i = 0, t0 = 0, enPause = false, raf = 0, ecoule = 0;
+  const DUREE = 5200, reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const montrer = k => {
+    i = (k + donnees.length) % donnees.length; const d = donnees[i]; ecoule = 0; t0 = performance.now();
+    $("[data-av]").src = d.avant || ""; $("[data-ap]").src = d.apres || "";
+    $("[data-nom]").textContent = d.nom; $("[data-heures]").textContent = d.heures.join(" · "); $("[data-ia]").innerHTML = d.ia;
+    $("[data-taches]").innerHTML = d.taches.map(([n, f], j) => `<li class="${f ? "fait" : ""}" style="--j:${j}">${esc(n)}</li>`).join("");
+    fond.querySelectorAll("[data-piste]").forEach((p, j) => p.querySelector("b").style.width = j < i ? "100%" : "0%");
+  };
+  const tour = t => {
+    if (!fond.isConnected) return;
+    if (!enPause) ecoule = t - t0; else t0 = t - ecoule;
+    const k = Math.min(1, ecoule / DUREE), rideau = reduit ? (k < .5 ? 0 : 100) : Math.min(100, Math.max(0, (k - .12) / .55 * 100));
+    $(".lt-replay-scene").style.setProperty("--pos", `${100 - rideau}%`);
+    fond.querySelector(`[data-piste="${i}"] b`).style.width = `${k * 100}%`;
+    fond.querySelectorAll("[data-taches] li").forEach((l, j, tout) => l.classList.toggle("vue", k > .25 + .6 * j / Math.max(1, tout.length)));
+    if (k >= 1 && !enPause) { if (i < donnees.length - 1) montrer(i + 1); else { enPause = true; $("[data-pause]").textContent = tr("Revoir"); } }
+    raf = requestAnimationFrame(tour);
+  };
+  const fermer = () => { cancelAnimationFrame(raf); fond.remove(); document.removeEventListener("keydown", clavier); };
+  const clavier = e => { if (e.key === "Escape") fermer(); if (e.key === "ArrowRight") montrer(i + 1); if (e.key === "ArrowLeft") montrer(i - 1); };
+  document.addEventListener("keydown", clavier);
+  $("[data-fermer]").onclick = fermer; fond.onclick = e => { if (e.target === fond) fermer(); };
+  $("[data-prec]").onclick = () => montrer(i - 1); $("[data-suiv]").onclick = () => montrer(i + 1);
+  $("[data-pause]").onclick = e => { if (e.target.textContent === tr("Revoir")) { enPause = false; montrer(0); e.target.textContent = tr("Pause"); return; }
+    enPause = !enPause; e.target.textContent = tr(enPause ? "Lecture" : "Pause"); };
+  montrer(0); raf = requestAnimationFrame(tour); $("[data-pause]").focus();
+}

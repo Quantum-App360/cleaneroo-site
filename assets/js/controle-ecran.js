@@ -6,7 +6,7 @@ import { blocLitige } from "./litiges.js";
 import { icone } from "./icones.js";
 import { traduire, tr, langue } from "./langue.js";
 import { piecesDe, pieceComplete } from "./controle.js";
-import { photosAvantObligatoires } from "./regles.js";
+import { photosAvantObligatoires, designActif } from "./regles.js";
 import { criteresDe } from "./catalogue.js";
 import { blocSupplementCleaneur } from "./supplement.js";
 import { controlesDe, enregistrerPieces, majPiece, deposerPhotoControle, lienPhotoControle, controleIA, signalerArrivee, signalementsDe } from "./donnees.js";
@@ -214,6 +214,8 @@ export async function compteRenduPieces(boite, reference) {
     </div>`).join("")}`;
   boite.querySelectorAll("[data-comparer-photos]").forEach(r => r.oninput = () => r.parentElement.style.setProperty("--pos", `${r.value}%`));
   traduire(boite);
+  // Nouveau design (16/12/2026) : « Revoir le ménage », lecture automatique du compte rendu pièce par pièce.
+  if (designActif()) import("./connecte-lt.js").then(m => m.replayMenage(boite)).catch(() => {});
 }
 
 (() => {   // Curseur avant / après du compte rendu (10/12/2026, point 4)
