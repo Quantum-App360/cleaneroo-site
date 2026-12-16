@@ -1,0 +1,137 @@
+// Refonte Luxury Tech, phase 3 (16/12/2026) : nouvelle page d'accueil, montrée seulement si le nouveau design est allumé (designActif()).
+// Remplace le haut de l'accueil (accroche, preuves, prestations, « Pour qui ? ») ; la suite de l'accueil (lancement, sans SIRET, frise,
+// comparatif, avant / après, crédit d'impôt, garanties, avis, appel final) reste celle d'aujourd'hui.
+// Mêmes liens et mêmes boutons qu'avant (data-assistant-ia, data-rappel, data-bascule-mode : branchés par app.js comme avant).
+// Carte 3D des territoires (carte-3d.js) chargée seulement quand elle arrive à l'écran ; en mode léger : carte 2D.
+import { tr } from "./langue.js";
+import { icone } from "./icones.js";
+import { REGLES } from "./regles.js";
+import { RACCOURCIS_VITRINE } from "./catalogue.js";
+
+const IMG = "/assets/img/";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+export function chargerFeuilleLT() {
+  if (document.getElementById("feuille-luxury-tech")) return;
+  const l = document.createElement("link");
+  l.id = "feuille-luxury-tech"; l.rel = "stylesheet"; l.href = "/assets/luxury-tech.css?v=2026121604";
+  document.head.appendChild(l);
+}
+
+const PREUVES = [["instantane", "Prix affiché avant de réserver", "Sans devis ni négociation"], ["bouclier-coche", "Cleaners vérifiés", "Identité, SIRET et assurance contrôlés"],
+  ["carte-bancaire", "Paiement après validation", "Sécurisé par Stripe, versé au Cleaner ensuite"], ["appareil-photo", "Compte rendu photo", "Chaque pièce, avant et après"]];
+const PROFILS = [["particulier", "Particulier", "espaces/client-particulier-640.webp"], ["entreprise", "Professionnel", "espaces/client-entreprise-640.webp"],
+  ["pro", "Conciergerie", "espaces/client-pro-640.webp"], ["hotellerie", "Hôtel ou camping", "espaces/client-hotellerie-640.webp"]];
+
+/* Écrans des trois téléphones de la vitrine (textes traduits, une seule langue à l'écran) */
+const telClient = () => `<div class="alt-ecran" style="background:radial-gradient(220px 160px at 90% 0%,rgba(4,190,229,.5),transparent 70%),#04101A">
+  <div style="font-weight:800;font-size:19px;line-height:1.15">${tr("Rentrez.")}<br><span class="lt-brillant">${tr("Tout est propre.")}</span></div>
+  <div class="lt-carte" style="margin-top:14px;padding:10px;display:flex;gap:10px;align-items:center;border-radius:18px"><img src="${IMG}rubriques/client-home-640.webp" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover">
+  <div><div class="lt-sur" style="font-size:9px">${tr("Prochain ménage")}</div><div class="lt-pastille" style="padding:3px 8px;font-size:10px;margin-top:6px"><span class="lt-point"></span>${tr("Cleaner confirmé")}</div></div></div>
+  <div class="lt-etapes" style="--n:4;margin-top:12px"><div class="lt-etape faite"><i></i></div><div class="lt-etape faite"><i></i></div><div class="lt-etape en-cours"><i></i></div><div class="lt-etape"><i></i></div></div>
+  <div class="lt-btn lt-btn-plein" style="width:100%;margin-top:14px;min-height:42px;font-size:13px;box-sizing:border-box">${tr("Réserver un ménage")}</div>
+  <img src="${IMG}client-accueil-780.webp" alt="" style="width:100%;height:160px;object-fit:cover;border-radius:16px;margin-top:12px"></div>`;
+const telCleaner = () => `<div class="alt-ecran" style="background:radial-gradient(220px 160px at 100% 0%,rgba(26,217,52,.3),transparent 70%),#050D0A;color:#E9F7EC">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><b style="font-size:14px">${tr("Je suis Cleaner")}</b><span class="lt-pastille" style="font-size:10px;padding:3px 8px;color:#7CF08B"><span class="lt-point"></span>${tr("Disponible")}</span></div>
+  <div class="alt-radar"><div class="alt-sol"></div><div class="lt-balayage" style="width:140px;height:140px;margin:-70px 0 0 -70px;background:conic-gradient(rgba(26,217,52,.4),transparent 25%)"></div>
+    <div class="lt-repere" style="left:50%;top:55%;--c:#fff"></div><div class="lt-repere" style="left:70%;top:35%;--c:#FA8C66"></div><div class="lt-repere" style="left:30%;top:72%;--c:#1AD934"></div></div>
+  <img src="${IMG}cleaner-accueil-780.webp" alt="" style="width:100%;height:150px;object-fit:cover;object-position:top;border-radius:16px;margin-top:10px"></div>`;
+const telPremium = () => `<div class="alt-ecran" style="background:linear-gradient(180deg,rgba(3,11,18,.1),rgba(3,11,18,.95) 62%),url(${IMG}outre-mer/en-tete-saint-barthelemy-480.webp) center/cover;display:flex;flex-direction:column;justify-content:flex-end">
+  <span class="lt-pastille" style="align-self:flex-start;color:#F7DB98;border-color:rgba(245,196,81,.6);font-size:9px;letter-spacing:.12em">SAINT-BARTHÉLEMY</span>
+  <div style="font-weight:800;font-size:20px;line-height:1.1;margin-top:8px">${tr("Villas et yachts,")}<br><span style="background:linear-gradient(110deg,#F5C451,#7FE3C8);-webkit-background-clip:text;background-clip:text;color:transparent">${tr("prêts à chaque arrivée.")}</span></div>
+  <div class="lt-btn" style="margin-top:12px;min-height:40px;font-size:12px;color:#1E1503;background:linear-gradient(110deg,#F5C451,#FFE7A8)">${tr("Découvrir")}</div></div>`;
+
+/** Haut de la page d'accueil, nouveau design. */
+export function pageAccueilLT({ visiteur = true, fermees = false } = {}) {
+  const terr = [["metropole", "Métropole"], ...REGLES.OUTRE_MER.map(t => [t.id, t.nom])];
+  return `<div class="lt lt-client accueil-lt">
+  <section class="alt-heros">
+    <div class="alt-aurore" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="alt-conteneur alt-heros-grille">
+      <div class="lt-pile" style="gap:18px">
+        ${fermees ? `<span class="lt-pastille" style="align-self:flex-start"><span class="lt-point attente"></span>${tr("Réservations bientôt ouvertes")}</span>` : ""}
+        <h1 class="lt-titre-1 alt-titre">${tr("Rentrez.")}<br><span class="lt-brillant">${tr("Tout est propre.")}</span></h1>
+        <p class="lt-texte alt-sous">${tr("Réservez en deux minutes, suivez votre Cleaner en direct et recevez un compte rendu photo de chaque pièce.")}</p>
+        <div class="alt-choix">${[["home", "logement", "Logement"], ["textiles", "canape", "Canapé"], ["car", "vehicule", "Voiture"], ["rental", "location", "Location saisonnière"]]
+          .map(([id, ic, nom]) => `<a href="#/reserver/${id}" class="alt-puce">${icone(ic)}<span>${tr(nom)}</span></a>`).join("")}</div>
+        <div class="lt-ligne">
+          <a class="lt-btn lt-btn-plein alt-grand" href="#/reserver">${tr("Voir mon prix en 30 secondes")}</a>
+          ${visiteur ? `<a class="lt-btn lt-btn-verre alt-grand" href="#/compte/creer">${icone("ajouter")}${tr("Créer mon espace")}</a>` : ""}
+        </div>
+        <div class="lt-ligne" style="gap:4px">
+          <button type="button" class="lt-btn lt-btn-fantome" data-assistant-ia>${icone("instantane")}<span>${tr("Décrire mon besoin")}</span></button>
+          <button type="button" class="lt-btn lt-btn-fantome" data-rappel>${icone("telephone")}<span>${tr("Être rappelé")}</span></button>
+        </div>
+      </div>
+      <div class="lt-vitrine alt-vitrine" aria-hidden="true">
+        <div class="lt-tel g"><div>${telCleaner()}</div></div><div class="lt-tel c"><div>${telClient()}</div></div><div class="lt-tel d"><div>${telPremium()}</div></div>
+      </div>
+    </div>
+    <div class="alt-conteneur alt-preuves">${PREUVES.map(([ic, t, d]) => `<div class="lt-carte alt-preuve">${icone(ic)}<div><b>${tr(t)}</b><span>${tr(d)}</span></div></div>`).join("")}</div>
+  </section>
+
+  <section class="alt-section">
+    <div class="alt-conteneur lt-pile" style="gap:22px">
+      <div class="lt-pile" style="gap:8px"><span class="lt-sur">${tr("Prestations")}</span><h2 class="lt-titre-2">${tr("Nos prestations")}</h2><p class="lt-texte">${tr("Le prix s'affiche dès que vous décrivez votre besoin.")}</p></div>
+      <div class="alt-prestations">${RACCOURCIS_VITRINE.map(([id, nom, sous]) => `<a class="alt-presta lt-scene" href="#/estimer/${id}"><div class="lt-carte lt-inclinable" data-inclinable>
+        <img src="${IMG}rubriques/client-${id}-640.webp" alt="" loading="lazy"><div class="alt-presta-texte"><b>${esc(nom)}</b><span>${esc(sous)}</span><em>${tr("Estimer mon prix")} ›</em></div></div></a>`).join("")}</div>
+      <p><a class="lt-btn lt-btn-verre" href="#/prestations">${tr("Voir toutes les prestations ›")}</a></p>
+    </div>
+  </section>
+
+  <section class="alt-section">
+    <div class="alt-conteneur lt-pile" style="gap:22px">
+      <div class="lt-pile" style="gap:8px"><span class="lt-sur">${tr("Pour qui ?")}</span><h2 class="lt-titre-2">${tr("Un espace pour chacun")}</h2></div>
+      <div class="alt-profils">${PROFILS.map(([id, nom, img]) => `<a class="alt-profil" href="#/compte/${id}"><img src="${IMG}${img}" alt="" loading="lazy"><span><b>${tr(nom)}</b><em>›</em></span></a>`).join("")}</div>
+      <div class="lt-carte lt-aura alt-cleaner">
+        <img src="${IMG}espaces/cleaner-independant-640.webp" alt="" loading="lazy">
+        <div class="lt-pile" style="gap:10px"><span class="lt-sur" style="color:#7CF08B">${tr("Je suis Cleaner")}</span><h3 class="lt-titre-2">${tr("Missions près de chez vous, à votre rythme, payées chaque semaine.")}</h3>
+          <div class="lt-ligne"><button type="button" class="lt-btn lt-btn-plein" style="--lt-degrade:linear-gradient(110deg,#12B82A,#1AD934,#7CF08B);color:#04210A" data-bascule-mode>${tr("Passer en mode Cleaner")}</button>
+          <a class="lt-btn lt-btn-verre" href="#/sans-siret">${tr("Pas de SIRET ?")}</a></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt-section">
+    <div class="alt-conteneur lt-pile" style="gap:18px">
+      <div class="lt-pile" style="gap:8px"><span class="lt-sur">${tr("Métropole et outre-mer")}</span><h2 class="lt-titre-2">${tr("Partout en France, outre-mer compris.")}</h2>
+        <p class="lt-texte">${tr("Touchez un territoire pour le découvrir.")}</p></div>
+      <div class="lt-scene-3d alt-carte" data-carte-accueil>
+        <div class="lt-panneau lt-aura alt-panneau" data-panneau-accueil hidden></div>
+        <div class="alt-puces-carte">${terr.map(([id, nom]) => `<button type="button" class="lt-btn lt-btn-verre" data-vol="${id}">${tr(nom)}</button>`).join("")}</div>
+      </div>
+    </div>
+  </section>
+</div>`;
+}
+
+/** Branche l'accueil : cartes inclinables, carte 3D au défilement. */
+export function brancherAccueilLT(vue) {
+  const racine = vue.querySelector(".accueil-lt"); if (!racine) return;
+  chargerFeuilleLT();
+  racine.querySelectorAll("[data-inclinable]").forEach(c => {
+    c.onpointermove = e => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      c.style.setProperty("--ry", `${(x - .5) * 12}deg`); c.style.setProperty("--rx", `${(.5 - y) * 10}deg`); c.style.setProperty("--mx", `${x * 100}%`); c.style.setProperty("--my", `${y * 100}%`); };
+    c.onpointerleave = () => { ["--rx", "--ry"].forEach(p => c.style.setProperty(p, "0deg")); };
+  });
+  const boite = racine.querySelector("[data-carte-accueil]"), panneau = racine.querySelector("[data-panneau-accueil]");
+  const montrer = id => {
+    const r = REGLES.OUTRE_MER.find(t => t.id === id);
+    const heure = new Date().toLocaleTimeString(document.documentElement.lang || "fr-FR", { timeZone: r?.fuseau || "Europe/Paris", hour: "2-digit", minute: "2-digit" });
+    panneau.hidden = false;
+    panneau.innerHTML = `<div class="lt-sur" style="${r?.premium ? "color:var(--lt-or)" : ""}">${tr(r?.nom || "Métropole")}</div>
+      <div class="lt-chiffre" style="font-size:28px;margin-top:6px">${heure}</div><div class="lt-petit">${tr("Heure locale")}</div>
+      <a class="lt-btn lt-btn-plein" style="margin-top:12px;min-height:44px" href="${r ? `#/outre-mer/${r.id}` : "#/reserver"}">${tr(r ? "Découvrir" : "Voir mon prix en 30 secondes")} ›</a>`;
+  };
+  let carte = null;
+  const lancer = async () => {
+    const { carteTerritoires } = await import("./carte-3d.js");
+    carte = await carteTerritoires(boite, { premium: REGLES.OUTRE_MER.filter(t => t.premium).map(t => t.id), choix: montrer });
+    racine.querySelectorAll("[data-vol]").forEach(b => b.onclick = () => { carte.choisir(b.dataset.vol); montrer(b.dataset.vol); });
+  };
+  racine.querySelectorAll("[data-vol]").forEach(b => b.onclick = () => montrer(b.dataset.vol));
+  const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); lancer().catch(() => {}); } }, { rootMargin: "300px" });
+  io.observe(boite);
+  // La carte s'arrête quand on quitte la page
+  addEventListener("hashchange", () => { io.disconnect(); carte?.detruire?.(); }, { once: true });
+}

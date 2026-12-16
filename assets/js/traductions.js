@@ -7115,4 +7115,13 @@ export const T = [
   ["Cleaners inscrits", "registered Cleaners", "Cleaner iscritti", "Cleaners inscritos"],
   ["Cleaner inscrit", "registered Cleaner", "Cleaner iscritto", "Cleaner inscrito"],
   ["Chaque point est une personne inscrite pour faire le ménage, Cleaner indépendant ou salarié en CESU, placée à quelques kilomètres près : jamais de nom ni d'adresse.", "Each dot is a person who has signed up to clean, either a self-employed Cleaner or a CESU employee, placed to within a few kilometres: never a name or an address.", "Ogni punto è una persona iscritta per fare le pulizie, Cleaner indipendente o dipendente CESU, collocata con un'approssimazione di qualche chilometro: mai un nome né un indirizzo.", "Cada punto es una persona inscrita para limpiar, Cleaner independiente o empleado CESU, situada con unos kilómetros de margen: nunca un nombre ni una dirección."],
+  ["Cleaner confirmé", "Cleaner confirmed", "Cleaner confermato", "Cleaner confirmado"],
+  ["Prochain ménage", "Next cleaning", "Prossima pulizia", "Próxima limpieza"],
+  ["Villas et yachts,", "Villas and yachts,", "Ville e yacht,", "Villas y yates,"],
+  ["prêts à chaque arrivée.", "ready for every arrival.", "pronti a ogni arrivo.", "listos en cada llegada."],
+  ["Métropole et outre-mer", "Mainland France and overseas", "Francia continentale e oltremare", "Francia continental y ultramar"],
+  ["Partout en France, outre-mer compris.", "All over France, overseas territories included.", "In tutta la Francia, oltremare compreso.", "En toda Francia, ultramar incluido."],
+  ["Touchez un territoire pour le découvrir.", "Tap a territory to discover it.", "Tocca un territorio per scoprirlo.", "Toca un territorio para descubrirlo."],
+  ["Canapés et textiles", "Sofas and textiles", "Divani e tessili", "Sofás y textiles"],
+  ["Vitres et vitrines", "Windows and shop fronts", "Vetri e vetrine", "Cristales y escaparates"],
 ];

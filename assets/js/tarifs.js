@@ -22,7 +22,7 @@ export const CLES_MODIFIABLES = ["MINIMUM_MENAGE_LOCATION_C", "MINIMUM_COMMANDE_
   "DRAPS_SUR_PLACE_PAR_LIT_C", "DRAPS_LAVERIE_C", "LAVERIE_TRAJET_C", "LINGE_SUR_PLACE_FORFAIT_C", "LINGE_LAVERIE_PAR_SDB_C", "TORCHONS_LAVERIE_C",
   "FRAIS_SERVICE_PARTICULIER_PCT", "FRAIS_SERVICE_PRO_PCT", "MAJORATION_DIMANCHE_PCT", "CRENEAU_MALIN_PCT", "ZONE_PRESTIGE_PCT", "ZONE_ECONOMIQUE_PCT", "ZONE_SAINT_BARTH_PCT",
   "ABONNEMENTS_PRO", "SEJOUR_PCT", "TAUX_LOCATION_C", "COMMISSION_GRATUIT_PB", "COMMISSION_PRO_PB", "ABONNEMENT_CLEANEUR_C",
-  "ZONES_LIBRES", "SAISONS", "MAJORATION_LIEU_MAX_PCT", "MAJORATION_LIEU_MIN_PCT"];   // zones libres et saisons (12/12/2026)
+  "ZONES_LIBRES", "SAISONS", "MAJORATION_LIEU_MAX_PCT", "MAJORATION_LIEU_MIN_PCT", "NOUVEAU_DESIGN"];   // interrupteur du nouveau design (16/12/2026)   // zones libres et saisons (12/12/2026)
 
 /** Applique une version de tarifs par-dessus les valeurs du code (toujours repartir du code : une clé retirée revient à sa valeur d'origine). */
 export function appliquerTarifs(donnees = {}, version = 0) {

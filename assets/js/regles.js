@@ -205,6 +205,9 @@ export const REGLES = {
   SEUIL_OUVERTURE_LIEU: null,
   ZONE_SAINT_BARTH_PCT: 50,
   ZONE_SAINT_BARTH_CP: ["97133"],
+  // Refonte Luxury Tech, phase 3 (16/12/2026) : interrupteur du nouveau design du site, ÉTEINT par défaut. Allumé par une publication
+  // depuis le back-office (Réglages > Nouveau design), qui passe par la table tarifs (versions, retour en arrière). Éteint : ancien style partout.
+  NOUVEAU_DESIGN: false,
   // Niche premium Saint-Barthélemy (12/12/2026, décision de Michael : « secteur très riche, il faut créer une niche là-bas ») :
   // en plus des prix +50 %, frais de service, commissions et abonnements propres à l'île. Vaut pour une adresse ou un Cleaner en 97133.
   SAINT_BARTH: {
@@ -778,6 +781,11 @@ export const PORTEFEUILLES_ACTIFS = false;
 // Logos officiels (fichiers fournis par chaque marque, jamais redessinés) : à déposer dans assets/img/paiement/
 // (visa.svg, mastercard.svg, cb.svg, stripe.svg, apple-pay.svg, google-pay.svg), puis passer cette constante à true.
 // Tant qu'elle vaut false, les noms des moyens de paiement s'affichent en texte.
+/** Nouveau design Luxury Tech : allumé pour tous (REGLES.NOUVEAU_DESIGN), ou seulement sur ce navigateur pour l'aperçu de l'administrateur. */
+export function designActif() {
+  if (REGLES.NOUVEAU_DESIGN === true) return true;
+  try { return localStorage.getItem("cleaneroo-apercu-lt") === "1"; } catch { return false; }
+}
 export const LOGOS_PAIEMENT_OFFICIELS = true;   // 02/12/2026 : logos fournis par Vincent (assets/img/logos)
 
 /** Photos avant obligatoires pour cette rubrique (au moins une photo avant et une photo après par pièce ou par zone contrôlée). */

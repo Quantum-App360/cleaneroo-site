@@ -5,6 +5,7 @@
 import { icone } from "./icones.js";
 import { supabase } from "./donnees.js";
 import { REGLES, euros } from "./regles.js";
+import { confirmer, annoncer } from "./gestion-dialogue.js";
 
 const IMG = "/assets/img/";
 function chargerFeuille() {
@@ -60,6 +61,16 @@ function page() {
     </div>
   </div>
 
+  <section class="lt-carte lt-aura" style="margin-top:18px;border-radius:24px" data-interrupteur>
+    <div class="lt-ligne" style="justify-content:space-between;align-items:flex-start">
+      <div class="lt-pile" style="gap:6px;max-width:640px"><span class="lt-sur">Interrupteur du nouveau design</span>
+        <div class="lt-titre-3" data-etat-design></div>
+        <p class="lt-texte" style="font-size:14px">Aperçu : vous seul voyez le nouveau design, sur cet appareil. Pour tous : chaque visiteur le voit ; on peut l'éteindre à tout moment, l'ancien style revient aussitôt. Espaces déjà refaits : page d'accueil.</p></div>
+      <div class="lt-ligne"><a class="lt-btn lt-btn-plein" href="/#/" target="_blank" rel="noopener" data-apercu-on>${icone("instantane")}Voir le site en aperçu</a>
+        <button type="button" class="lt-btn lt-btn-verre" data-apercu-off>Arrêter l'aperçu</button>
+        <button type="button" class="lt-btn lt-btn-verre" data-pour-tous></button></div>
+    </div>
+  </section>
   <section class="lt-grille" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));align-items:center;margin-top:36px;gap:30px">
     <div class="lt-pile" style="gap:14px">
       <span class="lt-sur">Refonte Luxury Tech · aperçu à valider</span>
@@ -144,6 +155,29 @@ export async function ecranDesign(vue, titre) {
   vue.innerHTML = `${titre}${page()}`;
   const demo = vue.querySelector("#lt-demo");
   const { carteTerritoires, carteQuartier } = await import("./carte-3d.js");
+
+  // Interrupteur : aperçu privé (ce navigateur) et publication pour tous (version de tarifs avec NOUVEAU_DESIGN)
+  const majEtat = () => {
+    const apercu = (() => { try { return localStorage.getItem("cleaneroo-apercu-lt") === "1"; } catch { return false; } })();
+    demo.querySelector("[data-etat-design]").textContent = REGLES.NOUVEAU_DESIGN === true ? "Allumé pour tous les visiteurs" : apercu ? "Éteint pour les visiteurs · aperçu actif sur cet appareil" : "Éteint pour les visiteurs";
+    demo.querySelector("[data-pour-tous]").textContent = REGLES.NOUVEAU_DESIGN === true ? "Éteindre pour tous" : "Allumer pour tous";
+  };
+  majEtat();
+  demo.querySelector("[data-apercu-on]").onclick = () => { try { localStorage.setItem("cleaneroo-apercu-lt", "1"); } catch { /* rien */ } majEtat(); };
+  demo.querySelector("[data-apercu-off]").onclick = () => { try { localStorage.removeItem("cleaneroo-apercu-lt"); } catch { /* rien */ } majEtat(); };
+  demo.querySelector("[data-pour-tous]").onclick = async () => {
+    const allumer = REGLES.NOUVEAU_DESIGN !== true;
+    if (!await confirmer({ titre: allumer ? "Allumer le nouveau design pour tous ?" : "Éteindre le nouveau design ?",
+      texte: allumer ? "Tous les visiteurs verront les espaces déjà refaits avec le nouveau design. Vous pourrez l'éteindre à tout moment." : "Tous les visiteurs reviennent à l'ancien style.",
+      bouton: allumer ? "Allumer" : "Éteindre" })) return;
+    const { data: act } = await supabase.from("tarifs").select("donnees").eq("actif", true).order("version", { ascending: false }).limit(1).maybeSingle();
+    const donnees = JSON.parse(JSON.stringify(act?.donnees || {}));
+    donnees.regles = { ...(donnees.regles || {}), NOUVEAU_DESIGN: allumer };
+    const { error } = await supabase.rpc("publier_tarifs", { p_donnees: donnees, p_note: allumer ? "Nouveau design allumé" : "Nouveau design éteint" });
+    if (error) { annoncer(`Refusé : ${error.message}`, { erreur: true }); return; }
+    const { chargerTarifs } = await import("./tarifs.js"); await chargerTarifs(supabase); majEtat();
+    annoncer(allumer ? "Nouveau design allumé pour tous." : "Nouveau design éteint : l'ancien style est revenu.");
+  };
 
   // Panneau des territoires : vrais compteurs de la base
   let compteurs = {};

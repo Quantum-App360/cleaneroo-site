@@ -9,7 +9,7 @@ import { barreOnglets } from "./espaces.js";
 import { activerSuggestionsEntreprise } from "./suggestions-entreprise.js";
 import { activerSuggestionsAdresse } from "./suggestions-adresse.js";
 import { modeCleaneur, fixerMode, boutonMode, brancherBascule, blocChoixCleaneur } from "./mode.js";
-import { euros, duree, dateLongue, dateHeure, heure, reservationsFermees, MESSAGE_LANCEMENT, REGLES, offreConciergerieOuverte, dateCourte, joursOffreLancement, finOffreLancement } from "./regles.js";
+import { euros, duree, dateLongue, dateHeure, heure, reservationsFermees, MESSAGE_LANCEMENT, REGLES, offreConciergerieOuverte, dateCourte, joursOffreLancement, finOffreLancement, designActif } from "./regles.js";
 
 // Langue : catalogue traduit avant tout affichage.
 traduireCatalogue(RUBRIQUES, TYPES_LIEU);
@@ -31,6 +31,7 @@ import { blocPaiement } from "./paiement.js";
 import { CONDITIONS, CONFIDENTIALITE, MENTIONS, texteLegal, GESTION_AVIS } from "./legal.js";
 import { pageQuiSommesNous } from "./qui-sommes-nous.js";
 import { pageDesignSystem, brancherDesignSystem } from "./design-system.js";
+import { pageAccueilLT, brancherAccueilLT } from "./accueil-lt.js";   // refonte Luxury Tech, phase 3 (16/12/2026)
 import { transitionVitre } from "./vitre.js";
 import { compterPage } from "./compteur.js";
 import { suivreEnDirect, demoSuivi } from "./suivi-live.js";
@@ -340,6 +341,40 @@ const PREUVES_ACCUEIL = [
 ];
 function pageAccueil() {
   const m = messagesNotif(), visiteur = !connecte();
+  const bandeaux = `  <div data-bandeau-lancement></div>
+  <div data-bandeau-sans-siret></div>
+  <div data-bandeau-outre-mer></div>
+  ${blocVideoPub()}`;
+  const suite = `  <section class="bloc bloc-doux bloc-frise"><div class="conteneur">
+    ${titreSection("Comment ça marche ?", "Du clic à la validation, tout se passe en ligne.", "En 5 étapes")}
+    ${blocFrise()}
+    <p class="centre" style="margin-top:22px"><a class="lien-bouton" href="#/comment-ca-marche">Entreprise, conciergerie ou Cleaneur : voir votre parcours ›</a></p>
+  </div></section>
+  <section class="bloc"><div class="conteneur">
+    ${titreSection("Tout est digitalisé", "De la réservation au paiement, chaque étape se suit sur votre téléphone.", "Un ménage moderne et transparent")}
+    <div class="comparaison revele" role="table" aria-label="Un ménage moderne et transparent">
+      <div class="ligne entete-comp" role="row"><span role="columnheader"></span><span role="columnheader">Ménage traditionnel</span><span role="columnheader">Avec Cleaneroo</span></div>
+      ${COMPARAISON.map(([c, a, n]) => `<div class="ligne" role="row"><b role="rowheader">${c}</b><span class="ancien" role="cell">${a}</span><span class="nouveau" role="cell">${n}</span></div>`).join("")}
+    </div>
+  </div></section>
+  ${blocAvantApres()}
+  <section class="bloc bloc-credit"><div class="conteneur">
+    <div class="credit revele">
+      <div class="pastille-credit">${icone("credit-impot")}</div>
+      <div><h3>Crédit d'impôt selon éligibilité</h3><p>Possible si le Cleaneur est déclaré « services à la personne » : le ménage, les vitres et les textiles à votre domicile peuvent alors ouvrir droit à un crédit d'impôt, selon votre situation et dans la limite des plafonds légaux. L'attestation fiscale des prestations éligibles vous est envoyée chaque mois.</p></div>
+    </div>
+  </div></section>
+  ${bandeGaranties()}
+  ${sectionAvisPublics()}
+  ${reservationsFermees() && visiteur ? `<section class="appel-2026"><div class="conteneur appel-final">
+      <div class="appel-texte revele"><span class="pastille-lancement sombre"><i></i>Bientôt</span>
+        <h2>Prêts pour l'ouverture ?</h2><p>${tr("Créez votre espace dès maintenant : vos logements et vos préférences seront prêts le jour de l'ouverture.")}</p>
+        <div class="boutons"><a class="bouton clair" href="#/compte/creer">${tr("Créer mon espace")}</a><a class="bouton contour-clair" href="#/estimer">${tr("Estimer mon prix")}</a></div></div>
+      <details class="appel-prevenir revele"><summary>${icone("cloche")}<span><b>${tr("Juste être prévenu de l'ouverture ?")}</b><small>${tr("Sans créer de compte : laissez vos coordonnées, nous vous écrivons le jour J.")}</small></span><i class="aller" aria-hidden="true">›</i></summary>
+        <div id="inscription">${formulaireInscription()}</div></details>
+    </div></section>` : ""}`;
+  // Nouveau design (refonte Luxury Tech, phase 3) : nouveau haut de page, mêmes bandeaux et même suite.
+  if (designActif()) return pageAccueilLT({ visiteur, fermees: reservationsFermees() }) + bandeaux + suite;
   return `${visiteur ? accueilApp() : ""}
   <section class="heros-2026">
     <img class="heros-logo-mur" src="assets/img/logo-complet.webp" alt="" width="460" height="375" aria-hidden="true">
@@ -368,10 +403,7 @@ function pageAccueil() {
     </div>
   </section>
   <section class="bandeau-preuves"><div class="conteneur">${PREUVES_ACCUEIL.map(([ic, t, d]) => `<div class="preuve">${icone(ic, { tuile: true })}<span><b>${tr(t)}</b><small>${tr(d)}</small></span></div>`).join("")}</div></section>
-  <div data-bandeau-lancement></div>
-  <div data-bandeau-sans-siret></div>
-  <div data-bandeau-outre-mer></div>
-  ${blocVideoPub()}
+${bandeaux}
   <section class="bloc bloc-doux"><div class="conteneur">
     ${titreSection("Nos prestations", "Le prix s'affiche dès que vous décrivez votre besoin.", "Prestations")}
     <div class="grille-3">${RACCOURCIS_VITRINE.map(([id, nom, sous]) => `
@@ -384,34 +416,7 @@ function pageAccueil() {
     <div class="grille-4 espaces-accueil">${ESPACES_ACCUEIL.map(([ico, titre, texte, lien, action]) => `
       <a class="carte espace-carte revele" data-teinte="${teinte(ico)}" href="${lien}">${icone(ico, { tuile: true })}<h3>${titre}</h3><p class="muet">${texte}</p><span class="aller">${action} ›</span></a>`).join("")}</div>
   </div></section>`}
-  <section class="bloc bloc-doux bloc-frise"><div class="conteneur">
-    ${titreSection("Comment ça marche ?", "Du clic à la validation, tout se passe en ligne.", "En 5 étapes")}
-    ${blocFrise()}
-    <p class="centre" style="margin-top:22px"><a class="lien-bouton" href="#/comment-ca-marche">Entreprise, conciergerie ou Cleaneur : voir votre parcours ›</a></p>
-  </div></section>
-  <section class="bloc"><div class="conteneur">
-    ${titreSection("Tout est digitalisé", "De la réservation au paiement, chaque étape se suit sur votre téléphone.", "Un ménage moderne et transparent")}
-    <div class="comparaison revele" role="table" aria-label="Un ménage moderne et transparent">
-      <div class="ligne entete-comp" role="row"><span role="columnheader"></span><span role="columnheader">Ménage traditionnel</span><span role="columnheader">Avec Cleaneroo</span></div>
-      ${COMPARAISON.map(([c, a, n]) => `<div class="ligne" role="row"><b role="rowheader">${c}</b><span class="ancien" role="cell">${a}</span><span class="nouveau" role="cell">${n}</span></div>`).join("")}
-    </div>
-  </div></section>
-  ${blocAvantApres()}
-  <section class="bloc bloc-credit"><div class="conteneur">
-    <div class="credit revele">
-      <div class="pastille-credit">${icone("credit-impot")}</div>
-      <div><h3>Crédit d'impôt selon éligibilité</h3><p>Possible si le Cleaneur est déclaré « services à la personne » : le ménage, les vitres et les textiles à votre domicile peuvent alors ouvrir droit à un crédit d'impôt, selon votre situation et dans la limite des plafonds légaux. L'attestation fiscale des prestations éligibles vous est envoyée chaque mois.</p></div>
-    </div>
-  </div></section>
-  ${bandeGaranties()}
-  ${sectionAvisPublics()}
-  ${reservationsFermees() && visiteur ? `<section class="appel-2026"><div class="conteneur appel-final">
-      <div class="appel-texte revele"><span class="pastille-lancement sombre"><i></i>Bientôt</span>
-        <h2>Prêts pour l'ouverture ?</h2><p>${tr("Créez votre espace dès maintenant : vos logements et vos préférences seront prêts le jour de l'ouverture.")}</p>
-        <div class="boutons"><a class="bouton clair" href="#/compte/creer">${tr("Créer mon espace")}</a><a class="bouton contour-clair" href="#/estimer">${tr("Estimer mon prix")}</a></div></div>
-      <details class="appel-prevenir revele"><summary>${icone("cloche")}<span><b>${tr("Juste être prévenu de l'ouverture ?")}</b><small>${tr("Sans créer de compte : laissez vos coordonnées, nous vous écrivons le jour J.")}</small></span><i class="aller" aria-hidden="true">›</i></summary>
-        <div id="inscription">${formulaireInscription()}</div></details>
-    </div></section>` : ""}`;
+${suite}`;
 }
 
 /** Vidéo pub (12 s, verticale) : muette en boucle, lancée seulement quand elle est visible ; bouton pour le son.
@@ -975,6 +980,7 @@ async function afficherPage() {
   brancherAvantApres(vue);
   brancherParcours(vue);
   brancherDesignSystem(vue);
+  brancherAccueilLT(vue);
   if (vue.querySelector("[data-carte-cesu]")) import("./emploi-cesu.js").then(m => m.brancherCarteCesu(vue)).catch(() => {});
   if (vue.querySelector("[data-bandeau-lancement]")) import("./lancement.js").then(m => m.brancherBandeauLancement(vue)).catch(() => {});
   if (vue.querySelector("[data-bandeau-sans-siret]")) import("./sans-siret.js").then(m => m.brancherBandeauSansSiret(vue)).catch(() => {});

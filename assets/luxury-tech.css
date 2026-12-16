@@ -188,3 +188,56 @@
   .lt .lt-inclinable { transform: none !important; }
   .lt .lt-courbe path.trait { stroke-dashoffset: 0; }
 }
+
+/* ================================================================ Accueil du site (phase 3, 16/12/2026) : préfixe alt- */
+.lt.accueil-lt { margin: 0; overflow: hidden; }
+.lt .alt-conteneur { max-width: 1240px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 40px); box-sizing: border-box; }
+.lt .alt-heros { position: relative; padding: clamp(36px, 7vw, 90px) 0 clamp(30px, 5vw, 60px); }
+.lt .alt-aurore { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.lt .alt-aurore i { position: absolute; width: 60vw; height: 60vw; max-width: 820px; max-height: 820px; border-radius: 50%; filter: blur(70px); opacity: .5; animation: alt-derive 18s ease-in-out infinite alternate; }
+.lt .alt-aurore i:nth-child(1) { left: -12%; top: -30%; background: radial-gradient(circle, rgba(5,150,196,.65), transparent 65%); }
+.lt .alt-aurore i:nth-child(2) { right: -18%; top: 0; background: radial-gradient(circle, rgba(13,200,141,.45), transparent 65%); animation-duration: 22s; }
+.lt .alt-aurore i:nth-child(3) { left: 30%; bottom: -50%; background: radial-gradient(circle, rgba(250,140,102,.22), transparent 65%); animation-duration: 26s; }
+@keyframes alt-derive { from { transform: translate(0, 0) scale(1); } to { transform: translate(6%, 8%) scale(1.15); } }
+.lt .alt-heros-grille { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 30px; align-items: center; }
+.lt .alt-titre { font-size: clamp(44px, 6.4vw, 84px); line-height: .98; }
+.lt .alt-sous { font-size: clamp(16px, 1.6vw, 20px); max-width: 560px; }
+.lt .alt-choix { display: flex; flex-wrap: wrap; gap: 10px; }
+.lt .alt-puce { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 16px; border-radius: 99px; text-decoration: none; color: var(--lt-texte); font-weight: 700;
+  background: rgba(255,255,255,.07); border: 1px solid var(--lt-trait); transition: background var(--lt-vite), transform var(--lt-vite); }
+.lt .alt-puce:hover { background: rgba(255,255,255,.14); transform: translateY(-2px); }
+.lt .alt-puce .ico { width: 20px; height: 20px; color: var(--lt-a2); }
+.lt .alt-grand { min-height: 56px; padding: 0 26px; font-size: 16px; }
+.lt .alt-ecran { height: 100%; padding: 18px 14px; box-sizing: border-box; }
+.lt .alt-radar { margin-top: 12px; height: 190px; border-radius: 18px; position: relative; overflow: hidden; background: #071510; border: 1px solid rgba(124,240,139,.25); perspective: 400px; }
+.lt .alt-sol { position: absolute; left: -40%; right: -40%; top: 10%; bottom: -70%; transform: rotateX(58deg); transform-origin: 50% 0;
+  background-image: linear-gradient(rgba(124,240,139,.18) 1px, transparent 1px), linear-gradient(90deg, rgba(124,240,139,.18) 1px, transparent 1px); background-size: 20px 20px; }
+.lt .alt-preuves { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; margin-top: clamp(30px, 5vw, 56px); }
+.lt .alt-preuve { display: flex; gap: 12px; align-items: flex-start; padding: 16px; border-radius: 20px; }
+.lt .alt-preuve .ico { width: 26px; height: 26px; color: var(--lt-a2); flex-shrink: 0; }
+.lt .alt-preuve b { display: block; font-size: 15px; } .lt .alt-preuve span { font-size: 13px; color: var(--lt-doux); }
+.lt .alt-section { padding: clamp(40px, 6vw, 80px) 0; position: relative; }
+.lt .alt-prestations { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 16px; }
+.lt .alt-presta { text-decoration: none; color: inherit; display: block; }
+.lt .alt-presta .lt-carte { padding: 0; overflow: hidden; height: 100%; }
+.lt .alt-presta img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; transition: transform .6s var(--lt-courbe); }
+.lt .alt-presta:hover img { transform: scale(1.05); }
+.lt .alt-presta-texte { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 4px; }
+.lt .alt-presta-texte b { font-size: 18px; } .lt .alt-presta-texte span { color: var(--lt-doux); font-size: 14px; } .lt .alt-presta-texte em { font-style: normal; color: var(--lt-a2); font-weight: 800; margin-top: 6px; }
+.lt .alt-profils { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; }
+.lt .alt-profil { position: relative; display: block; border-radius: var(--lt-r-l); overflow: hidden; aspect-ratio: 4 / 5; text-decoration: none; color: #fff; border: 1px solid var(--lt-trait); }
+.lt .alt-profil img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--lt-courbe); }
+.lt .alt-profil:hover img { transform: scale(1.06); }
+.lt .alt-profil span { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; padding: 60px 18px 18px; background: linear-gradient(transparent, rgba(3,11,18,.92)); }
+.lt .alt-profil b { font-size: 20px; } .lt .alt-profil em { font-style: normal; font-size: 26px; color: var(--lt-a2); }
+.lt .alt-cleaner { display: grid; grid-template-columns: minmax(0, 220px) 1fr; gap: 22px; align-items: center; border-radius: var(--lt-r-l);
+  background: linear-gradient(140deg, rgba(26,217,52,.14), rgba(255,255,255,.03)); --lt-a2: #1AD934; --lt-a3: #7CF08B; }
+.lt .alt-cleaner img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 20px; }
+@media (max-width: 620px) { .lt .alt-cleaner { grid-template-columns: 1fr; } .lt .alt-cleaner img { aspect-ratio: 16 / 9; } }
+.lt .alt-carte { height: clamp(420px, 62vw, 640px); }
+.lt .alt-panneau { right: 14px; top: 14px; z-index: 3; max-width: 240px; border-radius: 20px; }
+.lt .alt-puces-carte { position: absolute; left: 14px; right: 14px; bottom: 14px; z-index: 3; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.lt .alt-puces-carte .lt-btn { min-height: 44px; padding: 0 14px; font-size: 13px; flex-shrink: 0; background: rgba(3,11,18,.75); }
+@media (max-width: 760px) { .lt .alt-vitrine { margin-top: 10px; } .lt .alt-panneau { left: 14px; right: 14px; max-width: none; } }
+.lt.lt-leger .alt-aurore i { animation: none; filter: blur(50px); }
+@media (prefers-reduced-motion: reduce) { .lt .alt-aurore i { animation: none; } }
