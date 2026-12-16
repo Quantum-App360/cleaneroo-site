@@ -31,7 +31,7 @@ import { blocPaiement } from "./paiement.js";
 import { CONDITIONS, CONFIDENTIALITE, MENTIONS, texteLegal, GESTION_AVIS } from "./legal.js";
 import { pageQuiSommesNous } from "./qui-sommes-nous.js";
 import { pageDesignSystem, brancherDesignSystem } from "./design-system.js";
-import { pageAccueilLT, brancherAccueilLT } from "./accueil-lt.js";   // refonte Luxury Tech, phase 3 (16/12/2026)
+import { pageAccueilLT, brancherAccueilLT, chargerFeuilleLT } from "./accueil-lt.js";   // refonte Luxury Tech, phase 3 (16/12/2026)
 import { transitionVitre } from "./vitre.js";
 import { compterPage } from "./compteur.js";
 import { suivreEnDirect, demoSuivi } from "./suivi-live.js";
@@ -821,7 +821,9 @@ async function afficherPage() {
       : route === "mode-cleaneur" || route === "devenir-cleaneur" ? `<div class="barre-espaces"><div class="conteneur">${boutonMode().includes("pastille-espace") ? "" : boutonMode()}</div></div>` : "";
     traduire(barre);
   }
-  try { document.body.classList.toggle("visiteur", !localStorage.getItem("cleaneroo-moi")); } catch { /* rien */ }   // barre du bas « Je m'inscris » (01/12/2026)
+  try { document.body.classList.toggle("visiteur", !localStorage.getItem("cleaneroo-moi")); } catch { /* rien */ }
+  // Nouveau design (refonte Luxury Tech) : en-tête, barre des espaces et bandeau de lancement restylés seulement quand il est allumé.
+  document.body.classList.toggle("lt-site", designActif()); if (designActif()) chargerFeuilleLT();   // barre du bas « Je m'inscris » (01/12/2026)
   document.body.classList.toggle("sans-rappel", route === "sans-siret" || route === "reserver" || route === "estimer" || route === "messages" || (route === "devenir-cleaneur" && (param === "inscription" || param === "cesu")) || route === "emploi-cesu" || route === "emploi-tese" || route === "outre-mer");
   // Pages d'inscription et de connexion (06/12/2026) : pas de barre « Être rappelé » en bas du téléphone, qui gênait la saisie ;
   // le bouton reste dans la barre du haut (icône téléphone sur mobile, bouton sur ordinateur).

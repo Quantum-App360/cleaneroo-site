@@ -241,3 +241,20 @@
 @media (max-width: 760px) { .lt .alt-vitrine { margin-top: 10px; } .lt .alt-panneau { left: 14px; right: 14px; max-width: none; } }
 .lt.lt-leger .alt-aurore i { animation: none; filter: blur(50px); }
 @media (prefers-reduced-motion: reduce) { .lt .alt-aurore i { animation: none; } }
+
+/* ================================================================ En-tête, barre des espaces, bandeau de lancement (phase 3, 16/12/2026)
+   Seulement quand le nouveau design est allumé : classe lt-site posée sur body par app.js. */
+body.lt-site .entete { background: rgba(4,16,26,.78); -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
+  border-bottom: 1px solid transparent; border-image: linear-gradient(90deg, transparent, rgba(4,190,229,.55), rgba(13,200,141,.55), transparent) 1; }
+body.lt-site .entete .nav a { color: #CFE6EE; transition: color .18s; } body.lt-site .entete .nav a:hover { color: #fff; }
+body.lt-site .entete .bouton-entete { background: linear-gradient(110deg,#0596C4,#04BEE5 45%,#0DC88D); color: #03202A; box-shadow: 0 10px 26px -10px rgba(4,190,229,.8); }
+body.lt-site .barre-espaces { background: #04101A; border-bottom: 1px solid rgba(255,255,255,.06); }
+body.lt-site .barre-espaces .onglets-compte a { background: rgba(255,255,255,.05); border: 1px solid color-mix(in srgb, var(--c, #04BEE5) 45%, transparent); color: #EAF6FA;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08); transition: background .18s, box-shadow .18s, transform .18s; }
+body.lt-site .barre-espaces .onglets-compte a .ico { color: var(--c, #04BEE5); }
+body.lt-site .barre-espaces .onglets-compte a:hover { background: color-mix(in srgb, var(--c, #04BEE5) 18%, transparent); box-shadow: 0 0 22px -6px var(--c, #04BEE5); transform: translateY(-1px); }
+body.lt-site .barre-espaces .onglets-compte a.actif, body.lt-site .barre-espaces .onglets-compte a[aria-current] { background: color-mix(in srgb, var(--c, #04BEE5) 30%, transparent); }
+body.lt-site .barre-espaces a.lien-mode { background: linear-gradient(110deg,#12B82A,#1AD934,#7CF08B) !important; color: #04210A !important; border: 0; font-weight: 800; box-shadow: 0 10px 26px -12px rgba(26,217,52,.8); }
+body.lt-site .barre-espaces .bascule-mode { background: rgba(255,255,255,.06); color: #EAF6FA; border: 1px solid rgba(255,255,255,.14); }
+body.lt-site .lancement { background: linear-gradient(90deg, rgba(5,150,196,.20), rgba(13,200,141,.16)), #04101A; color: #CFE6EE; border-bottom: 1px solid rgba(255,255,255,.06); }
+body.lt-site .lancement b { color: #fff; } body.lt-site .lancement a { color: #7FE3F7; }
