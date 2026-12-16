@@ -86,7 +86,10 @@ if (DEMO) {
     key: i => Object.keys(sessionStorage).filter(k => k.startsWith(P)).map(k => k.slice(P.length))[i] ?? null,
     get length() { return Object.keys(sessionStorage).filter(k => k.startsWith(P)).length; },
   };
+  // Aperçu du nouveau design (16/12/2026) : l'interrupteur d'aperçu du vrai stockage suit l'administrateur dans la démo.
+  let apercuLT = null; try { apercuLT = window.localStorage.getItem("cleaneroo-apercu-lt"); } catch { /* rien */ }
   try { Object.defineProperty(window, "localStorage", { value: memoire, configurable: true }); } catch { /* navigateur ancien */ }
+  if (apercuLT === "1") memoire.setItem("cleaneroo-apercu-lt", "1");
 }
 
 // 2. Données fictives.

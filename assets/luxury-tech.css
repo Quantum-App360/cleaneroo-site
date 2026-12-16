@@ -418,3 +418,48 @@ body.lt-site .hot-detail .ht-grille-3 .carte img { transition: transform .6s cub
 body.lt-site .hot-detail .ht-grille-3 .carte:hover img { transform: scale(1.06); }
 body.lt-site .hot-detail details.carte[open] { box-shadow: 0 30px 60px -40px rgba(11,47,51,.4), 0 0 0 2px rgba(4,190,229,.3); }
 @media (prefers-reduced-motion: reduce) { body.lt-site .hot-detail .ht-sombre::after, body.lt-site .hot-detail .ht-resultats div::before { animation: none; } }
+
+/* ================================================================ Cockpits des espaces connectés (connecte-lt.js) : client clair, Cleaner sombre vert */
+.lt.lt-connecte { background: none; margin: 18px 0 22px; }
+.lt.lt-cleaner.lt-connecte { background: none; }
+.lt .lt-connecte-grille { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+@media (max-width: 900px) { .lt .lt-connecte-grille { grid-template-columns: 1fr; } }
+.lt .lt-connecte-direct, .lt .lt-connecte-chiffres { background: var(--lt-verre-plein); border-radius: 26px; padding: 18px; display: flex; flex-direction: column; }
+.lt.lt-cleaner .lt-connecte-direct, .lt.lt-cleaner .lt-connecte-chiffres { background: linear-gradient(150deg, rgba(26,217,52,.08), rgba(255,255,255,.02)), #0A1A12; }
+.lt .lt-connecte-3d { flex: 1; min-height: 260px; margin-top: 12px; border-radius: 18px; }
+.lt .lt-connecte-prochaine { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+.lt .lt-connecte-prochaine > div:first-child { display: flex; flex-direction: column; gap: 2px; }
+.lt .lt-connecte-prochaine b { font-size: 18px; }
+.lt .lt-rebours { display: flex; gap: 6px; }
+.lt .lt-rebours span { display: flex; flex-direction: column; align-items: center; min-width: 46px; padding: 6px 4px; border-radius: 12px; background: color-mix(in srgb, var(--lt-a2) 10%, transparent); border: 1px solid color-mix(in srgb, var(--lt-a2) 30%, transparent); }
+.lt .lt-rebours b { font-size: 20px; font-variant-numeric: tabular-nums; background: var(--lt-degrade); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lt .lt-rebours i { font-style: normal; font-size: 10px; color: var(--lt-doux); }
+.lt .lt-connecte-tuiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.lt .lt-connecte-tuile { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 2px; padding: 14px; border-radius: 18px; border: 1px solid var(--lt-trait);
+  background: color-mix(in srgb, var(--lt-a2) 6%, transparent); animation: lt-arrive .5s var(--lt-courbe) both; animation-delay: calc(var(--i) * 80ms); transition: transform .25s var(--lt-courbe), box-shadow .25s; }
+.lt .lt-connecte-tuile:hover { transform: translateY(-3px); box-shadow: 0 16px 30px -18px var(--lt-halo-1); }
+.lt .lt-connecte-tuile .ico { width: 22px; height: 22px; color: var(--lt-a2); }
+.lt .lt-connecte-tuile b { font-size: 28px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.lt .lt-connecte-tuile span { font-size: 12.5px; color: var(--lt-doux); }
+.lt .lt-connecte-tuile::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--lt-a2), transparent); background-size: 200% 100%; animation: lt-reflet 3.5s linear infinite; }
+.lt .lt-connecte-barres { height: 90px; margin-top: 8px; }
+.lt .lt-connecte-mois { display: flex; gap: 8px; margin-top: 6px; } .lt .lt-connecte-mois span { flex: 1; text-align: center; font-size: 11px; color: var(--lt-doux); text-transform: capitalize; }
+.lt .lt-connecte-garanties { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: auto; padding-top: 14px; font-size: 12px; color: var(--lt-doux); }
+.lt .lt-connecte-garanties span { display: inline-flex; gap: 6px; align-items: center; } .lt .lt-connecte-garanties .ico { width: 16px; height: 16px; color: var(--lt-a3); }
+.lt .lt-connecte-curseur { margin-top: 14px; color: var(--lt-doux); }
+.lt .lt-connecte-curseur b { color: var(--lt-texte); }
+body.lt-site .lt.lt-cleaner.lt-connecte input[type=range] { -webkit-appearance: none; appearance: none; height: 30px; background: transparent; width: 100%; }
+body.lt-site .lt.lt-cleaner.lt-connecte input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: linear-gradient(90deg, #12B82A, #1AD934, #7CF08B); box-shadow: 0 0 12px rgba(26,217,52,.45); }
+body.lt-site .lt.lt-cleaner.lt-connecte input[type=range]::-moz-range-track { height: 6px; border-radius: 6px; background: linear-gradient(90deg, #12B82A, #1AD934, #7CF08B); }
+body.lt-site .lt.lt-cleaner.lt-connecte input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; background: #fff; border: 3px solid #1AD934; box-shadow: 0 0 0 6px rgba(26,217,52,.2), 0 0 18px #1AD934; cursor: grab; }
+body.lt-site .lt.lt-cleaner.lt-connecte input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid #1AD934; box-shadow: 0 0 18px #1AD934; }
+.lt .lt-connecte-formules { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.lt .lt-connecte-formules > div { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 16px 14px; border-radius: 18px; border: 1px solid var(--lt-trait); background: rgba(255,255,255,.03); transition: border-color .3s, box-shadow .3s, transform .3s; }
+.lt .lt-connecte-formules > div.meilleure { border-color: var(--lt-a2); box-shadow: 0 0 34px -10px var(--lt-a2); transform: translateY(-2px); }
+.lt .lt-connecte-formules .lt-chiffre { font-size: clamp(24px, 2.6vw, 32px); }
+.lt .lt-connecte-formules .meilleure .lt-chiffre { background: var(--lt-degrade); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lt .lt-connecte-formules em { font-style: normal; font-size: 11px; font-weight: 800; color: var(--lt-accent-texte); background: var(--lt-degrade); padding: 3px 9px; border-radius: 99px; align-self: flex-start; margin-top: 4px; }
+@media (prefers-reduced-motion: reduce) { .lt .lt-connecte-tuile, .lt .lt-connecte-tuile::after { animation: none; } }
+body.lt-site .lt.lt-cleaner .lt-connecte-curseur, body.lt-site .lt.lt-cleaner .lt-connecte-curseur span { color: var(--lt-doux); }
+body.lt-site .lt.lt-cleaner .lt-connecte-curseur b { color: #7CF08B; }
+@media (max-width: 420px) { .lt .lt-etapes[style*="--n:5"] .lt-etape span { font-size: 10px; } }

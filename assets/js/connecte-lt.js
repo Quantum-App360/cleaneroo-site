@@ -1,0 +1,168 @@
+// Refonte Luxury Tech (16/12/2026) : cockpit en tête des espaces CONNECTÉS, seulement si le nouveau design est allumé (designActif()).
+// Charte : côté client clair (.lt), côté Cleaner sombre à dominante verte (.lt.lt-cleaner).
+// Tout est vrai : prochaine intervention, compteurs et graphique viennent des demandes et des logements du compte ;
+// le simulateur du Cleaner utilise le vrai tarif (estimation.js) et les vraies commissions (regles.js, Saint-Barthélemy compris).
+// Le quartier en 3D est une illustration (aucune adresse, aucun Cleaner inventé) : il est marqué comme tel.
+// Branché par app.js (MutationObserver sur #vue) ; rien n'est retiré de la page d'origine, le cockpit s'ajoute sous le bandeau.
+import { tr } from "./langue.js";
+import { icone } from "./icones.js";
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const FINIES = ["TERMINEE", "ANNULEE"];
+const RANG = { VERIFICATION: 0, PUBLIEE: 0, CONFIRMEE: 1, EN_ROUTE: 2, SUR_PLACE: 3, EN_COURS: 3, A_VALIDER: 4, TERMINEE: 4 };
+const ETAPES = ["Réservée", "Confirmée", "En route", "Sur place", "Terminée"];
+const loc = () => document.documentElement.lang || "fr-FR";
+const eur = c => (c / 100).toLocaleString(loc(), { style: "currency", currency: "EUR", maximumFractionDigits: c % 100 ? 2 : 0 });
+const hm = min => `${Math.floor(min / 60)} h${min % 60 ? " " + String(min % 60).padStart(2, "0") : ""}`;
+
+/** Quartier 3D chargé à l'arrivée à l'écran (rien en mode léger : carte-3d.js montre alors un plan 2D). */
+function quartier(boite, options) {
+  if (!boite) return;
+  const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; io.disconnect();
+    import("./carte-3d.js").then(m => m.carteQuartier(boite, options)).catch(() => {}); }, { rootMargin: "200px" });
+  io.observe(boite);
+}
+
+/** Compte à rebours vivant jusqu'à la prochaine intervention (s'arrête quand la page change). */
+function rebours(el, quand) {
+  if (!el || !quand) return;
+  const pas = () => {
+    if (!el.isConnected) return clearInterval(t);
+    const ms = new Date(quand).getTime() - Date.now();
+    if (ms <= 0) { el.textContent = tr("C'est aujourd'hui"); return clearInterval(t); }
+    const j = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60, s = Math.floor(ms / 1e3) % 60;
+    el.innerHTML = [[j, tr("j")], [h, "h"], [m, "min"], [s, "s"]].filter(([v], i) => i > 0 || v > 0)
+      .map(([v, u]) => `<span><b>${String(v).padStart(2, "0")}</b><i>${u}</i></span>`).join("");
+  };
+  const t = setInterval(pas, 1000); pas();
+}
+
+/* ---------------------------------------------------------------- Clients (particulier, entreprise, conciergerie, hôtel ou camping) */
+const TITRES = { particulier: ["Mon logement, en direct", "Chez vous"], entreprise: ["Mes locaux, en direct", "Vos locaux"],
+  pro: ["Mes logements, en direct", "Vos logements"], hotellerie: ["Mon établissement, en direct", "Votre établissement"] };
+
+async function cockpitClient(ancre, espace) {
+  const [{ demandesDuCompte, synchroniserBiens }, { rubrique }, { prochaine }] = await Promise.all([import("./donnees.js"), import("./catalogue.js"), import("./tableau.js")]);
+  const [demandes, biens] = await Promise.all([demandesDuCompte().catch(() => []), synchroniserBiens().catch(() => [])]);
+  if (!ancre.isConnected) return;
+  const d = prochaine(demandes), r = d && rubrique(d.rubrique_id);
+  const aVenir = demandes.filter(x => !FINIES.includes(x.statut)).length, faites = demandes.filter(x => x.statut === "TERMINEE");
+  const heures = faites.reduce((t, x) => t + (Number(x.duree_min) || 0), 0);
+  // Six derniers mois : prestations réalisées ou prévues, par mois (date de passage, sinon date de demande)
+  const mois = Array.from({ length: 6 }, (_, i) => { const x = new Date(); x.setDate(1); x.setMonth(x.getMonth() - 5 + i); return x; });
+  const parMois = mois.map(m => demandes.filter(x => x.statut !== "ANNULEE").filter(x => { const q = new Date(x.creneau || x.cree_le); return q.getFullYear() === m.getFullYear() && q.getMonth() === m.getMonth(); }).length);
+  const max = Math.max(1, ...parMois), rang = d ? RANG[d.statut] ?? 0 : -1;
+  const [titre, moi] = TITRES[espace] || TITRES.particulier;
+  const html = `<div class="lt lt-connecte" data-lt-connecte>
+    <div class="lt-connecte-grille">
+      <div class="lt-carte lt-aura lt-connecte-direct">
+        <div class="lt-ligne" style="justify-content:space-between"><span class="lt-sur">${tr(titre)}</span><span class="lt-pastille" style="font-size:11px;padding:4px 10px">${tr("Illustration")}</span></div>
+        <div class="lt-scene-3d lt-connecte-3d" data-quartier-connecte></div>
+        ${d ? `<div class="lt-connecte-prochaine">
+            <div><span class="lt-petit">${tr("Prochaine intervention")}</span><b>${esc(r ? tr(r.nom) : "")}</b>
+              <span class="lt-petit">${d.creneau ? esc(new Date(d.creneau).toLocaleDateString(loc(), { weekday: "long", day: "numeric", month: "long" })) : tr("Date à fixer")}${d.ville ? " · " + esc(d.ville) : ""}</span></div>
+            ${d.creneau ? `<div class="lt-rebours" data-rebours aria-live="off"></div>` : ""}
+          </div>
+          <div class="lt-etapes" style="--n:5;margin-top:12px">${ETAPES.map((e, i) => `<div class="lt-etape${i < rang ? " faite" : i === rang ? " en-cours" : ""}"><i></i><span>${tr(e)}</span></div>`).join("")}</div>
+          ${d.reference && d.jeton ? `<a class="lt-btn lt-btn-plein" style="margin-top:14px;width:100%" href="#/demande/${esc(d.reference)}/${esc(d.jeton)}">${icone("position")} ${tr("Suivre en direct")}</a>` : ""}`
+        : `<div class="lt-vide" style="margin-top:12px"><b>${tr("Aucune intervention prévue")}</b><p class="lt-petit" style="margin:6px 0 12px">${tr("Le prix s'affiche tout de suite, avant de réserver.")}</p>
+            <a class="lt-btn lt-btn-plein" href="#/reserver">${icone("ajouter")} ${tr("Préparer une réservation")}</a></div>`}
+      </div>
+      <div class="lt-carte lt-connecte-chiffres">
+        <span class="lt-sur">${tr("Mon suivi")}</span>
+        <div class="lt-connecte-tuiles">
+          ${[[aVenir, "À venir", "calendrier"], [faites.length, "Réalisées", "termine"], [biens.length, espace === "entreprise" ? "Adresses" : "Logements", "logement"], [heures ? hm(heures) : "0 h", "De ménage fait", "horloge"]]
+            .map(([v, n, ic], i) => `<div class="lt-connecte-tuile" style="--i:${i}">${icone(ic)}<b data-compte="${typeof v === "number" ? v : ""}">${typeof v === "number" ? 0 : esc(v)}</b><span>${tr(n)}</span></div>`).join("")}
+        </div>
+        <div class="lt-ligne" style="justify-content:space-between;margin-top:16px"><span class="lt-petit">${tr("Interventions sur 6 mois")}</span><span class="lt-petit">${parMois.reduce((a, b) => a + b, 0)}</span></div>
+        <div class="lt-barres lt-connecte-barres">${parMois.map((n, i) => `<i class="${i === 5 ? "fort" : ""}" style="--h:${Math.max(4, Math.round(n / max * 100))}%;--i:${i}" title="${n}"></i>`).join("")}</div>
+        <div class="lt-connecte-mois">${mois.map(m => `<span>${esc(m.toLocaleDateString(loc(), { month: "short" }).replace(".", ""))}</span>`).join("")}</div>
+        <div class="lt-connecte-garanties">${[["bouclier-coche", "Cleaners vérifiés"], ["appareil-photo", "Compte rendu photo"], ["cadenas", "Paiement après validation"]]
+          .map(([ic, t]) => `<span>${icone(ic)}${tr(t)}</span>`).join("")}</div>
+      </div>
+    </div></div>`;
+  ancre.insertAdjacentHTML("afterend", html);
+  const bloc = ancre.nextElementSibling;
+  rebours(bloc.querySelector("[data-rebours]"), d?.creneau);
+  // Compteurs qui montent
+  bloc.querySelectorAll("[data-compte]").forEach(b => { const fin = Number(b.dataset.compte); if (!b.dataset.compte) return; let k = 0;
+    const t0 = performance.now(), pas = t => { k = Math.min(1, (t - t0) / 700); b.textContent = Math.round(fin * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(pas); }; requestAnimationFrame(pas); });
+  quartier(bloc.querySelector("[data-quartier-connecte]"), { etiquetteMoi: tr(moi), reperes: [], cible: [0, 0, 0], camera: [8, 10, 12] });
+}
+
+/* ---------------------------------------------------------------- Cleaner (sombre, vert) : radar de zone et simulateur de revenus */
+async function cockpitCleaner(ancre) {
+  const [{ monProfil }, R, E] = await Promise.all([import("./donnees.js"), import("./regles.js"), import("./estimation.js")]);
+  const p = await monProfil().catch(() => null);
+  if (!ancre.isConnected || !p) return;
+  const cp = p.code_postal || "", zone = p.zone_km || R.REGLES.ZONE_KM_DEFAUT || 10, fermees = R.reservationsFermees?.();
+  const html = `<div class="lt lt-cleaner lt-connecte" data-lt-connecte>
+    <div class="lt-connecte-grille">
+      <div class="lt-carte lt-aura lt-connecte-direct">
+        <div class="lt-ligne" style="justify-content:space-between"><span class="lt-sur">${tr("Mon radar de missions")}</span><span class="lt-pastille" style="font-size:11px;padding:4px 10px"><span class="lt-point"></span>${tr("Zone de")} ${esc(zone)} km</span></div>
+        <div class="lt-scene-3d lt-connecte-3d" data-quartier-cleaner></div>
+        <p class="lt-petit" style="margin:12px 0 0">${tr(fermees ? "Les réservations ouvrent très bientôt : les demandes de votre zone apparaîtront ici et dans « Missions », adresse exacte après acceptation." : "Les nouvelles demandes de votre zone s'affichent dans « Missions », adresse exacte après acceptation.")}</p>
+        <p class="lt-petit" style="margin:6px 0 0;opacity:.75">${tr("Illustration : aucune adresse de client n'est montrée.")}</p>
+      </div>
+      <div class="lt-carte lt-connecte-chiffres" data-simu-cleaner>
+        <span class="lt-sur">${tr("Combien je gagne")}</span>
+        <label class="lt-ins-curseur lt-connecte-curseur"><span>${tr("Ménages par semaine")} <b data-v>5</b></span><input type="range" min="1" max="30" step="1" value="5"></label>
+        <div class="lt-connecte-formules">
+          <div data-f="gratuit"><span class="lt-petit">${tr("Formule Gratuit")}</span><b class="lt-chiffre" data-net>—</b><span class="lt-petit">${tr("par mois")}</span><em data-meilleure hidden>${tr("La meilleure pour vous")}</em></div>
+          <div data-f="pro"><span class="lt-petit">${tr("Formule Pro")}</span><b class="lt-chiffre" data-net>—</b><span class="lt-petit">${tr("par mois, abonnement déduit")}</span><em data-meilleure hidden>${tr("La meilleure pour vous")}</em></div>
+        </div>
+        <p class="lt-petit" data-seuil style="margin:12px 0 0"></p>
+        <p class="lt-petit" style="margin:6px 0 0;opacity:.75" data-base></p>
+      </div>
+    </div></div>`;
+  ancre.insertAdjacentHTML("afterend", html);
+  const bloc = ancre.nextElementSibling, simu = bloc.querySelector("[data-simu-cleaner]");
+  // Prix réel d'un ménage standard (62 m², ponctuel) dans la zone du Cleaner, frais de service exclus (ce que touche le Cleaner se calcule dessus)
+  const b = { rubriqueId: "home", formuleId: "ponctuel", surface: 62, chambres: 2, sdb: 1, niveaux: 1, fenetres: 8, typeLieuId: "", salissure: "NORMAL",
+    taches: [], tachesPerso: [], consommablesChoisis: [], engagementMois: 0, flexible: false, panier: [], codePostal: cp };
+  const prix = E.calculer(E.entreeEstimation(b, true, null)).totalC;
+  simu.querySelector("[data-base]").textContent = `${tr("Estimation sur un ménage standard de 62 m² au tarif en vigueur")} (${eur(prix)}), ${tr("avant cotisations sociales.")}`;
+  const maj = () => {
+    const n = Number(simu.querySelector("input").value); simu.querySelector("[data-v]").textContent = n;
+    const ca = Math.round(prix * n * 52 / 12), g = R.revenuCleaneurC(ca, "gratuit", false, cp), pr = R.revenuCleaneurC(ca, "pro", false, cp);
+    simu.querySelector('[data-f="gratuit"] [data-net]').textContent = eur(g);
+    simu.querySelector('[data-f="pro"] [data-net]').textContent = eur(Math.max(0, pr));
+    simu.querySelector('[data-f="gratuit"] [data-meilleure]').hidden = !(g >= pr);
+    simu.querySelector('[data-f="pro"] [data-meilleure]').hidden = !(pr > g);
+    simu.querySelectorAll("[data-f]").forEach(x => x.classList.toggle("meilleure", !x.querySelector("[data-meilleure]").hidden));
+    // Seuil : chiffre d'affaires mensuel à partir duquel la formule Pro rapporte plus
+    const RL = R.reglesDuLieu ? R.reglesDuLieu(cp) : R.REGLES, ecart = (RL.COMMISSION_GRATUIT_PB - RL.COMMISSION_PRO_PB) / 10000;
+    if (ecart > 0) { const seuil = Math.ceil(RL.ABONNEMENT_CLEANEUR_C / ecart), menages = Math.ceil(seuil / prix * 12 / 52);
+      simu.querySelector("[data-seuil]").textContent = `${tr("La formule Pro rapporte plus à partir de")} ${eur(seuil)} ${tr("de chiffre d'affaires par mois, soit environ")} ${menages} ${tr(menages > 1 ? "ménages par semaine." : "ménage par semaine.")}`; }
+  };
+  simu.querySelector("input").oninput = maj; maj();
+  quartier(bloc.querySelector("[data-quartier-cleaner]"), { etiquetteMoi: tr("Vous"), reperes: [], balayage: true, cible: [0, 0, 0], camera: [9, 11, 12] });
+}
+
+/** Appelée à chaque changement de #vue (app.js) : ajoute le cockpit une seule fois par page. */
+export function enrichirConnecteLT(vue) {
+  if (vue.querySelector("[data-lt-connecte],[data-lt-connecte-attente]")) return;
+  // Accueil d'un client (#/tableau)
+  const tdb = vue.querySelector("section.tableau .conteneur");
+  if (tdb) {
+    const ancre = tdb.querySelector(":scope > .bandeau-espace") || tdb.querySelector(".tableau-entete")?.closest(".bandeau-espace, .tableau-entete");
+    if (!ancre) return;
+    ancre.dataset.ltConnecteAttente = "1";
+    let espace = "particulier"; try { espace = JSON.parse(localStorage.getItem("cleaneroo-moi") || "{}").espace || "particulier"; } catch { /* rien */ }
+    cockpitClient(ancre, espace === "entreprise" || espace === "pro" ? espace : "particulier").catch(() => {});
+    return;
+  }
+  // Mon espace (#/compte/…) : Cleaner, entreprise, conciergerie, hôtel ou camping (le particulier a son cockpit sur l'accueil)
+  const compte = vue.querySelector(".large-compte");
+  if (!compte) return;
+  // Bandeau photo de l'espace, sinon la ligne « tampon · e-mail » qui termine l'en-tête (espaces sans photo)
+  const ancre = compte.querySelector(":scope > .bandeau-espace") || compte.querySelector(".bandeau-espace") || compte.querySelector(":scope > p:has(.tampon)");
+  if (!ancre) return;
+  if (compte.querySelector("#missions-cleaneur")) { ancre.dataset.ltConnecteAttente = "1"; cockpitCleaner(ancre).catch(() => {}); return; }
+  const onglet = (location.hash.split("/")[2] || "").split("?")[0];
+  const espace = ["entreprise", "pro", "hotellerie"].includes(onglet) ? onglet
+    : (() => { try { return JSON.parse(localStorage.getItem("cleaneroo-moi") || "{}").espace; } catch { return ""; } })();
+  if (!["entreprise", "pro", "hotellerie"].includes(espace)) return;
+  ancre.dataset.ltConnecteAttente = "1";
+  cockpitClient(ancre, espace).catch(() => {});
+}

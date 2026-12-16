@@ -210,12 +210,21 @@ export async function carteQuartier(boite, options = {}) {
   const tube = new THREE.Mesh(new THREE.TubeGeometry(courbe, 60, 0.07, 8), new THREE.MeshBasicMaterial({ color: a2, transparent: true, opacity: 0.9, blending: ADD }));
   scene.add(tube);
   const point = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), new THREE.MeshBasicMaterial({ color: C ? 0x0596c4 : 0xffffff })); scene.add(point);
+  // Sans repère « accent » (aucune mission réelle à montrer) : pas d'itinéraire inventé.
+  if (!reperes.some(r => r[2] === "accent")) { tube.visible = false; point.visible = false; }
+  // Radar (espace Cleaner) : secteur lumineux qui balaie la zone
+  let radar = null;
+  if (options.balayage) {
+    radar = new THREE.Mesh(new THREE.CircleGeometry(7, 48, 0, Math.PI / 3), new THREE.MeshBasicMaterial({ color: a2, transparent: true, opacity: 0.22, blending: ADD, depthWrite: false, side: THREE.DoubleSide }));
+    radar.rotation.x = -Math.PI / 2; radar.position.y = 0.05; scene.add(radar);
+  }
   let tt = 0;
   boucle((dt, temps) => {
     [moi, ...opps].forEach((e, k) => { const s = 1 + ((temps * 0.7 + k * 0.3) % 1) * 2.4; e.halo.scale.setScalar(s); e.halo.material.opacity = 1 - (s - 1) / 2.4;
       e.tete.position.y = (k ? 2.2 : 2.6) + Math.sin(temps * 2 + k) * 0.12; });
     tt = (tt + dt * 0.25) % 1; point.position.copy(courbe.getPoint(tt));
     bord.material.opacity = 0.55 + Math.sin(temps * 2) * 0.25;
+    if (radar) radar.rotation.z = -temps * 1.1;
   });
   return { detruire };
 }
