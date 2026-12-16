@@ -192,6 +192,16 @@ Exécute aussi les points 4.2 à 4.9 de `outils/PROMPT_VINCENT_2026-12-12.md` :
 8. **CESU et TESE** par territoire, support, conciergeries, hôtels, entreprises.
 9. **Missions métier** du prompt du 12/12.
 10. **Contrôle final** par une équipe qui n'a pas vu le travail, captures envoyées à Michael, puis mise en ligne des trois sites et des deux applications au même niveau.
+11. **Outils d'avance** (après validation de la refonte par Michael, 0 €, sans partenaire) :
+    1. **Mode présentation** : lien privé en lecture seule vers le centre de commandement, chiffres réels, noms et coordonnées masqués, lien révocable depuis le back-office.
+    2. **Recrutement par la carte** : le Cleaner voit les secteurs où il manque du monde et invite quelqu'un de son entourage (parrainage existant).
+    3. **Devis vidéo** : le client filme son logement ou son bateau (30 secondes au plus, compressée sur le téléphone, stockée dans Supabase dans la limite gratuite, supprimée après la mission). Le Cleaner affine son prix sans se déplacer.
+    4. **Carnet d'entretien** par logement ou bateau : historique des passages, photos, produits, remarques, consultable à vie par le propriétaire.
+    5. **Traduction des messages** client et Cleaner, avec la traduction intégrée du navigateur et du téléphone (gratuite, sans IA payante, sans envoi à un service tiers). Le message d'origine reste toujours visible. Si l'appareil ne sait pas traduire, rien n'est promis.
+    6. **Mode hors connexion du Cleaner** : missions, liste de contrôle et photos utilisables sans réseau (yacht au mouillage, chalet), synchronisation automatique au retour du réseau, sans jamais perdre une photo.
+    7. **« Pourquoi ce prix »** sur chaque devis : part du Cleaner, part de Cleaneroo, zone, saison, majorations, calculée depuis `regles.js`.
+
+    Commence par les points 5 et 6, les plus utiles pour Saint-Barth et les stations. Une séance par outil, chacun dans les 4 langues, sur le site, Android et iOS.
 
 Organise des équipes en parallèle (design, cartes 3D, espaces, métier, juridique, sécurité, applications, contrôle) et vérifie toi-même leur travail avant chaque envoi.
 
