@@ -7198,4 +7198,12 @@ export const T = [
   ["Pause", "Pause", "Pausa", "Pausa"],
   ["Lecture", "Play", "Riproduci", "Reproducir"],
   ["Revoir", "Replay", "Rivedi", "Volver a ver"],
+  ["Jumeau numérique 3D", "3D digital twin", "Gemello digitale 3D", "Gemelo digital 3D"],
+  ["Jumeau numérique", "Digital twin", "Gemello digitale", "Gemelo digital"],
+  ["Photo de référence faite", "Reference photo taken", "Foto di riferimento fatta", "Foto de referencia hecha"],
+  ["À photographier", "To photograph", "Da fotografare", "Por fotografiar"],
+  ["Touchez une pièce pour prendre sa photo de référence. Plan schématique d'après la surface et les pièces enregistrées.", "Tap a room to take its reference photo. Schematic plan based on the saved surface area and rooms.", "Tocca una stanza per scattare la sua foto di riferimento. Pianta schematica basata sulla superficie e sulle stanze registrate.", "Toca una habitación para hacer su foto de referencia. Plano esquemático según la superficie y las habitaciones registradas."],
+  ["Voir chez moi en réalité augmentée", "See it at home in augmented reality", "Guardalo a casa in realtà aumentata", "Verlo en casa en realidad aumentada"],
+  ["La 3D n'est pas disponible sur cet appareil.", "3D is not available on this device.", "Il 3D non è disponibile su questo dispositivo.", "El 3D no está disponible en este dispositivo."],
+  ["Réalité augmentée indisponible", "Augmented reality unavailable", "Realtà aumentata non disponibile", "Realidad aumentada no disponible"],
 ];

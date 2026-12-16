@@ -356,3 +356,81 @@ export async function hotel3D(boite, { etats = [], numeros = [] } = {}) {
     detruire,
   };
 }
+
+/* ---------------------------------------------------------------- Jumeau numérique d'un logement (Mes logements, nouveau design, 16/12/2026)
+ * Plan 3D schématique construit avec les VRAIES pièces du logement (celles des photos témoins : séjour, cuisine, chambres, salles de bain…)
+ * et sa vraie surface. Sol de chaque pièce : vert si sa photo de référence est faite, or sinon. Clic sur une pièce : options.choisir(id).
+ * Réalité augmentée (WebXR) quand le téléphone le permet : le plan se pose devant soi, à l'échelle d'une maquette.
+ * pieces : [{ id, nom, pris }] ; surface en m². Renvoie { ar: bool, lancerAR(), detruire() } ou null en mode léger. */
+const POIDS_PIECE = [[/s[ée]jour|salon|living|pi[eè]ce de vie/i, 3], [/cuisine/i, 1.5], [/chambre/i, 2], [/salle de bain|salle d'eau|sdb|douche/i, 1], [/wc|toilette/i, .55], [/entr[ée]e|couloir/i, .8]];
+export async function jumeau3D(boite, { pieces = [], surface = 50, choisir } = {}) {
+  if (modeLeger(boite) || !pieces.length) return null;
+  const THREE = await import("/assets/vendor/three.module.min.js");
+  const C = clair(boite), ADD = C ? THREE.NormalBlending : THREE.AdditiveBlending;
+  const { OrbitControls } = await import("/assets/vendor/OrbitControls.js");
+  const S = Math.max(15, Math.min(400, Number(surface) || 50));
+  const { scene, camera, controls, renderer, boucle, detruire, labels } = base(THREE, OrbitControls, boite, { cible: [0, 0, 0], pos: [0, Math.sqrt(S) * .78, Math.sqrt(S) * .82], auto: true });
+  controls.autoRotateSpeed = 0.4;
+  // Écran étroit (téléphone) : on recule pour voir tout le logement
+  const aspect = boite.clientWidth / Math.max(1, boite.clientHeight), Lm = Math.sqrt(S * 1.5);
+  const hfov = 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) * aspect), d = Math.max(Lm * .62 / Math.tan(hfov / 2), Lm * .9);
+  camera.position.set(0, 1, .62).normalize().multiplyScalar(d * 1.32);   // cadrage : tout le logement tient dans l'écran, même étroit
+  scene.fog = new THREE.FogExp2(C ? 0xeef6f5 : 0x04101a, 0.25 / d);
+  scene.add(new THREE.AmbientLight(0xffffff, C ? 1.0 : 0.6));
+  const dl = new THREE.DirectionalLight(0xffffff, 1.1); dl.position.set(8, 18, 10); scene.add(dl);
+  const maquette = new THREE.Group(); scene.add(maquette);
+  // Répartition : surfaces proportionnelles au type de pièce, rangées remplies puis étirées à la même largeur (schéma, pas un relevé)
+  const poids = p => (POIDS_PIECE.find(([r]) => r.test(p.nom)) || [0, 1])[1];
+  const total = pieces.reduce((t, p) => t + poids(p), 0), L = Math.sqrt(S * 1.5), P = Math.sqrt(S) / 1.55;
+  const rangees = []; let r = [], larg = 0;
+  [...pieces].sort((a, b) => poids(b) - poids(a)).forEach(p => { const a = S * poids(p) / total, w = a / P; if (larg + w > L * 1.08 && r.length) { rangees.push([r, larg]); r = []; larg = 0; } r.push([p, w]); larg += w; });
+  if (r.length) rangees.push([r, larg]);
+  // Chaque rangée a la profondeur que demande sa surface : une rangée de petites pièces (salle de bain, entrée) reste étroite
+  const H = 1.3, OR = new THREE.Color("#F5C451"), VERT = new THREE.Color("#0DC88D"), sols = [];
+  const aire = p => S * poids(p) / total, profTotale = rangees.reduce((t, [liste]) => t + liste.reduce((u, [p]) => u + aire(p), 0) / L, 0);
+  let zc = -profTotale / 2;
+  rangees.forEach(([liste]) => {
+    const prof = liste.reduce((u, [p]) => u + aire(p), 0) / L, z = zc + prof / 2; zc += prof;
+    let x = -L / 2;
+    liste.forEach(([p]) => {
+      const lw = aire(p) / prof, cx = x + lw / 2; x += lw;
+      const coul = p.pris ? VERT : OR;
+      const sol = new THREE.Mesh(new THREE.BoxGeometry(lw - .12, .08, prof - .12), new THREE.MeshStandardMaterial({ color: C ? coul.clone().lerp(new THREE.Color(0xffffff), .35) : 0x0b2a36, emissive: coul, emissiveIntensity: C ? .25 : .5, transparent: true, opacity: .95 }));
+      sol.position.set(cx, .04, z); sol.userData = { id: p.id, coul }; maquette.add(sol); sols.push(sol);
+      const murs = new THREE.Mesh(new THREE.BoxGeometry(lw - .12, H, prof - .12), new THREE.MeshStandardMaterial({ color: C ? 0xdff2f6 : 0x0b2a36, transparent: true, opacity: C ? .16 : .12, depthWrite: false }));
+      murs.position.set(cx, H / 2, z); maquette.add(murs);
+      const aretes = new THREE.LineSegments(new THREE.EdgesGeometry(murs.geometry), new THREE.LineBasicMaterial({ color: C ? 0x0596c4 : 0x7fe3f7, transparent: true, opacity: .85 }));
+      aretes.position.copy(murs.position); maquette.add(aretes);
+      const ou = new THREE.Vector3(cx, .15, z);   // étiquette posée au sol, au centre de la pièce (bordure or : photo à faire)
+      labels.ajouter(p.id, p.nom, () => ou.clone().applyMatrix4(maquette.matrixWorld), !p.pris);
+    });
+  });
+  const profond = profTotale / rangees.length;
+  // Balayage lumineux qui traverse le logement
+  const scan = new THREE.Mesh(new THREE.PlaneGeometry(.06, profond * rangees.length + .4), new THREE.MeshBasicMaterial({ color: 0x04bee5, transparent: true, opacity: .55, blending: ADD, depthWrite: false }));
+  scan.rotation.x = -Math.PI / 2; scan.scale.y = 1; scan.position.y = .1; const scanMur = new THREE.Mesh(new THREE.PlaneGeometry(profond * rangees.length + .4, H), new THREE.MeshBasicMaterial({ color: 0x04bee5, transparent: true, opacity: .12, blending: ADD, depthWrite: false, side: THREE.DoubleSide }));
+  scanMur.rotation.y = Math.PI / 2; scanMur.position.y = H / 2; maquette.add(scan, scanMur);
+  boucle((dt, t) => {
+    const x = -L / 2 + ((t * .18) % 1) * L; scan.position.x = x; scanMur.position.x = x;
+    sols.forEach((s, i) => { s.material.emissiveIntensity = (C ? .3 : .45) + Math.max(0, .45 - Math.abs(s.position.x - x)) * .9 + Math.sin(t * 2 + i) * .03; });
+  });
+  // Clic sur une pièce
+  const ray = new THREE.Raycaster(), m = new THREE.Vector2(); let bas = null;
+  renderer.domElement.addEventListener("pointerdown", e => { bas = [e.clientX, e.clientY]; });
+  renderer.domElement.addEventListener("pointerup", e => {
+    if (!bas || Math.hypot(e.clientX - bas[0], e.clientY - bas[1]) > 6) return;
+    const r2 = renderer.domElement.getBoundingClientRect(); m.set((e.clientX - r2.left) / r2.width * 2 - 1, -(e.clientY - r2.top) / r2.height * 2 + 1);
+    ray.setFromCamera(m, camera); const h = ray.intersectObjects(sols)[0]; if (h) { labels.choisir(h.object.userData.id); choisir?.(h.object.userData.id); }
+  });
+  // Réalité augmentée : maquette au 1/40e posée à 60 cm devant le téléphone
+  const ar = matchMedia("(pointer: coarse)").matches && !!(navigator.xr && await navigator.xr.isSessionSupported?.("immersive-ar").catch(() => false));
+  async function lancerAR() {
+    const session = await navigator.xr.requestSession("immersive-ar", { optionalFeatures: ["local-floor"] });
+    renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType("local"); await renderer.xr.setSession(session);
+    const avant = { s: maquette.scale.clone(), p: maquette.position.clone() };
+    maquette.scale.setScalar(1 / 40); maquette.position.set(0, -.35, -.6); scene.fog = null; controls.enabled = false;
+    renderer.setAnimationLoop(() => renderer.render(scene, camera));
+    session.addEventListener("end", () => { renderer.setAnimationLoop(null); renderer.xr.enabled = false; maquette.scale.copy(avant.s); maquette.position.copy(avant.p); controls.enabled = true; });
+  }
+  return { ar, lancerAR, detruire };
+}

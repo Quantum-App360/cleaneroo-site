@@ -143,6 +143,7 @@ async function cockpitCleaner(ancre, visiteur = false) {
 
 /** Appelée à chaque changement de #vue (app.js) : ajoute le cockpit une seule fois par page. */
 export function enrichirConnecteLT(vue) {
+  enrichirBiensLT(vue);
   if (vue.querySelector("[data-lt-connecte],[data-lt-connecte-attente]")) return;
   // Devenir Cleaner (page publique, côté Cleaner : sombre vert) : aperçu du futur espace sous l'en-tête
   const dv = vue.querySelector("section.heros-cleaner");
@@ -258,4 +259,36 @@ function ouvrirReplay(pieces) {
   $("[data-pause]").onclick = e => { if (e.target.textContent === tr("Revoir")) { enPause = false; montrer(0); e.target.textContent = tr("Pause"); return; }
     enPause = !enPause; e.target.textContent = tr(enPause ? "Lecture" : "Pause"); };
   montrer(0); raf = requestAnimationFrame(tour); $("[data-pause]").focus();
+}
+
+/* ---------------------------------------------------------------- Particulier > Mes logements : jumeau numérique 3D de chaque logement
+   Pièces et état des photos témoins lus dans le bloc « Photos témoins » du logement (mêmes données), surface lue dans sa fiche.
+   Clic sur une pièce en 3D : ouvre la prise de la photo de référence de cette pièce. Réalité augmentée si le téléphone le permet. */
+function enrichirBiensLT(vue) {
+  vue.querySelectorAll(".bien-particulier").forEach(carte => {
+    const temoins = carte.querySelector("[data-temoins]"), actions = carte.querySelector(".actions-bien");
+    if (!temoins || !actions || actions.querySelector("[data-lt-jumeau]")) return;
+    actions.insertAdjacentHTML("afterbegin", `<button type="button" class="bouton secondaire petit lt-btn-jumeau" data-lt-jumeau>${icone("plan")} ${tr("Jumeau numérique 3D")}</button>`);
+    actions.querySelector("[data-lt-jumeau]").onclick = async e => {
+      const ouvert = carte.querySelector(".lt-jumeau");
+      if (ouvert) { ouvert._scene?.detruire?.(); ouvert.remove(); e.currentTarget.classList.remove("actif"); return; }
+      e.currentTarget.classList.add("actif");
+      const pieces = [...temoins.querySelectorAll(".temoin")].map(l => ({ id: l.querySelector("[data-temoin-piece]")?.dataset.temoinPiece, nom: l.querySelector(".nom")?.textContent.trim() || "", pris: l.classList.contains("pris") })).filter(p => p.id);
+      const surface = Number((carte.querySelector(".corps .petit")?.textContent.match(/(\d+(?:[.,]\d+)?)\s*m²/) || [])[1]?.replace(",", ".")) || 50;
+      const faites = pieces.filter(p => p.pris).length;
+      actions.insertAdjacentHTML("afterend", `<div class="lt lt-jumeau">
+        <div class="lt-ligne" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><span class="lt-sur">${tr("Jumeau numérique")}</span>
+          <span class="lt-petit"><i class="lt-pastille-ok"></i>${tr("Photo de référence faite")} · <i class="lt-pastille-a"></i>${tr("À photographier")} · ${faites}/${pieces.length}</span></div>
+        <div class="lt-scene-3d lt-jumeau-3d"></div>
+        <p class="lt-petit" style="margin:8px 0 0">${tr("Touchez une pièce pour prendre sa photo de référence. Plan schématique d'après la surface et les pièces enregistrées.")}</p>
+        <button type="button" class="lt-btn lt-btn-plein" data-lt-ar hidden>${icone("agrandir")} ${tr("Voir chez moi en réalité augmentée")}</button></div>`);
+      const bloc = actions.nextElementSibling;
+      const m = await import("./carte-3d.js");
+      const sc = await m.jumeau3D(bloc.querySelector(".lt-jumeau-3d"), { pieces, surface, choisir: id => {
+        temoins.open = true; temoins.querySelector(`[data-temoin-piece="${CSS.escape(id)}"]`)?.click(); } }).catch(() => null);
+      bloc._scene = sc;
+      if (!sc) { bloc.querySelector(".lt-jumeau-3d").innerHTML = `<p class="lt-petit" style="padding:16px">${tr("La 3D n'est pas disponible sur cet appareil.")}</p>`; return; }
+      if (sc.ar) { const b = bloc.querySelector("[data-lt-ar]"); b.hidden = false; b.onclick = () => sc.lancerAR().catch(() => { b.textContent = tr("Réalité augmentée indisponible"); b.disabled = true; }); }
+    };
+  });
 }
