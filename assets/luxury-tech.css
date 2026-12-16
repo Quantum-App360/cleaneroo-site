@@ -423,7 +423,62 @@ body.lt-site .inscription-pro .hot-planning li, body.lt-site .inscription-pro .h
 .lt .lt-pro-barre { height: 8px; border-radius: 8px; margin-top: 14px; background: rgba(255,255,255,.08); overflow: hidden; }
 .lt .lt-pro-barre i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg,#04BEE5,#0DC88D); transition: width .6s cubic-bezier(.2,.8,.2,1); }
 /* Suite des pages conciergerie et hôtellerie (.hot-detail) : cartes claires d'origine, texte foncé gardé, ombres profondes sur le fond nuit */
-body.lt-site .hot-detail { color: #0B2F33; }
-body.lt-site .hot-detail > * > .carte, body.lt-site .hot-detail .carte { box-shadow: 0 40px 80px -40px rgba(0,0,0,.85); }
+/* (remplacé plus bas : suite des pages en verre sombre) */
 body.lt-site .hot-detail h2.titre-section { color: #fff !important; }
 body.lt-site .hot-detail h2.titre-section .tuile-ico { box-shadow: 0 0 24px -6px #04BEE5; }
+/* Hôtel en 3D (hotel3D) : scène, jauges, fil d'activité ; les tuiles restent pour le mode léger */
+.lt .lt-hotel-scene { position: relative; height: 360px; margin-top: 14px; border-radius: 18px; display: none; }
+.lt .lt-hotel.lt-hotel-3d-ok .lt-hotel-scene { display: block; }
+.lt .lt-hotel.lt-hotel-3d-ok [data-tuiles] { display: none; }
+.lt .lt-hotel-hud { position: absolute; left: 12px; top: 12px; z-index: 3; display: flex; gap: 10px; pointer-events: none; }
+.lt .lt-hotel-jauge { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 10px; border-radius: 16px; background: rgba(4,16,26,.78); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  box-shadow: 0 0 24px -10px var(--c); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.lt .lt-hotel-jauge b { color: var(--c); font-size: 18px; }
+.lt .lt-hotel-jauge span { font-size: 11px; color: #CFE6EE; }
+.lt .lt-hotel-jauge .lt-anneau { transition: --p .6s; }
+.lt .lt-hotel-fil { margin-top: 14px; }
+.lt .lt-hotel-fil ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; min-height: 152px; }
+.lt .lt-hotel-fil li { display: grid; grid-template-columns: 74px 110px 1fr; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 12px; font-size: 13px;
+  background: rgba(255,255,255,.04); border-left: 3px solid var(--c); animation: lt-arrive .45s cubic-bezier(.2,.8,.2,1) both; }
+.lt .lt-hotel-fil time { color: #6F93A0; font-variant-numeric: tabular-nums; } .lt .lt-hotel-fil li b { color: #fff; } .lt .lt-hotel-fil li span { color: var(--c); font-weight: 700; }
+.lt .lt-hotel .lt-pro-grille { grid-template-columns: repeat(6, 1fr); }
+@property --p { syntax: "<number>"; inherits: true; initial-value: 0; }
+.lt .lt-hotel .lt-etiquette-3d { font-size: 10px; padding: 2px 7px; background: rgba(3,11,18,.6); }
+
+/* Suite des pages conciergerie et hôtellerie (.hot-detail) : calculateur, prix, outils, questions, en verre sombre et néon */
+body.lt-site .hot-detail { color: #EAF6FA; }
+body.lt-site .hot-detail .carte { background: linear-gradient(150deg, rgba(255,255,255,.09), rgba(255,255,255,.025)), rgba(4,16,26,.85) !important; border: 1px solid rgba(255,255,255,.13);
+  color: #EAF6FA; border-radius: 26px; box-shadow: 0 40px 80px -40px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.12); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+body.lt-site .hot-detail .carte h2, body.lt-site .hot-detail .carte h3, body.lt-site .hot-detail .carte b, body.lt-site .hot-detail .carte summary { color: #fff; }
+body.lt-site .hot-detail .carte .petit, body.lt-site .hot-detail .carte p, body.lt-site .hot-detail .carte small { color: #9FC2CE; }
+body.lt-site .hot-detail .surtitre { color: #7FE3C8 !important; letter-spacing: .14em; }
+body.lt-site .hot-detail .ht-sombre { position: relative; isolation: isolate; background: radial-gradient(500px 260px at 0% 0%, rgba(245,196,81,.16), transparent 70%), radial-gradient(500px 300px at 100% 100%, rgba(4,190,229,.18), transparent 70%), rgba(4,16,26,.9) !important; }
+body.lt-site .hot-detail .ht-sombre::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: conic-gradient(from var(--lt-angle, 0deg), transparent 0 55%, #F5C451 70%, #04BEE5 85%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: lt-aura 6s linear infinite; }
+body.lt-site .hot-detail .ht-sombre .surtitre { color: #F5C451 !important; }
+body.lt-site .hot-detail .ht-curseur { padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07); transition: border-color .2s, background .2s; }
+body.lt-site .hot-detail .ht-curseur:hover, body.lt-site .hot-detail .ht-curseur:focus-within { border-color: rgba(4,190,229,.45); background: rgba(4,190,229,.06); }
+body.lt-site .hot-detail .ht-curseur span { color: #CFE6EE; }
+body.lt-site .hot-detail .ht-curseur b { background: linear-gradient(110deg,#F5C451,#04BEE5); -webkit-background-clip: text; background-clip: text; color: transparent !important; font-variant-numeric: tabular-nums; }
+body.lt-site .hot-detail input[type=range] { -webkit-appearance: none; appearance: none; height: 30px; background: transparent; }
+body.lt-site .hot-detail input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: linear-gradient(90deg, rgba(4,190,229,.55), rgba(13,200,141,.55)); box-shadow: 0 0 12px rgba(4,190,229,.4); }
+body.lt-site .hot-detail input[type=range]::-moz-range-track { height: 6px; border-radius: 6px; background: linear-gradient(90deg, rgba(4,190,229,.55), rgba(13,200,141,.55)); }
+body.lt-site .hot-detail input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; background: #fff; border: 3px solid #04BEE5; box-shadow: 0 0 0 6px rgba(4,190,229,.2), 0 0 18px #04BEE5; cursor: grab; }
+body.lt-site .hot-detail input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid #04BEE5; box-shadow: 0 0 18px #04BEE5; }
+body.lt-site .hot-detail .ht-resultats div { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); border-radius: 18px; padding: 16px 8px; position: relative; overflow: hidden; }
+body.lt-site .hot-detail .ht-resultats div::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, transparent, #04BEE5, transparent); animation: lt-reflet 3s linear infinite; background-size: 200% 100%; }
+body.lt-site .hot-detail .ht-resultats b { font-size: 26px; color: #fff; text-shadow: 0 0 18px rgba(4,190,229,.6); }
+body.lt-site .hot-detail .ht-resultats div:first-child b { color: #F5C451; text-shadow: 0 0 18px rgba(245,196,81,.6); }
+body.lt-site .hot-detail .ht-prix { border-bottom: 1px solid rgba(255,255,255,.08); padding: 12px 10px; border-radius: 12px; transition: background .2s, transform .2s; }
+body.lt-site .hot-detail .ht-prix:hover { background: rgba(4,190,229,.08); transform: translateX(4px); }
+body.lt-site .hot-detail .ht-prix span { color: #CFE6EE; }
+body.lt-site .hot-detail .ht-prix b { background: linear-gradient(110deg,#04BEE5,#0DC88D); -webkit-background-clip: text; background-clip: text; color: transparent !important; font-size: 17px; }
+body.lt-site .hot-detail .ht-grille-3 .carte { overflow: hidden; padding: 0; transition: transform .35s cubic-bezier(.2,.8,.2,1), border-color .2s; }
+body.lt-site .hot-detail .ht-grille-3 .carte:hover { transform: translateY(-6px); border-color: rgba(4,190,229,.5); box-shadow: 0 40px 80px -40px rgba(0,0,0,.9), 0 0 40px -14px rgba(4,190,229,.6); }
+body.lt-site .hot-detail .ht-grille-3 .carte img { transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+body.lt-site .hot-detail .ht-grille-3 .carte:hover img { transform: scale(1.06); }
+body.lt-site .hot-detail .ht-grille-3 .tuile-ico { box-shadow: 0 0 24px -6px #04BEE5; }
+body.lt-site .hot-detail details.carte[open] { border-color: rgba(4,190,229,.45); }
+body.lt-site .hot-detail .ht-puces button { color: #EAF6FA; border-color: rgba(255,255,255,.25); }
+@keyframes lt-reflet { from { background-position: 200% 0; } to { background-position: -200% 0; } }

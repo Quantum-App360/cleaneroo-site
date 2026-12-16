@@ -276,3 +276,69 @@ function quartier2D(boite) {
   boite.prepend(fond);
   return { detruire: () => fond.remove() };
 }
+
+/* ---------------------------------------------------------------- Hôtel en 3D (espace Hôtellerie, nouveau design, 16/12/2026)
+ * Un bâtiment de verre en coupe : 3 étages de 6 chambres, chacune allumée selon son état (à préparer, en cours, terminée),
+ * des Cleaners lumineux qui glissent dans les couloirs vers la chambre en cours, un balayage holographique qui monte et descend.
+ * etats : tableau de 18 valeurs "prep" | "cours" | "fini" ; renvoie { etat(i, e), detruire() }. Mode léger : null (l'appelant garde ses tuiles). */
+export async function hotel3D(boite, { etats = [], numeros = [] } = {}) {
+  if (modeLeger(boite)) return null;
+  const THREE = await import("/assets/vendor/three.module.min.js");
+  const { OrbitControls } = await import("/assets/vendor/OrbitControls.js");
+  const { scene, camera, controls, boucle, detruire, labels } = base(THREE, OrbitControls, boite, { cible: [0, 2.6, 0], pos: [7.5, 6, 10], auto: true });
+  controls.autoRotateSpeed = 0.35; controls.maxPolarAngle = Math.PI * 0.48;
+  scene.fog = new THREE.FogExp2(0x04101a, 0.03);
+  scene.add(new THREE.AmbientLight(0x88bbcc, 0.6));
+  const l = new THREE.DirectionalLight(0xffffff, 0.9); l.position.set(6, 14, 8); scene.add(l);
+  const COUL = { prep: new THREE.Color("#F5C451"), cours: new THREE.Color("#04BEE5"), fini: new THREE.Color("#0DC88D") };
+  // Sol : grille lumineuse et ombre portée
+  const grille = new THREE.GridHelper(40, 40, 0x04bee5, 0x04bee5); grille.material.transparent = true; grille.material.opacity = 0.1; scene.add(grille);
+  const socle = new THREE.Mesh(new THREE.BoxGeometry(13.4, 0.2, 3.6), new THREE.MeshStandardMaterial({ color: 0x0a2230, metalness: 0.4, roughness: 0.4 }));
+  socle.position.y = 0.1; scene.add(socle);
+  // Chambres : boîtes de verre teinté + arêtes lumineuses
+  const W = 2, H = 1.25, D = 2.4, chambres = [];
+  for (let e = 0; e < 3; e++) for (let c = 0; c < 6; c++) {
+    const i = e * 6 + c, et = etats[i] || "prep";
+    const mat = new THREE.MeshStandardMaterial({ color: 0x0b2a36, emissive: COUL[et], emissiveIntensity: 0.35, transparent: true, opacity: 0.55, metalness: 0.2, roughness: 0.15 });
+    const boiteCh = new THREE.Mesh(new THREE.BoxGeometry(W * 0.92, H * 0.88, D), mat);
+    const x = (c - 2.5) * W, y = 0.2 + H / 2 + e * H; boiteCh.position.set(x, y, 0); scene.add(boiteCh);
+    const aretes = new THREE.LineSegments(new THREE.EdgesGeometry(boiteCh.geometry), new THREE.LineBasicMaterial({ color: COUL[et], transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending }));
+    aretes.position.copy(boiteCh.position); scene.add(aretes);
+    chambres.push({ boiteCh, aretes, et, flash: 0, x, y });
+    if (numeros[i]) labels.ajouter(`ch${i}`, String(numeros[i]), () => new THREE.Vector3(x, y + H * 0.15, D / 2 + 0.05));
+  }
+  // Couloirs (devant les chambres) et Cleaners lumineux
+  for (let e = 0; e < 3; e++) {
+    const couloir = new THREE.Mesh(new THREE.BoxGeometry(12.6, 0.04, 0.5), new THREE.MeshBasicMaterial({ color: 0x04bee5, transparent: true, opacity: 0.18 }));
+    couloir.position.set(0, 0.22 + e * H, D / 2 + 0.45); scene.add(couloir);
+  }
+  const cleaners = [0, 1, 2].map(e => {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 16), new THREE.MeshBasicMaterial({ color: 0x1ad934, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending }));
+    s.add(halo); s.position.set(-6, 0.45 + e * H, D / 2 + 0.45); scene.add(s); return { s, e, cible: -6 };
+  });
+  // Balayage holographique
+  const scan = new THREE.Mesh(new THREE.PlaneGeometry(13, 3.2), new THREE.MeshBasicMaterial({ color: 0x04bee5, transparent: true, opacity: 0.12, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+  scan.rotation.x = -Math.PI / 2; scene.add(scan);
+  const bordScan = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[-6.5, -1.6], [6.5, -1.6], [6.5, 1.6], [-6.5, 1.6]].map(([x, z]) => new THREE.Vector3(x, 0, z))),
+    new THREE.LineBasicMaterial({ color: 0x7fe3f7, transparent: true, opacity: 0.8 }));
+  scan.add(bordScan); bordScan.rotation.x = Math.PI / 2;
+  boucle((dt, t) => {
+    scan.position.y = 0.3 + (Math.sin(t * 0.7) * 0.5 + 0.5) * 3.7;
+    chambres.forEach(ch => {
+      const c = COUL[ch.et], pulse = ch.et === "cours" ? 0.35 + Math.sin(t * 3 + ch.x) * 0.2 : 0.3;
+      ch.boiteCh.material.emissive.lerp(c, 0.1); ch.aretes.material.color.lerp(c, 0.1);
+      ch.flash = Math.max(0, ch.flash - dt * 1.5);
+      ch.boiteCh.material.emissiveIntensity = pulse + ch.flash * 1.2 + (Math.abs(scan.position.y - ch.y) < 0.4 ? 0.35 : 0);
+    });
+    cleaners.forEach(k => {
+      const enCours = chambres.filter((ch, i) => Math.floor(i / 6) === k.e && ch.et === "cours");
+      if (enCours.length) k.cible = enCours[0].x;
+      k.s.position.x += (k.cible - k.s.position.x) * Math.min(1, dt * 1.6);
+    });
+  });
+  return {
+    etat(i, e) { const ch = chambres[i]; if (!ch) return; ch.et = e; ch.flash = 1; },
+    detruire,
+  };
+}

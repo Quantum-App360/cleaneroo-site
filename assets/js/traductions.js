@@ -7150,4 +7150,6 @@ export const T = [
   ["Connexion à votre logiciel de gestion", "Connection to your management software", "Collegamento al tuo software gestionale", "Conexión con tu software de gestión"],
   ["Interlocuteur dédié", "Dedicated contact", "Referente dedicato", "Interlocutor dedicado"],
   ["Garantie rotation", "Turnover guarantee", "Garanzia di rotazione", "Garantía de rotación"],
+  ["Activité en direct", "Live activity", "Attività in diretta", "Actividad en directo"],
+  ["Cleaner arrivé", "Cleaner arrived", "Cleaner arrivato", "Cleaner llegado"],
 ];

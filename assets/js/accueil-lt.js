@@ -245,11 +245,16 @@ export function enrichirEspaceProLT(vue) {
       <ul class="lt-pro-inclus" data-inclus></ul>
       <p class="lt-petit" data-seuil></p>
     </div>`,
-    hotel: () => `<div class="lt-carte lt-pro-outil" data-chambres>
-      <div class="lt-ligne" style="justify-content:space-between"><span class="lt-sur">${tr("Planning des chambres")}</span><span class="lt-pastille">${tr("Exemple")}</span></div>
-      <div class="lt-pro-compteurs"><div><b data-n="prep">0</b><span>${tr("À préparer")}</span></div><div><b data-n="cours">0</b><span>${tr("En cours")}</span></div><div><b data-n="fini">0</b><span>${tr("Terminée")}</span></div></div>
-      <div class="lt-pro-grille">${Array.from({ length: 12 }, (_, i) => `<div class="lt-pro-chambre" data-etat="prep"><b>${101 + i + (i > 5 ? 94 : 0)}</b><i></i></div>`).join("")}</div>
+    hotel: () => `<div class="lt-carte lt-pro-outil lt-hotel" data-chambres>
+      <div class="lt-ligne" style="justify-content:space-between"><span class="lt-sur">${tr("Planning des chambres")}</span><span class="lt-pastille"><span class="lt-point"></span>${tr("Exemple")}</span></div>
+      <div class="lt-hotel-scene lt-scene-3d" data-hotel-3d>
+        <div class="lt-hotel-hud">
+          ${[["prep", "À préparer", "#F5C451"], ["cours", "En cours", "#04BEE5"], ["fini", "Terminée", "#0DC88D"]].map(([k, n, c]) => `<div class="lt-hotel-jauge" style="--c:${c}"><div class="lt-anneau" data-anneau="${k}" style="--p:0;width:58px;height:58px;font-size:16px;background:radial-gradient(closest-side,#04101A 76%,transparent 78% 100%),conic-gradient(${c} calc(var(--p)*1%),rgba(255,255,255,.1) 0)"><b data-n="${k}">0</b></div><span>${tr(n)}</span></div>`).join("")}
+        </div>
+      </div>
+      <div class="lt-pro-grille" data-tuiles>${Array.from({ length: 18 }, (_, i) => `<div class="lt-pro-chambre" data-etat="prep"><b>${101 + (i % 6) + Math.floor(i / 6) * 100}</b><i></i></div>`).join("")}</div>
       <div class="lt-pro-barre"><i data-barre></i></div>
+      <div class="lt-hotel-fil"><span class="lt-sur">${tr("Activité en direct")}</span><ul data-fil></ul></div>
     </div>`,
     entreprise: () => `<div class="lt-carte lt-pro-outil" data-simu-bureaux>
       <div class="lt-ligne" style="justify-content:space-between"><span class="lt-sur">${tr("Votre prix en direct")}</span>
@@ -287,16 +292,26 @@ export function enrichirEspaceProLT(vue) {
   // Hôtellerie : chambres qui passent d'un état à l'autre (exemple)
   const ch = section.querySelector("[data-chambres]");
   if (ch) {
-    const tuiles = [...ch.querySelectorAll(".lt-pro-chambre")], ordre = ["prep", "cours", "fini"];
-    tuiles.forEach((t, i) => { t.dataset.etat = ordre[i % 3]; });
+    const tuiles = [...ch.querySelectorAll(".lt-pro-chambre")], ordre = ["prep", "cours", "fini"], numeros = tuiles.map(t => t.querySelector("b").textContent);
+    const depart = ["fini", "fini", "cours", "prep", "fini", "prep", "cours", "fini", "prep", "prep", "fini", "cours", "prep", "fini", "prep", "cours", "prep", "fini"];
+    tuiles.forEach((t, i) => { t.dataset.etat = depart[i]; });
+    let hotel = null;
     const compter = () => { const n = e => tuiles.filter(t => t.dataset.etat === e).length;
-      ch.querySelector('[data-n="prep"]').textContent = n("prep"); ch.querySelector('[data-n="cours"]').textContent = n("cours"); ch.querySelector('[data-n="fini"]').textContent = n("fini");
+      for (const k of ordre) { ch.querySelector(`[data-n="${k}"]`).textContent = n(k); ch.querySelector(`[data-anneau="${k}"]`).style.setProperty("--p", Math.round(n(k) / tuiles.length * 100)); }
       ch.querySelector("[data-barre]").style.width = `${Math.round(n("fini") / tuiles.length * 100)}%`; };
+    const fil = ch.querySelector("[data-fil]"), libelle = { prep: "À préparer", cours: "Cleaner arrivé", fini: "Photo envoyée" };
+    const noter = (i, e) => { const h = new Date().toLocaleTimeString(document.documentElement.lang || "fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      fil.insertAdjacentHTML("afterbegin", `<li style="--c:${{ prep: "#F5C451", cours: "#04BEE5", fini: "#0DC88D" }[e]}"><time>${h}</time><b>${tr("Chambre")} ${numeros[i]}</b><span>${tr(libelle[e])}</span></li>`);
+      while (fil.children.length > 4) fil.lastElementChild.remove(); };
     compter();
+    import("./carte-3d.js").then(m => m.hotel3D(ch.querySelector("[data-hotel-3d]"), { etats: depart, numeros })).then(h => {
+      hotel = h; ch.classList.toggle("lt-hotel-3d-ok", !!h); }).catch(() => {});
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const tick = () => { if (!ch.isConnected) return; const t = tuiles[Math.floor(Math.random() * tuiles.length)];
-        t.dataset.etat = ordre[(ordre.indexOf(t.dataset.etat) + 1) % 3]; t.classList.remove("flash"); void t.offsetWidth; t.classList.add("flash"); compter(); setTimeout(tick, 1400); };
-      setTimeout(tick, 1400);
+      const tick = () => { if (!ch.isConnected) { hotel?.detruire?.(); return; }
+        const i = Math.floor(Math.random() * tuiles.length), t = tuiles[i];
+        t.dataset.etat = ordre[(ordre.indexOf(t.dataset.etat) + 1) % 3]; t.classList.remove("flash"); void t.offsetWidth; t.classList.add("flash");
+        hotel?.etat(i, t.dataset.etat); noter(i, t.dataset.etat); compter(); setTimeout(tick, 1600); };
+      setTimeout(tick, 1600);
     }
   }
   // Entreprise : vrais tarifs des bureaux
@@ -321,6 +336,6 @@ export function enrichirEspaceProLT(vue) {
   const reperes = { conciergerie: [[-6, 5, "accent", "Appartement Opéra"], [5, -4, "accent", "Le Marais"], [4, 5.5, "corail", "Loft Bastille"]],
     hotel: [[-6, 5, "accent", tr("Votre établissement")]], entreprise: [[-6, 5, "accent", tr("Vos locaux")]] }[type];
   const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; io.disconnect();
-    import("./carte-3d.js").then(m => m.carteQuartier(q, { etiquetteMoi: tr("Cleaner en route"), reperes, cible: [-2, 0, 2], camera: [6, 10, 13] })).catch(() => {}); }, { rootMargin: "200px" });
+    import("./carte-3d.js").then(m => m.carteQuartier(q, { etiquetteMoi: tr("Cleaner en route"), reperes, cible: [-2, 0, 2], camera: [8, 13, 17] })).catch(() => {}); }, { rootMargin: "200px" });
   io.observe(q);
 }
