@@ -330,6 +330,7 @@ async function ecranAccueil(vue, d) {
           <p>${heures(o.minutes_semaine)} ${tr(o.rythme === "quinzaine" ? "une semaine sur deux" : "par semaine")} · ${euros(o.salaire_propose_c)} ${tr("net par heure")}</p>
           <p class="petit">${Object.keys(o.creneaux || {}).map(j => tr(JOURS[j] || j)).join(", ")}${o.taches?.length ? ` · ${o.taches.map(x => tr(TACHES[x] || x)).join(", ")}` : ""}
           ${o.debut_souhaite ? ` · ${tr("à partir du")} ${dateAn(o.debut_souhaite)}` : ""}</p>
+          ${parcours ? parcours.simulateur(o, d) : ""}
           ${o.deja_candidat ? `<p class="petit muet">${tr("Candidature envoyée.")}</p>` : `<button class="bouton plein" data-candidater="${o.id}" data-salaire="${o.salaire_propose_c}">${tr("Je suis intéressé(e)")}</button>`}</div>`).join("")}</div>`
       : `<p class="petit">${tr("Aucune offre près de chez vous pour l'instant.")}</p>`}
     <h2 class="titre-section">${icone("equipe", { tuile: true })}${tr("Mes employeurs")}</h2>

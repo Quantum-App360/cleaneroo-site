@@ -12,6 +12,9 @@ import { icone } from "./icones.js";
 import { esc } from "./commun.js";
 import { chercherAdresse } from "./cartes.js";
 import { cesuPlancherNetC, cesuMois, cesuRecap, cesuTerritoireOk, CESU_TACHES, CESU_JOURS, CESU_MOMENTS, reglesDepuisServeur } from "./cesu.js";
+import { cockpitEmployeur, blocDeclaration, blocCreditImpot, brancherOutilsEmployeur, compatibilite, blocCompatibilite,
+  cockpitSalarie, blocPointage, lancerChrono, planningVivant, brancherPlanning, simulateurOffre } from "./emploi-cesu-outils.js";
+export const simulateur = (o, d) => simulateurOffre(o, d, REGLES);
 
 const rpc = async (nom, args = {}) => { const { data, error } = await supabase.rpc(nom, args); if (error) throw new Error(error.message); return data; };
 const JOURS = Object.fromEntries(CESU_JOURS), TACHES = Object.fromEntries(CESU_TACHES);
@@ -57,7 +60,8 @@ export function blocsSalarie(d) {
   const duJour = passages.filter(v => v.date === auj && ["PREVU", "FERIE", "EN_COURS"].includes(v.statut));
   const aSaisir = passages.filter(v => v.date < auj && ["PREVU", "EN_COURS"].includes(v.statut));
   const aVenir = passages.filter(v => v.date > auj).slice(0, 6);
-  return `
+  const contratDe = id => (d.contrats || []).find(c => c.id === id);
+  return `${(d.contrats || []).some(c => c.statut === "EN_COURS") ? cockpitSalarie(d) : ""}
     ${aSigner.map(c => `<div class="carte cesu-contrat" data-zone>
       <h2 class="titre-section">${icone("document", { tuile: true })}${tr("Contrat de travail à signer")}</h2>
       <p>${esc(c.employeur || "")} · ${heures(c.minutes_semaine)} ${tr(c.rythme === "quinzaine" ? "une semaine sur deux" : "par semaine")} · ${euros(c.salaire_net_c)} ${tr("net par heure")} · ${tr("à partir du")} ${dateJour(c.date_debut)}</p>
@@ -68,15 +72,12 @@ export function blocsSalarie(d) {
       <div class="cesu-boutons"><button class="bouton plein" data-signer="${c.id}">${tr("Signer le contrat")}</button>
         <button class="bouton secondaire" data-refuser-contrat="${c.id}">${tr("Ne pas signer")}</button></div></div>`).join("")}
     <h2 class="titre-section">${icone("calendrier", { tuile: true })}${tr("Mes passages")}</h2>
-    ${duJour.map(v => `<div class="carte cesu-passage aujourdhui" data-zone><b>${tr("Aujourd'hui")}</b> · ${esc(v.employeur || "")} · ${v.debut || ""} · ${heures(v.minutes_prevues)}
-      ${v.statut === "EN_COURS" ? `<p class="petit">${tr("Commencé à")} ${new Date(v.debut_le).toLocaleTimeString(LOCALE || "fr-FR", { hour: "2-digit", minute: "2-digit" })}</p>
-        <button class="bouton plein" data-pointer="${v.id}" data-moment="fin">${tr("J'ai terminé")}</button>`
-      : `<div class="cesu-boutons"><button class="bouton plein" data-pointer="${v.id}" data-moment="debut">${tr("Je commence")}</button>
-        <button class="bouton secondaire" data-absence="${v.id}">${tr("Je ne pourrai pas venir")}</button></div>`}<p class="erreur" data-erreur hidden></p></div>`).join("")}
+    ${duJour.map(v => blocPointage(v, contratDe(v.contrat_id))).join("")}
     ${aSaisir.map(v => `<div class="carte cesu-passage" data-zone><b>${dateJour(v.date)}</b> · ${esc(v.employeur || "")} · ${tr("prévu")} ${heures(v.minutes_prevues)}
       <p class="petit">${tr("Pas pointé : indiquez la durée réellement travaillée (7 jours au plus après le passage).")}</p>
       <div class="cesu-boutons"><select data-duree>${Array.from({ length: 24 }, (_, i) => (i + 1) * 30).map(m => `<option value="${m}"${m === v.minutes_prevues ? " selected" : ""}>${heures(m)}</option>`).join("")}</select>
         <button class="bouton" data-saisir="${v.id}">${tr("Envoyer")}</button></div><p class="erreur" data-erreur hidden></p></div>`).join("")}
+    ${(d.passages || []).length ? planningVivant(d) : ""}
     ${aVenir.length ? `<ul class="cesu-liste">${aVenir.map(v => `<li data-zone>${dateJour(v.date)} · ${v.debut || ""} · ${heures(v.minutes_prevues)} · ${esc(v.employeur || "")}
         ${v.statut === "FERIE" ? pastille("Jour férié", "or") : v.statut !== "PREVU" ? pastille(LIBELLE_PASSAGE[v.statut] || v.statut, "doux")
         : `<button class="lien-bouton" data-absence="${v.id}">${tr("Je ne pourrai pas venir")}</button>`}<p class="erreur" data-erreur hidden></p></li>`).join("")}</ul>`
@@ -97,6 +98,7 @@ const LIBELLE_PASSAGE = { PREVU: "Prévu", EN_COURS: "En cours", A_CONFIRMER: "�
 
 /** Branche les boutons des blocs salarié et des offres (candidater). */
 export function brancherSalarie(vue, d, recharger) {
+  lancerChrono(vue); brancherPlanning(vue, d);
   const R2 = d.plancher_net_c || cesuPlancherNetC();
   vue.querySelectorAll("[data-candidater]").forEach(b => b.onclick = () => {
     const carte = b.closest(".carte"), propose = Number(b.dataset.salaire);
@@ -152,6 +154,7 @@ export async function pageEmployeurCesu(vue) {
   const enCours = contrats.filter(c => c.statut === "EN_COURS");
   vue.innerHTML = `<section class="bloc cesu-employeur"><div class="etroit">
     <div class="cesu-entete"><h1>${tr("Mon salarié à domicile (CESU)")}</h1></div><div class="trait-corail"></div>
+    ${cockpitEmployeur(d || {}, R)}
     <p class="petit">${tr("Vous êtes l'employeur : vous déclarez et payez votre salarié(e) avec le Cesu. Cleaneroo trouve la bonne personne, prépare le contrat, suit les heures et calcule le mois. Cleaneroo ne verse ni ne reçoit aucun salaire.")}</p>
     ${aConfirmer.length ? `<h2 class="titre-section">${icone("alerte", { tuile: true })}${tr("Heures à confirmer")}</h2>
       ${aConfirmer.map(v => `<div class="carte" data-zone><b>${dateJour(v.date)}</b> · ${esc(v.salarie || "")} · <b>${heures(v.minutes_retenues || 0)}</b>
@@ -164,6 +167,7 @@ export async function pageEmployeurCesu(vue) {
         <button class="lien-bouton" data-annuler="${v.id}">${tr("Annuler ce passage")}</button><p class="erreur" data-erreur hidden></p></li>`).join("")}</ul>`
         : `<p class="petit">${tr("Aucun passage dans les trois prochaines semaines.")}</p>`}` : ""}
     ${mois.length ? `<h2 class="titre-section">${icone("paiement", { tuile: true })}${tr("Récapitulatif du mois et déclaration")}</h2>${mois.map(m => blocMois(m)).join("")}` : ""}
+    ${contrats.length ? blocCreditImpot(d, R) : ""}
     ${contrats.length ? `<h2 class="titre-section">${icone("equipe", { tuile: true })}${tr("Mes salariés")}</h2>${contrats.map(blocContratEmployeur).join("")}` : ""}
     <h2 class="titre-section">${icone("document", { tuile: true })}${tr("Mes offres")}</h2>
     ${offres.length ? offres.map(blocOffre).join("") : `<p class="petit">${tr("Aucune offre pour l'instant.")}</p>`}
@@ -171,6 +175,7 @@ export async function pageEmployeurCesu(vue) {
   </div></section>`;
   traduire(vue);
   brancherEmployeur(vue, d, recharger);
+  brancherOutilsEmployeur(vue, d || {}, R);
 }
 
 function blocMois(m) {
@@ -186,7 +191,7 @@ function blocMois(m) {
     </div>
     <p class="petit muet">${tr("Estimation : le montant exact des cotisations est calculé par l'Urssaf. Frais de service Cleaneroo pour ce mois :")} ${euros(m.frais_c || r.fraisC)}.</p>
     ${m.statut === "A_DECLARER" || m.statut === "EN_RETARD" ? `<p>${tr("Déclarez sur")} <a href="https://www.cesu.urssaf.fr" target="_blank" rel="noopener">cesu.urssaf.fr ›</a> : ${heures(m.minutes_effectuees + m.minutes_dues)} ${tr("et")} ${euros(m.net_total_c)} ${tr("net.")}</p>
-      <button class="bouton plein" data-declarer="${m.contrat_id}" data-mois="${m.mois}">${tr("J'ai déclaré ce mois")}</button>` : ""}
+      ${blocDeclaration(m)}<button class="bouton plein" data-declarer="${m.contrat_id}" data-mois="${m.mois}">${tr("J'ai déclaré ce mois")}</button>` : ""}
     <p class="erreur" data-erreur hidden></p></div>`;
 }
 
@@ -218,7 +223,8 @@ function blocOffre(o) {
 function blocCandidat(k, o) {
   const fini = ["REFUSEE", "ACCEPTEE"].includes(k.statut);
   return `<div class="cesu-candidat${fini ? " fini" : ""}" data-zone>
-    <b>${esc(k.prenom || "")}</b> ${pastille(LIBELLE_CANDIDATURE[k.statut] || k.statut, k.statut === "REFUSEE" ? "doux" : "")}
+    ${!fini ? blocCompatibilite(compatibilite(o, k)) : ""}
+    <b>${esc(k.prenom || "")}</b> ${pastille(LIBELLE_CANDIDATURE[k.statut] || k.statut, k.statut === "REFUSEE" ? "doux" : "")}${k.km != null ? ` <span class="petit">· ${k.km} km</span>` : ""}
     <p class="petit">${esc(k.ville || "")} · ${k.experience_ans ? `${k.experience_ans} ${tr("ans d'expérience")}` : tr("Débutant(e)")}${k.a_references ? ` · ${tr("a des références")}` : ""} · ${euros(k.salaire_demande_c)} ${tr("net par heure demandé")}</p>
     ${k.taches?.length ? `<p class="petit">${k.taches.map(x => tr(TACHES[x] || x)).join(", ")}</p>` : ""}
     ${k.presentation ? `<p>« ${esc(k.presentation)} »</p>` : ""}${k.message ? `<p class="petit">${tr("Message :")} ${esc(k.message)}</p>` : ""}

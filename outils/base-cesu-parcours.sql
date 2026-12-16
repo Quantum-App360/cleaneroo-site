@@ -497,7 +497,8 @@ begin
           'entretien_retenu', k.entretien_retenu, 'cree_le', k.cree_le, 'prenom', p.prenom,
           'telephone', case when k.statut in ('ENTRETIEN_CONFIRME', 'CONTRAT_PROPOSE', 'ACCEPTEE') then p.telephone end,
           'experience_ans', s.experience_ans, 'a_references', s.a_references, 'taches', s.taches, 'presentation', s.presentation,
-          'transport', s.transport, 'ville', s.ville,
+          'transport', s.transport, 'ville', s.ville, 'creneaux', s.creneaux, 'rayon_km', s.rayon_km,
+          'km', case when s.lat is not null and o.lat is not null then round(public.km_entre(s.lat, s.lon, o.lat, o.lon)::numeric, 0) end,
           'recommandations', coalesce((select jsonb_agg(r.texte) from public.cesu_recommandations r where r.salarie_id = k.salarie_id and r.visible), '[]'))
           order by k.cree_le)
         from public.cesu_candidatures k join public.cesu_profils s on s.id = k.salarie_id left join public.profils p on p.id = k.salarie_id
