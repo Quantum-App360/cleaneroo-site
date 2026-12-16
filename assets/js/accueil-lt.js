@@ -14,7 +14,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 export function chargerFeuilleLT() {
   if (document.getElementById("feuille-luxury-tech")) return;
   const l = document.createElement("link");
-  l.id = "feuille-luxury-tech"; l.rel = "stylesheet"; l.href = "/assets/luxury-tech.css?v=2026121604";
+  l.id = "feuille-luxury-tech"; l.rel = "stylesheet"; l.href = "/assets/luxury-tech.css?v=2026121613";
   document.head.appendChild(l);
 }
 
@@ -24,7 +24,7 @@ const PROFILS = [["particulier", "Particulier", "espaces/client-particulier-640.
   ["pro", "Conciergerie", "espaces/client-pro-640.webp"], ["hotellerie", "Hôtel ou camping", "espaces/client-hotellerie-640.webp"]];
 
 /* Écrans des trois téléphones de la vitrine (textes traduits, une seule langue à l'écran) */
-const telClient = () => `<div class="alt-ecran" style="background:radial-gradient(220px 160px at 90% 0%,rgba(4,190,229,.5),transparent 70%),#04101A">
+const telClient = () => `<div class="alt-ecran" style="background:radial-gradient(220px 160px at 90% 0%,rgba(4,190,229,.28),transparent 70%),#F5F9F8;color:#0B2F33">
   <div style="font-weight:800;font-size:19px;line-height:1.15">${tr("Le ménage,")}<br><span class="lt-brillant">${tr("100 % digitalisé.")}</span></div>
   <div class="lt-carte" style="margin-top:14px;padding:10px;display:flex;gap:10px;align-items:center;border-radius:18px"><img src="${IMG}rubriques/client-home-640.webp" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover">
   <div><div class="lt-sur" style="font-size:9px">${tr("Prochain ménage")}</div><div class="lt-pastille" style="padding:3px 8px;font-size:10px;margin-top:6px"><span class="lt-point"></span>${tr("Cleaner confirmé")}</div></div></div>
@@ -249,7 +249,7 @@ export function enrichirEspaceProLT(vue) {
       <div class="lt-ligne" style="justify-content:space-between"><span class="lt-sur">${tr("Planning des chambres")}</span><span class="lt-pastille"><span class="lt-point"></span>${tr("Exemple")}</span></div>
       <div class="lt-hotel-scene lt-scene-3d" data-hotel-3d>
         <div class="lt-hotel-hud">
-          ${[["prep", "À préparer", "#F5C451"], ["cours", "En cours", "#04BEE5"], ["fini", "Terminée", "#0DC88D"]].map(([k, n, c]) => `<div class="lt-hotel-jauge" style="--c:${c}"><div class="lt-anneau" data-anneau="${k}" style="--p:0;width:58px;height:58px;font-size:16px;background:radial-gradient(closest-side,#04101A 76%,transparent 78% 100%),conic-gradient(${c} calc(var(--p)*1%),rgba(255,255,255,.1) 0)"><b data-n="${k}">0</b></div><span>${tr(n)}</span></div>`).join("")}
+          ${[["prep", "À préparer", "#F5C451"], ["cours", "En cours", "#04BEE5"], ["fini", "Terminée", "#0DC88D"]].map(([k, n, c]) => `<div class="lt-hotel-jauge" style="--c:${c}"><div class="lt-anneau" data-anneau="${k}" style="--p:0;width:58px;height:58px;font-size:16px;background:radial-gradient(closest-side,var(--lt-nuit-2) 76%,transparent 78% 100%),conic-gradient(${c} calc(var(--p)*1%),var(--lt-trait) 0)"><b data-n="${k}">0</b></div><span>${tr(n)}</span></div>`).join("")}
         </div>
       </div>
       <div class="lt-pro-grille" data-tuiles>${Array.from({ length: 18 }, (_, i) => `<div class="lt-pro-chambre" data-etat="prep"><b>${101 + (i % 6) + Math.floor(i / 6) * 100}</b><i></i></div>`).join("")}</div>

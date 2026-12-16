@@ -28,6 +28,8 @@ const lisser = (anneau, tours = 2) => { let r = anneau.slice(0, -1);
     n.push([p[0] * .75 + q[0] * .25, p[1] * .75 + q[1] * .25], [p[0] * .25 + q[0] * .75, p[1] * .25 + q[1] * .75]); }); r = n; }
   return [...r, r[0]]; };
 const couleur = (el, v, defaut) => (getComputedStyle(el).getPropertyValue(v).trim() || defaut);
+/** Côté client du site : thème clair de la charte (jeton --lt-theme posé par luxury-tech.css) ; Cleaner et back-office : sombre. */
+const clair = el => couleur(el, "--lt-theme", "") === "clair";
 
 let geoCache = null;
 async function geo() { if (!geoCache) geoCache = fetch("/assets/geo/territoires-3d.json").then(r => r.json()); return geoCache; }
@@ -37,11 +39,12 @@ export async function carteTerritoires(boite, options = {}) {
   const G = await geo();
   if (modeLeger(boite)) return carte2D(boite, G, options);
   const THREE = await import("/assets/vendor/three.module.min.js");
+  const C = clair(boite), ADD = C ? THREE.NormalBlending : THREE.AdditiveBlending;
   const { OrbitControls } = await import("/assets/vendor/OrbitControls.js");
   const a2 = new THREE.Color(couleur(boite, "--lt-a2", "#04BEE5")), a3 = new THREE.Color(couleur(boite, "--lt-a3", "#0DC88D"));
   const or = new THREE.Color("#F5C451"), corail = new THREE.Color("#FA8C66");
   const { scene, camera, renderer, controls, boucle, detruire, labels } = base(THREE, OrbitControls, boite, { cible: [0, 0, 2], pos: [0, 23, 28] });
-  scene.fog = new THREE.FogExp2(0x030b12, 0.022);
+  scene.fog = new THREE.FogExp2(C ? 0xeef6f5 : 0x030b12, 0.022);
   // Écran étroit (téléphone) : reculer la caméra pour voir tous les territoires
   const recul = Math.max(1, Math.min(2.3, 1.3 / Math.max(0.3, boite.clientWidth / Math.max(1, boite.clientHeight))));
   const VUE = new THREE.Vector3(0, 23, 28).multiplyScalar(recul); camera.position.copy(VUE); scene.fog.density = 0.022 / recul;
@@ -57,7 +60,7 @@ export async function carteTerritoires(boite, options = {}) {
       gl_FragColor = vec4(c, (d*0.55 + 0.04) * fade * (0.55+0.45*onde)); }` }));
   sol.rotation.x = -Math.PI / 2; sol.position.y = -0.02; scene.add(sol);
 
-  scene.add(new THREE.AmbientLight(0x88bbcc, 0.55));
+  scene.add(new THREE.AmbientLight(C ? 0xffffff : 0x88bbcc, C ? 1.1 : 0.55));
   const lum = new THREE.DirectionalLight(0xffffff, 1.2); lum.position.set(-8, 20, 12); scene.add(lum);
   const lum2 = new THREE.PointLight(a2.getHex(), 40, 60); lum2.position.set(2, 8, 0); scene.add(lum2);
 
@@ -73,21 +76,21 @@ export async function carteTerritoires(boite, options = {}) {
       const forme = new THREE.Shape(anneau.map(([px, py]) => new THREE.Vector2(px * k, py * k)));
       const geom = new THREE.ExtrudeGeometry(forme, { depth: haut, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.04, bevelSegments: 2 });
       geom.rotateX(-Math.PI / 2);
-      const mat = new THREE.MeshStandardMaterial({ color: 0x0b2a36, emissive: teinte, emissiveIntensity: 0.16, metalness: 0.35, roughness: 0.35, transparent: true, opacity: 0.94 });
+      const mat = new THREE.MeshStandardMaterial({ color: C ? 0xffffff : 0x0b2a36, emissive: teinte, emissiveIntensity: C ? 0.12 : 0.16, metalness: C ? 0.1 : 0.35, roughness: C ? 0.5 : 0.35, transparent: true, opacity: 0.94 });
       const m = new THREE.Mesh(geom, mat); m.userData.id = id; groupe.add(m); cliquables.push(m);
       const pts = anneau.map(([px, py]) => new THREE.Vector3(px * k, haut + 0.07, -py * k));
-      const ligne = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: teinte, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending }));
+      const ligne = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: teinte, transparent: true, opacity: 0.95, blending: ADD }));
       groupe.add(ligne);
-      const lueur = ligne.clone(); lueur.material = new THREE.LineBasicMaterial({ color: teinte, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending });
+      const lueur = ligne.clone(); lueur.material = new THREE.LineBasicMaterial({ color: teinte, transparent: true, opacity: 0.3, blending: ADD });
       lueur.scale.setScalar(1.035); lueur.position.y = 0.01; groupe.add(lueur);
     }
     // Faisceau et onde
     const faisceau = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.28, 3.2, 20, 1, true), new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { c: { value: teinte } },
+      transparent: true, depthWrite: false, blending: ADD, side: THREE.DoubleSide, uniforms: { c: { value: teinte } },
       vertexShader: "varying float h; void main(){ h = position.y; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }",
       fragmentShader: "uniform vec3 c; varying float h; void main(){ gl_FragColor = vec4(c, smoothstep(1.6,-1.6,h)*0.55); }" }));
     faisceau.position.y = haut + 1.6; groupe.add(faisceau);
-    const onde = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.38, 48), new THREE.MeshBasicMaterial({ color: teinte, transparent: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    const onde = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.38, 48), new THREE.MeshBasicMaterial({ color: teinte, transparent: true, blending: ADD, side: THREE.DoubleSide }));
     onde.rotation.x = -Math.PI / 2; onde.position.y = haut + 0.09; groupe.add(onde);
     territoires[id] = { groupe, onde, haut, teinte, rayon };
     labels.ajouter(id, NOMS[id], () => groupe.position.clone().add(new THREE.Vector3(0, haut + 1.3, 0)), premium);
@@ -103,10 +106,10 @@ export async function carteTerritoires(boite, options = {}) {
     const milieu = depart.clone().lerp(fin, 0.5).setY(5 + depart.distanceTo(fin) * 0.18);
     const courbe = new THREE.QuadraticBezierCurve3(depart, milieu, fin);
     const ligne = new THREE.Line(new THREE.BufferGeometry().setFromPoints(courbe.getPoints(80)),
-      new THREE.LineBasicMaterial({ color: territoires[id].teinte, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending }));
+      new THREE.LineBasicMaterial({ color: territoires[id].teinte, transparent: true, opacity: 0.28, blending: ADD }));
     scene.add(ligne);
     for (let n = 0; n < 3; n++) {
-      const p = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), new THREE.MeshBasicMaterial({ color: territoires[id].teinte, transparent: true, blending: THREE.AdditiveBlending }));
+      const p = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), new THREE.MeshBasicMaterial({ color: territoires[id].teinte, transparent: true, blending: ADD }));
       scene.add(p); voyageurs.push({ p, courbe, t: Math.random(), v: 0.08 + Math.random() * 0.05 });
     }
   }
@@ -114,7 +117,7 @@ export async function carteTerritoires(boite, options = {}) {
   const nb = 500, pos = new Float32Array(nb * 3);
   for (let i = 0; i < nb; i++) { pos[i * 3] = (Math.random() - .5) * 80; pos[i * 3 + 1] = 2 + Math.random() * 18; pos[i * 3 + 2] = (Math.random() - .5) * 80; }
   const poussiere = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(pos, 3)),
-    new THREE.PointsMaterial({ color: a2, size: 0.07, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending }));
+    new THREE.PointsMaterial({ color: a2, size: 0.07, transparent: true, opacity: 0.6, blending: ADD }));
   scene.add(poussiere);
 
   // Survol et clic
@@ -158,20 +161,21 @@ export async function carteTerritoires(boite, options = {}) {
 export async function carteQuartier(boite, options = {}) {
   if (modeLeger(boite)) return quartier2D(boite, options);
   const THREE = await import("/assets/vendor/three.module.min.js");
+  const C = clair(boite), ADD = C ? THREE.NormalBlending : THREE.AdditiveBlending;
   const { OrbitControls } = await import("/assets/vendor/OrbitControls.js");
   const a2 = new THREE.Color(couleur(boite, "--lt-a2", "#1AD934")), corail = new THREE.Color("#FA8C66");
   const { scene, camera, controls, boucle, detruire, labels } = base(THREE, OrbitControls, boite, { cible: options.cible || [0, 0, 0], pos: options.camera || [9, 11, 12], auto: true });
-  scene.fog = new THREE.FogExp2(0x050d0a, 0.035);
-  scene.add(new THREE.AmbientLight(0x99bb99, 0.5));
-  const l = new THREE.DirectionalLight(0xffffff, 1.1); l.position.set(10, 20, 6); scene.add(l);
+  scene.fog = new THREE.FogExp2(C ? 0xeef6f5 : 0x050d0a, C ? 0.025 : 0.035);
+  scene.add(new THREE.AmbientLight(C ? 0xffffff : 0x99bb99, C ? 0.95 : 0.5));
+  const l = new THREE.DirectionalLight(0xffffff, C ? 1.6 : 1.1); l.position.set(10, 20, 6); scene.add(l);
   // Sol
-  const sol = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x07140e, roughness: 0.9 }));
+  const sol = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: C ? 0xe4efee : 0x07140e, roughness: 0.9 }));
   sol.rotation.x = -Math.PI / 2; scene.add(sol);
   const grille = new THREE.GridHelper(60, 60, a2.getHex(), a2.getHex()); grille.material.transparent = true; grille.material.opacity = 0.08; scene.add(grille);
   // Bâtiments (instanciés), rues tous les 3 îlots
   const n = 900, boite3 = new THREE.BoxGeometry(1, 1, 1); boite3.translate(0, 0.5, 0);
-  const bat = new THREE.InstancedMesh(boite3, new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.25, roughness: 0.45, emissive: a2, emissiveIntensity: 0.07 }), n);
-  const bas = new THREE.Color(0x0d2230), hautC = new THREE.Color(0x2f5d6e), cc = new THREE.Color();
+  const bat = new THREE.InstancedMesh(boite3, new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.25, roughness: 0.45, emissive: a2, emissiveIntensity: C ? 0.02 : 0.07 }), n);
+  const bas = new THREE.Color(C ? 0xffffff : 0x0d2230), hautC = new THREE.Color(C ? 0x9fdcea : 0x2f5d6e), cc = new THREE.Color();
   const m4 = new THREE.Matrix4(); let i = 0; const graine = s => { const x = Math.sin(s * 12.9898) * 43758.5453; return x - Math.floor(x); };
   for (let gx = -15; gx <= 15 && i < n; gx++) for (let gz = -15; gz <= 15 && i < n; gz++) {
     if (gx % 4 === 0 || gz % 4 === 0) continue;
@@ -181,7 +185,7 @@ export async function carteQuartier(boite, options = {}) {
   }
   bat.count = i; scene.add(bat);
   // Zone du Cleaner
-  const zone = new THREE.Mesh(new THREE.CircleGeometry(7, 64), new THREE.MeshBasicMaterial({ color: a2, transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const zone = new THREE.Mesh(new THREE.CircleGeometry(7, 64), new THREE.MeshBasicMaterial({ color: a2, transparent: true, opacity: 0.08, blending: ADD, depthWrite: false }));
   zone.rotation.x = -Math.PI / 2; zone.position.y = 0.03; scene.add(zone);
   const bord = new THREE.Mesh(new THREE.RingGeometry(6.92, 7, 96), new THREE.MeshBasicMaterial({ color: a2, transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
   bord.rotation.x = -Math.PI / 2; bord.position.y = 0.04; scene.add(bord);
@@ -191,10 +195,10 @@ export async function carteQuartier(boite, options = {}) {
     const tete = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 24), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.8 }));
     tete.position.y = h; g.add(tete);
     const pointe = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.9, 24), tete.material); pointe.rotation.x = Math.PI; pointe.position.y = h - 0.6; g.add(pointe);
-    const halo = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 40), new THREE.MeshBasicMaterial({ color: c, transparent: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    const halo = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 40), new THREE.MeshBasicMaterial({ color: c, transparent: true, blending: ADD, side: THREE.DoubleSide }));
     halo.rotation.x = -Math.PI / 2; halo.position.y = 0.06; g.add(halo); scene.add(g); return { g, halo, tete };
   };
-  const moi = epingle(new THREE.Color("#ffffff"), 0, 0, 2.6);
+  const moi = epingle(new THREE.Color(C ? "#0596C4" : "#ffffff"), 0, 0, 2.6);
   if (options.etiquetteMoi) labels.ajouter("moi", options.etiquetteMoi, () => moi.g.position.clone().setY(3.8));
   // Repères : options.reperes [[x, z, "corail"|"accent", texte]] ; par défaut, les opportunités d'un Cleaner (aperçu du back-office)
   const reperes = options.reperes || [[4.5, -3, "corail", "3 missions"], [-4.2, 2.6, "accent", "Demain 9 h"], [2.2, 5, "accent", "Vitres"]];
@@ -203,9 +207,9 @@ export async function carteQuartier(boite, options = {}) {
   // Itinéraire animé vers la prochaine mission
   const [fx, fz] = reperes.find(r => r[2] === "accent") || [-4.2, 2.6];   // l'itinéraire mène au premier repère « accent »
   const courbe = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.1, 0), new THREE.Vector3(0, 0.1, fz * .8), new THREE.Vector3(fx * .95, 0.1, fz * .8), new THREE.Vector3(fx, 0.1, fz)]);
-  const tube = new THREE.Mesh(new THREE.TubeGeometry(courbe, 60, 0.07, 8), new THREE.MeshBasicMaterial({ color: a2, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending }));
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(courbe, 60, 0.07, 8), new THREE.MeshBasicMaterial({ color: a2, transparent: true, opacity: 0.9, blending: ADD }));
   scene.add(tube);
-  const point = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), new THREE.MeshBasicMaterial({ color: 0xffffff })); scene.add(point);
+  const point = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), new THREE.MeshBasicMaterial({ color: C ? 0x0596c4 : 0xffffff })); scene.add(point);
   let tt = 0;
   boucle((dt, temps) => {
     [moi, ...opps].forEach((e, k) => { const s = 1 + ((temps * 0.7 + k * 0.3) % 1) * 2.4; e.halo.scale.setScalar(s); e.halo.material.opacity = 1 - (s - 1) / 2.4;
@@ -284,25 +288,26 @@ function quartier2D(boite) {
 export async function hotel3D(boite, { etats = [], numeros = [] } = {}) {
   if (modeLeger(boite)) return null;
   const THREE = await import("/assets/vendor/three.module.min.js");
+  const C = clair(boite), ADD = C ? THREE.NormalBlending : THREE.AdditiveBlending;
   const { OrbitControls } = await import("/assets/vendor/OrbitControls.js");
   const { scene, camera, controls, boucle, detruire, labels } = base(THREE, OrbitControls, boite, { cible: [0, 2.6, 0], pos: [7.5, 6, 10], auto: true });
   controls.autoRotateSpeed = 0.35; controls.maxPolarAngle = Math.PI * 0.48;
-  scene.fog = new THREE.FogExp2(0x04101a, 0.03);
-  scene.add(new THREE.AmbientLight(0x88bbcc, 0.6));
+  scene.fog = new THREE.FogExp2(C ? 0xeef6f5 : 0x04101a, C ? 0.02 : 0.03);
+  scene.add(new THREE.AmbientLight(C ? 0xffffff : 0x88bbcc, C ? 1.0 : 0.6));
   const l = new THREE.DirectionalLight(0xffffff, 0.9); l.position.set(6, 14, 8); scene.add(l);
   const COUL = { prep: new THREE.Color("#F5C451"), cours: new THREE.Color("#04BEE5"), fini: new THREE.Color("#0DC88D") };
   // Sol : grille lumineuse et ombre portée
-  const grille = new THREE.GridHelper(40, 40, 0x04bee5, 0x04bee5); grille.material.transparent = true; grille.material.opacity = 0.1; scene.add(grille);
-  const socle = new THREE.Mesh(new THREE.BoxGeometry(13.4, 0.2, 3.6), new THREE.MeshStandardMaterial({ color: 0x0a2230, metalness: 0.4, roughness: 0.4 }));
+  const grille = new THREE.GridHelper(40, 40, C ? 0x0596c4 : 0x04bee5, C ? 0x0596c4 : 0x04bee5); grille.material.transparent = true; grille.material.opacity = C ? 0.14 : 0.1; scene.add(grille);
+  const socle = new THREE.Mesh(new THREE.BoxGeometry(13.4, 0.2, 3.6), new THREE.MeshStandardMaterial({ color: C ? 0xdcebee : 0x0a2230, metalness: C ? 0.1 : 0.4, roughness: C ? 0.6 : 0.4 }));
   socle.position.y = 0.1; scene.add(socle);
   // Chambres : boîtes de verre teinté + arêtes lumineuses
   const W = 2, H = 1.25, D = 2.4, chambres = [];
   for (let e = 0; e < 3; e++) for (let c = 0; c < 6; c++) {
     const i = e * 6 + c, et = etats[i] || "prep";
-    const mat = new THREE.MeshStandardMaterial({ color: 0x0b2a36, emissive: COUL[et], emissiveIntensity: 0.35, transparent: true, opacity: 0.55, metalness: 0.2, roughness: 0.15 });
+    const mat = new THREE.MeshStandardMaterial({ color: C ? 0xffffff : 0x0b2a36, emissive: COUL[et], emissiveIntensity: 0.35, transparent: true, opacity: C ? 0.7 : 0.55, metalness: 0.2, roughness: 0.15 });
     const boiteCh = new THREE.Mesh(new THREE.BoxGeometry(W * 0.92, H * 0.88, D), mat);
     const x = (c - 2.5) * W, y = 0.2 + H / 2 + e * H; boiteCh.position.set(x, y, 0); scene.add(boiteCh);
-    const aretes = new THREE.LineSegments(new THREE.EdgesGeometry(boiteCh.geometry), new THREE.LineBasicMaterial({ color: COUL[et], transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending }));
+    const aretes = new THREE.LineSegments(new THREE.EdgesGeometry(boiteCh.geometry), new THREE.LineBasicMaterial({ color: COUL[et], transparent: true, opacity: 0.9, blending: ADD }));
     aretes.position.copy(boiteCh.position); scene.add(aretes);
     chambres.push({ boiteCh, aretes, et, flash: 0, x, y });
     if (numeros[i]) labels.ajouter(`ch${i}`, String(numeros[i]), () => new THREE.Vector3(x, y + H * 0.15, D / 2 + 0.05));
@@ -313,15 +318,15 @@ export async function hotel3D(boite, { etats = [], numeros = [] } = {}) {
     couloir.position.set(0, 0.22 + e * H, D / 2 + 0.45); scene.add(couloir);
   }
   const cleaners = [0, 1, 2].map(e => {
-    const s = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 16), new THREE.MeshBasicMaterial({ color: 0x1ad934, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending }));
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), new THREE.MeshBasicMaterial({ color: C ? 0x0b2f33 : 0xffffff }));
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 16), new THREE.MeshBasicMaterial({ color: 0x1ad934, transparent: true, opacity: 0.35, blending: ADD }));
     s.add(halo); s.position.set(-6, 0.45 + e * H, D / 2 + 0.45); scene.add(s); return { s, e, cible: -6 };
   });
   // Balayage holographique
-  const scan = new THREE.Mesh(new THREE.PlaneGeometry(13, 3.2), new THREE.MeshBasicMaterial({ color: 0x04bee5, transparent: true, opacity: 0.12, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const scan = new THREE.Mesh(new THREE.PlaneGeometry(13, 3.2), new THREE.MeshBasicMaterial({ color: 0x04bee5, transparent: true, opacity: 0.12, side: THREE.DoubleSide, blending: ADD, depthWrite: false }));
   scan.rotation.x = -Math.PI / 2; scene.add(scan);
   const bordScan = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[-6.5, -1.6], [6.5, -1.6], [6.5, 1.6], [-6.5, 1.6]].map(([x, z]) => new THREE.Vector3(x, 0, z))),
-    new THREE.LineBasicMaterial({ color: 0x7fe3f7, transparent: true, opacity: 0.8 }));
+    new THREE.LineBasicMaterial({ color: C ? 0x0596c4 : 0x7fe3f7, transparent: true, opacity: 0.8 }));
   scan.add(bordScan); bordScan.rotation.x = Math.PI / 2;
   boucle((dt, t) => {
     scan.position.y = 0.3 + (Math.sin(t * 0.7) * 0.5 + 0.5) * 3.7;
