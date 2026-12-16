@@ -798,7 +798,7 @@ body.lt-site.mode-cleaneur #vue :is(select, input):focus { outline: none; border
 body.lt-site .lancement-cleaner-haut { display: flex; align-items: center; gap: 14px; }
 body.lt-site.mode-cleaneur .ligne-compte-app .tuile-ligne { box-shadow: 0 0 16px -4px currentColor; }
 /* Le cockpit d'un espace connecté ne s'affiche que sur son premier onglet (Accueil / Aujourd'hui) : les autres onglets gardent leur propre contenu en tête */
-body.lt-site .large-compte:has(.sous-onglets [aria-pressed="true"]:not([data-sous-onglet="aujourdhui"])) > .lt-connecte { display: none; }
+body.lt-site .large-compte:has(.sous-onglets [aria-pressed="true"]:not([data-sous-onglet="aujourdhui"]):not([data-sous-onglet="accueil"])) > .lt-connecte { display: none; }
 
 /* ================================================================ Conciergerie, hôtel, entreprise : onglets lumineux */
 body.lt-site.espace-app .tuile-chiffre b, body.lt-site.espace-app .tuiles-chiffres b { font-size: 30px !important; background: linear-gradient(110deg, #0596C4, #04BEE5, #0DC88D); -webkit-background-clip: text; background-clip: text; color: transparent !important; filter: drop-shadow(0 0 10px rgba(4,190,229,.35)); }
@@ -826,3 +826,5 @@ body.lt-site.mode-cleaneur .lt-carte-suivi { background: radial-gradient(60% 60%
 .lt.lt-etage-3d .lt-etiquette-3d { font-size: 10.5px; padding: 2px 7px; }
 body.lt-site .ht-tuile { transition: transform .2s, box-shadow .2s; } body.lt-site .ht-tuile:hover { transform: translateY(-3px) scale(1.03); box-shadow: 0 12px 24px -12px rgba(11,47,51,.5); }
 body.lt-site .ht-tuile.choisi { box-shadow: 0 0 0 3px #04BEE5, 0 0 24px -4px rgba(4,190,229,.9) !important; }
+/* Entreprise : chiffres lumineux, prochaine prestation et réservations rapides qui s'animent */
+body.lt-site.espace-app .tuiles-entreprise b, body.lt-site.espace-app .chiffres-entreprise b { background: linear-gradient(110deg, #3D7FE8, #04BEE5, #0DC88D); -webkit-background-clip: text; background-clip: text; color: transparent !important; filter: drop-shadow(0 0 10px rgba(4,190,229,.35)); }
