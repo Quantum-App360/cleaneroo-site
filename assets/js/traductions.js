@@ -7152,4 +7152,6 @@ export const T = [
   ["Garantie rotation", "Turnover guarantee", "Garanzia di rotazione", "Garantía de rotación"],
   ["Activité en direct", "Live activity", "Attività in diretta", "Actividad en directo"],
   ["Cleaner arrivé", "Cleaner arrived", "Cleaner arrivato", "Cleaner llegado"],
+  ["Le ménage,", "Cleaning,", "Le pulizie,", "La limpieza,"],
+  ["100 % digitalisé.", "100% digital.", "100% digitali.", "100 % digital."],
 ];

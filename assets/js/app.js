@@ -307,7 +307,7 @@ function accueilApp() {
       <img class="aa-logo" src="assets/img/logo-complet.webp" alt="Cleaneroo" width="460" height="375">
       <a class="aa-se-connecter" href="#/compte">${tr("Se connecter")}</a>
       <div class="aa-texte">
-        <h1><span>${tr("Rentrez.")}</span> <span>${tr("Tout est propre.")}</span></h1>
+        <h1><span>${tr("Le ménage,")}</span> <span>${tr("100 % digitalisé.")}</span></h1>
         <p>${tr("Un Cleaner vérifié s'occupe de tout. Vous réservez en 2 minutes, vous payez seulement quand c'est validé.")}</p>
         <div class="aa-choix">${[["home", "logement", "Logement"], ["textiles", "canape", "Canapé"], ["car", "vehicule", "Voiture"]]
           .map(([id, ic, nom]) => `<a href="#/reserver/${id}">${icone(ic)}<span>${tr(nom)}</span></a>`).join("")}</div>

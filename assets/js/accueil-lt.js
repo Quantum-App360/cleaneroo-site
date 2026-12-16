@@ -25,7 +25,7 @@ const PROFILS = [["particulier", "Particulier", "espaces/client-particulier-640.
 
 /* Écrans des trois téléphones de la vitrine (textes traduits, une seule langue à l'écran) */
 const telClient = () => `<div class="alt-ecran" style="background:radial-gradient(220px 160px at 90% 0%,rgba(4,190,229,.5),transparent 70%),#04101A">
-  <div style="font-weight:800;font-size:19px;line-height:1.15">${tr("Rentrez.")}<br><span class="lt-brillant">${tr("Tout est propre.")}</span></div>
+  <div style="font-weight:800;font-size:19px;line-height:1.15">${tr("Le ménage,")}<br><span class="lt-brillant">${tr("100 % digitalisé.")}</span></div>
   <div class="lt-carte" style="margin-top:14px;padding:10px;display:flex;gap:10px;align-items:center;border-radius:18px"><img src="${IMG}rubriques/client-home-640.webp" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover">
   <div><div class="lt-sur" style="font-size:9px">${tr("Prochain ménage")}</div><div class="lt-pastille" style="padding:3px 8px;font-size:10px;margin-top:6px"><span class="lt-point"></span>${tr("Cleaner confirmé")}</div></div></div>
   <div class="lt-etapes" style="--n:4;margin-top:12px"><div class="lt-etape faite"><i></i></div><div class="lt-etape faite"><i></i></div><div class="lt-etape en-cours"><i></i></div><div class="lt-etape"><i></i></div></div>
@@ -50,7 +50,7 @@ export function pageAccueilLT({ visiteur = true, fermees = false } = {}) {
     <div class="alt-conteneur alt-heros-grille">
       <div class="lt-pile" style="gap:18px">
         ${fermees ? `<span class="lt-pastille" style="align-self:flex-start"><span class="lt-point attente"></span>${tr("Réservations bientôt ouvertes")}</span>` : ""}
-        <h1 class="lt-titre-1 alt-titre">${tr("Rentrez.")}<br><span class="lt-brillant">${tr("Tout est propre.")}</span></h1>
+        <h1 class="lt-titre-1 alt-titre">${tr("Le ménage,")}<br><span class="lt-brillant">${tr("100 % digitalisé.")}</span></h1>
         <p class="lt-texte alt-sous">${tr("Réservez en deux minutes, suivez votre Cleaner en direct et recevez un compte rendu photo de chaque pièce.")}</p>
         <div class="alt-choix">${[["home", "logement", "Logement"], ["textiles", "canape", "Canapé"], ["car", "vehicule", "Voiture"], ["rental", "location", "Location saisonnière"]]
           .map(([id, ic, nom]) => `<a href="#/reserver/${id}" class="alt-puce">${icone(ic)}<span>${tr(nom)}</span></a>`).join("")}</div>
