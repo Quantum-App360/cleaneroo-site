@@ -160,7 +160,7 @@ export async function carteQuartier(boite, options = {}) {
   const THREE = await import("/assets/vendor/three.module.min.js");
   const { OrbitControls } = await import("/assets/vendor/OrbitControls.js");
   const a2 = new THREE.Color(couleur(boite, "--lt-a2", "#1AD934")), corail = new THREE.Color("#FA8C66");
-  const { scene, camera, controls, boucle, detruire, labels } = base(THREE, OrbitControls, boite, { cible: [0, 0, 0], pos: [9, 11, 12], auto: true });
+  const { scene, camera, controls, boucle, detruire, labels } = base(THREE, OrbitControls, boite, { cible: options.cible || [0, 0, 0], pos: options.camera || [9, 11, 12], auto: true });
   scene.fog = new THREE.FogExp2(0x050d0a, 0.035);
   scene.add(new THREE.AmbientLight(0x99bb99, 0.5));
   const l = new THREE.DirectionalLight(0xffffff, 1.1); l.position.set(10, 20, 6); scene.add(l);
@@ -195,10 +195,14 @@ export async function carteQuartier(boite, options = {}) {
     halo.rotation.x = -Math.PI / 2; halo.position.y = 0.06; g.add(halo); scene.add(g); return { g, halo, tete };
   };
   const moi = epingle(new THREE.Color("#ffffff"), 0, 0, 2.6);
-  const opps = [[4.5, -3, corail, "3 missions"], [-4.2, 2.6, a2, "Demain 9 h"], [2.2, 5, a2, "Vitres"]].map(([x, z, c, t]) => {
-    const e = epingle(c, x, z); labels.ajouter(t, t, () => e.g.position.clone().setY(3.4)); return e; });
+  if (options.etiquetteMoi) labels.ajouter("moi", options.etiquetteMoi, () => moi.g.position.clone().setY(3.8));
+  // Repères : options.reperes [[x, z, "corail"|"accent", texte]] ; par défaut, les opportunités d'un Cleaner (aperçu du back-office)
+  const reperes = options.reperes || [[4.5, -3, "corail", "3 missions"], [-4.2, 2.6, "accent", "Demain 9 h"], [2.2, 5, "accent", "Vitres"]];
+  const opps = reperes.map(([x, z, c, t]) => {
+    const e = epingle(c === "corail" ? corail : a2, x, z); labels.ajouter(t, t, () => e.g.position.clone().setY(3.4)); return e; });
   // Itinéraire animé vers la prochaine mission
-  const courbe = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.1, 0), new THREE.Vector3(0, 0.1, 2), new THREE.Vector3(-4, 0.1, 2), new THREE.Vector3(-4.2, 0.1, 2.6)]);
+  const [fx, fz] = reperes.find(r => r[2] === "accent") || [-4.2, 2.6];   // l'itinéraire mène au premier repère « accent »
+  const courbe = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.1, 0), new THREE.Vector3(0, 0.1, fz * .8), new THREE.Vector3(fx * .95, 0.1, fz * .8), new THREE.Vector3(fx, 0.1, fz)]);
   const tube = new THREE.Mesh(new THREE.TubeGeometry(courbe, 60, 0.07, 8), new THREE.MeshBasicMaterial({ color: a2, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending }));
   scene.add(tube);
   const point = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), new THREE.MeshBasicMaterial({ color: 0xffffff })); scene.add(point);

@@ -7129,4 +7129,10 @@ export const T = [
   ["Réservé", "Booked", "Prenotato", "Reservado"],
   ["Compte rendu photo de chaque pièce, à la fin.", "Photo report of every room at the end.", "Resoconto fotografico di ogni stanza, alla fine.", "Informe fotográfico de cada habitación, al final."],
   ["Votre espace, prêt en 1 minute", "Your space, ready in 1 minute", "Il tuo spazio, pronto in 1 minuto", "Tu espacio, listo en 1 minuto"],
+  ["Votre prix en direct", "Your price, live", "Il tuo prezzo in diretta", "Tu precio en directo"],
+  ["Ponctuel", "One-off", "Occasionale", "Puntual"],
+  ["Votre Cleaner touche au moins", "Your Cleaner earns at least", "Il tuo Cleaner guadagna almeno", "Tu Cleaner cobra al menos"],
+  ["Après crédit d'impôt*", "After tax credit*", "Dopo il credito d'imposta*", "Tras el crédito fiscal*"],
+  ["Prix réel du tarif en vigueur, frais de service compris, ménage standard sans option.", "Real price from current rates, service fee included, standard cleaning without extras.", "Prezzo reale della tariffa in vigore, commissione di servizio inclusa, pulizia standard senza opzioni.", "Precio real de la tarifa vigente, comisión de servicio incluida, limpieza estándar sin opciones."],
+  ["Votre quartier, en direct", "Your neighbourhood, live", "Il tuo quartiere, in diretta", "Tu barrio, en directo"],
 ];

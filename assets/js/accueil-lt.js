@@ -147,14 +147,30 @@ export function enrichirEspaceLT(vue) {
   chargerFeuilleLT();
   page.insertAdjacentHTML("afterbegin", `<div class="lt-ins-aurore" aria-hidden="true"><i></i><i></i><i></i></div>`);
   const pres = page.querySelector(".ins-presentation .vitrine-espace");
+  pres?.insertAdjacentHTML("beforeend", `<div class="lt lt-ins-direct"><div class="lt-carte lt-ins-simu" data-simu>
+      <div class="lt-ligne" style="justify-content:space-between"><span class="lt-sur">${tr("Votre prix en direct")}</span>
+        <div class="lt-choix" data-simu-formule><button type="button" aria-pressed="true" data-f="ponctuel">${tr("Ponctuel")}</button><button type="button" aria-pressed="false" data-f="regulier">${tr("Chaque semaine")}</button></div></div>
+      <div class="lt-ins-simu-grille">
+        <div class="lt-pile" style="gap:12px">
+          <label class="lt-ins-curseur"><span>${tr("Surface")} <b data-v="surface">62 m²</b></span><input type="range" min="15" max="250" step="5" value="62" data-c="surface"></label>
+          <div class="lt-ins-compteurs">
+            <div><span>${tr("Chambres")}</span><div><button type="button" data-moins="chambres" aria-label="−">−</button><b data-v="chambres">2</b><button type="button" data-plus="chambres" aria-label="+">+</button></div></div>
+            <div><span>${tr("Salles de bain")}</span><div><button type="button" data-moins="sdb" aria-label="−">−</button><b data-v="sdb">1</b><button type="button" data-plus="sdb" aria-label="+">+</button></div></div>
+          </div>
+        </div>
+        <div class="lt-ins-prix">
+          <div class="lt-chiffre lt-brillant" data-prix>—</div>
+          <div class="lt-petit" data-duree></div>
+          <div class="lt-petit" data-credit></div>
+          <div class="lt-pastille" style="margin-top:8px;font-size:12px"><span class="lt-point"></span><span data-cleaner></span></div>
+        </div>
+      </div>
+      <p class="lt-petit" style="margin:10px 0 0">${tr("Prix réel du tarif en vigueur, frais de service compris, ménage standard sans option.")} ${tr("* selon éligibilité")}</p>
+    </div></div>`);
   pres?.insertAdjacentHTML("beforeend", `<div class="lt lt-ins-direct" aria-label="${tr("Suivi en direct")} (${tr("Exemple")})">
     <div class="lt-carte lt-aura lt-ins-ecran">
-      <div class="lt-ligne" style="justify-content:space-between"><span class="lt-sur">${tr("Suivi en direct")}</span><span class="lt-pastille" style="font-size:11px;padding:4px 10px">${tr("Exemple")}</span></div>
-      <div class="lt-ins-plan">
-        <div class="lt-ins-scene"><svg viewBox="0 0 300 130" aria-hidden="true"><path class="lt-ins-route" d="M20 110 C 70 110, 80 60, 130 62 S 210 30, 270 28"></path></svg>
-        <span class="lt-ins-moi" style="left:270px;top:28px">${icone("logement")}</span>
-        <span class="lt-ins-cleaner"></span></div>
-      </div>
+      <div class="lt-ligne" style="justify-content:space-between"><span class="lt-sur">${tr("Votre quartier, en direct")}</span><span class="lt-pastille" style="font-size:11px;padding:4px 10px">${tr("Exemple")}</span></div>
+      <div class="lt-scene-3d lt-ins-3d" data-quartier-client></div>
       <div class="lt-ligne" style="justify-content:space-between;margin-top:12px"><div><b style="display:block">${tr("Cleaner en route")}</b><span class="lt-petit">${tr("Arrivée dans 12 min")}</span></div>
         <div class="lt-anneau" style="--p:72;width:62px;height:62px;font-size:14px">72 %</div></div>
       <div class="lt-etapes" style="--n:4;margin-top:12px"><div class="lt-etape faite"><i></i><span>${tr("Réservé")}</span></div><div class="lt-etape faite"><i></i><span>${tr("Confirmé")}</span></div>
@@ -165,6 +181,40 @@ export function enrichirEspaceLT(vue) {
   form?.classList.add("lt-ins-form");
   form?.insertAdjacentHTML("beforeend", `<div class="lt-ins-garanties">${[["cadenas", "Paiement sécurisé par Stripe"], ["bouclier-coche", "Cleaners vérifiés"], ["credit-impot", "Crédit d'impôt selon éligibilité"]]
     .map(([ic, t]) => `<span>${icone(ic)}${tr(t)}</span>`).join("")}</div>`);
+  // Simulateur : vrais tarifs (estimation.js), mêmes règles que la réservation
+  const simu = page.querySelector("[data-simu]");
+  if (simu) {
+    const etat = { surface: 62, chambres: 2, sdb: 1, formule: "ponctuel" }, bornes = { chambres: [0, 8], sdb: [1, 5] };
+    let affiche = 0, anim = 0;
+    const eur = c => (c / 100).toLocaleString(document.documentElement.lang || "fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: c % 100 ? 2 : 0 });
+    const calculerPrix = async () => {
+      const [E, R] = await Promise.all([import("./estimation.js"), import("./regles.js")]);
+      const b = { rubriqueId: "home", formuleId: etat.formule, surface: etat.surface, chambres: etat.chambres, sdb: etat.sdb, niveaux: 1, fenetres: 8, typeLieuId: "", salissure: "NORMAL",
+        taches: [], tachesPerso: [], consommablesChoisis: [], engagementMois: 0, flexible: false, panier: [], codePostal: "" };
+      const r = E.calculer(E.entreeEstimation(b, true, null));
+      simu.querySelector("[data-duree]").textContent = `${tr("Durée")} : ${Math.floor(r.dureeMin / 60)} h ${String(r.dureeMin % 60).padStart(2, "0")}`;
+      simu.querySelector("[data-credit]").textContent = r.creditImpotC > 0 ? `${tr("Après crédit d'impôt*")} : ${eur(r.apresCreditImpotC)}` : "";
+      simu.querySelector("[data-cleaner]").textContent = `${tr("Votre Cleaner touche au moins")} ${eur(R.revenuCleaneurC(r.totalC, "gratuit"))}`;
+      const cible = r.totalAPayerC, depart = affiche, t0 = performance.now(); cancelAnimationFrame(anim);
+      const pas = t => { const k = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : Math.min(1, (t - t0) / 450);
+        affiche = Math.round(depart + (cible - depart) * (1 - Math.pow(1 - k, 3))); simu.querySelector("[data-prix]").textContent = eur(affiche); if (k < 1) anim = requestAnimationFrame(pas); };
+      anim = requestAnimationFrame(pas);
+    };
+    const maj = () => { simu.querySelector('[data-v="surface"]').textContent = `${etat.surface} m²`; simu.querySelector('[data-v="chambres"]').textContent = etat.chambres;
+      simu.querySelector('[data-v="sdb"]').textContent = etat.sdb; calculerPrix().catch(() => {}); };
+    simu.querySelector('[data-c="surface"]').oninput = e => { etat.surface = Number(e.target.value); maj(); };
+    simu.querySelectorAll("[data-plus],[data-moins]").forEach(bt => bt.onclick = () => { const k = bt.dataset.plus || bt.dataset.moins, [mi, ma] = bornes[k];
+      etat[k] = Math.max(mi, Math.min(ma, etat[k] + (bt.dataset.plus ? 1 : -1))); maj(); });
+    simu.querySelectorAll("[data-f]").forEach(bt => bt.onclick = () => { etat.formule = bt.dataset.f; simu.querySelectorAll("[data-f]").forEach(x => x.setAttribute("aria-pressed", String(x === bt))); maj(); });
+    maj();
+  }
+  // Quartier en 3D : le Cleaner arrive chez vous (chargé quand il arrive à l'écran)
+  const q = page.querySelector("[data-quartier-client]");
+  if (q) {
+    const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; io.disconnect();
+      import("./carte-3d.js").then(m => m.carteQuartier(q, { etiquetteMoi: tr("Cleaner en route"), reperes: [[-6, 5, "accent", tr("Votre logement")]], cible: [-3, 0, 2.5], camera: [5, 9, 12] })).catch(() => {}); }, { rootMargin: "200px" });
+    io.observe(q);
+  }
   // Cartes des avantages : légère inclinaison au survol
   page.querySelectorAll(".vitrine-point").forEach(c => {
     c.onpointermove = e => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;

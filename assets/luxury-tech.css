@@ -336,3 +336,19 @@ body.lt-site .lt-ins-garanties { display: flex; flex-wrap: wrap; gap: 8px 14px; 
 body.lt-site .lt-ins-garanties span { display: inline-flex; align-items: center; gap: 6px; }
 body.lt-site .lt-ins-garanties .ico { width: 18px; height: 18px; color: #7FE3C8; }
 @media (prefers-reduced-motion: reduce) { body.lt-site .lt-ins-aurore i, body.lt-site .lt-ins-route, body.lt-site .lt-ins-cleaner, body.lt-site .lt-ins-form::after { animation: none; } body.lt-site .lt-ins-cleaner { offset-distance: 60%; } }
+body.lt-site .lt-ins-3d { height: 240px; margin-top: 12px; border-radius: 16px; }
+body.lt-site .lt-ins-simu { background: rgba(4,16,26,.82); border-radius: 22px; padding: 16px; }
+body.lt-site .lt-ins-simu-grille { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; align-items: center; margin-top: 14px; }
+@media (max-width: 600px) { body.lt-site .lt-ins-simu-grille { grid-template-columns: 1fr; } }
+body.lt-site .lt-ins-curseur { display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: #B7D3DD; }
+body.lt-site .lt-ins-curseur b { color: #fff; }
+body.lt-site .lt-ins-curseur input[type=range] { width: 100%; accent-color: #04BEE5; height: 28px; }
+body.lt-site .lt-ins-compteurs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+body.lt-site .lt-ins-compteurs > div { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #B7D3DD; }
+body.lt-site .lt-ins-compteurs > div > div { display: flex; align-items: center; justify-content: space-between; border-radius: 14px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); }
+body.lt-site .lt-ins-compteurs button { width: 44px; height: 44px; border: 0; background: none; color: #EAF6FA; font-size: 20px; font-weight: 700; cursor: pointer; border-radius: 14px; }
+body.lt-site .lt-ins-compteurs button:hover { background: rgba(4,190,229,.18); }
+body.lt-site .lt-ins-compteurs b { color: #fff; font-size: 16px; }
+body.lt-site .lt-ins-prix { text-align: center; padding: 14px; border-radius: 18px; background: radial-gradient(circle at 50% 0%, rgba(4,190,229,.2), transparent 70%), rgba(255,255,255,.04); border: 1px solid rgba(4,190,229,.3); }
+body.lt-site .lt-ins-prix .lt-chiffre { font-size: clamp(34px, 3.4vw, 44px); }
+body.lt-site .lt-ins-prix .lt-pastille { color: #A6EFD3; }
