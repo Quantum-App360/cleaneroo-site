@@ -7951,4 +7951,12 @@ export const T = [
   ["3. Vous validez le compte rendu : l'argent est versé au Cleaner.", "3. You approve the report: the money is paid to the Cleaner.", "3. Convalidate il resoconto: il denaro viene versato al Cleaner.", "3. Valida el informe: el dinero se abona al Cleaner."],
   ["Notre feuille de route", "Our roadmap", "La nostra tabella di marcia", "Nuestra hoja de ruta"],
   ["Inscriptions ouvertes en outre-mer", "Registrations open overseas", "Iscrizioni aperte oltremare", "Inscripciones abiertas en ultramar"],
+  ["Contrôle IA", "AI check", "Controllo IA", "Control IA"],
+  ["Assise", "Seat", "Seduta", "Asiento"],
+  ["Dossier", "Backrest", "Schienale", "Respaldo"],
+  ["Coussins", "Cushions", "Cuscini", "Cojines"],
+  ["Sièges", "Seats", "Sedili", "Asientos"],
+  ["Tapis", "Mats", "Tappetini", "Alfombrillas"],
+  ["Cleaneroo : de Gap à toute la France, outre-mer compris.", "Cleaneroo: from Gap to all of France, overseas included.", "Cleaneroo: da Gap a tutta la Francia, oltremare compreso.", "Cleaneroo: de Gap a toda Francia, ultramar incluido."],
+  ["Un seul réseau, les mêmes garanties partout : des Cleaners vérifiés, un prix affiché tout de suite et un paiement protégé.", "One network, the same guarantees everywhere: verified Cleaners, a price shown straight away and protected payment.", "Una sola rete, le stesse garanzie ovunque: Cleaner verificati, un prezzo mostrato subito e un pagamento protetto.", "Una sola red, las mismas garantías en todas partes: Cleaners verificados, un precio mostrado al instante y un pago protegido."],
 ];

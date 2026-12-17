@@ -116,7 +116,15 @@ export function friseLancementAccueil() {
     </div>
   </section>`;
 }
+export function brancherFinale(vue) {
+  const f = vue.querySelector("[data-finale]"); if (!f) return;
+  const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) f.classList.add("vue");
+    // La barre fixe « Réserver / Devenir Cleaner » s'efface quand les mêmes boutons sont à l'écran
+    document.querySelector("[data-glb-barre]")?.classList.toggle("cachee", e.isIntersecting); }, { threshold: .3 }); io.observe(f);
+  addEventListener("hashchange", () => io.disconnect(), { once: true });
+}
 export function brancherFriseLancement(vue) {
+  brancherFinale(vue);
   const f = vue.querySelector("[data-frise-lancement]"); if (!f) return;
   const d = f.querySelector("[data-fl-detail]"), ETAT = { "termine": "Terminé", "en-cours": "En cours", "a-venir": "À venir" };
   const montrer = i => { const e = ETAPES[i];
@@ -128,3 +136,61 @@ export function brancherFriseLancement(vue) {
   const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { f.classList.add("vue"); io.disconnect(); } }, { threshold: .3 }); io.observe(f);
 }
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// 4. Avant / après « IA » (17/12/2026) : sur l'accueil, la comparaison se balaie seule à son arrivée à l'écran, un trait lumineux suit
+// la poignée et l'IA coche les zones vérifiées au fur et à mesure que l'« après » apparaît. Illustrations de Vincent, marquées « Exemple ».
+const ZONES_IA = { "salle-de-bain": ["Évier", "Miroir", "Sol"], canape: ["Assise", "Dossier", "Coussins"], voiture: ["Sièges", "Tableau de bord", "Tapis"] };
+export function brancherAvantApresIA(vue) {
+  const z = vue.querySelector(".accueil-lt-suite ~ .avant-apres-bloc [data-avant-apres], .avant-apres-bloc [data-avant-apres]"); if (!z || z.dataset.ia) return;
+  z.dataset.ia = "1";
+  const cadre = z.querySelector(".aa-cadre"), curseur = cadre.querySelector("input[type=range]");
+  cadre.classList.add("aa-ia");
+  cadre.insertAdjacentHTML("beforeend", `<span class="aa-laser" aria-hidden="true"></span><div class="aa-puces" aria-live="polite"></div><span class="aa-badge-ia">${icone("instantane")}${tr("Contrôle IA")}</span>`);
+  const puces = cadre.querySelector(".aa-puces");
+  let type = "salle-de-bain";
+  const majPuces = () => { const apres = 100 - Number(curseur.value);
+    puces.innerHTML = ZONES_IA[type].map((n, k) => `<span class="aa-puce${apres > 35 + k * 18 ? " vue" : ""}">${icone("valide")}${tr(n)}</span>`).join(""); };
+  const avant = curseur.oninput;
+  curseur.oninput = () => { avant?.(); majPuces(); };
+  z.querySelectorAll("[data-aa]").forEach(b => { const o = b.onclick; b.onclick = () => { type = b.dataset.aa; o?.(); majPuces(); balayer(); }; });
+  // Balayage automatique : de « avant » vers « après », puis retour au milieu
+  let anim = 0;
+  const balayer = () => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    cancelAnimationFrame(anim); const t0 = performance.now(), cle = [[0, 88], [1400, 12], [2300, 12], [3300, 50]];
+    const pas = now => { const t = now - t0; let v = 50;
+      for (let i = 0; i < cle.length - 1; i++) if (t >= cle[i][0] && t <= cle[i + 1][0]) { const k = (t - cle[i][0]) / (cle[i + 1][0] - cle[i][0]), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; v = cle[i][1] + (cle[i + 1][1] - cle[i][1]) * e; }
+      curseur.value = String(Math.round(v)); curseur.oninput(); if (t < cle[cle.length - 1][0]) anim = requestAnimationFrame(pas); };
+    anim = requestAnimationFrame(pas); };
+  curseur.addEventListener("pointerdown", () => cancelAnimationFrame(anim));
+  majPuces();
+  const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); balayer(); } }, { threshold: .5 }); io.observe(cadre);
+}
+
+// 5. Fin de page (17/12/2026) : le logo Cleaneroo, siège à Gap, au centre ; des connexions lumineuses partent vers la métropole et
+// chaque territoire d'outre-mer (liens vers la réservation ou la page du territoire), parcourues par des éclats de lumière.
+const NOEUDS = [["metropole", "Métropole", "#04BEE5"], ["guadeloupe", "Guadeloupe", "#1BC28E"], ["martinique", "Martinique", "#1BC28E"],
+  ["saint-barthelemy", "Saint-Barthélemy", "#E3A72F"], ["saint-martin", "Saint-Martin", "#E3A72F"], ["guyane", "Guyane", "#1BC28E"], ["reunion", "La Réunion", "#8B6CFF"], ["mayotte", "Mayotte", "#8B6CFF"]];
+export function finaleAccueil() {
+  const W = 1000, H = 520, cx = 500, cy = 260;
+  const pos = NOEUDS.map((n, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / NOEUDS.length; return [cx + Math.cos(a) * 400, cy + Math.sin(a) * 205]; });
+  const chemin = ([x, y]) => { const mx = (cx + x) / 2, my = (cy + y) / 2, dx = -(y - cy) * .18, dy = (x - cx) * .18; return `M${cx} ${cy} Q${(mx + dx).toFixed(0)} ${(my + dy).toFixed(0)} ${x.toFixed(0)} ${y.toFixed(0)}`; };
+  return `<section class="alt-section fn" data-finale>
+    <div class="alt-conteneur">
+      <div class="fn-scene">
+        <svg class="fn-svg" viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs>${NOEUDS.map(([id, , c]) => `<linearGradient id="fn-g-${id}" gradientUnits="userSpaceOnUse" x1="${cx}" y1="${cy}" x2="${pos[NOEUDS.findIndex(n => n[0] === id)][0].toFixed(0)}" y2="${pos[NOEUDS.findIndex(n => n[0] === id)][1].toFixed(0)}"><stop offset="0" stop-color="#04BEE5"/><stop offset=".55" stop-color="#8B6CFF"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join("")}</defs>
+          <ellipse class="fn-orbite" cx="${cx}" cy="${cy}" rx="400" ry="205"/><ellipse class="fn-orbite o2" cx="${cx}" cy="${cy}" rx="300" ry="150"/>
+          ${NOEUDS.map(([id], i) => `<path class="fn-lien" d="${chemin(pos[i])}" stroke="url(#fn-g-${id})" style="--d:${(i * .35).toFixed(2)}s"/>
+            <circle class="fn-eclat" r="5" fill="${NOEUDS[i][2]}"><animateMotion dur="${(2.6 + i * .2).toFixed(1)}s" begin="${(i * .3).toFixed(1)}s" repeatCount="indefinite" path="${chemin(pos[i])}"/></circle>`).join("")}
+        </svg>
+        ${NOEUDS.map(([id, nom, c], i) => `<a class="fn-noeud" href="${id === "metropole" ? "#/reserver" : `#/outre-mer/${id}`}" style="left:${(pos[i][0] / W * 100).toFixed(2)}%;top:${(pos[i][1] / H * 100).toFixed(2)}%;--c:${c}"><i></i>${tr(nom)}</a>`).join("")}
+        <div class="fn-coeur"><span class="fn-anneau" aria-hidden="true"></span><img src="${IMG}logo-marque-400.webp" alt="Cleaneroo" width="120" height="120"></div>
+      </div>
+      <div class="fn-texte lt-pile">
+        <h2 class="lt-titre-2">${tr("Cleaneroo : de Gap à toute la France, outre-mer compris.")}</h2>
+        <p class="lt-texte">${tr("Un seul réseau, les mêmes garanties partout : des Cleaners vérifiés, un prix affiché tout de suite et un paiement protégé.")}</p>
+        <div class="lt-ligne" style="justify-content:center"><a class="lt-btn lt-btn-plein" href="#/reserver">${tr("Réserver")}</a><a class="lt-btn glb-btn-cleaner" href="#/devenir-cleaneur">${tr("Devenir Cleaner")}</a></div>
+      </div>
+    </div>
+  </section>`;
+}

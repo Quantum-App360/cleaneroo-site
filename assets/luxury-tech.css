@@ -1152,3 +1152,41 @@ body.lt-site.mode-cleaneur footer.pied .liens a { color: #A6B9C3 !important; } b
   .lt .fl-etape { grid-template-columns: 30px auto 1fr; justify-items: start; align-items: center; text-align: left; gap: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .lt .fl-rail i, .lt .fl-rail b { transition: none; } .lt .fl-etape.en-cours .fl-point { animation: none; } }
+/* Avant / après « IA » (accueil, 17/12/2026) */
+.aa-ia .aa-laser { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 3px; margin-left: -1.5px; pointer-events: none; z-index: 2;
+  background: linear-gradient(180deg, transparent, #3FE0EE 15%, #8B6CFF 50%, #3FE0EE 85%, transparent); box-shadow: 0 0 14px 4px rgba(4,190,229,.65), 0 0 40px 10px rgba(139,108,255,.25); }
+.aa-ia .aa-laser::after { content: ""; position: absolute; left: -40px; right: -40px; top: 0; bottom: 0; background: linear-gradient(90deg, transparent, rgba(4,190,229,.12), transparent); }
+.aa-ia .aa-puces { position: absolute; right: 14px; top: 50px; display: grid; gap: 8px; z-index: 3; pointer-events: none; }
+.aa-ia .aa-puce { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #0B7A55; background: rgba(255,255,255,.95); border-radius: 99px; padding: 6px 12px 6px 8px;
+  box-shadow: 0 10px 24px -12px rgba(11,47,51,.55), 0 0 0 1px rgba(27,194,142,.25); opacity: 0; transform: translateX(18px) scale(.9); transition: opacity .35s, transform .45s cubic-bezier(.2,.9,.2,1.3); }
+.aa-ia .aa-puce.vue { opacity: 1; transform: none; } .aa-ia .aa-puce svg { width: 16px; height: 16px; }
+.aa-ia .aa-badge-ia { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800;
+  color: #fff; background: linear-gradient(120deg, #04122A, #0B3B4A); border-radius: 99px; padding: 6px 12px; box-shadow: 0 0 0 1px rgba(63,224,238,.4), 0 8px 20px -10px rgba(4,18,42,.8); }
+.aa-ia .aa-badge-ia svg { width: 14px; height: 14px; color: #3FE0EE; }
+/* Fin de page : logo Cleaneroo et connexions */
+.lt .fn { padding-bottom: 30px; }
+.lt .fn-scene { position: relative; width: 100%; aspect-ratio: 1000 / 520; max-width: 1060px; margin: 0 auto; }
+.lt .fn-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.lt .fn-orbite { fill: none; stroke: rgba(4,190,229,.18); stroke-width: 1.5; stroke-dasharray: 3 9; animation: fnTourne 40s linear infinite; transform-origin: 500px 260px; }
+.lt .fn-orbite.o2 { stroke: rgba(139,108,255,.18); animation-duration: 28s; animation-direction: reverse; }
+.lt .fn-lien { fill: none; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 520; stroke-dashoffset: 520; opacity: .9; }
+.lt .fn.vue .fn-lien { animation: fnTrace 1.6s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: var(--d); }
+.lt .fn-eclat { filter: drop-shadow(0 0 6px currentColor); opacity: 0; } .lt .fn.vue .fn-eclat { opacity: 1; transition: opacity .6s 2s; }
+.lt .fn-noeud { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 7px; white-space: nowrap; text-decoration: none; color: #0B2F33; font-weight: 700; font-size: 14px;
+  background: rgba(255,255,255,.92); border: 1px solid rgba(11,47,51,.1); border-radius: 99px; padding: 7px 13px 7px 9px; box-shadow: 0 10px 26px -14px rgba(11,47,51,.55); transition: transform .25s, box-shadow .25s; z-index: 2; }
+.lt .fn-noeud i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 25%, transparent); animation: flPouls 2s ease-out infinite; }
+.lt .fn-noeud:hover { transform: translate(-50%, -50%) scale(1.08); box-shadow: 0 14px 30px -12px var(--c); }
+.lt .fn-noeud:focus-visible { outline: 2px solid #04BEE5; outline-offset: 3px; }
+.lt .fn-coeur { position: absolute; left: 50%; top: 50%; width: 15%; aspect-ratio: 1; transform: translate(-50%, -50%); display: grid; place-items: center; z-index: 3; }
+.lt .fn-coeur img { position: relative; width: 74%; height: auto; filter: drop-shadow(0 10px 24px rgba(4,190,229,.45)); animation: fnRespire 4s ease-in-out infinite; }
+.lt .fn-anneau { position: absolute; inset: -6%; border-radius: 50%; background: conic-gradient(from 0deg, #04BEE5, #1BC28E, #F2B53A, #FF5FA2, #8B6CFF, #04BEE5);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px)); mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px)); animation: fnTourne 6s linear infinite; }
+.lt .fn-coeur::before { content: ""; position: absolute; inset: -40%; border-radius: 50%; background: radial-gradient(circle, rgba(4,190,229,.28), rgba(139,108,255,.12) 45%, transparent 70%); animation: fnRespire 4s ease-in-out infinite; }
+.lt .fn-texte { text-align: center; align-items: center; gap: 12px; margin-top: 10px; } .lt .fn-texte p { max-width: 60ch; }
+@keyframes fnTourne { to { transform: rotate(360deg); } }
+@keyframes fnTrace { to { stroke-dashoffset: 0; } }
+@keyframes fnRespire { 50% { transform: scale(1.06); } }
+@media (max-width: 760px) { .lt .fn-scene { aspect-ratio: 1000 / 700; } .lt .fn-noeud { font-size: 10.5px; padding: 5px 8px 5px 6px; gap: 4px; } .lt .fn-noeud i { width: 7px; height: 7px; } .lt .fn-coeur { width: 22%; } }
+@media (prefers-reduced-motion: reduce) { .lt .fn-lien { stroke-dashoffset: 0; animation: none !important; } .lt .fn-orbite, .lt .fn-anneau, .lt .fn-coeur img, .lt .fn-coeur::before { animation: none; } }
+
+.lt .glb-barre.visible.cachee { transform: translate(-50%, 140%); }

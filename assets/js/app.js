@@ -31,7 +31,7 @@ import { blocPaiement } from "./paiement.js";
 import { CONDITIONS, CONFIDENTIALITE, MENTIONS, texteLegal, GESTION_AVIS } from "./legal.js";
 import { pageQuiSommesNous } from "./qui-sommes-nous.js";
 import { pageDesignSystem, brancherDesignSystem } from "./design-system.js";
-import { pageAccueilLT, brancherAccueilLT, chargerFeuilleLT, enrichirEspaceLT, enrichirEspaceProLT, suiteAccueilLT, brancherSuiteAccueilLT } from "./accueil-lt.js";
+import { pageAccueilLT, brancherAccueilLT, chargerFeuilleLT, enrichirEspaceLT, enrichirEspaceProLT, suiteAccueilLT, brancherSuiteAccueilLT, friseLancementAccueil, finaleAccueil } from "./accueil-lt.js";
 import { enrichirConnecteLT } from "./connecte-lt.js";
 import { brancherGlossaire } from "./glossaire.js";   // petit « i » d'explication CESU, TESE, Cesu+, SIRET (17/12/2026)   // cockpits des espaces connectés (16/12/2026)   // refonte Luxury Tech, phase 3 (16/12/2026)
 import { transitionVitre } from "./vitre.js";
@@ -378,7 +378,7 @@ function pageAccueil() {
   ${appel}`;
   // Nouveau design (refonte Luxury Tech, phase 3) : nouveau haut de page, mêmes bandeaux et même suite.
   // Refonte du 17/12/2026 : bas de page plus court (Comment ça marche animé, technologie, confiance), avant / après de Vincent gardé.
-  if (designActif()) return pageAccueilLT({ visiteur, fermees: reservationsFermees() }) + bandeaux.replace("<div data-bandeau-lancement></div>", "") + suiteAccueilLT() + blocAvantApres() + sectionAvisPublics() + appel;
+  if (designActif()) return pageAccueilLT({ visiteur, fermees: reservationsFermees() }) + bandeaux.replace("<div data-bandeau-lancement></div>", "") + suiteAccueilLT() + blocAvantApres() + sectionAvisPublics() + `<div class="lt lt-client accueil-lt accueil-lt-suite">${friseLancementAccueil()}${finaleAccueil()}</div>` + appel;
   return `${visiteur ? accueilApp() : ""}
   <section class="heros-2026">
     <img class="heros-logo-mur" src="assets/img/logo-complet.webp" alt="" width="460" height="375" aria-hidden="true">
