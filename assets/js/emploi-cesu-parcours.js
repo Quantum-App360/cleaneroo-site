@@ -16,8 +16,9 @@ import { cockpitEmployeur, blocDeclaration, blocCreditImpot, brancherOutilsEmplo
   herosEmployeur, ongletsEspace, brancherOnglets, guideFin, brancherGuideFin, cockpitSalarie, blocPointage, lancerChrono, planningVivant, brancherPlanning, simulateurOffre } from "./emploi-cesu-outils.js";
 import { MESSAGES_TESE, estTese, contratTexte, conventionTexte, fraisMerTexte, formulaireOffreTese, brancherOffreTese, formContratTese,
   brancherContratTese, blocMoisTese, blocDerogation, derogationRequise } from "./emploi-tese-employeur.js";
-import { blocAgenda, brancherAgenda, blocDocuments, brancherDocuments } from "./emploi-pilote.js";
-export { blocAgenda, blocDocuments } from "./emploi-pilote.js";
+import { blocAgenda, brancherAgenda, blocDocuments, brancherDocuments, blocPilote, brancherPilote,
+  brancherRemplacementsEmployeur, brancherRemplacementsSalarie } from "./emploi-pilote.js";
+export { blocAgenda, blocDocuments, blocPilote } from "./emploi-pilote.js";
 export const simulateur = (o, d) => simulateurOffre(o, d, REGLES);
 export { herosSalarie, ongletsEspace, brancherOnglets, relevesSalarie, guideFin } from "./emploi-cesu-outils.js";
 
@@ -108,6 +109,7 @@ const LIBELLE_PASSAGE = { PREVU: "Prévu", EN_COURS: "En cours", A_CONFIRMER: "�
 /** Branche les boutons des blocs salarié et des offres (candidater). */
 export function brancherSalarie(vue, d, recharger) {
   lancerChrono(vue); brancherPlanning(vue, d); brancherGuideFin(vue, rpc, recharger, message); brancherFinTese(vue, recharger); brancherAgenda(vue); brancherDocuments(vue, d.mois || [], "salarie");
+  brancherPilote(vue, d, "salarie").catch(() => {}); brancherRemplacementsSalarie(vue, recharger, agir).catch(() => {});
   vue.querySelectorAll("[data-ouvrir-fin]").forEach(b => b.onclick = () => { const x = b.closest("li, [data-zone]").querySelector("[data-boite-fin]"); x.hidden = !x.hidden; });
   const R2 = d.plancher_net_c || cesuPlancherNetC();
   vue.querySelectorAll("[data-candidater]").forEach(b => b.onclick = () => {
@@ -209,7 +211,7 @@ export async function pageEmployeurCesu(vue) {
     ${herosEmployeur(d || {}, R)}
     ${ongletsEspace([["mois", "Ce mois-ci", aConfirmer.length + mois.filter(m => m.statut === "A_DECLARER" || m.statut === "EN_RETARD").length],
       ["salaries", "Mes salariés"], ["recrutement", "Recrutement", candidats], ["impots", "Impôts"]], actif)}
-    ${panneau("mois", `
+    ${panneau("mois", `${blocPilote()}<div data-remplacements></div>
       ${aConfirmer.length ? `<h2 class="czp-titre">${tr("Heures à confirmer")}</h2>
         ${aConfirmer.map(v => `<div class="czp-ligne" data-zone><div><b>${dateJour(v.date)}</b><span>${esc(v.salarie || "")} · ${heures(v.minutes_retenues || 0)} ${tr("travaillées")} (${tr("prévu")} ${heures(v.minutes_prevues)})${v.origine === "saisie_salarie" ? ` · ${tr("saisi après coup")}` : ""}</span>
           <small>${tr("Sans réponse sous 72 h, les heures sont comptées comme confirmées.")}</small></div>
@@ -437,6 +439,8 @@ function brancherEmployeur(vue, d, recharger) {
   brancherFinTese(vue, recharger);
   brancherAgenda(vue);
   brancherDocuments(vue, d?.mois || [], "employeur");
+  brancherPilote(vue, d || {}, "employeur").catch(() => {});
+  brancherRemplacementsEmployeur(vue, recharger, agir).catch(() => {});
   q("[data-recommander]").forEach(b => b.onclick = () => {
     const texte = prompt(tr("Votre recommandation (10 à 300 caractères ; le salarié choisit de l'afficher) :")); if (!texte) return;
     agir(b, () => rpc("cesu_recommander", { p_contrat: b.dataset.recommander, p_texte: texte.trim() }), recharger);

@@ -348,7 +348,7 @@ async function ecranAccueil(vue, d) {
   vue.innerHTML = `<section class="bloc cz-page cz-page-nuit"><div class="etroit">${bandeauApercu()}
     ${P ? P.herosSalarie(d) : ""}
     ${P ? P.ongletsEspace([["aujourdhui", "Aujourd'hui", aFaire.length], ["planning", "Planning"], ["offres", "Offres", nOffres], ["salaires", "Salaires et droits"]], "aujourdhui") : ""}
-    ${panneau("aujourdhui", `${blocEtat()}<div data-tese-choix></div>
+    ${panneau("aujourdhui", `${blocEtat()}${P ? P.blocPilote() : ""}<div data-remplacements-salarie></div><div data-tese-choix></div>
       ${aFaire.length ? `<h2 class="czp-titre">${tr("À faire")}</h2><ul class="czp-liste czp-afaire">${aFaire.map(x => `<li>${x}</li>`).join("")}</ul>` : ""}
       ${P ? P.blocsSalarie(d, "aujourdhui") : ""}
       <h2 class="czp-titre">${tr("Mes employeurs")}</h2>

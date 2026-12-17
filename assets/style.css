@@ -5675,3 +5675,42 @@ h1 .glossaire-i { width: 22px; height: 22px; font-size: 14px; vertical-align: 6p
 }
 .doc-fenetre{z-index:100000}
 .doc-barre .bouton{width:auto;flex:0 0 auto;min-width:0}
+/* Pilote automatique (17/12/2026) : une ligne du temps traversée par « maintenant ». Au-dessus, ce que Cleaneroo va faire ;
+   en dessous, ce qu'il a fait. Clair côté employeur, nuit côté Cleaner (cz-page-nuit). Seul mouvement : le repère « maintenant ». */
+.pil{--pil-fond:#F4FAF8;--pil-bord:rgba(10,143,116,.18);--pil-texte:#14232E;--pil-doux:#5B6B76;--pil-accent:#0A8F74;--pil-rail:rgba(10,143,116,.28);
+  position:relative;border:1px solid var(--pil-bord);border-radius:22px;padding:22px 24px 18px;margin:6px 0 22px;color:var(--pil-texte);
+  background:radial-gradient(120% 140% at 100% 0%,rgba(4,190,229,.10),transparent 55%),var(--pil-fond);overflow:hidden}
+.cz-page-nuit .pil{--pil-fond:rgba(255,255,255,.035);--pil-bord:rgba(124,227,193,.22);--pil-texte:#EAF4F1;--pil-doux:#9DB2AD;--pil-accent:#7CE3C1;--pil-rail:rgba(124,227,193,.3)}
+.pil-tete{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin-bottom:16px}
+.pil-tete p{margin:0;color:var(--pil-doux)}
+.pil-tete b{color:var(--pil-texte)}
+.pil-etat{display:inline-flex;align-items:center;gap:8px;font-weight:700;letter-spacing:.01em;color:var(--pil-accent)}
+.pil-etat i{width:9px;height:9px;border-radius:50%;background:var(--pil-accent);box-shadow:0 0 0 0 var(--pil-accent);animation:pil-pouls 2.4s ease-out infinite}
+.pil-fil{list-style:none;margin:0;padding:0 0 0 2px;position:relative}
+.pil-fil::before{content:"";position:absolute;left:17px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--pil-rail),var(--pil-accent) 50%,transparent)}
+.pil-fil>li{position:relative;display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:start;padding:7px 0}
+.pil-ico{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--pil-fond);border:1px solid var(--pil-bord);color:var(--pil-accent);position:relative;z-index:1}
+.pil-ico svg{width:18px;height:18px}
+.pil-fil b{display:block;font-weight:600;line-height:1.35}
+.pil-fil time{font-size:13px;color:var(--pil-doux)}
+.pil-fil small{display:block;color:var(--pil-doux);font-size:13px;margin-top:2px;max-width:62ch}
+.pil-a-venir b{color:var(--pil-texte)}
+.pil-prochain .pil-ico{background:var(--pil-accent);color:#fff;border-color:transparent}
+.cz-page-nuit .pil-prochain .pil-ico{color:#06221B}
+.pil-prochain time{color:var(--pil-accent);font-weight:700}
+.pil-maintenant{grid-template-columns:36px 1fr!important;padding:2px 0!important}
+.pil-maintenant::before{content:"";grid-column:1;justify-self:center;width:12px;height:12px;margin-top:3px;border-radius:50%;background:var(--pil-accent);
+  box-shadow:0 0 0 0 var(--pil-accent);animation:pil-pouls 2.4s ease-out infinite;z-index:1}
+.pil-maintenant span{font-size:12px;font-weight:700;color:var(--pil-accent);border-top:1px dashed var(--pil-rail);padding-top:2px}
+.pil-fait{opacity:.78}
+.pil-fait .pil-ico{color:var(--pil-doux)}
+.pil-note{margin:12px 0 0;font-size:12.5px;color:var(--pil-doux)}
+@keyframes pil-pouls{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--pil-accent) 55%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
+@media (prefers-reduced-motion:reduce){.pil-etat i,.pil-maintenant::before{animation:none}}
+.pil-rempl{border:1px solid var(--pil-bord,rgba(127,140,160,.3));border-radius:18px;padding:14px 16px;margin:0 0 14px}
+.pil-rempl header{display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:start}
+.pil-rempl header small{display:block;opacity:.8}
+.pil-rempl .pil-ico{background:transparent;border:1px solid rgba(127,140,160,.35);color:#0A8F74}
+.pil-rempl ul{list-style:none;padding:0;margin:8px 0 0}
+.pil-rempl li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0;border-top:1px solid rgba(127,140,160,.2)}
+.pil-rempl-liste{margin:10px 0 0 48px}
