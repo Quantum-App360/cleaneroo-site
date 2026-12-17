@@ -141,12 +141,27 @@ async function pageFil(vue, fil) {
     if (connus) bulles.querySelectorAll(".bulle-msg[data-id]").forEach(x => { if (!connus.has(x.dataset.id)) x.classList.add("arrivee"); });
     connus = new Set(data.map(m => m.id));
     bulles.querySelectorAll("[data-traduire]").forEach(b => b.onclick = () => traduireMessage(data.find(m => m.id === b.dataset.traduire)));
+    autoTraduire(data);
     if (bas || forcer) bulles.scrollTop = bulles.scrollHeight;
     // « Lu » sous mon dernier message, s'il est le dernier de la conversation
     const zl = vue.querySelector("[data-lu]"), dernier = data[data.length - 1];
     const lu = dernier?.de_moi && !fil.startsWith("support:") && (await supabase.rpc("infos_fil", { p_fil: fil }).then(r => r.data?.dernier_lu).catch(() => false));
     zl.hidden = !lu; zl.innerHTML = lu ? `${icone("valide")} ${tr("Lu")}` : "";
     majCloche().catch(() => null);
+  };
+  // Traduction automatique (Signature îles, 17/12/2026 ; en aperçu) : les messages reçus s'affichent déjà traduits,
+  // par la fonction « traduire » (une seule traduction par texte et par langue). Ailleurs : bouton « Traduire » comme avant.
+  let autoOk = null; const tentes = new Set();
+  const autoTraduire = async liste => {
+    if (autoOk === null) autoOk = await supabase.rpc("signature_visible").then(r => !!r.data, () => false);
+    if (!autoOk) return;
+    const a = liste.filter(m => !m.de_moi && m.texte && !TOUS_RAPIDES.has(m.texte) && m.role !== "support" && !traductions[m.id] && !tentes.has(m.id)).slice(-20);
+    if (!a.length) return;
+    a.forEach(m => tentes.add(m.id));
+    const { data: r } = await supabase.functions.invoke("traduire", { body: { textes: a.map(m => m.texte), langue } }).then(x => x, () => ({ data: null }));
+    let change = false;
+    (r?.traductions || []).forEach((t, i) => { if (t && t.trim() !== a[i].texte.trim()) { traductions[a[i].id] = t; change = true; } });
+    if (change) charger(true);
   };
   const traduireMessage = async m => {
     if (!m) return;

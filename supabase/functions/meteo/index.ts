@@ -21,12 +21,13 @@ Deno.serve(async (req) => {
     if (!r.ok) return c ? repondre(c.donnees) : repondre({ erreur: "service" }, 502);
     const j = await r.json();
     // Résumé par jour (heure de Paris) : température min et max, pluie totale, vent maximal, symbole de midi.
-    const jours: Record<string, { min: number; max: number; pluie: number; vent: number; symbole: string; midi?: boolean }> = {};
+    const jours: Record<string, { min: number; max: number; pluie: number; vent: number; symbole: string; midi?: boolean; hum?: number; nh?: number }> = {};
     for (const t of j?.properties?.timeseries || []) {
       const d = new Date(t.time), jour = d.toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
       const h = Number(d.toLocaleString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", hour12: false }));
       const det = t.data?.instant?.details || {}, x = jours[jour] ||= { min: 99, max: -99, pluie: 0, vent: 0, symbole: "" };
       if (typeof det.air_temperature === "number") { x.min = Math.min(x.min, det.air_temperature); x.max = Math.max(x.max, det.air_temperature); }
+      if (typeof det.relative_humidity === "number") { x.hum = (x.hum || 0) + det.relative_humidity; x.nh = (x.nh || 0) + 1; }
       if (typeof det.wind_speed === "number") x.vent = Math.max(x.vent, Math.round(det.wind_speed * 3.6));
       const p1 = t.data?.next_1_hours?.details?.precipitation_amount, p6 = t.data?.next_6_hours?.details?.precipitation_amount;
       // Pas horaire les premiers jours, puis toutes les 6 h : chaque relevé compte une seule fois.
@@ -36,7 +37,7 @@ Deno.serve(async (req) => {
       if (s && (midi ? !x.midi : !x.symbole)) { x.symbole = s; if (midi) x.midi = true; }
     }
     const donnees = { source: "MET Norway", licence: "CC BY 4.0", jours: Object.entries(jours).slice(0, 8).map(([jour, x]) =>
-      ({ jour, min: Math.round(x.min), max: Math.round(x.max), pluie: Math.round(x.pluie * 10) / 10, vent: x.vent, symbole: x.symbole.replace(/_(day|night|polartwilight)$/, "") })) };
+      ({ jour, min: Math.round(x.min), max: Math.round(x.max), pluie: Math.round(x.pluie * 10) / 10, vent: x.vent, humidite: x.nh ? Math.round((x.hum || 0) / x.nh) : null, symbole: x.symbole.replace(/_(day|night|polartwilight)$/, "") })) };
     const expire = new Date(Math.max(Date.now() + 3600e3, Date.parse(r.headers.get("Expires") || "") || 0)).toISOString();
     await admin.from("meteo_cache").upsert({ cle, donnees, expire_le: expire });
     return repondre(donnees);

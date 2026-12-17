@@ -427,6 +427,9 @@ export const REGLES = {
   // ccn : convention collective des particuliers employeurs étendue au territoire (minima CESU de niveau).
   // x, y : position sur la carte de la page #/outre-mer.
   SMIC_BRUT_METROPOLE_C: 1251,
+  // Signature îles (17/12/2026) : réglages modifiables. Villa « fermée » depuis N jours + humidité moyenne prévue ≥ X % → aération conseillée.
+  // Ce sont des conseils, jamais une garantie : la décision reste au propriétaire.
+  SIGNATURE: { VILLA_FERMEE_JOURS: 7, HUMIDITE_ALERTE_PCT: 80, HORIZON_JOURS: 14, SEMAINES_SAISON: 10 },
   OUTRE_MER: [
     { id: "guadeloupe", nom: "Guadeloupe", cp: "971", fuseau: "America/Guadeloupe", smic_brut_c: 1251, tva_pm: 85, ccn: true, x: 24, y: 50 },
     { id: "saint-martin", nom: "Saint-Martin", cp: "97150", fuseau: "America/Marigot", smic_brut_c: 1251, tva_pm: 0, ccn: true, taxe_locale: true, premium: true, x: 21, y: 40 },

@@ -286,6 +286,7 @@ function pageTerritoireHtml(t, c) {
       <div class="om-besoins">${info.besoins.map(k => `<div class="om-besoin"><img src="${IMG}${BESOINS[k][2]}" alt="" loading="lazy"><div><h3>${tr(BESOINS[k][0])}</h3><p>${tr(BESOINS[k][1])}</p></div></div>`).join("")}</div></section>
     ${t.premium ? `<section class="ss-sec"><div class="ss-carte-forte"><span class="om-prem" style="margin:0">${tr("PREMIUM")}</span>
       <h2 style="margin-top:10px">${tr("Villas et conciergeries : l'offre Pro")}</h2>
+      <p data-lien-signature hidden></p>
       <p class="ss-lead">${tr("Des Cleaners Pro sélectionnés, des passages planifiés entre chaque séjour et un suivi en ligne de chaque mission.")}</p>
       ${t.id === "saint-barthelemy" ? `<p class="ss-lead" style="margin-top:8px!important">${tr("Une grille tarifaire propre à Saint-Barthélemy, alignée sur le niveau de vie de l'île : des Cleaners mieux rémunérés et un service à la hauteur.")}</p>` : ""}
       <ul class="om-liste">${["Contrat de saison : passages planifiés entre chaque séjour", "Un Cleaner attitré pour chaque villa, remplacé par un Cleaner vérifié en cas d'absence",
@@ -320,6 +321,9 @@ export async function pageOutreMer(vue, id = "") {
     remplirPrixYachts(vue);
     majHorloges(vue); clearInterval(minuteur); minuteur = setInterval(() => majHorloges(vue), 20000);
     document.title = `Cleaneroo ${tr(t.nom)}`;
+    // Signature îles (17/12/2026, en aperçu) : lien vers l'espace des villas pour la gestion et les testeurs.
+    const zs = vue.querySelector("[data-lien-signature]");
+    if (zs) supabase.rpc("signature_visible").then(r => { if (r.data) { zs.hidden = false; zs.innerHTML = `<a class="bouton" href="#/signature">${tr("Ouvrir l'espace Signature îles")}</a>`; } }, () => null);
     return;
   }
   vue.innerHTML = `<div class="ss" lang="${esc(langue)}"><div class="ss-in">${heros()}${territoires(c)}${photos()}${detecteur()}${horloges()}${route()}${final()}</div></div>`;
