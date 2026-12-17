@@ -1193,3 +1193,14 @@ body.lt-site.mode-cleaneur footer.pied .liens a { color: #A6B9C3 !important; } b
 .lt .glb-legende { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); margin: 0; font-size: 12px; font-weight: 600; opacity: .6; white-space: nowrap; z-index: 2; }
 .lt .glb-legende::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; background: linear-gradient(90deg, #F6DFA4 50%, #0B2A3A 50%); }
 .lt :not(.glb-3d) > .glb-legende { display: none; }
+/* Prestations en rotation à 360° (17/12/2026) */
+.lt .pr360 { position: relative; height: 420px; perspective: 1300px; touch-action: pan-y; user-select: none; }
+.lt .pr360-carte { position: absolute; left: 50%; top: 46%; width: 270px; border-radius: 22px; overflow: hidden; background: #fff; text-decoration: none; color: inherit;
+  box-shadow: 0 24px 50px -24px rgba(11,47,51,.5); border: 1px solid rgba(11,47,51,.08); transition: box-shadow .3s, outline .2s; will-change: transform, opacity; }
+.lt .pr360-carte img { display: block; width: 100%; height: 190px; object-fit: cover; pointer-events: none; }
+.lt .pr360-texte { display: grid; gap: 4px; padding: 14px 16px 16px; } .lt .pr360-texte b { font-size: 18px; } .lt .pr360-texte span { font-size: 13.5px; opacity: .75; }
+.lt .pr360-texte em { font-style: normal; font-weight: 700; color: #0A6F93; font-size: 14px; margin-top: 4px; }
+.lt .pr360-carte.devant { box-shadow: 0 0 0 2px rgba(4,190,229,.45), 0 30px 60px -22px rgba(4,190,229,.55); }
+.lt .pr360-carte:focus-visible { outline: 3px solid #04BEE5; outline-offset: 3px; }
+.lt .pr360-sol { position: absolute; left: 10%; right: 10%; bottom: 4px; height: 60px; border-radius: 50%; background: radial-gradient(closest-side, rgba(4,190,229,.22), transparent); pointer-events: none; }
+@media (max-width: 760px) { .lt .pr360 { height: 380px; } .lt .pr360-carte { width: 220px; } .lt .pr360-carte img { height: 150px; } }
