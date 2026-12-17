@@ -7899,4 +7899,5 @@ export const T = [
   ["Le salaire minimum fixé par la loi. Aucune offre ne peut être en dessous.", "The minimum wage set by law. No offer can be below it.", "Il salario minimo fissato dalla legge. Nessuna offerta può essere inferiore.", "El salario mínimo fijado por ley. Ninguna oferta puede estar por debajo."],
   ["Contrat à durée déterminée : il a une date de fin.", "Fixed-term contract: it has an end date.", "Contratto a tempo determinato: ha una data di fine.", "Contrato de duración determinada: tiene fecha de fin."],
   ["Contrat à durée indéterminée : il n'a pas de date de fin.", "Permanent contract: it has no end date.", "Contratto a tempo indeterminato: non ha una data di fine.", "Contrato indefinido: no tiene fecha de fin."],
+  ["Le chemin avance tout seul. « Pause » pour prendre votre temps, « Précédent » pour revenir en arrière.", "The path moves on by itself. “Pause” to take your time, “Previous” to go back.", "Il percorso avanza da solo. « Pausa » per prendervi il vostro tempo, « Precedente » per tornare indietro.", "El camino avanza solo. « Pausa » para tomarse su tiempo, « Anterior » para volver atrás."],
 ];

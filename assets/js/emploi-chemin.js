@@ -78,7 +78,7 @@ function ouvrir(profil, depuis) {
   fond.style.setProperty("--ox", `${r.left + r.width / 2}px`); fond.style.setProperty("--oy", `${r.top + r.height / 2}px`);
   document.body.appendChild(fond); document.body.style.overflow = "hidden";
   const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let etape = -1, lecture = false, minuteur = null, anim = null, longueur = 0, actuelle = 0, points = [];
+  let etape = -1, lecture = !reduit, survol = false, minuteur = null, anim = null, longueur = 0, actuelle = 0, points = [];
 
   const rendre = () => {
     const c = CHEMINS[p];
@@ -97,12 +97,12 @@ function ouvrir(profil, depuis) {
           ${[1, 2, 3, 4, 5].map(k => `<circle class="ch-trainee" data-trainee="${k}" r="${7 - k}" style="opacity:${(.5 - k * .08).toFixed(2)}"/>`).join("")}
           <g class="ch-comete" data-comete><circle r="16" class="ch-halo"/><circle r="6" class="ch-coeur"/></g>
         </svg>
-        <article class="ch-carte" aria-live="polite" data-carte></article>
+        <div class="ch-pile"><article class="ch-carte" aria-live="polite" data-carte></article><div class="ch-barre" aria-hidden="true"><i data-barre></i></div></div>
       </div>
       <footer class="ch-pied">
         <button type="button" class="ch-btn" data-prec>${tr("Précédent")}</button>
         <div class="ch-points">${c.etapes.map((_, i) => `<button type="button" data-aller="${i}" aria-label="${esc(tr("Étape"))} ${i + 1}"></button>`).join("")}</div>
-        <button type="button" class="ch-btn" data-pause>${tr(lecture ? "Pause" : "Lecture automatique")}</button>
+        <button type="button" class="ch-btn" data-pause>${tr(lecture ? "Pause" : "Reprendre")}</button>
         <button type="button" class="ch-btn plein" data-suiv>${tr("Suivant")}</button>
       </footer>`;
     const trace = fond.querySelector(".ch-trace");
@@ -116,9 +116,12 @@ function ouvrir(profil, depuis) {
     fond.querySelectorAll("[data-profil]").forEach(b => b.onclick = () => { p = b.dataset.profil; rendre(); accueil(); });
     fond.querySelector("[data-fermer]").onclick = fermer;
     fond.querySelector("[data-prec]").onclick = () => { stop(); etape <= 0 ? accueil() : aller(etape - 1); };
-    fond.querySelector("[data-suiv]").onclick = () => { if (etape >= c.etapes.length - 1) return fermer(); stop(); aller(etape + 1); };
-    fond.querySelector("[data-pause]").onclick = e => { lecture = !lecture; e.target.textContent = tr(lecture ? "Pause" : "Lecture automatique"); if (lecture) { if (etape < 0) aller(0); else programmer(); } else clearTimeout(minuteur); };
+    fond.querySelector("[data-suiv]").onclick = () => { if (etape >= c.etapes.length - 1) return fermer(); aller(etape + 1); };
+    fond.querySelector("[data-pause]").onclick = e => { lecture = !lecture; e.target.textContent = tr(lecture ? "Pause" : "Reprendre"); programmer(); };
     fond.querySelectorAll("[data-aller]").forEach(b => b.onclick = () => { stop(); aller(Number(b.dataset.aller)); });
+    const pile = fond.querySelector(".ch-pile");
+    pile.onpointerenter = () => { survol = true; programmer(); }; pile.onpointerleave = () => { survol = false; programmer(); };
+    pile.addEventListener("touchstart", () => stop(), { passive: true });
   };
   const poserComete = l => {
     const trace = fond.querySelector(".ch-trace"), pt = trace.getPointAtLength(l);
@@ -156,18 +159,28 @@ function ouvrir(profil, depuis) {
     anim = requestAnimationFrame(pas);
   };
   const accueil = () => {
-    etape = -1; stop();
+    etape = -1; clearTimeout(minuteur);
     const carte = fond.querySelector("[data-carte]");
     carte.innerHTML = `<p class="ch-sur">${tr("Avant de commencer")}</p><h2>${esc(tr(CHEMINS[p].nom))}</h2><p>${esc(tr(INTRO[p]))}</p>
       <h3 class="ch-mots-t">${tr("Les mots à connaître")}</h3><dl class="ch-mots">${MOTS_PROFIL[p].map(m => `<div><dt>${m}</dt><dd>${esc(tr(MOTS[m]))}</dd></div>`).join("")}</dl>
-      <p class="ch-aide">${tr("Avancez à votre rythme avec « Suivant » ; vous pouvez revenir en arrière à tout moment.")}</p>`;
+      <p class="ch-aide">${tr("Le chemin avance tout seul. « Pause » pour prendre votre temps, « Précédent » pour revenir en arrière.")}</p>`;
     carte.classList.remove("entre"); void carte.offsetWidth; carte.classList.add("entre");
     fond.querySelector("[data-suiv]").textContent = tr("Commencer");
+    programmer();
     fond.querySelector("[data-prec]").disabled = true;
     fond.querySelectorAll("[data-aller]").forEach(b => { b.classList.remove("fait"); b.setAttribute("aria-current", "false"); });
   };
-  const programmer = () => { clearTimeout(minuteur); if (lecture && etape >= 0 && etape < CHEMINS[p].etapes.length - 1) minuteur = setTimeout(() => aller(etape + 1), 11000); };
-  const stop = () => { lecture = false; clearTimeout(minuteur); const b = fond.querySelector("[data-pause]"); if (b) b.textContent = tr("Lecture automatique"); };
+  // Lecture automatique (choix de Michael, 17/12/2026) : chaque carte reste le temps de la lire (8 à 15 s selon le texte),
+  // une barre montre la suite qui arrive ; pause dès que la souris ou le doigt est sur la carte, ou après un retour en arrière.
+  const duree = () => { const t = etape < 0 ? INTRO[p] + MOTS_PROFIL[p].map(m => MOTS[m]).join("") : CHEMINS[p].etapes[etape].slice(0, 2).join(" ");
+    return Math.min(15000, Math.max(8000, 3000 + tr(t).length * 45)); };
+  const barre = ms => { const b = fond.querySelector("[data-barre]"); if (!b) return;
+    b.style.transition = "none"; b.style.transform = "scaleX(0)"; void b.offsetWidth;
+    if (ms) { b.style.transition = `transform ${ms}ms linear`; b.style.transform = "scaleX(1)"; } };
+  const programmer = () => { clearTimeout(minuteur);
+    if (!lecture || survol || etape >= CHEMINS[p].etapes.length - 1) { barre(0); return; }
+    const ms = duree(); barre(ms); minuteur = setTimeout(() => aller(etape + 1), ms); };
+  const stop = () => { lecture = false; clearTimeout(minuteur); const b = fond.querySelector("[data-pause]"); if (b) b.textContent = tr("Reprendre"); };
   const touche = e => {
     if (e.key === "Escape") fermer();
     else if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); stop(); if (etape < CHEMINS[p].etapes.length - 1) aller(etape + 1); }
@@ -221,7 +234,10 @@ function styles() {
   .ch-station.eclot .ch-etincelle{animation:chEtincelle .8s ease-out both;animation-delay:calc(var(--k) * 18ms)}
   .ch-trainee{fill:var(--c2)}
   .ch-fantome{position:absolute;right:20px;top:-14px;font-size:7rem;font-weight:800;line-height:1;background:linear-gradient(160deg,var(--c1),var(--c2));-webkit-background-clip:text;background-clip:text;color:transparent;opacity:.13;pointer-events:none}
-  .ch-carte{position:relative;max-height:calc(100vh - 190px);overflow:auto;background:var(--carte);backdrop-filter:blur(14px);border:1px solid var(--pale);border-radius:24px;padding:26px 26px 22px;box-shadow:0 30px 60px -30px rgba(0,0,0,.35);opacity:0;transform:translateY(18px) scale(.98)}
+  .ch-pile{min-width:0}
+  .ch-barre{height:4px;margin:10px 18px 0;border-radius:99px;background:var(--pale);overflow:hidden}
+  .ch-barre i{display:block;height:100%;background:linear-gradient(90deg,var(--c1),var(--c2));transform:scaleX(0);transform-origin:left}
+  .ch-carte{position:relative;max-height:calc(100vh - 200px);overflow:auto;background:var(--carte);backdrop-filter:blur(14px);border:1px solid var(--pale);border-radius:24px;padding:26px 26px 22px;box-shadow:0 30px 60px -30px rgba(0,0,0,.35);opacity:0;transform:translateY(18px) scale(.98)}
   .ch-carte.entre{animation:chEntre .6s cubic-bezier(.2,.9,.2,1) both}
   .ch-carte h2{margin:4px 0 12px;font-size:clamp(1.5rem,2.8vw,2.2rem);line-height:1.15;letter-spacing:-.01em}
   .ch-carte p{margin:0;line-height:1.7;max-width:58ch;font-size:1.12rem} .ch-sur{font-size:.95rem!important;opacity:.75}
@@ -247,7 +263,7 @@ function styles() {
   @keyframes chEtincelle{0%{opacity:0;transform:rotate(var(--a)) translateY(0)}30%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(-16px)}}
   @keyframes chEntre{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
   @keyframes chArrivee{50%{stroke-width:8}}
-  @media (max-width:760px){.ch-scene{grid-template-columns:1fr;align-items:start;gap:12px}.ch-svg{max-height:none;width:70%;margin:0 auto;display:block}.ch-carte{position:sticky;bottom:0;padding:18px;max-height:62vh}.ch-carte p{font-size:1.02rem}.ch-mots div{grid-template-columns:58px 1fr}.ch-profils button{font-size:.8rem;padding:6px 10px}}
+  @media (max-width:760px){.ch-scene{grid-template-columns:1fr;align-items:start;gap:12px}.ch-svg{max-height:none;width:70%;margin:0 auto;display:block}.ch-pile{position:sticky;bottom:0}.ch-carte{padding:18px;max-height:60vh}.ch-carte p{font-size:1.02rem}.ch-mots div{grid-template-columns:58px 1fr}.ch-profils button{font-size:.8rem;padding:6px 10px}}
   @media (prefers-reduced-motion:reduce){.ch-ecran,.ch-ecran *,.ch-lanceur *{animation:none!important;transition:none!important}.ch-carte{opacity:1;transform:none}}`;
   document.head.appendChild(s);
 }
