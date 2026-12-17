@@ -18,7 +18,7 @@ export const ETAPES = [
     texte: "Réservation, estimation du prix, espaces clients, Cleaners et conciergeries : tout est construit sur mesure." },
   { id: "cleaners", periode: "Décembre 2026", titre: "Inscriptions des Cleaners ouvertes en métropole", etat: "termine",
     texte: "Les Cleaners créent leur compte et envoient leurs documents, vérifiés un par un par l'équipe." },
-  { id: "outre-mer", periode: "Décembre 2026", titre: "Pré-inscriptions ouvertes en outre-mer", etat: "termine",
+  { id: "outre-mer", periode: "Décembre 2026", titre: "Inscriptions ouvertes en outre-mer", etat: "termine",
     texte: "Guadeloupe, Martinique, Guyane, La Réunion, Mayotte, Saint-Barthélemy et Saint-Martin." },
   { id: "societe", periode: "Hiver 2026-2027", titre: "Création de la société", etat: "en-cours",
     texte: "Les démarches de création de la société qui exploitera Cleaneroo sont en cours." },

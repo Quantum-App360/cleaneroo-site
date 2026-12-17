@@ -5,6 +5,7 @@
 import { tr } from "./langue.js";
 import { icone } from "./icones.js";
 import { PARCOURS } from "./commun.js";
+import { ETAPES } from "./lancement.js";
 
 const IMG = "/assets/img/";
 
@@ -96,3 +97,34 @@ export function brancherRecitCoffre(vue) {
     addEventListener("hashchange", () => { io.disconnect(); clearTimeout(t); }, { once: true });
   }
 }
+
+// 3. Frise du lancement sur l'accueil (souhait de Michael, 17/12/2026) : les étapes de lancement.js (ETAPES), un tracé lumineux
+// rempli jusqu'à l'étape en cours, qui pulse ; les étapes à venir restent pâles. Survol ou toucher : le détail de l'étape.
+export function friseLancementAccueil() {
+  const iCours = Math.max(0, ETAPES.findIndex(e => e.etat !== "termine"));
+  const pct = (iCours / (ETAPES.length - 1)) * 100;
+  return `<section class="alt-section fl" data-frise-lancement style="--fl:${pct.toFixed(1)}%">
+    <div class="alt-conteneur lt-pile" style="gap:22px">
+      <div class="fl-tete"><div class="lt-pile" style="gap:8px"><span class="lt-sur">${tr("Notre feuille de route")}</span><h2 class="lt-titre-2">${tr("En route vers le lancement")}</h2></div>
+        <a class="lt-btn lt-btn-verre" href="#/lancement">${tr("Voir toutes les étapes")} ›</a></div>
+      <div class="fl-piste" role="list">
+        <div class="fl-rail" aria-hidden="true"><i></i><b></b></div>
+        ${ETAPES.map((e, i) => `<button type="button" role="listitem" class="fl-etape ${e.etat}" data-fl="${i}" aria-describedby="fl-detail">
+          <span class="fl-point"></span><small>${esc(tr(e.periode))}</small><span class="fl-titre">${esc(tr(e.titre))}</span></button>`).join("")}
+      </div>
+      <div class="fl-detail lt-carte" id="fl-detail" data-fl-detail aria-live="polite"></div>
+    </div>
+  </section>`;
+}
+export function brancherFriseLancement(vue) {
+  const f = vue.querySelector("[data-frise-lancement]"); if (!f) return;
+  const d = f.querySelector("[data-fl-detail]"), ETAT = { "termine": "Terminé", "en-cours": "En cours", "a-venir": "À venir" };
+  const montrer = i => { const e = ETAPES[i];
+    f.querySelectorAll("[data-fl]").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.fl) === i)));
+    d.className = `fl-detail lt-carte ${e.etat}`; d.innerHTML = `<span class="fl-etat">${esc(tr(ETAT[e.etat]))} · ${esc(tr(e.periode))}</span><b>${esc(tr(e.titre))}</b><p>${esc(tr(e.texte))}</p>`; };
+  f.querySelectorAll("[data-fl]").forEach(b => { b.onmouseenter = b.onfocus = b.onclick = () => montrer(Number(b.dataset.fl)); });
+  montrer(Math.max(0, ETAPES.findIndex(e => e.etat !== "termine")));
+  // Le tracé se remplit quand la frise arrive à l'écran
+  const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { f.classList.add("vue"); io.disconnect(); } }, { threshold: .3 }); io.observe(f);
+}
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

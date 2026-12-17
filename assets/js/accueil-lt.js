@@ -8,7 +8,7 @@ import { icone } from "./icones.js";
 import { REGLES, offreConciergerieOuverte } from "./regles.js";
 import { RACCOURCIS_VITRINE } from "./catalogue.js";
 import { PARCOURS, GARANTIES } from "./commun.js";
-import { recitAccueil, coffreAccueil, brancherRecitCoffre } from "./accueil-recit.js";
+import { recitAccueil, coffreAccueil, brancherRecitCoffre, friseLancementAccueil, brancherFriseLancement } from "./accueil-recit.js";
 
 const IMG = "/assets/img/";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -392,12 +392,13 @@ export function suiteAccueilLT() {
       </div>
     </div>
   </section>
+  ${friseLancementAccueil()}
 </div>`;
 }
 
 /** Anime le bas de l'accueil : étapes qui avancent seules quand la section est à l'écran (pause au survol), bulle multilingue. */
 export function brancherSuiteAccueilLT(vue) {
-  brancherRecitCoffre(vue);
+  brancherRecitCoffre(vue); brancherFriseLancement(vue);
   const cm = vue.querySelector("[data-cm]");
   if (!cm) { brancherBulle(vue); return; }
   const etapes = PARCOURS.particulier, carte = cm.querySelector("[data-cm-carte]"), rempli = cm.querySelector("[data-cm-rempli]"), comete = cm.querySelector("[data-cm-comete]");

@@ -7949,4 +7949,6 @@ export const T = [
   ["1. Vous payez en réservant, par paiement sécurisé Stripe.", "1. You pay when booking, by secure Stripe payment.", "1. Pagate alla prenotazione, con pagamento sicuro Stripe.", "1. Paga al reservar, con pago seguro Stripe."],
   ["2. Pendant la mission, l'argent reste conservé en sécurité.", "2. During the job, the money is kept safe.", "2. Durante la missione, il denaro resta custodito al sicuro.", "2. Durante la misión, el dinero se guarda seguro."],
   ["3. Vous validez le compte rendu : l'argent est versé au Cleaner.", "3. You approve the report: the money is paid to the Cleaner.", "3. Convalidate il resoconto: il denaro viene versato al Cleaner.", "3. Valida el informe: el dinero se abona al Cleaner."],
+  ["Notre feuille de route", "Our roadmap", "La nostra tabella di marcia", "Nuestra hoja de ruta"],
+  ["Inscriptions ouvertes en outre-mer", "Registrations open overseas", "Iscrizioni aperte oltremare", "Inscripciones abiertas en ultramar"],
 ];

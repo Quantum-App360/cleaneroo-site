@@ -1124,3 +1124,31 @@ body.lt-site.mode-cleaneur footer.pied .liens a { color: #A6B9C3 !important; } b
 @media (max-width: 760px) { .lt .cf2-flux { grid-template-columns: 1fr; gap: 14px; } .lt .cf2-voie { width: 6px; height: 40px; justify-self: center; } .lt .cf2-piece { left: -5px; top: -16px; }
   @keyframes cf2Piece { 0% { top: -16px; opacity: 0; } 15%, 85% { opacity: 1; } 100% { top: 100%; opacity: 0; } } }
 @media (prefers-reduced-motion: reduce) { .lt .rc-cl, .lt .rc-tache { opacity: 1; transform: none; animation: none !important; } .lt .rc-halo, .lt .rc-carte-b i { animation: none; } }
+/* Frise du lancement sur l'accueil (17/12/2026) */
+.lt .fl-tete { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+.lt .fl-piste { position: relative; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; padding-top: 4px; }
+.lt .fl-rail { position: absolute; left: 6.25%; right: 6.25%; top: 13px; height: 4px; border-radius: 99px; background: rgba(11,47,51,.1); }
+.lt .fl-rail i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: inherit; background: linear-gradient(90deg, #1BC28E, #04BEE5, #8B6CFF); transition: width 2.2s cubic-bezier(.2,.8,.2,1); }
+.lt .fl.vue .fl-rail i { width: var(--fl); }
+.lt .fl-rail b { position: absolute; top: 50%; left: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(4,190,229,.3), 0 0 20px 6px rgba(4,190,229,.6); transition: left 2.2s cubic-bezier(.2,.8,.2,1); }
+.lt .fl.vue .fl-rail b { left: var(--fl); }
+.lt .fl-etape { display: grid; justify-items: center; gap: 6px; text-align: center; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; padding: 0 2px; }
+.lt .fl-point { position: relative; z-index: 1; width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 3px solid rgba(11,47,51,.15); transition: transform .3s; }
+.lt .fl-etape.termine .fl-point { background: #1BC28E; border-color: #1BC28E; box-shadow: inset 0 0 0 4px #fff; }
+.lt .fl-etape.en-cours .fl-point { border-color: #04BEE5; animation: flPouls 1.8s ease-out infinite; }
+.lt .fl-etape:hover .fl-point, .lt .fl-etape[aria-pressed="true"] .fl-point { transform: scale(1.2); }
+.lt .fl-etape small { font-size: 11.5px; font-weight: 700; opacity: .65; } .lt .fl-titre { font-size: 13px; font-weight: 600; line-height: 1.3; }
+.lt .fl-etape.a-venir .fl-titre, .lt .fl-etape.a-venir small { opacity: .5; }
+.lt .fl-etape:focus-visible .fl-point { outline: 2px solid #04BEE5; outline-offset: 3px; }
+.lt .fl-detail { display: grid; gap: 4px; padding: 16px 18px; max-width: 640px; border-left: 4px solid #04BEE5; }
+.lt .fl-detail.termine { border-left-color: #1BC28E; } .lt .fl-detail.a-venir { border-left-color: rgba(11,47,51,.25); }
+.lt .fl-etat { font-size: 12px; font-weight: 700; color: #0A6F93; } .lt .fl-detail b { font-size: 17px; } .lt .fl-detail p { margin: 0; line-height: 1.55; }
+@keyframes flPouls { 0% { box-shadow: 0 0 0 0 rgba(4,190,229,.55); } 100% { box-shadow: 0 0 0 14px rgba(4,190,229,0); } }
+@media (max-width: 760px) {
+  .lt .fl-piste { grid-template-columns: 1fr; gap: 10px; }
+  .lt .fl-rail { left: 13px; right: auto; top: 14px; bottom: 14px; width: 4px; height: auto; }
+  .lt .fl-rail i { inset: 0 0 auto 0; width: auto; height: 0; transition-property: height; } .lt .fl.vue .fl-rail i { width: auto; height: var(--fl); }
+  .lt .fl-rail b { left: 50%; top: 0; transition-property: top; } .lt .fl.vue .fl-rail b { left: 50%; top: var(--fl); }
+  .lt .fl-etape { grid-template-columns: 30px auto 1fr; justify-items: start; align-items: center; text-align: left; gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .lt .fl-rail i, .lt .fl-rail b { transition: none; } .lt .fl-etape.en-cours .fl-point { animation: none; } }
