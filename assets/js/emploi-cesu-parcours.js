@@ -209,6 +209,7 @@ export async function pageEmployeurCesu(vue) {
   const vide = t => `<p class="czp-vide">${tr(t)}</p>`;
   vue.innerHTML = `<section class="bloc cesu-employeur cz-page"><div class="etroit">
     ${herosEmployeur(d || {}, R)}
+    <div data-chemin="${d?.tese && d?.cesu === false ? "pro" : "particulier"}"></div>
     ${ongletsEspace([["mois", "Ce mois-ci", aConfirmer.length + mois.filter(m => m.statut === "A_DECLARER" || m.statut === "EN_RETARD").length],
       ["salaries", "Mes salariés"], ["recrutement", "Recrutement", candidats], ["impots", "Impôts"]], actif)}
     ${panneau("mois", `${blocPilote()}<div data-remplacements></div>
@@ -230,6 +231,7 @@ export async function pageEmployeurCesu(vue) {
       ${mois.length ? `<h2 class="czp-titre">${tr("Tous les mois")}</h2>${mois.map(m => blocMois(m)).join("")}` : ""}`)}
   </div></section>`;
   traduire(vue);
+  import("./emploi-chemin.js").then(m => m.brancherChemin(vue)).catch(() => {});   // le chemin, pas à pas (17/12/2026)
   brancherEmployeur(vue, d, recharger);
   brancherOutilsEmployeur(vue, d || {}, R);
   brancherOnglets(vue, "cleaneroo-cesu-onglet-employeur");

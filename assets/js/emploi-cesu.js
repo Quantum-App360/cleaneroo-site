@@ -145,6 +145,7 @@ export async function pageDevenirCesu(vue) {
   vue.innerHTML = `<section class="bloc"><div class="etroit">${bandeauApercu()}
     <h1>${tr("Salarié(e) chez des particuliers (CESU)")}</h1><div class="trait-corail"></div>${blocEtat()}
     <p>${tr("Sans SIRET : vous êtes déclaré(e) et payé(e) par votre employeur avec le CESU. Gratuit pour vous.")}</p>
+    <div data-chemin="salarie"></div>
     <p><a class="bouton secondaire" href="#/sans-siret">${tr("Un complément de revenu, sans SIRET : simulateur et outils")} ›</a></p>
     <h2 class="titre-section">${tr("Deux façons de travailler avec Cleaneroo")}</h2>${tableauDeuxFacons()}
     <h2 class="titre-section">${tr("Charte du salarié CESU")}</h2>${blocCharte()}
@@ -152,6 +153,7 @@ export async function pageDevenirCesu(vue) {
     <p style="margin-top:18px"><a class="bouton" href="#/emploi-cesu${etatCesu === "inscriptions" ? "/preinscription" : ""}">${tr(etatCesu === "inscriptions" ? "Je m'inscris gratuitement" : "Créer mon espace Emploi CESU")}</a></p>
   </div></section>`;
   traduire(vue);
+  import("./emploi-chemin.js").then(m => m.brancherChemin(vue)).catch(() => {});   // le chemin, pas à pas (17/12/2026)
 }
 
 /* ------------------------------------------------------------------ espace du salarié */
@@ -347,6 +349,7 @@ async function ecranAccueil(vue, d) {
   const listeTese = T && valide && (offresTese || []).length ? T.offresTeseSalarie(offresTese, true) : "";
   vue.innerHTML = `<section class="bloc cz-page cz-page-nuit"><div class="etroit">${bandeauApercu()}
     ${P ? P.herosSalarie(d) : ""}
+    <div data-chemin="salarie"></div>
     ${P ? P.ongletsEspace([["aujourdhui", "Aujourd'hui", aFaire.length], ["planning", "Planning"], ["offres", "Offres", nOffres], ["salaires", "Salaires et droits"]], "aujourdhui") : ""}
     ${panneau("aujourdhui", `${blocEtat()}${P ? P.blocPilote() : ""}<div data-remplacements-salarie></div><div data-tese-choix></div>
       ${aFaire.length ? `<h2 class="czp-titre">${tr("À faire")}</h2><ul class="czp-liste czp-afaire">${aFaire.map(x => `<li>${x}</li>`).join("")}</ul>` : ""}
@@ -361,6 +364,7 @@ async function ecranAccueil(vue, d) {
     ${panneau("salaires", `<h2 class="czp-titre">${tr("Mes relevés")}</h2>${blocSalaires(d, P)}${P ? P.blocDocuments(d.mois || [], "salarie") : ""}${bandeauGratuit()}<h2 class="czp-titre">${tr("Mes droits")}</h2>${blocDroits()}`)}
   </div></section>`;
   traduire(vue);
+  import("./emploi-chemin.js").then(m => m.brancherChemin(vue)).catch(() => {});   // le chemin, pas à pas (17/12/2026)
   brancherSalaires(vue, d);
   parcours?.brancherSalarie(vue, d, () => recharger(vue));
   const fd = vue.querySelector("[data-form-decl]");
