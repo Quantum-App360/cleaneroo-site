@@ -25,6 +25,12 @@ const PREUVES = [["instantane", "Prix affiché avant de réserver", "Sans devis 
   ["carte-bancaire", "Paiement protégé", "Réglé en réservant, versé au Cleaner après validation"], ["appareil-photo", "Compte rendu photo", "Chaque pièce, avant et après"]];
 const PROFILS = [["particulier", "Particulier", "espaces/client-particulier-640.webp"], ["entreprise", "Professionnel", "espaces/client-entreprise-640.webp"],
   ["pro", "Conciergerie", "espaces/client-pro-640.webp"], ["hotellerie", "Hôtel ou camping", "espaces/client-hotellerie-640.webp"]];
+// Dos des cartes « Un espace pour chacun » (17/12/2026) : ce que contient chaque espace, uniquement des fonctions qui existent.
+const CONTENU_ESPACES = {
+  particulier: ["Prix affiché tout de suite, réservation en deux minutes", "Suivi en direct et compte rendu photo de chaque pièce", "Crédit d'impôt selon éligibilité, attestation chaque mois"],
+  entreprise: ["Bureaux et locaux, en ponctuel ou en passages réguliers", "Factures au nom de l'entreprise, envoyées automatiquement", "Tous vos sites réunis dans un seul espace"],
+  pro: ["Rotations programmées depuis le calendrier de location", "Un Cleaner attitré par logement", "Le relevé du mois prêt pour chaque propriétaire"],
+  hotellerie: ["Ménage des chambres et des locatifs selon les départs", "Plan de l'établissement et contrôle photo", "Renfort de Cleaners pour la haute saison"] };
 
 /* Écrans des trois téléphones de la vitrine (textes traduits, une seule langue à l'écran) */
 const telClient = () => `<div class="alt-ecran" style="background:radial-gradient(220px 160px at 90% 0%,rgba(4,190,229,.28),transparent 70%),#F5F9F8;color:#0B2F33">
@@ -97,7 +103,9 @@ export function pageAccueilLT({ visiteur = true, fermees = false } = {}) {
   <section class="alt-section">
     <div class="alt-conteneur lt-pile" style="gap:22px">
       <div class="lt-pile" style="gap:8px"><span class="lt-sur">${tr("Pour qui ?")}</span><h2 class="lt-titre-2">${tr("Un espace pour chacun")}</h2></div>
-      <div class="alt-profils">${PROFILS.map(([id, nom, img]) => `<a class="alt-profil" href="#/compte/${id}"><img src="${IMG}${img}" alt="" loading="lazy"><span><b>${tr(nom)}</b><em>›</em></span></a>`).join("")}</div>
+      <div class="alt-profils">${PROFILS.map(([id, nom, img]) => `<a class="esp-carte" href="#/compte/${id}" data-esp>
+        <span class="esp-face"><img src="${IMG}${img}" alt="" loading="lazy"><span class="esp-nom"><b>${tr(nom)}</b><em>›</em></span></span>
+        <span class="esp-dos"><b>${tr(nom)}</b><ul>${CONTENU_ESPACES[id].map(t => `<li>${icone("valide")}<span>${tr(t)}</span></li>`).join("")}</ul><em class="esp-entrer">${tr("Entrer dans l'espace")} ›</em></span></a>`).join("")}</div>
       <div class="lt-carte lt-aura alt-cleaner">
         <img src="${IMG}espaces/cleaner-independant-640.webp" alt="" loading="lazy">
         <div class="lt-pile" style="gap:10px"><span class="lt-sur" style="color:#7CF08B">${tr("Je suis Cleaner")}</span><h3 class="lt-titre-2">${tr("Missions près de chez vous, à votre rythme, payées chaque semaine.")}</h3>
@@ -401,6 +409,14 @@ export function suiteAccueilLT() {
 
 /** Anime le bas de l'accueil : étapes qui avancent seules quand la section est à l'écran (pause au survol), bulle multilingue. */
 /** Prestations en rotation à 360° (17/12/2026) : tournent seules, s'arrêtent sous la souris ou au toucher, se font tourner au doigt. */
+function brancherEspaces(vue) {
+  vue.querySelectorAll("[data-esp]").forEach(c => {
+    c.addEventListener("pointerdown", e => { c.dataset.toucher = e.pointerType === "mouse" ? "" : "1"; });
+    c.addEventListener("click", e => { if (c.dataset.toucher === "1" && !c.classList.contains("retournee")) {
+      e.preventDefault(); vue.querySelectorAll("[data-esp].retournee").forEach(x => x.classList.remove("retournee")); c.classList.add("retournee"); } });
+  });
+}
+
 function brancherPrestations360(vue) {
   const z = vue.querySelector("[data-pr360]"); if (!z) return;
   const cartes = [...z.querySelectorAll(".pr360-carte")], n = cartes.length, reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -425,7 +441,7 @@ function brancherPrestations360(vue) {
 }
 
 export function brancherSuiteAccueilLT(vue) {
-  brancherPrestations360(vue);
+  brancherPrestations360(vue); brancherEspaces(vue);
   brancherRecitCoffre(vue); brancherFriseLancement(vue); setTimeout(() => brancherAvantApresIA(vue), 0);
   const cm = vue.querySelector("[data-cm]");
   if (!cm) { brancherBulle(vue); return; }

@@ -1204,3 +1204,20 @@ body.lt-site.mode-cleaneur footer.pied .liens a { color: #A6B9C3 !important; } b
 .lt .pr360-carte:focus-visible { outline: 3px solid #04BEE5; outline-offset: 3px; }
 .lt .pr360-sol { position: absolute; left: 10%; right: 10%; bottom: 4px; height: 60px; border-radius: 50%; background: radial-gradient(closest-side, rgba(4,190,229,.22), transparent); pointer-events: none; }
 @media (max-width: 760px) { .lt .pr360 { height: 380px; } .lt .pr360-carte { width: 220px; } .lt .pr360-carte img { height: 150px; } }
+/* « Un espace pour chacun » : la carte se retourne au survol ou au toucher (17/12/2026) ; rien ne bouge sans action du visiteur */
+.lt .esp-carte { position: relative; display: block; aspect-ratio: 4 / 5; text-decoration: none; color: inherit; perspective: 1200px; }
+.lt .esp-face, .lt .esp-dos { position: absolute; inset: 0; border-radius: var(--lt-r-l); overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  transition: transform .7s cubic-bezier(.2,.8,.2,1); border: 1px solid var(--lt-trait); }
+.lt .esp-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.lt .esp-nom { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; padding: 60px 18px 18px; background: linear-gradient(transparent, rgba(4,18,42,.82)); color: #fff; }
+.lt .esp-nom b { font-size: 18px; } .lt .esp-nom em { font-style: normal; font-size: 22px; }
+.lt .esp-dos { transform: rotateY(180deg); display: flex; flex-direction: column; gap: 14px; padding: 22px 20px; color: #EAF6F8;
+  background: radial-gradient(120% 80% at 100% 0%, rgba(4,190,229,.35), transparent 60%), linear-gradient(160deg, #04122A, #0B3B4A); }
+.lt .esp-dos b { font-size: 20px; } .lt .esp-dos ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.lt .esp-dos li { display: flex; gap: 9px; align-items: flex-start; font-size: 14.5px; line-height: 1.45; } .lt .esp-dos li svg { width: 18px; height: 18px; flex: none; color: #3FE0EE; margin-top: 1px; }
+.lt .esp-entrer { margin-top: auto; font-style: normal; font-weight: 800; color: #04122A; background: linear-gradient(120deg, #3FE0EE, #7CF0B5); border-radius: 99px; padding: 10px 14px; align-self: flex-start; }
+@media (hover: hover) { .lt .esp-carte:hover .esp-face { transform: rotateY(-180deg); } .lt .esp-carte:hover .esp-dos { transform: rotateY(0); } }
+.lt .esp-carte:focus-visible .esp-face, .lt .esp-carte.retournee .esp-face { transform: rotateY(-180deg); }
+.lt .esp-carte:focus-visible .esp-dos, .lt .esp-carte.retournee .esp-dos { transform: rotateY(0); }
+.lt .esp-carte:focus-visible { outline: none; } .lt .esp-carte:focus-visible .esp-dos { box-shadow: 0 0 0 3px #04BEE5; }
+@media (prefers-reduced-motion: reduce) { .lt .esp-face, .lt .esp-dos { transition: none; } }
