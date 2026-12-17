@@ -8,6 +8,7 @@ import { icone } from "./icones.js";
 import { REGLES, offreConciergerieOuverte } from "./regles.js";
 import { RACCOURCIS_VITRINE } from "./catalogue.js";
 import { PARCOURS, GARANTIES } from "./commun.js";
+import { recitAccueil, coffreAccueil, brancherRecitCoffre } from "./accueil-recit.js";
 
 const IMG = "/assets/img/";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -374,23 +375,14 @@ export function suiteAccueilLT() {
     : id === "langues" ? `<div class="tk-langues"><div class="tk-bulle" data-tk-bulle>Je suis arrivée, je commence par la cuisine.</div><span class="tk-drapeaux"><b>FR</b><b>EN</b><b>IT</b><b>ES</b></span></div>`
     : `<div class="tk-notifs">${["Cleaner confirmé", "En route", "Compte rendu prêt"].map((n, i) => `<div class="tk-notif" style="--i:${i}">${icone(["valide", "position", "appareil-photo"][i])}<span>${tr(n)}</span></div>`).join("")}</div>`;
   return `<div class="lt lt-client accueil-lt accueil-lt-suite">
-  <section class="alt-section" data-cm>
-    <div class="alt-conteneur lt-pile" style="gap:22px">
-      <div class="lt-pile" style="gap:8px"><span class="lt-sur">${tr("En 5 étapes")}</span><h2 class="lt-titre-2">${tr("Comment ça marche ?")}</h2><p class="lt-texte">${tr("Du clic à la validation, tout se passe en ligne.")}</p></div>
-      <div class="cm-piste" role="tablist" aria-label="${tr("Comment ça marche ?")}">
-        <div class="cm-rail" aria-hidden="true"><i data-cm-rempli></i><b class="cm-comete" data-cm-comete></b></div>
-        ${etapes.map(([ic, t], i) => `<button type="button" role="tab" class="cm-station" data-cm-etape="${i}" aria-selected="${i === 0}"><span class="cm-rond">${icone(ic)}</span><span class="cm-nom">${tr(t)}</span></button>`).join("")}
-      </div>
-      <div class="cm-carte lt-carte" data-cm-carte aria-live="polite"></div>
-      <p><a class="lt-btn lt-btn-verre" href="#/comment-ca-marche">${tr("Entreprise, conciergerie ou Cleaneur : voir votre parcours ›")}</a></p>
-    </div>
-  </section>
+  ${recitAccueil()}
   <section class="alt-section">
     <div class="alt-conteneur lt-pile" style="gap:22px">
       <div class="lt-pile" style="gap:8px"><span class="lt-sur">${tr("100 % digitalisé")}</span><h2 class="lt-titre-2">${tr("La technologie qui travaille pour vous")}</h2></div>
       <div class="tk-grille">${tech.map(([id, t, d]) => `<article class="lt-carte tk-carte"><div class="tk-scene">${scene(id)}</div><h3>${tr(t)}</h3><p>${tr(d)}</p></article>`).join("")}</div>
     </div>
   </section>
+  ${coffreAccueil()}
   <section class="alt-section">
     <div class="alt-conteneur">
       <div class="lt-carte cf-bande">
@@ -405,7 +397,9 @@ export function suiteAccueilLT() {
 
 /** Anime le bas de l'accueil : étapes qui avancent seules quand la section est à l'écran (pause au survol), bulle multilingue. */
 export function brancherSuiteAccueilLT(vue) {
-  const cm = vue.querySelector("[data-cm]"); if (!cm) return;
+  brancherRecitCoffre(vue);
+  const cm = vue.querySelector("[data-cm]");
+  if (!cm) { brancherBulle(vue); return; }
   const etapes = PARCOURS.particulier, carte = cm.querySelector("[data-cm-carte]"), rempli = cm.querySelector("[data-cm-rempli]"), comete = cm.querySelector("[data-cm-comete]");
   const stations = [...cm.querySelectorAll("[data-cm-etape]")];
   const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -422,10 +416,15 @@ export function brancherSuiteAccueilLT(vue) {
   cm.onpointerenter = () => { survol = true; clearTimeout(minuteur); }; cm.onpointerleave = () => { survol = false; suivant(); };
   const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) suivant(); else clearTimeout(minuteur); }, { threshold: .3 });
   io.observe(cm); montrer(0);
+  addEventListener("hashchange", () => { io.disconnect(); clearTimeout(minuteur); }, { once: true });
+  brancherBulle(vue);
+}
+function brancherBulle(vue) {
+  const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Bulle de la messagerie : le même message dans les 4 langues
   const bulle = vue.querySelector("[data-tk-bulle]"), textes = ["Je suis arrivée, je commence par la cuisine.", "I've arrived, I'm starting with the kitchen.", "Sono arrivata, comincio dalla cucina.", "He llegado, empiezo por la cocina."];
   let b = 0; const tb = bulle && !reduit ? setInterval(() => { if (!bulle.isConnected) return clearInterval(tb); b = (b + 1) % 4; bulle.classList.remove("change"); void bulle.offsetWidth; bulle.textContent = textes[b]; bulle.classList.add("change");
     bulle.parentElement.querySelectorAll(".tk-drapeaux b").forEach((x, j) => x.classList.toggle("actif", j === b)); }, 2600) : null;
   bulle?.parentElement.querySelector(".tk-drapeaux b")?.classList.add("actif");
-  addEventListener("hashchange", () => { io.disconnect(); clearTimeout(minuteur); if (tb) clearInterval(tb); }, { once: true });
+  addEventListener("hashchange", () => { if (tb) clearInterval(tb); }, { once: true });
 }
