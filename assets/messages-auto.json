@@ -890,6 +890,61 @@
    "niveau": "standard",
    "titre": "Votre identité est vérifiée",
    "texte": "Votre employeur peut vous attribuer des missions."
+  },
+  {
+   "id": "n82",
+   "source": "outils/base-tese-embauche.sql",
+   "fonction": "cesu_candidater",
+   "moment": "",
+   "espace": "client",
+   "type": "info",
+   "niveau": "standard",
+   "titre": "Emploi TESE : nouvelle candidature",
+   "texte": "Une personne a répondu à votre offre. Ouvrez votre espace employeur pour voir son profil."
+  },
+  {
+   "id": "n83",
+   "source": "outils/base-tese-embauche.sql",
+   "fonction": "cesu_proposer_contrat",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "info",
+   "niveau": "important",
+   "titre": "Emploi TESE : contrat à signer",
+   "texte": "Un employeur vous propose un contrat de travail. Lisez-le et signez-le dans votre espace Emploi CESU."
+  },
+  {
+   "id": "n84",
+   "source": "outils/base-tese-embauche.sql",
+   "fonction": "cesu_declarer_mois",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "paiement",
+   "niveau": "standard",
+   "titre": "Emploi TESE : mois déclaré",
+   "texte": "Votre employeur indique avoir déclaré le mois de 11/2026…TESE… au TESE. Votre bulletin de salaire est établi par l'Urssaf.… au Cesu. Votre bulletin arrive de l'Urssaf.…"
+  },
+  {
+   "id": "n85",
+   "source": "outils/base-tese-embauche.sql",
+   "fonction": "cesu_frais_mois_resultat",
+   "moment": "",
+   "espace": "client",
+   "type": "paiement",
+   "niveau": "important",
+   "titre": "Emploi … : frais de service non prélevés",
+   "texte": "Le prélèvement des frais de service du mois n'a pas pu se faire. Mettez à jour votre carte dans votre espace employeur."
+  },
+  {
+   "id": "n86",
+   "source": "outils/base-tese-embauche.sql",
+   "fonction": "cesu_signer_contrat",
+   "moment": "",
+   "espace": "client",
+   "type": "confirmee",
+   "niveau": "important",
+   "titre": "Emploi TESE : contrat signé",
+   "texte": "Le contrat est signé par les deux. Faites la déclaration préalable à l'embauche sur letese.urssaf.fr avant le premier jour de travail."
   }
  ],
  "emails": [

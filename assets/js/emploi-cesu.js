@@ -319,6 +319,8 @@ async function ecranAccueil(vue, d) {
   const p = d.profil, valide = p.statut === "VALIDE";
   const offres = valide ? await rpc("cesu_offres_proches").catch(() => []) : [];
   const parcours = await import("./emploi-cesu-parcours.js").catch(() => null);
+  const T = await import("./emploi-tese-employeur.js").catch(() => null);
+  const offresTese = valide && p.accepte_tese && !p.mineur ? await rpc("tese_offres_proches").catch(() => []) : [];
   const contrats = (d.contrats || []).filter(c => c.statut === "EN_COURS" || c.statut === "SUIVI_ARRETE");
   const aFaire = [];
   if (!valide) aFaire.push(p.motif ? `${tr("Votre profil doit être complété :")} ${esc(p.motif)} <a href="#/emploi-cesu/profil">${tr("Modifier mon profil")} ›</a>`
@@ -326,7 +328,7 @@ async function ecranAccueil(vue, d) {
   if ((d.contrats || []).some(c => c.statut === "A_SIGNER")) aFaire.push(tr("Un contrat de travail attend votre signature."));
   if (p.mineur && !["ACCEPTE", "A_VERIFIER"].includes(d.autorisation)) aFaire.push(`${tr(d.autorisation === "REFUSE" ? "Autorisation parentale refusée : envoyez-en une nouvelle." : "Déposez l'autorisation écrite de votre parent ou tuteur.")} <a href="#/emploi-cesu/profil">${tr("Mon profil")} ›</a>`);
   const JOURS = Object.fromEntries(CESU_JOURS), TACHES = Object.fromEntries(CESU_TACHES);
-  const P = parcours, nOffres = offres.filter(o => !o.deja_candidat).length;
+  const P = parcours, nOffres = offres.filter(o => !o.deja_candidat).length + (offresTese || []).filter(o => !o.deja_candidat).length;
   const panneau = (id, html) => `<div class="czp" data-onglet-panneau="${id}"${id === "aujourdhui" ? "" : " hidden"}>${html}</div>`;
   const listeOffres = etatCesu === "inscriptions" ? `<p class="czp-vide">${tr("Les premières offres arrivent bientôt : nous vous préviendrons dès qu'une offre près de chez vous correspond à votre profil.")}</p>`
       : !valide ? `<p class="czp-vide">${tr("Les offres s'affichent dès que votre profil est validé.")}</p>`
@@ -337,6 +339,7 @@ async function ecranAccueil(vue, d) {
           ${P ? P.simulateur(o, d) : ""}
           ${o.deja_candidat ? `<p class="petit muet">${tr("Candidature envoyée.")}</p>` : `<button class="bouton plein" data-candidater="${o.id}" data-salaire="${o.salaire_propose_c}">${tr("Je suis intéressé(e)")}</button>`}</div>`).join("")}</div>`
       : `<p class="czp-vide">${tr("Aucune offre près de chez vous pour l'instant.")}</p>`;
+  const listeTese = T && valide && (offresTese || []).length ? T.offresTeseSalarie(offresTese, true) : "";
   vue.innerHTML = `<section class="bloc cz-page cz-page-nuit"><div class="etroit">${bandeauApercu()}
     ${P ? P.herosSalarie(d) : ""}
     ${P ? P.ongletsEspace([["aujourdhui", "Aujourd'hui", aFaire.length], ["planning", "Planning"], ["offres", "Offres", nOffres], ["salaires", "Salaires et droits"]], "aujourdhui") : ""}
@@ -344,12 +347,12 @@ async function ecranAccueil(vue, d) {
       ${aFaire.length ? `<h2 class="czp-titre">${tr("À faire")}</h2><ul class="czp-liste czp-afaire">${aFaire.map(x => `<li>${x}</li>`).join("")}</ul>` : ""}
       ${P ? P.blocsSalarie(d, "aujourdhui") : ""}
       <h2 class="czp-titre">${tr("Mes employeurs")}</h2>
-      ${contrats.length ? `<ul class="czp-liste">${contrats.map(c => `<li><b>${esc(c.employeur || "")}</b><span>${heures(c.minutes_semaine)} ${tr(c.rythme === "quinzaine" ? "une semaine sur deux" : "par semaine")} · ${euros(c.salaire_net_c)} ${tr("net par heure")}</span>
+      ${contrats.length ? `<ul class="czp-liste">${contrats.map(c => `<li><b>${esc(c.dispositif === "TESE" ? c.entreprise_nom || "" : c.employeur || "")}</b><span>${c.dispositif === "TESE" && T ? `${T.contratTexte(c)} · ` : ""}${heures(c.minutes_semaine)} ${tr(c.rythme === "quinzaine" ? "une semaine sur deux" : "par semaine")} · ${euros(c.salaire_net_c)} ${tr(c.dispositif === "TESE" ? "brut par heure" : "net par heure")}</span>
         <span class="petit">${c.fin_essai ? `${tr("Fin de la période d'essai :")} ${dateAn(c.fin_essai)}` : ""}</span>
-        ${c.statut === "EN_COURS" && P ? `<button class="lien-bouton" data-ouvrir-fin>${tr("Mettre fin au contrat")}</button><div class="czf-boite" data-boite-fin hidden>${P.guideFin(c, "salarie")}</div>` : ""}</li>`).join("")}</ul>` : `<p class="czp-vide">${tr("Aucun employeur pour l'instant.")}</p>`}
+        ${c.statut === "EN_COURS" && P ? `<button class="lien-bouton" data-ouvrir-fin>${tr("Mettre fin au contrat")}</button><div class="czf-boite" data-boite-fin hidden>${c.dispositif === "TESE" ? P.finTese(c) : P.guideFin(c, "salarie")}</div>` : ""}</li>`).join("")}</ul>` : `<p class="czp-vide">${tr("Aucun employeur pour l'instant.")}</p>`}
       <p class="czs-compte"><a href="#/emploi-cesu/compte">${tr("Mon compte et mon profil")} ›</a></p>`)}
     ${panneau("planning", P ? P.blocsSalarie(d, "planning") || "" : "")}
-    ${panneau("offres", `${P ? P.blocsSalarie(d, "candidatures") : ""}<h2 class="czp-titre">${tr("Offres près de chez vous")}</h2>${listeOffres}`)}
+    ${panneau("offres", `${P ? P.blocsSalarie(d, "candidatures") : ""}<h2 class="czp-titre">${tr("Offres près de chez vous")}</h2>${listeOffres}${listeTese}`)}
     ${panneau("salaires", `<h2 class="czp-titre">${tr("Mes relevés")}</h2>${blocSalaires(d, P)}${bandeauGratuit()}<h2 class="czp-titre">${tr("Mes droits")}</h2>${blocDroits()}`)}
   </div></section>`;
   traduire(vue);

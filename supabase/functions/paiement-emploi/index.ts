@@ -1,4 +1,4 @@
-// Paiement des frais Cleaneroo pour l'emploi CESU (17/12/2026, décision de Michael : paiement à la signature du contrat).
+// Paiement des frais Cleaneroo pour l'emploi CESU et TESE (17/12/2026, décision de Michael : paiement à la signature du contrat).
 // - creer (employeur connecté) : page de paiement Stripe pour les frais de mise en relation d'un contrat « A_PAYER » ; la carte est gardée
 //   chez Stripe pour les frais à l'heure des mois suivants.
 // - verifier (employeur connecté, retour de Stripe) : si payé, le contrat part au salarié (cesu_frais_payes) et la facture est émise.
@@ -74,10 +74,11 @@ Deno.serve(async (req) => {
       const { data: c } = await admin.from("cesu_contrats").select("id, employeur_id, statut, offre_id").eq("id", contrat).maybeSingle();
       if (!c || c.employeur_id !== moi) return reponse({ erreur: "introuvable" }, 404);
       if (c.statut !== "A_PAYER") return reponse({ erreur: "deja_paye" }, 400);
-      const { data: r } = await admin.from("cesu_reglages").select("frais_mer_c").eq("id", 1).single();
-      const montant = r?.frais_mer_c ?? 0;
+      // Montant TTC selon le dispositif : CESU (frais de l'offre) ou TESE (79 € HT par Cleaner recruté).
+      const { data: f } = await admin.rpc("emploi_frais_contrat", { p_contrat: c.id });
+      const montant = Number(f?.montant_c ?? 0), dispositif = f?.dispositif === "TESE" ? "TESE" : "CESU";
       if (montant < 50) return reponse({ erreur: "montant" }, 400);
-      const { data: pa } = await admin.from("emploi_paiements").insert({ objet: "mise_en_relation", employeur_id: moi, contrat_id: c.id, montant_c: montant, test })
+      const { data: pa } = await admin.from("emploi_paiements").insert({ dispositif: dispositif.toLowerCase(), objet: "mise_en_relation", employeur_id: moi, contrat_id: c.id, montant_c: montant, test })
         .select("id").single();
       const { data: mp } = await admin.from("emploi_moyens_paiement").select("stripe_client").eq("employeur_id", moi).maybeSingle();
       const { data: email } = await admin.auth.admin.getUserById(moi);
@@ -86,11 +87,11 @@ Deno.serve(async (req) => {
         mode: "payment",
         "line_items[0][price_data][currency]": "eur",
         "line_items[0][price_data][unit_amount]": String(montant),
-        "line_items[0][price_data][product_data][name]": "Cleaneroo · frais de mise en relation (emploi CESU)",
+        "line_items[0][price_data][product_data][name]": `Cleaneroo · frais de mise en relation (emploi ${dispositif})`,
         "line_items[0][quantity]": "1",
         "payment_intent_data[setup_future_usage]": "off_session",
         "payment_intent_data[metadata][emploi_paiement]": pa.id,
-        "payment_intent_data[description]": "Cleaneroo · mise en relation emploi CESU",
+        "payment_intent_data[description]": `Cleaneroo · mise en relation emploi ${dispositif}`,
         ...(mp?.stripe_client ? { customer: mp.stripe_client } : { customer_creation: "always", ...(email?.user?.email ? { customer_email: email.user.email } : {}) }),
         "metadata[emploi_paiement]": pa.id,
         locale: "auto",

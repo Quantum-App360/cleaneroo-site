@@ -242,6 +242,9 @@ const prenomsDe = liste => [...new Set(liste.filter(Boolean))].join(tr(" et "));
 export function herosEmployeur(d, R = REGLES) {
   const auj = aujourdhui(), moisC = auj.slice(0, 7);
   const contrats = (d.contrats || []).filter(c => c.statut === "EN_COURS");
+  // TESE (17/12/2026) : un établissement voit le salaire brut, sans coût estimé ni crédit d'impôt ; un compte qui emploie des deux façons voit les heures.
+  const nT = contrats.filter(c => c.dispositif === "TESE").length;
+  const mode = contrats.length ? (nT === contrats.length ? "tese" : nT ? "mixte" : "cesu") : d.tese && d.cesu === false ? "tese" : "cesu";
   const ceMois = (d.mois || []).filter(m => m.mois.startsWith(moisC));
   const fait = ceMois.reduce((a, m) => a + m.minutes_effectuees + m.minutes_dues, 0);
   const net = ceMois.reduce((a, m) => a + m.net_total_c, 0), cout = ceMois.reduce((a, m) => a + m.cout_estime_c, 0);
@@ -256,27 +259,29 @@ export function herosEmployeur(d, R = REGLES) {
   } else {
     phrase = `${prenomsDe(contrats.map(c => c.salarie))} ${tr(fait ? "a travaillé" : "n'a pas encore travaillé")}${fait ? ` ${heures(fait)}` : ""} ${tr("ce mois-ci.")}`;
     action = aConfirmer.length ? ["mois", "Confirmer les heures"]
-      : aDeclarer.length ? ["mois", "Déclarer le mois au Cesu"] : ["salaries", "Voir le planning"];
+      : aDeclarer.length ? ["mois", mode === "tese" ? "Déclarer le mois au TESE" : mode === "mixte" ? "Déclarer le mois" : "Déclarer le mois au Cesu"] : ["salaries", "Voir le planning"];
   }
   const ligne = v => `<li><span>${jourCourt(v.date)}</span><i></i><span>${v.statut === "ANNULE_DU" ? tr("annulé, dû") : v.statut === "FERIE" ? tr("férié") : heures(v.minutes_retenues ?? v.minutes_prevues)}</span></li>`;
   return `<header class="czh">
     <div class="czh-gauche">
-      <p class="czh-annee">${tr("Mon salarié à domicile")}</p>
+      <p class="czh-annee">${tr(mode === "tese" ? "Mes salariés · TESE" : mode === "mixte" ? "Mes salariés" : "Mon salarié à domicile")}</p>
       <h1 class="czh-mois">${moisNom()}</h1>
       <p class="czh-phrase">${esc(phrase)}</p>
       <button type="button" class="czh-action" data-aller-onglet="${action[0]}">${tr(action[1])}</button>
-      <p class="czh-role">${tr("Vous êtes l'employeur et vous déclarez au Cesu. Cleaneroo trouve la personne, prépare le contrat, suit les heures et fait les calculs ; il ne touche jamais au salaire.")}</p>
+      <p class="czh-role">${tr(mode === "cesu" ? "Vous êtes l'employeur et vous déclarez au Cesu. Cleaneroo trouve la personne, prépare le contrat, suit les heures et fait les calculs ; il ne touche jamais au salaire."
+        : "Vous êtes l'employeur et vous déclarez avec le TESE de l'Urssaf. Cleaneroo trouve la personne, prépare le contrat et suit les heures ; il ne touche jamais au salaire.")}</p>
     </div>
     ${contrats.length ? `<aside class="czh-ticket" aria-label="${tr("Relevé du mois")}">
       <p class="czh-ticket-titre">${tr("Relevé du mois")}</p>
       ${lignes.length ? `<ul class="czh-lignes">${lignes.slice(-8).map(ligne).join("")}</ul>` : `<p class="czh-vide">${tr("Aucun passage pour l'instant ce mois-ci.")}</p>`}
       <dl class="czh-totaux">
         <div><dt>${tr("Heures")}</dt><dd>${heures(fait)}</dd></div>
-        <div><dt>${tr("Salaire net à verser")}</dt><dd>${euros(net)}</dd></div>
+        ${mode === "cesu" ? `<div><dt>${tr("Salaire net à verser")}</dt><dd>${euros(net)}</dd></div>
         <div><dt>${tr("Coût avec cotisations")}</dt><dd>${euros(cout)}</dd></div>
-        <div class="czh-net"><dt>${tr("Après crédit d'impôt")}</dt><dd>${euros(cout - Math.round(cout / 2))}</dd></div>
+        <div class="czh-net"><dt>${tr("Après crédit d'impôt")}</dt><dd>${euros(cout - Math.round(cout / 2))}</dd></div>`
+        : mode === "tese" ? `<div><dt>${tr("Salaire brut du mois")}</dt><dd>${euros(net)}</dd></div>` : ""}
       </dl>
-      <p class="czh-ticket-note">${tr("Estimation, mise à jour à chaque passage confirmé.")}</p>
+      <p class="czh-ticket-note">${tr(mode === "cesu" ? "Estimation, mise à jour à chaque passage confirmé." : "Mis à jour à chaque passage confirmé. Les cotisations sont calculées par l'Urssaf avec le TESE.")}</p>
     </aside>` : ""}
   </header>`;
 }
@@ -332,7 +337,7 @@ export function relevesSalarie(d) {
   return `<div class="czr-liste">${mois.map(m => {
     const [l, ton] = libelle(m), e = etape(m), lignes = m.passages || [];
     return `<article class="czr" data-zone>
-      <div class="czr-tete"><div><h3>${moisNomAn(m.mois)}</h3><p>${esc(m.employeur || "")}</p></div><span class="czr-etat ${ton}">${tr(l)}</span></div>
+      <div class="czr-tete"><div><h3>${moisNomAn(m.mois)}</h3><p>${esc(m.dispositif === "TESE" ? `${m.entreprise_nom || ""} · TESE` : m.employeur || "")}</p></div><span class="czr-etat ${ton}">${tr(l)}</span></div>
       <ol class="czr-suivi" aria-label="${tr("Suivi du paiement")}">
         <li class="${e >= 1 ? "fait" : ""}">${tr("Heures confirmées")}</li>
         <li class="${e >= 2 ? "fait" : ""}">${tr("Déclaré à l'Urssaf")}${m.declare_le ? `<small>${new Date(m.declare_le + "T12:00:00").toLocaleDateString(LOCALE || "fr-FR")}</small>` : ""}</li>
@@ -340,12 +345,13 @@ export function relevesSalarie(d) {
       </ol>
       ${lignes.length ? `<ul class="czr-lignes">${lignes.map(v => `<li><span>${jourCourt(v.date)}</span><i></i><span>${v.statut === "ANNULE_DU" ? `${tr("annulé, dû")} · ` : v.statut === "FERIE" ? `${tr("férié")} · ` : v.statut === "A_CONFIRMER" ? `${tr("à confirmer")} · ` : ""}${heures(v.minutes || 0)}</span></li>`).join("")}</ul>` : ""}
       <dl class="czr-totaux"><div><dt>${tr("Heures")}</dt><dd>${heures((m.minutes_effectuees || 0) + (m.minutes_dues || 0))}</dd></div>
-        <div><dt>${tr("Salaire net attendu")}</dt><dd>${euros(m.net_total_c || 0)}</dd></div></dl>
+        <div><dt>${tr(m.dispositif === "TESE" ? "Salaire brut du mois" : "Salaire net attendu")}</dt><dd>${euros(m.net_total_c || 0)}</dd></div></dl>
+      ${m.dispositif === "TESE" ? `<p class="czr-note">${tr("Le salaire net à recevoir figure sur votre bulletin, établi par l'Urssaf avec le TESE.")}</p>` : ""}
       ${m.statut === "DECLARE" && !m.paye_le ? `<button class="bouton plein" data-recu="${m.contrat_id}" data-mois="${m.mois}">${tr("J'ai reçu mon salaire")}</button>` : ""}
       ${m.paye_le && m.paye_indique_par === "employeur" ? `<p class="czr-note">${tr("Versement indiqué par votre employeur.")}</p>` : ""}
       <p class="erreur" data-erreur hidden></p></article>`;
   }).join("")}</div>
-  <p class="czr-note">${tr("Votre salaire est versé par votre employeur (virement, Cesu ou Cesu+) ; Cleaneroo ne verse aucun salaire. Votre bulletin de salaire officiel est disponible dans votre espace salarié Cesu de l'Urssaf.")}</p>`;
+  <p class="czr-note">${tr("Votre salaire est versé par votre employeur (virement, Cesu ou Cesu+) ; Cleaneroo ne verse aucun salaire. Votre bulletin de salaire officiel est disponible dans votre espace salarié Cesu de l'Urssaf (ou envoyé par votre employeur avec le TESE).")}</p>`;
 }
 
 /* ================================================================== guide de fin de contrat (17/12/2026) */
