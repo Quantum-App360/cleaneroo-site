@@ -571,3 +571,30 @@ begin
   update public.emploi_paiements set facture_id = f, maj_le = now() where id = pa.id;
   return f;
 end $$;
+
+-- 18. Salaire écrit à la française dans les modèles de contrat (13,50 € et non 13.50 €).
+do $$
+declare d text; f text;
+begin
+  foreach f in array array['public.cesu_texte_contrat(public.cesu_contrats,text,text)', 'public.tese_texte_contrat(public.cesu_contrats,text)'] loop
+    select pg_get_functiondef(f::regprocedure) into d;
+    if position('replace(to_char(c.salaire_net_c' in d) = 0 then
+      d := replace(d, 'to_char(c.salaire_net_c / 100.0, ''FM999990.00'')', 'replace(to_char(c.salaire_net_c / 100.0, ''FM999990.00''), ''.'', '','')');
+      execute d;
+    end if;
+  end loop;
+end $$;
+
+-- 19. Jours écrits en entier dans les modèles de contrat (« mardi » et non « mar »).
+do $$
+declare d text; f text;
+begin
+  foreach f in array array['public.cesu_texte_contrat(public.cesu_contrats,text,text)', 'public.tese_texte_contrat(public.cesu_contrats,text)'] loop
+    select pg_get_functiondef(f::regprocedure) into d;
+    if position('''lundi''' in d) = 0 then
+      d := replace(d, 'string_agg(j->>''jour'' || '' '' ||', 'string_agg(case j->>''jour'' when ''lun'' then ''lundi'' when ''mar'' then ''mardi'' when ''mer'' then ''mercredi''
+        when ''jeu'' then ''jeudi'' when ''ven'' then ''vendredi'' when ''sam'' then ''samedi'' when ''dim'' then ''dimanche'' else j->>''jour'' end || '' '' ||');
+      execute d;
+    end if;
+  end loop;
+end $$;
