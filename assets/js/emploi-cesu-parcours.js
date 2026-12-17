@@ -16,6 +16,8 @@ import { cockpitEmployeur, blocDeclaration, blocCreditImpot, brancherOutilsEmplo
   herosEmployeur, ongletsEspace, brancherOnglets, guideFin, brancherGuideFin, cockpitSalarie, blocPointage, lancerChrono, planningVivant, brancherPlanning, simulateurOffre } from "./emploi-cesu-outils.js";
 import { MESSAGES_TESE, estTese, contratTexte, conventionTexte, fraisMerTexte, formulaireOffreTese, brancherOffreTese, formContratTese,
   brancherContratTese, blocMoisTese, blocDerogation, derogationRequise } from "./emploi-tese-employeur.js";
+import { blocAgenda, brancherAgenda } from "./emploi-pilote.js";
+export { blocAgenda } from "./emploi-pilote.js";
 export const simulateur = (o, d) => simulateurOffre(o, d, REGLES);
 export { herosSalarie, ongletsEspace, brancherOnglets, relevesSalarie, guideFin } from "./emploi-cesu-outils.js";
 
@@ -105,7 +107,7 @@ const LIBELLE_PASSAGE = { PREVU: "Prévu", EN_COURS: "En cours", A_CONFIRMER: "�
 
 /** Branche les boutons des blocs salarié et des offres (candidater). */
 export function brancherSalarie(vue, d, recharger) {
-  lancerChrono(vue); brancherPlanning(vue, d); brancherGuideFin(vue, rpc, recharger, message); brancherFinTese(vue, recharger);
+  lancerChrono(vue); brancherPlanning(vue, d); brancherGuideFin(vue, rpc, recharger, message); brancherFinTese(vue, recharger); brancherAgenda(vue);
   vue.querySelectorAll("[data-ouvrir-fin]").forEach(b => b.onclick = () => { const x = b.closest("li, [data-zone]").querySelector("[data-boite-fin]"); x.hidden = !x.hidden; });
   const R2 = d.plancher_net_c || cesuPlancherNetC();
   vue.querySelectorAll("[data-candidater]").forEach(b => b.onclick = () => {
@@ -218,7 +220,7 @@ export async function pageEmployeurCesu(vue) {
       ${aVenir.length ? `<ul class="czp-liste">${aVenir.map(v => `<li data-zone><b>${dateJour(v.date)}</b><span>${v.debut || ""} · ${heures(v.minutes_prevues)} · ${esc(v.salarie || "")}</span>
         <button class="lien-bouton" data-annuler="${v.id}">${tr("Annuler ce passage")}</button><p class="erreur" data-erreur hidden></p></li>`).join("")}</ul>`
         : vide(enCours.length ? "Aucun passage dans les trois prochaines semaines." : "Les passages apparaîtront ici dès qu'un contrat sera signé.")}`)}
-    ${panneau("salaries", contrats.length ? contrats.map(blocContratEmployeur).join("") : vide("Aucun salarié pour l'instant. Commencez par l'onglet Recrutement."))}
+    ${panneau("salaries", contrats.length ? contrats.map(blocContratEmployeur).join("") + (enCours.length ? blocAgenda() : "") : vide("Aucun salarié pour l'instant. Commencez par l'onglet Recrutement."))}
     ${panneau("recrutement", `${offres.length ? offres.map(blocOffre).join("") : ""}
       <h2 class="czp-titre">${tr(offres.length ? "Publier une autre offre" : "Publier une offre")}</h2>${formulaires}`)}
     ${panneau("impots", `${contratsCesu.length ? blocCreditImpot({ ...d, contrats: contratsCesu, mois: moisCesu }, R) : vide(contrats.length ? "Le crédit d'impôt concerne seulement les emplois à domicile déclarés au Cesu. Avec le TESE, le salaire et les cotisations sont des charges de votre établissement." : "Le crédit d'impôt s'affichera dès le premier mois déclaré.")}
@@ -432,6 +434,7 @@ function brancherEmployeur(vue, d, recharger) {
   q("[data-ouvrir-fin]").forEach(b => b.onclick = () => { const x = b.closest("[data-zone]").querySelector("[data-boite-fin]"); x.hidden = !x.hidden; });
   brancherGuideFin(vue, rpc, recharger, message);
   brancherFinTese(vue, recharger);
+  brancherAgenda(vue);
   q("[data-recommander]").forEach(b => b.onclick = () => {
     const texte = prompt(tr("Votre recommandation (10 à 300 caractères ; le salarié choisit de l'afficher) :")); if (!texte) return;
     agir(b, () => rpc("cesu_recommander", { p_contrat: b.dataset.recommander, p_texte: texte.trim() }), recharger);

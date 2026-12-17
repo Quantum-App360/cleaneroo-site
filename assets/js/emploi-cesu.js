@@ -356,7 +356,7 @@ async function ecranAccueil(vue, d) {
         <span class="petit">${c.fin_essai ? `${tr("Fin de la période d'essai :")} ${dateAn(c.fin_essai)}` : ""}</span>
         ${c.statut === "EN_COURS" && P ? `<button class="lien-bouton" data-ouvrir-fin>${tr("Mettre fin au contrat")}</button><div class="czf-boite" data-boite-fin hidden>${c.dispositif === "TESE" ? P.finTese(c) : P.guideFin(c, "salarie")}</div>` : ""}</li>`).join("")}</ul>` : `<p class="czp-vide">${tr("Aucun employeur pour l'instant.")}</p>`}
       <p class="czs-compte"><a href="#/emploi-cesu/compte">${tr("Mon compte et mon profil")} ›</a></p>`)}
-    ${panneau("planning", P ? P.blocsSalarie(d, "planning") || "" : "")}
+    ${panneau("planning", P ? (P.blocsSalarie(d, "planning") || "") + ((d.contrats || []).some(c => c.statut === "EN_COURS") ? P.blocAgenda() : "") : "")}
     ${panneau("offres", `${P ? P.blocsSalarie(d, "candidatures") : ""}<h2 class="czp-titre">${tr("Offres près de chez vous")}</h2>${listeOffres}${listeTese}`)}
     ${panneau("salaires", `<h2 class="czp-titre">${tr("Mes relevés")}</h2>${blocSalaires(d, P)}${bandeauGratuit()}<h2 class="czp-titre">${tr("Mes droits")}</h2>${blocDroits()}`)}
   </div></section>`;
