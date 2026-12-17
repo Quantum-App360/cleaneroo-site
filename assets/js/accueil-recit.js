@@ -48,13 +48,31 @@ export function recitAccueil() {
       </div>
       ${e.map((_, i) => `<div class="rc-pas" data-rc-pas="${i}"></div>`).join("")}
     </div>
+    <div class="rc-mobile">
+      <div class="rc-glisse" data-rc-glisse>${e.map(([ic, t, d], i) => `<article class="rc-diapo">
+        <div class="rc-tel rc-tel-mini"><div class="rc-encoche"></div><span class="rc-exemple">${tr("Exemple")}</span><div class="rc-page actif">${ECRANS[i]()}</div></div>
+        <div class="rc-diapo-txt"><span class="rc-num">0${i + 1}</span><h3>${tr(t)}</h3><p>${tr(d)}</p></div></article>`).join("")}</div>
+      <div class="rc-progres rc-progres-mob" aria-hidden="true">${e.map((_, i) => `<i data-rc-mpoint="${i}"${i === 0 ? ' class="actif"' : ""}></i>`).join("")}</div>
+      <p class="rc-glisse-aide">${tr("Faites glisser pour voir les étapes")}</p>
+    </div>
   </section>`;
 }
 
-export function coffreAccueil() {
+export function coffreAccueil(integre = false) {
+  if (integre) return `<div class="cf2 cf2-integre lt-pile" style="gap:16px" data-coffre>
+      <h3 class="cf2-titre">${icone("cadenas")}${tr("Votre argent est protégé, du début à la fin")}</h3>
+      ${fluxCoffre()}
+    </div>`;
   return `<section class="alt-section cf2" data-coffre>
     <div class="alt-conteneur lt-pile" style="gap:22px">
       <div class="lt-pile" style="gap:8px"><span class="lt-sur">${tr("Paiement protégé")}</span><h2 class="lt-titre-2">${tr("Votre argent est protégé, du début à la fin")}</h2></div>
+      ${fluxCoffre()}
+    </div>
+  </section>`;
+}
+
+function fluxCoffre() {
+  return `
       <div class="cf2-flux lt-carte">
         <div class="cf2-noeud" data-n="0"><span class="cf2-icone">${icone("carte-bancaire")}</span><b>${tr("Vous")}</b><small>${tr("Vous payez en réservant")}</small></div>
         <div class="cf2-voie" data-v="0"><i class="cf2-piece"></i></div>
@@ -63,9 +81,7 @@ export function coffreAccueil() {
         <div class="cf2-noeud" data-n="2"><span class="cf2-icone">${icone("cleaneurs")}</span><b>${tr("Le Cleaner")}</b><small>${tr("Payé après votre validation")}</small></div>
       </div>
       <div class="cf2-legende" aria-live="polite" data-cf2-legende></div>
-      <p class="cf2-note">${icone("valide")}<span>${tr("Demande annulée ou Cleaner absent sans remplaçant : vous êtes remboursé.")}</span></p>
-    </div>
-  </section>`;
+      <p class="cf2-note">${icone("valide")}<span>${tr("Demande annulée ou Cleaner absent sans remplaçant : vous êtes remboursé.")}</span></p>`;
 }
 
 /** Branche le récit (défilement) et le coffre (animation en boucle quand il est à l'écran). */
@@ -78,6 +94,12 @@ export function brancherRecitCoffre(vue) {
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) montrer(Number(e.target.dataset.rcPas)); }), { rootMargin: "-45% 0px -45% 0px" });
     r.querySelectorAll("[data-rc-pas]").forEach(p => io.observe(p));
     addEventListener("hashchange", () => io.disconnect(), { once: true });
+  }
+  const g = vue.querySelector("[data-rc-glisse]");
+  if (g) {
+    const pts = [...vue.querySelectorAll("[data-rc-mpoint]")];
+    g.addEventListener("scroll", () => { const i = Math.round(g.scrollLeft / Math.max(1, g.firstElementChild.offsetWidth + 14));
+      pts.forEach((p, k) => p.classList.toggle("actif", k === i)); }, { passive: true });
   }
   const c = vue.querySelector("[data-coffre]");
   if (c) {

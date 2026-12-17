@@ -36,8 +36,10 @@ export async function globeAccueil(boite, { surChoix } = {}) {
   const T = id => id === "gap" ? { id, lat: GAP[0], lon: GAP[1], c: 0x04BEE5 } : TERRITOIRES.find(x => x.id === id);
   // Le dessin déborde de 15 % autour de la boîte : l'auréole et les anneaux ne sont jamais coupés.
   let l = boite.clientWidth * 1.3, h = boite.clientHeight * 1.3;
-  const rendu = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
-  rendu.setPixelRatio(Math.min(2, devicePixelRatio)); rendu.setSize(l, h);
+  // Téléphones et petits appareils : rendu allégé (moins de pixels à calculer, image moins lourde pour la batterie)
+  const leger = innerWidth < 760 || (navigator.hardwareConcurrency || 8) <= 4;
+  const rendu = new THREE.WebGLRenderer({ antialias: !leger, alpha: true, powerPreference: leger ? "low-power" : "high-performance" });
+  rendu.setPixelRatio(Math.min(leger ? 1.5 : 2, devicePixelRatio)); rendu.setSize(l, h);
   Object.assign(rendu.domElement.style, { position: "absolute", left: "-15%", top: "-15%", pointerEvents: "none" });
   boite.style.touchAction = "pan-y";   // le débord du dessin ne bloque jamais les boutons voisins
   rendu.domElement.setAttribute("aria-hidden", "true");
@@ -65,15 +67,15 @@ export async function globeAccueil(boite, { surChoix } = {}) {
   const garder = (...x) => { jetables.push(...x); return x[0]; };
 
   // Sphère de verre nacrée, bord lumineux
-  tour.add(new THREE.Mesh(garder(new THREE.SphereGeometry(R * .995, 96, 96)), garder(new THREE.ShaderMaterial({ transparent: true, uniforms: { soleil },
+  tour.add(new THREE.Mesh(garder(new THREE.SphereGeometry(R * .995, leger ? 48 : 96, leger ? 48 : 96)), garder(new THREE.ShaderMaterial({ transparent: true, uniforms: { soleil },
     vertexShader: `varying vec3 n; varying vec3 v; varying vec3 nl; void main(){ nl=normal; n=normalize(normalMatrix*normal); vec4 p=modelViewMatrix*vec4(position,1.); v=normalize(-p.xyz); gl_Position=projectionMatrix*p; }`,
     fragmentShader: `uniform vec3 soleil; varying vec3 n; varying vec3 v; varying vec3 nl;
       void main(){ float f=pow(1.-max(dot(n,v),0.),2.4); float e=dot(normalize(nl),soleil);
         float jour=smoothstep(-.12,.18,e); float aube=exp(-pow(e/.09,2.));
-        vec3 cj=mix(vec3(.94,.985,.995),vec3(.55,.86,.96),f); vec3 cn=mix(vec3(.05,.12,.22),vec3(.16,.30,.52),f);
-        vec3 c=mix(cn,cj,jour)+vec3(1.,.62,.25)*aube*.28; gl_FragColor=vec4(c,.98); }` }))));
+        vec3 cj=mix(vec3(.94,.985,.995),vec3(.55,.86,.96),f); vec3 cn=mix(vec3(.30,.45,.66),vec3(.60,.79,.95),f);
+        vec3 c=mix(cn,cj,jour)+vec3(1.,.70,.40)*aube*.18; gl_FragColor=vec4(c,.98); }` }))));
   // Double auréole : turquoise puis violet
-  const aura = (r, col, k) => scene.add(new THREE.Mesh(garder(new THREE.SphereGeometry(R * r, 64, 64)), garder(new THREE.ShaderMaterial({ transparent: true, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false,
+  const aura = (r, col, k) => scene.add(new THREE.Mesh(garder(new THREE.SphereGeometry(R * r, leger ? 32 : 64, leger ? 32 : 64)), garder(new THREE.ShaderMaterial({ transparent: true, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false,
     vertexShader: `varying vec3 n; void main(){ n=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader: `varying vec3 n; void main(){ float i=pow(.68-dot(n,vec3(0.,0.,1.)),3.); gl_FragColor=vec4(${col},1.)*i*${k}; }` }))));
   aura(1.13, "0.08,0.70,0.88", ".9"); aura(1.22, "0.45,0.36,1.0", ".35");
@@ -87,16 +89,16 @@ export async function globeAccueil(boite, { surChoix } = {}) {
   tour.add(new THREE.Points(gp, garder(new THREE.ShaderMaterial({ transparent: true, uniforms: { temps, pr, soleil },
     vertexShader: `attribute float alea; attribute float fr; uniform float temps; uniform float pr; uniform vec3 soleil; varying float lum; varying float vf; varying float nuit; varying float ville;
       void main(){ vec4 mv=modelViewMatrix*vec4(position,1.);
-        nuit=1.-smoothstep(-.12,.12,dot(normalize(position),soleil)); ville=step(.62,alea)*nuit*(.7+.3*sin(temps*2.+alea*60.));
+        nuit=1.-smoothstep(-.12,.12,dot(normalize(position),soleil)); ville=step(.90,alea)*nuit*(.85+.15*sin(temps*2.+alea*60.));
         float vague=smoothstep(.93,1.,sin(position.y*6.+position.x*2.5-temps*1.4)*.5+.5);
         float eclat=fr*(.55+.45*sin(temps*3.+alea*40.));
         lum=max(vague*.9, eclat); vf=fr;
-        gl_PointSize=(2.6+lum*1.8+ville*1.6)*pr*(${LOIN.toFixed(1)}/-mv.z); gl_Position=projectionMatrix*mv; }`,
+        gl_PointSize=(2.6+lum*1.8+ville*.6)*pr*(${LOIN.toFixed(1)}/-mv.z); gl_Position=projectionMatrix*mv; }`,
     fragmentShader: `varying float lum; varying float vf; varying float nuit; varying float ville;
       void main(){ vec2 d=gl_PointCoord-.5; float r2=dot(d,d); if(r2>.25) discard;
         vec3 base=mix(vec3(.04,.40,.55),vec3(.02,.74,.90),vf); vec3 jour=mix(base,vec3(.0,.82,.95),lum);
-        vec3 sombre=mix(vec3(.20,.42,.60),vec3(.30,.60,.85),vf); vec3 lumiere=vec3(1.,.84,.45);
-        vec3 c=mix(jour,sombre,nuit); c=mix(c,lumiere,ville); float a=mix(.9,.55,nuit)+ville*.45*(1.-r2*3.);
+        vec3 sombre=mix(vec3(.86,.95,1.),vec3(.55,.95,1.),vf); vec3 lumiere=vec3(1.,.80,.32);
+        vec3 c=mix(jour,sombre,nuit); c=mix(c,lumiere,ville); float a=.95;
         gl_FragColor=vec4(c,min(1.,a)); }` }))));
 
   // Anneaux en orbite (s'effacent quand on s'approche d'un territoire)
@@ -200,6 +202,7 @@ export async function globeAccueil(boite, { surChoix } = {}) {
   const boucle = now => {
     if (fini) return;
     anim = requestAnimationFrame(boucle);
+    if (leger && now - t0 < 30) return;   // allégé : environ 30 images par seconde au lieu de 60
     const dt = Math.min(50, now - t0); t0 = now;
     if (!visible || document.hidden) return;   // rien n'est calculé hors de l'écran : batterie ménagée
     temps.value = now / 1000;

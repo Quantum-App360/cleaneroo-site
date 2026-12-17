@@ -374,7 +374,7 @@ export function enrichirEspaceProLT(vue) {
  * « Comment ça marche ? » animé (un tracé lumineux avance d'étape en étape), « La technologie qui travaille pour vous »
  * (quatre démonstrations animées de ce qui existe vraiment) et une bande de confiance unique (garanties + crédit d'impôt).
  * Plus court que l'ancien bas de page : le tableau comparatif et les anciennes bandes sont remplacés. */
-export function suiteAccueilLT() {
+export function suiteAccueilLT(avis = "") {
   const etapes = PARCOURS.particulier;
   const tech = [
     ["ia", "Inspection par intelligence artificielle", "À la fin de la mission, l'IA vérifie les photos de chaque pièce et signale ce qui manque avant le départ du Cleaner."],
@@ -387,14 +387,6 @@ export function suiteAccueilLT() {
     : id === "langues" ? `<div class="tk-langues"><div class="tk-bulle" data-tk-bulle>Je suis arrivée, je commence par la cuisine.</div><span class="tk-drapeaux"><b>FR</b><b>EN</b><b>IT</b><b>ES</b></span></div>`
     : `<div class="tk-notifs">${["Cleaner confirmé", "En route", "Compte rendu prêt"].map((n, i) => `<div class="tk-notif" style="--i:${i}">${icone(["valide", "position", "appareil-photo"][i])}<span>${tr(n)}</span></div>`).join("")}</div>`;
   return `<div class="lt lt-client accueil-lt accueil-lt-suite">
-  ${recitAccueil()}
-  <section class="alt-section">
-    <div class="alt-conteneur lt-pile" style="gap:22px">
-      <div class="lt-pile" style="gap:8px"><span class="lt-sur">${tr("100 % digitalisé")}</span><h2 class="lt-titre-2">${tr("La technologie qui travaille pour vous")}</h2></div>
-      <div class="tk-grille">${tech.map(([id, t, d]) => `<article class="lt-carte tk-carte"><div class="tk-scene">${scene(id)}</div><h3>${tr(t)}</h3><p>${tr(d)}</p></article>`).join("")}</div>
-    </div>
-  </section>
-  ${coffreAccueil()}
   <section class="alt-section">
     <div class="alt-conteneur">
       <div class="lt-carte cf-bande">
@@ -402,6 +394,17 @@ export function suiteAccueilLT() {
         <div class="cf-grille">${GARANTIES.map(([ic, t, d, lien, libLien]) => `<div class="cf-item">${icone(ic)}<div><b>${tr(t)}</b><span>${tr(d.split(". ")[0].replace(/\.$/, ""))}.</span>${lien ? ` <a href="${lien}">${tr(libLien)}</a>` : ""}</div></div>`).join("")}</div>
         <div class="cf-credit">${icone("credit-impot")}<p><b>${tr("Crédit d'impôt selon éligibilité")}</b> · ${tr("Possible si le Cleaneur est déclaré « services à la personne » : le ménage, les vitres et les textiles à votre domicile peuvent alors ouvrir droit à un crédit d'impôt, selon votre situation et dans la limite des plafonds légaux. L'attestation fiscale des prestations éligibles vous est envoyée chaque mois.")}</p></div>
       </div>
+    </div>
+  </section>
+  </div>
+  ${avis}
+  <div class="lt lt-client accueil-lt accueil-lt-suite">
+  ${recitAccueil()}
+  <section class="alt-section">
+    <div class="alt-conteneur lt-pile" style="gap:22px">
+      <div class="lt-pile" style="gap:8px"><span class="lt-sur">${tr("100 % digitalisé")}</span><h2 class="lt-titre-2">${tr("La technologie qui travaille pour vous")}</h2></div>
+      <div class="tk-grille">${tech.map(([id, t, d]) => `<article class="lt-carte tk-carte"><div class="tk-scene">${scene(id)}</div><h3>${tr(t)}</h3><p>${tr(d)}</p></article>`).join("")}</div>
+      ${coffreAccueil(true)}
     </div>
   </section>
 </div>`;

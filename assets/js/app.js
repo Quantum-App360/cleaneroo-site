@@ -382,7 +382,7 @@ function pageAccueil() {
   // (le globe montre déjà l'outre-mer ; la preuve photo reviendra en film avec les nouvelles vidéos de Vincent).
   if (designActif()) return pageAccueilLT({ visiteur, fermees: reservationsFermees() })
     + bandeaux.replace("<div data-bandeau-lancement></div>", "").replace("<div data-bandeau-outre-mer></div>", "")
-    + suiteAccueilLT() + sectionAvisPublics() + `<div class="lt lt-client accueil-lt accueil-lt-suite">${finaleAccueil()}</div>` + appel;
+    + suiteAccueilLT(sectionAvisPublics()) + `<div class="lt lt-client accueil-lt accueil-lt-suite">${finaleAccueil()}</div>` + appel;
   return `${visiteur ? accueilApp() : ""}
   <section class="heros-2026">
     <img class="heros-logo-mur" src="assets/img/logo-complet.webp" alt="" width="460" height="375" aria-hidden="true">
