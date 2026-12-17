@@ -537,3 +537,37 @@ begin
   update public.emploi_paiements set facture_id = f, maj_le = now() where id = pa.id;
   return f;
 end $$;
+
+-- 17. Correction (17/12/2026, après lecture d'impots.gouv.fr, « Je réalise depuis la métropole une prestation de services pour un
+-- client situé dans un DOM ») : la TVA par territoire ne vaut que pour un client ENTREPRISE (TESE), taxé au lieu de son établissement
+-- (8,5 % Guadeloupe, Martinique, Réunion ; non imposable en Guyane et à Mayotte ; hors du champ de la TVA française à Saint-Martin et
+-- Saint-Barthélemy, art. 259-1° du CGI). Pour un PARTICULIER (CESU), règle générale : TVA de métropole (20 %) quel que soit son lieu.
+-- Mention légale sur la facture quand il n'y a pas de TVA. À faire confirmer par l'expert-comptable.
+create or replace function public.emploi_facturer(p_paiement uuid, p_libelle text) returns uuid language plpgsql security definer set search_path = '' as $$
+declare pa public.emploi_paiements; info jsonb; pm integer; ht integer; e jsonb; dest jsonb; f uuid; p public.profils; cp text; mention text := '';
+begin
+  select * into pa from public.emploi_paiements where id = p_paiement;
+  if pa.facture_id is not null then return pa.facture_id; end if;
+  select jsonb_object_agg(cle, valeur) into info from public.infos_cleaneroo;
+  select o.code_postal into cp from public.cesu_contrats c join public.cesu_offres o on o.id = c.offre_id
+    where c.id = coalesce(pa.contrat_id, (select m.contrat_id from public.cesu_mois m where m.id = pa.mois_id));
+  pm := case when pa.dispositif = 'tese' then public.emploi_tva_pm(cp) else 200 end;
+  if pm = 0 then
+    mention := case when cp in ('97150', '97133') then ' TVA non applicable, article 259-1° du CGI (client établi hors du territoire d''application de la TVA).'
+      else ' TVA non applicable, article 294, 1 du CGI.' end;
+  end if;
+  ht := round(pa.montant_c * 1000.0 / (1000 + pm));
+  e := jsonb_build_object('nom', info->>'raison_sociale', 'siret', info->>'siret', 'adresse', info->>'adresse', 'tva_intracom', info->>'tva_intracom', 'email', info->>'email');
+  select * into p from public.profils where id = pa.employeur_id;
+  dest := jsonb_build_object('nom', trim(coalesce(nullif(p.raison_sociale, ''), coalesce(p.prenom, '') || ' ' || coalesce(p.nom, ''))), 'adresse', coalesce(p.adresse, ''));
+  insert into public.factures (numero, type, reference, emetteur, destinataire, client_id, espace, lignes, total_ht_c, tva_c, total_ttc_c, description, details)
+  values (public.prochain_numero('CLN-' || to_char(now() at time zone 'Europe/Paris', 'YYYY')), 'frais', 'EMPLOI-' || upper(substr(replace(pa.id::text, '-', ''), 1, 8)),
+    e, dest, pa.employeur_id, 'personnel',
+    jsonb_build_array(jsonb_build_object('libelle', p_libelle, 'quantite', 1, 'prix_ht_c', ht, 'tva_pct', pm / 10.0)),
+    ht, pa.montant_c - ht, pa.montant_c,
+    'Frais de service Cleaneroo (mise en relation pour un emploi). Le salaire est versé directement par l''employeur ; Cleaneroo n''est pas l''employeur.' || mention,
+    jsonb_build_object('emploi_paiement', pa.id, 'dispositif', pa.dispositif, 'objet', pa.objet, 'code_postal', cp, 'tva_pm', pm, 'mention_tva', trim(mention)))
+  returning id into f;
+  update public.emploi_paiements set facture_id = f, maj_le = now() where id = pa.id;
+  return f;
+end $$;
