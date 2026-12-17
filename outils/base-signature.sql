@@ -115,3 +115,7 @@ create table if not exists public.traductions_cache (
   cree_le timestamptz not null default now()
 );
 alter table public.traductions_cache enable row level security;  -- lu et écrit seulement par la fonction serveur
+
+-- 5. Annulation pour force majeure (décision de Michael, 17/12/2026) ------------------------------------------------------
+-- Vigilance cyclonique rouge ou violette officielle : client remboursé intégralement sans frais, Cleaner sans pénalité.
+-- (fonction public.cyclone_annuler(p_reference) : voir la migration « cyclone_annulation_force_majeure »)

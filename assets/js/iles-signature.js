@@ -318,7 +318,7 @@ export async function ecranSignatureGestion(vue, titre) {
       <p class="petit">Avant d'ouvrir à tous : brancher le service des vols (secret AERODATABOX_KEY), vérifier les textes, et décider des frais d'une mission annulée pour cyclone.</p>
       <p><button type="button" class="bouton secondaire" data-sig="off">Fermer</button> <button type="button" class="bouton secondaire" data-sig="apercu">Aperçu</button> <button type="button" class="bouton" data-sig="public">Ouvrir à tous</button></p></div>
     <div class="carte" style="margin:12px 0"><h3 style="margin:0 0 6px">Mode cyclone</h3>
-      <p class="petit">À déclencher d'après la vigilance officielle de Météo-France. En rouge ou violet, les clients, les Cleaners des missions des 72 prochaines heures et les propriétaires de logements du territoire sont prévenus. Aucune mission n'est annulée automatiquement : reprogrammez-les avec la liste ci-dessous.</p>
+      <p class="petit">À déclencher d'après la vigilance officielle de Météo-France. En rouge ou violet, les clients, les Cleaners des missions des 72 prochaines heures et les propriétaires de logements du territoire sont prévenus. Aucune mission n'est annulée automatiquement. En alerte rouge ou violette, chaque mission de la liste peut être annulée pour force majeure : client remboursé intégralement sans frais, Cleaner sans pénalité.</p>
       <form data-cyclone style="display:grid;gap:8px;max-width:520px">
         <label>Territoire <select name="t">${REGLES.OUTRE_MER.map(t => `<option value="${t.id}">${esc(t.nom)}</option>`).join("")}</select></label>
         <label>Niveau <select name="n">${NIVEAUX.map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join("")}</select></label>
@@ -336,7 +336,13 @@ export async function ecranSignatureGestion(vue, titre) {
     const t = REGLES.OUTRE_MER.find(x => x.id === f.t.value);
     const { data } = await supabase.rpc("cyclone_missions", { p_cp: t.cp });
     vue.querySelector("[data-cyclone-missions]").innerHTML = `<h4 style="margin:12px 0 4px">Missions des 72 prochaines heures (${esc(t.nom)})</h4>`
-      + ((data || []).map(m => `<p class="petit">${esc(new Date(m.creneau).toLocaleString("fr-FR", { timeZone: t.fuseau }))} · ${esc(m.ville || "")} · ${esc(m.reference)} · ${esc(m.statut)}</p>`).join("") || `<p class="petit muet">Aucune.</p>`);
+      + ((data || []).map(m => `<p class="petit">${esc(new Date(m.creneau).toLocaleString("fr-FR", { timeZone: t.fuseau }))} · ${esc(m.ville || "")} · ${esc(m.reference)} · ${esc(m.statut)}
+          <button type="button" class="bouton secondaire petit" data-cyclone-annuler="${esc(m.reference)}">Annuler (force majeure, remboursement intégral)</button></p>`).join("") || `<p class="petit muet">Aucune.</p>`);
+    vue.querySelectorAll("[data-cyclone-annuler]").forEach(b => b.onclick = async () => {
+      if (!confirm(`Annuler la mission ${b.dataset.cycloneAnnuler} pour force majeure ? Le client est remboursé intégralement et le Cleaner n'a aucune pénalité.`)) return;
+      const { data: r, error } = await supabase.rpc("cyclone_annuler", { p_reference: b.dataset.cycloneAnnuler });
+      b.replaceWith(Object.assign(document.createElement("b"), { textContent: error ? `Erreur : ${error.message}` : r === "ok" ? "Annulée, remboursement lancé" : r === "pas_alerte" ? "Aucune alerte rouge ou violette enregistrée pour ce territoire" : "Déjà terminée ou annulée" }));
+    });
   };
   f.t.onchange = missions; missions();
   f.onsubmit = async e => {
