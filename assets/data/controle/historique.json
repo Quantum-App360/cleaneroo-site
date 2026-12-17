@@ -167,5 +167,56 @@
    "Leaflet",
    "adresses IGN"
   ]
+ },
+ {
+  "date": "2026-12-17T02:25:13+00:00",
+  "controles": 948,
+  "problemes": 65,
+  "sains": 905,
+  "parType": {
+   "suspect": 12,
+   "debordement": 8,
+   "chevauchement": 45
+  },
+  "parEspace": {
+   "hotellerie": 34,
+   "pro": 26,
+   "particulier": 4,
+   "cleaneur": 1
+  },
+  "duree": 378,
+  "complet": true,
+  "corrections": [],
+  "cartesRemplacees": [
+   "fonds de carte OpenFreeMap",
+   "fonds OpenStreetMap",
+   "Leaflet",
+   "adresses IGN"
+  ]
+ },
+ {
+  "date": "2026-12-17T02:38:10+00:00",
+  "controles": 948,
+  "problemes": 50,
+  "sains": 917,
+  "parType": {
+   "suspect": 10,
+   "chevauchement": 40
+  },
+  "parEspace": {
+   "hotellerie": 24,
+   "pro": 26
+  },
+  "duree": 381,
+  "complet": true,
+  "corrections": [
+   "Page élargie pendant 1 seconde à l'ouverture des écrans connectés (Aide et assistance, Comment ça marche, Planning) : l'entrée de page du nouveau design se fait en fondu, la grille décorative ne déborde plus"
+  ],
+  "cartesRemplacees": [
+   "fonds de carte OpenFreeMap",
+   "fonds OpenStreetMap",
+   "Leaflet",
+   "adresses IGN"
+  ]
  }
 ]

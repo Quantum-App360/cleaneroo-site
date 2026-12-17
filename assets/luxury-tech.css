@@ -597,6 +597,10 @@ body.lt-site.espace-app #vue::after { top: 45%; transform: perspective(600px) ro
 body.lt-site.espace-app.mode-cleaneur #vue::after { background-image: linear-gradient(rgba(26,217,52,.18) 1px, transparent 1px), linear-gradient(90deg, rgba(26,217,52,.18) 1px, transparent 1px); }
 @keyframes lt-aurore { 0% { background-position: 0% 0%; } 50% { background-position: 60% 40%; } 100% { background-position: 100% 100%; } }
 @keyframes lt-grille { to { background-position: 0 56px; } }
+/* Robot de contrôle (17/12/2026) : l'entrée de page en translateY faisait de #vue le cadre des décors « fixed » ; la grille en perspective
+   élargissait alors la page pendant 1 s (1622 px sur téléphone). Entrée en fondu seul : les cartes gardent leur propre glissement. */
+body.lt-site.espace-app #vue.vue-entree { animation-name: lt-vue-entree; }
+@keyframes lt-vue-entree { from { opacity: 0; } to { opacity: 1; } }
 /* Titres lumineux */
 body.lt-site.espace-app #vue :is(h1, .titre-page) { background: linear-gradient(100deg, #0B2F33 0%, #0596C4 35%, #04BEE5 50%, #0DC88D 65%, #0B2F33 100%); background-size: 220% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent; animation: lt-titre 8s ease-in-out infinite; letter-spacing: -.03em; }
