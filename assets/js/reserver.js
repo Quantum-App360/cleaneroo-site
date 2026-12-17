@@ -1207,7 +1207,9 @@ function etape4() {
       title="${{ MALIN: "Créneau malin −10 %", FORTE_DEMANDE: "Forte demande", PEU: "Peu de Cleaneurs" }[dispo] || ""}">${heureDec(h)}${n == null ? "" : `<small>${n ? `${n} ${tr(n > 1 ? "dispo." : "dispo.")}` : tr("complet")}</small>`}${tournee ? `<small class="tournee-mot">${tr("tournée")}</small>` : ""}</button>`;
   }).join("") : "";
   const adresseOk = b.rue.trim().length >= 3 && /^[0-9]{5}$/.test(b.codePostal) && b.ville.trim();
-  const creneauOk = b.flexible || (b.jour && b.heure >= 0 && heures.includes(b.heure) && (!b.plage || (heures.includes(b.heureFin) && b.heureFin > b.heure)));
+  // Avant l'ouverture (décision de Michael, 17/12/2026) : inscriptions ouvertes, calendrier grisé avec cadenas ; la demande est gardée.
+  const calendrierFerme = reservationsFermees();
+  const creneauOk = calendrierFerme || b.flexible || (b.jour && b.heure >= 0 && heures.includes(b.heure) && (!b.plage || (heures.includes(b.heureFin) && b.heureFin > b.heure)));
   const vehicule = b.rubriqueId === "car";
   const vehiculeOk = !vehicule || ((b.vehRepere || "").trim() && (b.vehModele || "").trim() && (b.vehImmat || "").trim());
   const manque = !adresseOk ? "Vérifiez l'adresse pour continuer."
@@ -1228,7 +1230,13 @@ function etape4() {
       <p class="petit" style="margin:6px 0 0">${vehicule ? "Déplacez le repère exactement sur la place du véhicule." : b.logementId ? "Position enregistrée du logement." : "Déplacez le repère sur l'entrée du logement si besoin."}</p>` : ""}
     ${vehicule ? blocOuVehicule() : ""}
     ${/^[0-9]{5}$/.test(b.codePostal) ? `<div class="note" style="margin-top:10px"><span>${mentionCodePostal(b.codePostal)}</span></div>` : ""}
-    ${titre("Sélectionnez un créneau dans le planning")}${`
+    ${titre("Sélectionnez un créneau dans le planning")}${calendrierFerme ? `
+    <div class="planning-verrouille" aria-disabled="true">
+      <div class="jours" aria-hidden="true">${joursProposes().map(d => `<button type="button" disabled tabindex="-1">${dateCourte(d)}</button>`).join("")}</div>
+      <div class="creneaux" aria-hidden="true">${[8, 9, 10, 11, 14, 15, 16, 17].map(h => `<button type="button" disabled tabindex="-1">${heureDec(h)}</button>`).join("")}</div>
+      <div class="planning-cadenas">${icone("cadenas")}<div><b>${tr("Le calendrier s'ouvre au lancement")}</b>
+        <span>${tr("Votre demande et votre prix sont gardés : vous serez prévenu en priorité pour choisir votre créneau.")}</span></div></div>
+    </div>` : `
     <div class="carte">${caseCocher("Je suis flexible", "flexible", b.flexible, "Vous recevez des candidatures sur 7 jours")}</div>
     ${b.flexible ? "" : `<div class="jours" style="margin-top:12px">${joursProposes().map(d => `<button type="button" data-jour="${iso(d)}" class="${b.jour === iso(d) ? "choisi" : ""}">${dateCourte(d)}</button>`).join("")}</div>
       ${jourDate ? `<div class="choix-mode-creneau" style="margin-top:12px">${choix([["fixe", tr("Heure précise")], ["plage", tr("Plage horaire · plus de Cleaneurs disponibles")]], plageActive() ? "plage" : "fixe", "modeCreneau")}</div>

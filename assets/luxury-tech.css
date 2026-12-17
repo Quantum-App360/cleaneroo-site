@@ -937,3 +937,47 @@ body.lt-site.mode-cleaneur footer.pied .liens a { color: #A6B9C3 !important; } b
 .lt .alt-mission-infos b { color: #fff; font-size: 12px; }
 .lt .alt-mission-boutons { grid-template-columns: 1.4fr 1fr; }
 .lt .alt-exemple { display: block; margin-top: 6px; font-size: 9px; font-style: normal; color: #7F949E; }
+
+/* ---------- Accueil « globe » (refonte du 17/12/2026) ---------- */
+.lt .glb-grille { position: relative; display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 28px; align-items: center; }
+.lt .glb-titre { max-width: 17ch; font-size: clamp(38px, 4.6vw, 64px) !important; line-height: 1.02; }
+.lt .glb-heros { padding-top: clamp(20px, 4vw, 48px); }
+.lt .glb-boite { position: relative; aspect-ratio: 1 / 1; width: 100%; max-width: 720px; justify-self: center; cursor: grab; }
+.lt .glb-boite:active { cursor: grabbing; }
+.lt .glb-repli { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 10px; padding: 8%;
+  border-radius: 50%; background: radial-gradient(circle at 40% 35%, #FFFFFF, #DDF4F8 60%, #BFE8F1); box-shadow: 0 0 80px rgba(4,190,229,.25); }
+.lt .glb-3d .glb-repli { display: none; }
+.lt .glb-etiquettes { position: absolute; inset: -15%; pointer-events: none; }
+.lt .glb-et { position: absolute; left: 0; top: 0; font: 600 13px/1 var(--lt-police, inherit); color: #0B2F33; background: rgba(255,255,255,.94); border: 1px solid rgba(11,47,51,.12);
+  border-radius: 99px; padding: 6px 11px; white-space: nowrap; cursor: pointer; transition: opacity .3s, background .2s; box-shadow: 0 6px 16px -8px rgba(11,47,51,.45); }
+.lt .glb-et.prem { color: #8A5D06; border-color: rgba(217,166,46,.6); }
+.lt .glb-et[aria-pressed="true"] { background: #0B2F33; color: #fff; }
+.lt .glb-et:focus-visible { outline: 2px solid #04BEE5; outline-offset: 2px; }
+.lt .glb-fiche { display: grid; grid-template-columns: 112px 1fr; padding: 0; overflow: hidden; max-width: 500px; transition: border-color .4s; }
+.lt .glb-fiche.prem { border-color: rgba(217,166,46,.55); }
+.lt .glb-photo { background: center / cover no-repeat; min-height: 100%; }
+.lt .glb-corps { padding: 14px 16px; }
+.lt .glb-nom { display: flex; align-items: center; gap: 8px; } .lt .glb-nom b { font-size: 18px; }
+.lt .glb-prem { font-size: 11px; font-weight: 800; color: #fff; background: linear-gradient(120deg, #D9A62E, #F5C451); border-radius: 99px; padding: 3px 8px; }
+.lt .glb-corps p { margin: 6px 0 0; font-size: 14px; line-height: 1.45; } .lt .glb-corps small { display: block; margin-top: 4px; opacity: .7; }
+.lt .glb-choix { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.lt .glb-choix a { flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 2px; text-decoration: none; border-radius: 14px; padding: 11px 13px; font-size: 12.5px; transition: transform .2s; }
+.lt .glb-choix a:hover { transform: translateY(-2px); } .lt .glb-choix a b { font-size: 15px; }
+.lt .glb-client { background: linear-gradient(120deg, #04BEE5, #1BC28E); color: #fff; }
+.lt .glb-cleaner { background: #04122A; color: #EAF6F8; }
+.lt .glb-choix a:focus-visible { outline: 2px solid #04BEE5; outline-offset: 2px; }
+.lt .glb-cadenas { display: flex; align-items: center; gap: 6px; font-size: 12.5px !important; opacity: .8; margin-top: 10px !important; }
+.lt .glb-cadenas svg { width: 14px; height: 14px; flex: none; }
+.lt .glb-barre { position: fixed; left: 50%; bottom: 16px; transform: translate(-50%, 140%); display: flex; gap: 8px; padding: 7px; border-radius: 99px; z-index: 50;
+  background: rgba(255,255,255,.92); backdrop-filter: blur(14px); box-shadow: 0 18px 44px -18px rgba(11,47,51,.45); transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+.lt .glb-barre.visible { transform: translate(-50%, 0); }
+.lt .glb-barre .lt-btn { min-height: 46px; white-space: nowrap; }
+.lt .glb-btn-cleaner { background: #04122A; color: #EAF6F8; }
+@media (max-width: 860px) {
+  .lt .glb-barre { display: none; }
+  .lt .glb-grille { grid-template-columns: 1fr; gap: 6px; }
+  .lt .glb-boite { order: -1; max-width: 480px; margin: -10px auto 0; }
+  .lt .glb-et { font-size: 11px; padding: 5px 8px; }
+  .lt .glb-fiche { grid-template-columns: 88px 1fr; max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) { .lt .glb-barre { transition: none; } }

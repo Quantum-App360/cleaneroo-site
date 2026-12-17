@@ -13,7 +13,7 @@ import { euros } from "./regles.js";
 
 const T = REGLES.OUTRE_MER;
 const IMG = "/assets/img/";   // illustrations de Vincent (espaces/ et rubriques/)
-const BESOINS = {
+export const BESOINS = {
   locations: ["Locations de vacances", "Ménage entre deux voyageurs, linge et préparation des arrivées.", "rubriques/cleaner-rental-640.webp"],
   hotels: ["Hôtels et résidences", "Chambres, parties communes et renforts en haute saison.", "rubriques/cleaner-hospitality-640.webp"],
   maisons: ["Maisons et appartements", "Ménage régulier ou ponctuel, avec ou sans SIRET (CESU).", "rubriques/cleaner-home-640.webp"],
@@ -24,7 +24,7 @@ const BESOINS = {
   villas: ["Villas haut de gamme", "Ménage soigné, préparation des arrivées et service discret, avec des Cleaners Pro.", "espaces/conciergerie-salon-clair.webp"],
   conciergeries: ["Conciergeries", "Des Cleaners vérifiés pour absorber les pics de rotations, tout piloté en ligne.", "espaces/client-pro-640.webp"],
 };
-const INFOS = {
+export const INFOS = {
   guadeloupe: { villes: ["Pointe-à-Pitre", "Les Abymes", "Baie-Mahault", "Le Gosier", "Sainte-Anne", "Saint-François", "Basse-Terre", "Deshaies"], besoins: ["locations", "maisons", "hotels", "piscines", "bateaux"] },
   martinique: { villes: ["Fort-de-France", "Le Lamentin", "Schœlcher", "Le Robert", "Les Trois-Îlets", "Le Diamant", "Sainte-Anne", "Le François"], besoins: ["locations", "maisons", "hotels", "piscines", "bateaux"] },
   guyane: { villes: ["Cayenne", "Kourou", "Matoury", "Rémire-Montjoly", "Saint-Laurent-du-Maroni"], besoins: ["maisons", "bureaux", "chantier", "locations"] },
@@ -307,7 +307,7 @@ export function brancherBandeauOutreMer(racine) {
   const boite = racine.querySelector("[data-bandeau-outre-mer]"); if (!boite) return;
   styles();
   boite.outerHTML = `<div class="om-bandeau"><a href="#/outre-mer"><div><b>${tr("Nouveau : Cleaneroo arrive en outre-mer")}</b>
-    <p>${tr("Guadeloupe, Martinique, Guyane, La Réunion, Mayotte, Saint-Barthélemy, Saint-Martin : pré-inscriptions ouvertes.")}</p></div><span class="om-go">${tr("Découvrir")} →</span></a></div>`;
+    <p>${tr("Guadeloupe, Martinique, Guyane, La Réunion, Mayotte, Saint-Barthélemy, Saint-Martin : inscriptions ouvertes.")}</p></div><span class="om-go">${tr("Découvrir")} →</span></a></div>`;
 }
 
 /** Route #/outre-mer et #/outre-mer/<territoire>. */

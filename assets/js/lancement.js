@@ -164,7 +164,7 @@ export async function pageLancement(vue) {
         <h2>${tr("Où en est-on ?")}</h2>
         <p>${tr("Chaque point est une personne inscrite pour faire le ménage, Cleaner indépendant ou salarié en CESU, placée à quelques kilomètres près : jamais de nom ni d'adresse.")}</p>
         <div class="rl-map" data-rl-carte role="img" aria-label="${esc(tr("Carte des secteurs où des Cleaners sont inscrits"))}"></div>
-        <p class="petit" style="color:var(--doux);margin-top:14px">${tr("Outre-mer : pré-inscriptions ouvertes")}</p>
+        <p class="petit" style="color:var(--doux);margin-top:14px">${tr("Outre-mer : inscriptions ouvertes")}</p>
         <div class="rl-territoires">${REGLES.OUTRE_MER.map(t => `<span>${esc(tr(t.nom))}</span>`).join("")}</div>
       </section>
       <div class="rl-deux">

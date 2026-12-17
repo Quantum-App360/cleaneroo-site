@@ -195,6 +195,10 @@ function blocLancementCleaneur(p, docs) {
   return `<section class="carte lancement-cleaner"><div class="lancement-cleaner-haut">${icone("cadeau", { tuile: true })}
       <div><h2>${tr(faites === etapes.length ? "Vous êtes prêt pour le lancement" : "Préparez votre lancement")}</h2>
       <p class="petit">${tr("Les réservations ouvrent très bientôt. Profil complet et dossier validé : vous recevez en priorité les premières missions de votre secteur.")}</p></div></div>
+    <div class="missions-verrouillees" aria-label="${esc(tr("Missions disponibles au lancement"))}">
+      <div class="mv-liste" aria-hidden="true">${[["Ménage du logement", "3 h"], ["Vitres et vitrines", "1 h 30"], ["Location saisonnière", "2 h"]].map(([n, d]) => `<div class="mv-carte"><b>${tr(n)}</b><span>${d}</span><em>${tr("Exemple")}</em></div>`).join("")}</div>
+      <div class="planning-cadenas">${icone("cadenas")}<div><b>${tr("Les missions s'ouvrent au lancement")}</b><span>${tr("Inscription ouverte : complétez votre profil, vous recevrez en priorité les premières missions de votre secteur.")}</span></div></div>
+    </div>
     <div class="demarrage-jauge"><div class="jauge"><span style="width:${Math.round(faites / etapes.length * 100)}%"></span></div><b>${faites}/${etapes.length}</b></div>
     ${prochaine ? `<p class="petit" style="margin:2px 0 8px">${tr("Prochaine étape :")} <b>${tr(prochaine[0])}</b></p>` : ""}
     <ul class="liste-preparation">${etapes.map(([e, ok]) => `<li class="${ok ? "fait" : ""}"><span class="coche" aria-hidden="true">${ok ? "✓" : ""}</span><span>${tr(e)}</span></li>`).join("")}</ul>

@@ -3,7 +3,7 @@
 // comparatif, avant / après, crédit d'impôt, garanties, avis, appel final) reste celle d'aujourd'hui.
 // Mêmes liens et mêmes boutons qu'avant (data-assistant-ia, data-rappel, data-bascule-mode : branchés par app.js comme avant).
 // Carte 3D des territoires (carte-3d.js) chargée seulement quand elle arrive à l'écran ; en mode léger : carte 2D.
-import { tr } from "./langue.js";
+import { tr, LOCALE } from "./langue.js";
 import { icone } from "./icones.js";
 import { REGLES, offreConciergerieOuverte } from "./regles.js";
 import { RACCOURCIS_VITRINE } from "./catalogue.js";
@@ -19,7 +19,7 @@ export function chargerFeuilleLT() {
 }
 
 const PREUVES = [["instantane", "Prix affiché avant de réserver", "Sans devis ni négociation"], ["bouclier-coche", "Cleaners vérifiés", "Identité, SIRET et assurance contrôlés"],
-  ["carte-bancaire", "Paiement après validation", "Sécurisé par Stripe, versé au Cleaner ensuite"], ["appareil-photo", "Compte rendu photo", "Chaque pièce, avant et après"]];
+  ["carte-bancaire", "Paiement protégé", "Réglé en réservant, versé au Cleaner après validation"], ["appareil-photo", "Compte rendu photo", "Chaque pièce, avant et après"]];
 const PROFILS = [["particulier", "Particulier", "espaces/client-particulier-640.webp"], ["entreprise", "Professionnel", "espaces/client-entreprise-640.webp"],
   ["pro", "Conciergerie", "espaces/client-pro-640.webp"], ["hotellerie", "Hôtel ou camping", "espaces/client-hotellerie-640.webp"]];
 
@@ -55,31 +55,29 @@ const telPremium = () => `<div class="alt-ecran" style="background:linear-gradie
 export function pageAccueilLT({ visiteur = true, fermees = false } = {}) {
   const terr = [["metropole", "Métropole"], ...REGLES.OUTRE_MER.map(t => [t.id, t.nom])];
   return `<div class="lt lt-client accueil-lt">
-  <section class="alt-heros">
+  <section class="alt-heros glb-heros">
     <div class="alt-aurore" aria-hidden="true"><i></i><i></i><i></i></div>
-    <div class="alt-conteneur alt-heros-grille">
-      <div class="lt-pile" style="gap:18px">
-        ${fermees ? `<span class="lt-pastille" style="align-self:flex-start"><span class="lt-point attente"></span>${tr("Réservations bientôt ouvertes")}</span>` : ""}
-        <h1 class="lt-titre-1 alt-titre">${tr("Le ménage,")}<br><span class="lt-brillant">${tr("100 % digitalisé.")}</span></h1>
-        <p class="lt-texte alt-sous">${tr("Réservez en deux minutes, suivez votre Cleaner en direct et recevez un compte rendu photo de chaque pièce.")}</p>
-        <div class="alt-choix">${[["home", "logement", "Logement"], ["textiles", "canape", "Canapé"], ["car", "vehicule", "Voiture"], ["rental", "location", "Location saisonnière"]]
-          .map(([id, ic, nom]) => `<a href="#/reserver/${id}" class="alt-puce">${icone(ic)}<span>${tr(nom)}</span></a>`).join("")}</div>
-        <div class="lt-ligne">
-          <a class="lt-btn lt-btn-plein alt-grand" href="#/reserver">${tr("Voir mon prix en 30 secondes")}</a>
-          <button type="button" class="lt-btn lt-btn-verre alt-grand lt-voix-bouton" data-lt-voix>${icone("message")}${tr((window.SpeechRecognition || window.webkitSpeechRecognition) ? "Réserver à la voix" : "Réserver en une phrase")}</button>
-          ${visiteur ? `<a class="lt-btn lt-btn-verre alt-grand" href="#/compte/creer">${icone("ajouter")}${tr("Créer mon espace")}</a>` : ""}
-        </div>
+    <div class="alt-conteneur glb-grille">
+      <div class="lt-pile glb-texte" style="gap:16px">
+        ${fermees ? `<span class="lt-pastille" style="align-self:flex-start"><span class="lt-point attente"></span>${tr("Inscriptions ouvertes · réservations au lancement")}</span>` : ""}
+        <span class="lt-sur">${tr("Partout en France, outre-mer compris")}</span>
+        <h1 class="lt-titre-1 alt-titre glb-titre">${tr("Le ménage,")} <span class="lt-brillant">${tr("100 % digitalisé,")}</span> ${tr("où que vous soyez.")}</h1>
+        <p class="lt-texte alt-sous">${tr("Touchez un territoire sur le globe : services, heure locale et accès client ou Cleaner s'adaptent.")}</p>
+        <div class="glb-fiche lt-carte" data-glb-fiche aria-live="polite"></div>
         <div class="lt-ligne" style="gap:4px">
+          <button type="button" class="lt-btn lt-btn-fantome lt-voix-bouton" data-lt-voix>${icone("message")}<span>${tr((window.SpeechRecognition || window.webkitSpeechRecognition) ? "Réserver à la voix" : "Réserver en une phrase")}</span></button>
           <button type="button" class="lt-btn lt-btn-fantome" data-assistant-ia>${icone("instantane")}<span>${tr("Décrire mon besoin")}</span></button>
           <button type="button" class="lt-btn lt-btn-fantome" data-rappel>${icone("telephone")}<span>${tr("Être rappelé")}</span></button>
         </div>
       </div>
-      <div class="lt-vitrine alt-vitrine" aria-hidden="true">
-        <div class="lt-tel g"><div>${telCleaner()}</div></div><div class="lt-tel c"><div>${telClient()}</div></div><div class="lt-tel d"><div>${telPremium()}</div></div>
+      <div class="glb-boite" data-glb-boite>
+        <div class="glb-repli" data-glb-repli>${terr.map(([id, nom]) => `<button type="button" class="lt-btn lt-btn-verre" data-glb-repli-t="${id}">${tr(nom)}</button>`).join("")}</div>
       </div>
     </div>
     <div class="alt-conteneur alt-preuves">${PREUVES.map(([ic, t, d]) => `<div class="lt-carte alt-preuve">${icone(ic)}<div><b>${tr(t)}</b><span>${tr(d)}</span></div></div>`).join("")}</div>
   </section>
+  <nav class="glb-barre" data-glb-barre aria-label="${tr("Accès rapide")}">
+    <a class="lt-btn lt-btn-plein" href="#/reserver">${tr("Réserver")}</a><a class="lt-btn glb-btn-cleaner" href="#/devenir-cleaneur">${tr("Devenir Cleaner")}</a></nav>
 
   <section class="alt-section">
     <div class="alt-conteneur lt-pile" style="gap:22px">
@@ -103,16 +101,6 @@ export function pageAccueilLT({ visiteur = true, fermees = false } = {}) {
     </div>
   </section>
 
-  <section class="alt-section">
-    <div class="alt-conteneur lt-pile" style="gap:18px">
-      <div class="lt-pile" style="gap:8px"><span class="lt-sur">${tr("Métropole et outre-mer")}</span><h2 class="lt-titre-2">${tr("Partout en France, outre-mer compris.")}</h2>
-        <p class="lt-texte">${tr("Touchez un territoire pour le découvrir.")}</p></div>
-      <div class="lt-scene-3d alt-carte" data-carte-accueil>
-        <div class="lt-panneau lt-aura alt-panneau" data-panneau-accueil hidden></div>
-        <div class="alt-puces-carte">${terr.map(([id, nom]) => `<button type="button" class="lt-btn lt-btn-verre" data-vol="${id}">${tr(nom)}</button>`).join("")}</div>
-      </div>
-    </div>
-  </section>
 </div>`;
 }
 
@@ -127,26 +115,41 @@ export function brancherAccueilLT(vue) {
       c.style.setProperty("--ry", `${(x - .5) * 12}deg`); c.style.setProperty("--rx", `${(.5 - y) * 10}deg`); c.style.setProperty("--mx", `${x * 100}%`); c.style.setProperty("--my", `${y * 100}%`); };
     c.onpointerleave = () => { ["--rx", "--ry"].forEach(p => c.style.setProperty(p, "0deg")); };
   });
-  const boite = racine.querySelector("[data-carte-accueil]"), panneau = racine.querySelector("[data-panneau-accueil]");
-  const montrer = id => {
-    const r = REGLES.OUTRE_MER.find(t => t.id === id);
-    const heure = new Date().toLocaleTimeString(document.documentElement.lang || "fr-FR", { timeZone: r?.fuseau || "Europe/Paris", hour: "2-digit", minute: "2-digit" });
-    panneau.hidden = false;
-    panneau.innerHTML = `<div class="lt-sur" style="${r?.premium ? "color:var(--lt-or)" : ""}">${tr(r?.nom || "Métropole")}</div>
-      <div class="lt-chiffre" style="font-size:28px;margin-top:6px">${heure}</div><div class="lt-petit">${tr("Heure locale")}</div>
-      <a class="lt-btn lt-btn-plein" style="margin-top:12px;min-height:44px" href="${r ? `#/outre-mer/${r.id}` : "#/reserver"}">${tr(r ? "Découvrir" : "Voir mon prix en 30 secondes")} ›</a>`;
+  brancherGlobe(racine);
+}
+
+/** Haut de page « globe » (refonte du 17/12/2026) : fiche du territoire avec les deux accès, globe 3D, barre fixe. */
+function brancherGlobe(racine) {
+  const fiche = racine.querySelector("[data-glb-fiche]"), boite = racine.querySelector("[data-glb-boite]"), barre = racine.querySelector("[data-glb-barre]");
+  const fermees = !!racine.querySelector(".glb-texte .lt-pastille");
+  let infos = null;
+  const montrer = async id => {
+    const om = REGLES.OUTRE_MER.find(t => t.id === id);
+    if (om && !infos) infos = await import("./outre-mer.js").catch(() => null);
+    const besoins = om ? (infos?.INFOS?.[id]?.besoins || []).map(k => tr(infos.BESOINS[k][0])) : ["Logements", "Locations saisonnières", "Vitres", "Textiles", "Véhicules", "Bureaux"].map(tr);
+    const heure = new Date().toLocaleTimeString(LOCALE, { timeZone: om?.fuseau || "Europe/Paris", hour: "2-digit", minute: "2-digit" });
+    const photo = om ? `${IMG}outre-mer/en-tete-${id}-480.webp` : `${IMG}espaces/client-particulier-640.webp`;
+    fiche.classList.toggle("prem", !!om?.premium);
+    fiche.innerHTML = `<div class="glb-photo" style="background-image:url('${photo}')"></div>
+      <div class="glb-corps"><div class="glb-nom"><b>${esc(tr(om?.nom || "Métropole"))}</b>${om?.premium ? `<span class="glb-prem">${tr("PREMIUM")}</span>` : ""}</div>
+        <p>${esc(besoins.join(" · "))}</p><small>${tr("Heure locale")} : ${heure}</small>
+        <div class="glb-choix">
+          <a class="glb-client" href="${om ? `#/outre-mer/${id}` : "#/reserver"}"><b>${tr("J'ai besoin d'un ménage")}</b><span>${tr("Espace client")}</span></a>
+          <a class="glb-cleaner" href="#/devenir-cleaneur"><b>${tr("Je suis Cleaner")}</b><span>${tr("Inscription gratuite")}</span></a></div>
+        ${fermees ? `<p class="glb-cadenas">${icone("cadenas")}<span>${tr("Inscriptions ouvertes : le calendrier se débloque à l'ouverture.")}</span></p>` : ""}</div>`;
   };
-  let carte = null;
-  const lancer = async () => {
-    const { carteTerritoires } = await import("./carte-3d.js");
-    carte = await carteTerritoires(boite, { premium: REGLES.OUTRE_MER.filter(t => t.premium).map(t => t.id), choix: montrer });
-    racine.querySelectorAll("[data-vol]").forEach(b => b.onclick = () => { carte.choisir(b.dataset.vol); montrer(b.dataset.vol); });
-  };
-  racine.querySelectorAll("[data-vol]").forEach(b => b.onclick = () => montrer(b.dataset.vol));
-  const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); lancer().catch(() => {}); } }, { rootMargin: "300px" });
-  io.observe(boite);
-  // La carte s'arrête quand on quitte la page
-  addEventListener("hashchange", () => { io.disconnect(); carte?.detruire?.(); }, { once: true });
+  montrer("metropole");
+  racine.querySelectorAll("[data-glb-repli-t]").forEach(b => b.onclick = () => montrer(b.dataset.glbRepliT));
+  // Barre fixe « Réserver / Devenir Cleaner » : visible dès que la fiche sort de l'écran
+  if (barre) { const io = new IntersectionObserver(([e]) => barre.classList.toggle("visible", !e.isIntersecting), { threshold: 0 }); io.observe(fiche);
+    addEventListener("hashchange", () => io.disconnect(), { once: true }); }
+  let globe = null;
+  import("./globe-accueil.js").then(async m => {
+    if (!m.globePossible() || !boite.isConnected) return;
+    boite.classList.add("glb-3d");
+    globe = await m.globeAccueil(boite, { surChoix: t => montrer(t.id) });
+  }).catch(() => boite.classList.remove("glb-3d"));
+  addEventListener("hashchange", () => globe?.detruire?.(), { once: true });
 }
 
 /* ---------------------------------------------------------------- Espace Particulier enrichi (nouveau design, 16/12/2026)
