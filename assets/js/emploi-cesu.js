@@ -349,7 +349,7 @@ async function ecranAccueil(vue, d) {
       <p class="czs-compte"><a href="#/emploi-cesu/compte">${tr("Mon compte et mon profil")} ›</a></p>`)}
     ${panneau("planning", P ? P.blocsSalarie(d, "planning") || "" : "")}
     ${panneau("offres", `${P ? P.blocsSalarie(d, "candidatures") : ""}<h2 class="czp-titre">${tr("Offres près de chez vous")}</h2>${listeOffres}`)}
-    ${panneau("salaires", `<h2 class="czp-titre">${tr("Mes salaires")}</h2>${blocSalaires(d)}${bandeauGratuit()}<h2 class="czp-titre">${tr("Mes droits")}</h2>${blocDroits()}`)}
+    ${panneau("salaires", `<h2 class="czp-titre">${tr("Mes relevés")}</h2>${blocSalaires(d, P)}${bandeauGratuit()}<h2 class="czp-titre">${tr("Mes droits")}</h2>${blocDroits()}`)}
   </div></section>`;
   traduire(vue);
   brancherSalaires(vue, d);
@@ -358,12 +358,8 @@ async function ecranAccueil(vue, d) {
   import("./emploi-tese.js").then(m => m.brancherChoixTese(vue)).catch(() => {});
 }
 
-function blocSalaires(d) {
-  const ETATS = { EN_COURS: "mois en cours", A_DECLARER: "en attente", DECLARE: "faite", EN_RETARD: "en retard" };
-  return `${(d.mois || []).length ? `<div class="cesu-tableau-boite"><table class="tableau-simple"><tr><th>${tr("Mois")}</th><th>${tr("Employeur")}</th><th>${tr("Heures à déclarer")}</th><th>${tr("Salaire net attendu")}</th><th>${tr("Déclaration de votre employeur")}</th></tr>
-    ${d.mois.map(m => `<tr><td>${moisAn(m.mois)}</td><td>${esc(m.employeur || "")}</td><td>${heures((m.minutes_effectuees || 0) + (m.minutes_dues || 0))}${m.minutes_dues ? ` <span class="petit">(${tr("dont")} ${heures(m.minutes_dues)} ${tr("dues non travaillées")})</span>` : ""}</td>
-      <td>${euros(m.net_total_c || 0)}</td><td>${m.statut === "DECLARE" && m.declare_le ? `${tr("faite le")} ${dateAn(m.declare_le)}` : tr(ETATS[m.statut] || m.statut)}</td></tr>`).join("")}</table></div>`
-    : `<p class="petit">${tr("Vos salaires s'afficheront ici, mois par mois, dès votre premier contrat.")}</p>`}
+function blocSalaires(d, P = null) {
+  return `${P?.relevesSalarie ? P.relevesSalarie(d) : ""}
     <p class="petit">${lienExt(R.CESU_URL.cesu, tr("Mon espace salarié Cesu (bulletins de salaire)"))}</p>
     <details class="carte cesu-non-recu"><summary>${tr("Je n'ai pas reçu mon salaire")}</summary>
       <p>${t("Votre employeur déclare vos heures au plus tard le {jourLimite} du mois suivant. Avec Cesu+, le salaire est versé au plus tard le {joursVersement}e jour ouvré après sa déclaration. Parlez-en d'abord avec votre employeur.")}</p>

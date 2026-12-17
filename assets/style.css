@@ -5539,7 +5539,7 @@ body .entete-pro.entete-societe.avec-logo .surtitre { color: #7CE3C1; }
 /* Mois : un relevé compact */
 .czm { padding: 18px 20px; border-radius: 16px; background: #fff; border: 1px solid var(--trait); margin-bottom: 12px; }
 .czm.a-faire { border-color: rgba(224,98,58,.35); box-shadow: inset 4px 0 0 #E0623A; }
-.czm header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.czm-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .czm h3 { margin: 0; font-size: 18px; font-weight: 700; } .czm h3::first-letter { text-transform: uppercase; } .czm h3 span { font-weight: 500; color: #4E6A6E; }
 .czm-chiffres { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 14px 0 0; border-top: 1px solid var(--trait); }
 .czm-chiffres div { padding: 12px 14px 4px 0; display: grid; gap: 2px; align-content: start; }
@@ -5592,3 +5592,24 @@ body.lt-site .cz-page .bouton.plein, .cz-page .bouton.plein { color: #fff; }
 .cz-page-nuit .cesu-apercu { color: #4A3500; }
 body.lt-site .cz-page-nuit input:not([type=checkbox]):not([type=radio]), body.lt-site .cz-page-nuit select, body.lt-site .cz-page-nuit textarea { background: #0A1820 !important; color: #EEF6F9 !important; border-color: rgba(166,185,195,.3) !important; }
 .cz-page-nuit .bouton:not(.plein):not(.secondaire), body.lt-site .cz-page-nuit .bouton:not(.plein):not(.secondaire) { background: transparent; color: #7FDDF2; border: 1px solid rgba(4,190,229,.5); box-shadow: none; }
+/* Relevés du salarié (17/12/2026) */
+.czr-liste { display: grid; gap: 14px; }
+.czr { padding: 18px 20px; border-radius: 18px; background: #0D1E28; border: 1px solid rgba(166,185,195,.16); }
+.czr-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.czr h3 { margin: 0; font-size: 19px; color: #fff; } .czr h3::first-letter { text-transform: uppercase; } .czr-tete p { margin: 2px 0 0; color: #A6B9C3; font-size: 14px; }
+.czr-etat { padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 800; background: rgba(4,190,229,.14); color: #7FDDF2; }
+.czr-etat.vert { background: rgba(26,217,52,.16); color: #7CF08B; } .czr-etat.or { background: rgba(245,196,81,.16); color: #F5C451; } .czr-etat.corail { background: rgba(250,140,102,.16); color: #FA8C66; }
+.czr-suivi { list-style: none; margin: 16px 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); position: relative; }
+.czr-suivi::before { content: ""; position: absolute; left: 8px; right: 8px; top: 7px; height: 2px; background: rgba(166,185,195,.2); }
+.czr-suivi li { position: relative; padding-top: 22px; font-size: 13px; color: #7F949E; display: grid; }
+.czr-suivi li::before { content: ""; position: absolute; top: 0; left: 0; width: 16px; height: 16px; border-radius: 50%; background: #06121A; border: 2px solid rgba(166,185,195,.4); }
+.czr-suivi li.fait { color: #EEF6F9; font-weight: 600; } .czr-suivi li.fait::before { background: #1AD934; border-color: #1AD934; box-shadow: 0 0 12px rgba(26,217,52,.6); }
+.czr-suivi small { font-weight: 400; color: #A6B9C3; font-size: 12px; }
+.czr-lignes { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.czr-lignes li { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: baseline; color: #D6E3E9; } .czr-lignes li span:first-child { text-transform: capitalize; }
+.czr-lignes i { border-bottom: 2px dotted rgba(166,185,195,.3); transform: translateY(-4px); }
+.czr-totaux { margin: 0 0 12px; padding-top: 12px; border-top: 2px dashed rgba(166,185,195,.25); display: grid; gap: 6px; }
+.czr-totaux div { display: flex; justify-content: space-between; } .czr-totaux dt { color: #A6B9C3; } .czr-totaux dd { margin: 0; font-weight: 800; font-size: 17px; color: #F5C451; }
+.czr-totaux div:first-child dd { color: #fff; }
+.czr-note { font-size: 12px; color: #7F949E; margin: 10px 0 0; }
+.czm-paye { margin: 12px 0 0; font-weight: 700; color: #0A9E6F; }

@@ -15,7 +15,7 @@ import { cesuPlancherNetC, cesuMois, cesuRecap, cesuTerritoireOk, CESU_TACHES, C
 import { cockpitEmployeur, blocDeclaration, blocCreditImpot, brancherOutilsEmployeur, compatibilite, blocCompatibilite,
   herosEmployeur, ongletsEspace, brancherOnglets, cockpitSalarie, blocPointage, lancerChrono, planningVivant, brancherPlanning, simulateurOffre } from "./emploi-cesu-outils.js";
 export const simulateur = (o, d) => simulateurOffre(o, d, REGLES);
-export { herosSalarie, ongletsEspace, brancherOnglets } from "./emploi-cesu-outils.js";
+export { herosSalarie, ongletsEspace, brancherOnglets, relevesSalarie } from "./emploi-cesu-outils.js";
 
 const rpc = async (nom, args = {}) => { const { data, error } = await supabase.rpc(nom, args); if (error) throw new Error(error.message); return data; };
 const JOURS = Object.fromEntries(CESU_JOURS), TACHES = Object.fromEntries(CESU_TACHES);
@@ -123,6 +123,7 @@ export function brancherSalarie(vue, d, recharger) {
     agir(b, () => rpc("cesu_signer_contrat", { p_contrat: b.dataset.signer, p_adresse_salarie: z.querySelector("[data-adresse]").value.trim() }), recharger);
   });
   vue.querySelectorAll("[data-refuser-contrat]").forEach(b => b.onclick = () => confirm(tr("Ne pas signer ce contrat ? L'employeur sera prévenu.")) && agir(b, () => rpc("cesu_refuser_contrat", { p_contrat: b.dataset.refuserContrat }), recharger));
+  vue.querySelectorAll("[data-recu]").forEach(b => b.onclick = () => confirm(tr("Confirmez-vous avoir reçu ce salaire ?")) && agir(b, () => rpc("cesu_marquer_paye", { p_contrat: b.dataset.recu, p_mois: b.dataset.mois }), recharger));
   vue.querySelectorAll("[data-pointer]").forEach(b => b.onclick = () => agir(b, () => rpc("cesu_pointer", { p_passage: b.dataset.pointer, p_moment: b.dataset.moment }), recharger));
   vue.querySelectorAll("[data-saisir]").forEach(b => b.onclick = () => agir(b, () => rpc("cesu_saisir_passage", { p_passage: b.dataset.saisir,
     p_minutes: Number(b.closest("[data-zone]").querySelector("[data-duree]").value), p_motif: "" }), recharger));
@@ -188,10 +189,10 @@ export async function pageEmployeurCesu(vue) {
 
 function blocMois(m) {
   const r = cesuRecap({ netC: m.salaire_net_c, minutesEffectuees: m.minutes_effectuees, minutesDues: m.minutes_dues }, R);
-  const etat = { EN_COURS: ["Mois en cours", ""], A_DECLARER: ["À déclarer", "or"], EN_RETARD: ["Déclaration en retard", "corail"], DECLARE: ["Déclaré", "vert"] }[m.statut] || [m.statut, ""];
+  const etat = m.paye_le ? ["Payé", "vert"] : ({ EN_COURS: ["Mois en cours", ""], A_DECLARER: ["À déclarer", "or"], EN_RETARD: ["Déclaration en retard", "corail"], DECLARE: ["Déclaré, en attente de paiement", "or"] }[m.statut] || [m.statut, ""]);
   const aFaire = m.statut === "A_DECLARER" || m.statut === "EN_RETARD";
   return `<article class="czm${aFaire ? " a-faire" : ""}" data-zone>
-    <header><h3>${moisAn(m.mois)}<span> · ${esc(m.salarie || "")}</span></h3>${pastille(etat[0], etat[1])}</header>
+    <div class="czm-tete"><h3>${moisAn(m.mois)}<span> · ${esc(m.salarie || "")}</span></h3>${pastille(etat[0], etat[1])}</div>
     <dl class="czm-chiffres">
       <div><dt>${tr("Heures")}</dt><dd>${heures(m.minutes_effectuees + m.minutes_dues)}</dd>${m.minutes_dues ? `<small>${tr("dont")} ${heures(m.minutes_dues)} ${tr("dues non travaillées")}</small>` : ""}</div>
       <div><dt>${tr("Salaire net à verser")}</dt><dd>${euros(m.net_total_c)}</dd></div>
@@ -199,6 +200,9 @@ function blocMois(m) {
       <div><dt>${tr("Après crédit d'impôt")}</dt><dd class="vert">${euros(m.cout_estime_c - Math.round(m.cout_estime_c / 2))}</dd></div>
     </dl>
     ${aFaire ? `${blocDeclaration(m)}<button class="bouton plein" data-declarer="${m.contrat_id}" data-mois="${m.mois}">${tr("J'ai déclaré ce mois")}</button>` : ""}
+    ${m.statut === "DECLARE" ? m.paye_le ? `<p class="czm-paye">${tr(m.paye_indique_par === "salarie" ? "Salaire payé : réception confirmée par votre salarié(e)." : "Salaire payé.")}</p>`
+      : `<p class="czm-note">${tr("Déclaré à l'Urssaf. Si vous payez par virement, versez le salaire puis indiquez-le ici ; avec Cesu+, l'Urssaf s'en charge.")}</p>
+        <button class="bouton plein" data-paye="${m.contrat_id}" data-mois="${m.mois}">${tr("J'ai payé le salaire")}</button>` : ""}
     <p class="czm-note">${tr("Estimation : les cotisations exactes sont calculées par l'Urssaf. Frais de service Cleaneroo :")} ${euros(m.frais_c || r.fraisC)}.</p>
     <p class="erreur" data-erreur hidden></p></article>`;
 }
@@ -352,6 +356,7 @@ function brancherEmployeur(vue, d, recharger) {
     const prevue = confirm(tr("S'agit-il d'une absence prévue au contrat ?\nOK : absence prévue (non payée). Annuler : vous annulez ce passage, il reste payé au salarié."));
     agir(b, () => rpc("cesu_annuler_passage", { p_passage: b.dataset.annuler, p_type: prevue ? "absence_prevue" : "employeur", p_motif: "" }), recharger);
   });
+  q("[data-paye]").forEach(b => b.onclick = () => confirm(tr("Confirmez-vous avoir versé ce salaire ?")) && agir(b, () => rpc("cesu_marquer_paye", { p_contrat: b.dataset.paye, p_mois: b.dataset.mois }), recharger));
   q("[data-declarer]").forEach(b => b.onclick = () => confirm(tr("Confirmez-vous avoir déclaré ce mois sur cesu.urssaf.fr ?")) && agir(b, () => rpc("cesu_declarer_mois", { p_contrat: b.dataset.declarer, p_mois: b.dataset.mois }), recharger));
   q("[data-finir]").forEach(b => b.onclick = () => {
     const date = prompt(tr("Date du dernier jour (AAAA-MM-JJ) :"), aujourdhui()); if (!date) return;

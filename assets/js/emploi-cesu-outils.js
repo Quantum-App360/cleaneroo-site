@@ -319,3 +319,31 @@ export function herosSalarie(d) {
     <div class="czs-droite">${duJour ? blocPointage(duJour, contrat(duJour.contrat_id)) : (d.contrats || []).some(c => c.statut === "EN_COURS") ? cockpitSalarie(d) : ""}</div>
   </header>`;
 }
+
+/** Relevés du salarié : un relevé par mois et par employeur, les heures qui arrivent au fil des passages, et le suivi
+ *  heures confirmées → déclaré à l'Urssaf → payé. « Payé » est indiqué par l'employeur ou confirmé par le salarié (Cleaneroo ne verse rien). */
+export function relevesSalarie(d) {
+  const mois = d.mois || [];
+  if (!mois.length) return `<p class="czp-vide">${tr("Vos relevés arriveront ici, mois par mois, dès votre premier passage.")}</p>`;
+  const etape = m => m.paye_le ? 3 : m.statut === "DECLARE" ? 2 : 1;
+  const libelle = m => m.paye_le ? ["Payé", "vert"] : m.statut === "DECLARE" ? ["Déclaré à l'Urssaf, en attente de paiement", "or"]
+    : m.statut === "EN_RETARD" ? ["Déclaration de l'employeur en retard", "corail"] : m.statut === "A_DECLARER" ? ["À déclarer par l'employeur", "bleu"] : ["Mois en cours", "bleu"];
+  const moisNomAn = x => new Date(x + "T12:00:00").toLocaleDateString(LOCALE || "fr-FR", { month: "long", year: "numeric" });
+  return `<div class="czr-liste">${mois.map(m => {
+    const [l, ton] = libelle(m), e = etape(m), lignes = m.passages || [];
+    return `<article class="czr" data-zone>
+      <div class="czr-tete"><div><h3>${moisNomAn(m.mois)}</h3><p>${esc(m.employeur || "")}</p></div><span class="czr-etat ${ton}">${tr(l)}</span></div>
+      <ol class="czr-suivi" aria-label="${tr("Suivi du paiement")}">
+        <li class="${e >= 1 ? "fait" : ""}">${tr("Heures confirmées")}</li>
+        <li class="${e >= 2 ? "fait" : ""}">${tr("Déclaré à l'Urssaf")}${m.declare_le ? `<small>${new Date(m.declare_le + "T12:00:00").toLocaleDateString(LOCALE || "fr-FR")}</small>` : ""}</li>
+        <li class="${e >= 3 ? "fait" : ""}">${tr("Payé")}${m.paye_le ? `<small>${new Date(m.paye_le + "T12:00:00").toLocaleDateString(LOCALE || "fr-FR")}</small>` : ""}</li>
+      </ol>
+      ${lignes.length ? `<ul class="czr-lignes">${lignes.map(v => `<li><span>${jourCourt(v.date)}</span><i></i><span>${v.statut === "ANNULE_DU" ? `${tr("annulé, dû")} · ` : v.statut === "FERIE" ? `${tr("férié")} · ` : v.statut === "A_CONFIRMER" ? `${tr("à confirmer")} · ` : ""}${heures(v.minutes || 0)}</span></li>`).join("")}</ul>` : ""}
+      <dl class="czr-totaux"><div><dt>${tr("Heures")}</dt><dd>${heures((m.minutes_effectuees || 0) + (m.minutes_dues || 0))}</dd></div>
+        <div><dt>${tr("Salaire net attendu")}</dt><dd>${euros(m.net_total_c || 0)}</dd></div></dl>
+      ${m.statut === "DECLARE" && !m.paye_le ? `<button class="bouton plein" data-recu="${m.contrat_id}" data-mois="${m.mois}">${tr("J'ai reçu mon salaire")}</button>` : ""}
+      ${m.paye_le && m.paye_indique_par === "employeur" ? `<p class="czr-note">${tr("Versement indiqué par votre employeur.")}</p>` : ""}
+      <p class="erreur" data-erreur hidden></p></article>`;
+  }).join("")}</div>
+  <p class="czr-note">${tr("Votre salaire est versé par votre employeur (virement, Cesu ou Cesu+) ; Cleaneroo ne verse aucun salaire. Votre bulletin de salaire officiel est disponible dans votre espace salarié Cesu de l'Urssaf.")}</p>`;
+}
