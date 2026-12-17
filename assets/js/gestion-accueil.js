@@ -42,8 +42,8 @@ function blocInterrupteurs(i) {
     ${carte("Emploi CESU (particuliers)", ouvertCesu, ETATS_CESU[i.cesu_etat] || i.cesu_etat,
       ouvertCesu ? `${i.cesu_inscrits} salarié(s) inscrit(s)` : `${nm ? `${nm} point${nm > 1 ? "s" : ""} « Avant d'activer » à cocher` : "Liste « Avant d'activer » complète"} · ${i.cesu_inscrits} inscrit(s), ${i.cesu_a_verifier} à vérifier`,
       ouvertCesu ? "Régler" : nm ? "Voir ce qui manque" : "Activer pour le public")}
-    ${carte("Emploi TESE (professionnels)", i.tese_ouvert, i.tese_ouvert ? "Ouvert" : "Fermé",
-      `${i.tese_salaries} salarié(s) d'accord · ${i.tese_pros} pro(s) intéressé(s)`, i.tese_ouvert ? "Régler" : "Ouvrir le TESE")}
+    ${carte("Emploi TESE (professionnels)", i.tese_ouvert, i.tese_ouvert ? "Embauche ouverte" : "Inscriptions ouvertes · embauche pas encore ouverte",
+      `${i.tese_salaries} salarié(s) d'accord · ${i.tese_pros} pro(s) intéressé(s)`, i.tese_ouvert ? "Régler" : "Voir")}
   </section>`;
 }
 
