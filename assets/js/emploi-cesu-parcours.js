@@ -181,6 +181,7 @@ export async function pageEmployeurCesu(vue) {
   const offres = d?.offres || [], contrats = d?.contrats || [], passages = d?.passages || [], mois = d?.mois || [];
   const contratDe = id => contrats.find(c => c.id === id);
   mois.forEach(m => { m.dispositif = contratDe(m.contrat_id)?.dispositif || "CESU"; });
+  contrats.forEach(c => { c.code_postal = offres.find(o => o.id === c.offre_id)?.code_postal || ""; });
   const moisCesu = mois.filter(m => !estTese(m)), contratsCesu = contrats.filter(c => !estTese(c));
   const peutCesu = d?.cesu !== false && ouvertCesu, peutTese = !!(d?.tese ?? ouvertTese);
   const formulaires = peutCesu && peutTese ? `<div class="czo-choix" role="radiogroup" aria-label="${esc(tr("Vous employez en tant que"))}">
@@ -264,7 +265,7 @@ function blocContratEmployeur(c) {
     ${c.fin_essai && c.statut === "EN_COURS" ? `<p class="petit">${tr("Fin de la période d'essai :")} ${dateJour(c.fin_essai)}</p>` : ""}
     <details><summary>${tr("Lire le contrat")}</summary><pre class="cesu-texte-contrat">${esc(c.texte_fige || "")}</pre></details>
     ${c.statut === "A_PAYER" ? `<p class="petit">${tr("Le contrat part au salarié dès le paiement des frais de mise en relation, par carte sur la page sécurisée Stripe. Votre carte est gardée par Stripe pour les frais de service mensuels.")}</p>
-      <button class="bouton plein" data-payer-frais="${c.id}">${tr("Payer les frais et envoyer le contrat")} (${estTese(c) ? fraisMerTexte() : euros(R.CESU_FRAIS_MER_C)})</button>` : ""}
+      <button class="bouton plein" data-payer-frais="${c.id}">${tr("Payer les frais et envoyer le contrat")} (${estTese(c) ? fraisMerTexte(c.code_postal) : euros(R.CESU_FRAIS_MER_C)})</button>` : ""}
     ${c.statut === "EN_COURS" && estTese(c) && c.signe_salarie_le && new Date(c.date_debut) > new Date() ? `<p class="petit">${tr("Avant le premier jour : faites la déclaration préalable à l'embauche dans votre espace TESE (letese.urssaf.fr).")}</p>` : ""}
     ${c.statut === "EN_COURS" ? `<div class="cesu-boutons"><button class="lien-bouton" data-recommander="${c.id}">${tr("Écrire une recommandation")}</button>
       <button class="lien-bouton" data-ouvrir-fin>${tr("Mettre fin au contrat")}</button></div><div data-boite-fin hidden>${estTese(c) ? finTese(c) : guideFin(c, "employeur", R)}</div>` : ""}
@@ -296,7 +297,7 @@ function blocCandidat(k, o) {
     ${k.statut === "ENTRETIEN_PROPOSE" ? `<p class="petit">${tr("Créneaux proposés :")} ${(k.entretien_creneaux || []).map(dateHeure).join(" · ")}</p>` : ""}
     ${k.statut === "ENTRETIEN_CONFIRME" || k.statut === "CONTRAT_PROPOSE" ? `<p>${tr("Entretien :")} <b>${dateHeure(k.entretien_retenu)}</b>${k.telephone ? ` · ${esc(k.telephone)}` : ""}</p>` : ""}
     ${!fini ? `<div class="cesu-boutons">
-      ${k.statut === "ENVOYEE" || k.statut === "ENTRETIEN_PROPOSE" ? `<button class="bouton" data-entretien="${k.id}" data-tese="${estTese(o) ? 1 : ""}">${tr("Proposer un entretien")}</button>` : ""}
+      ${k.statut === "ENVOYEE" || k.statut === "ENTRETIEN_PROPOSE" ? `<button class="bouton" data-entretien="${k.id}" data-tese="${estTese(o) ? 1 : ""}" data-cp="${esc(o.code_postal)}">${tr("Proposer un entretien")}</button>` : ""}
       ${k.statut === "ENTRETIEN_CONFIRME" ? `<button class="bouton plein" data-mineur="${k.mineur ? 1 : ""}" data-contrat="${k.id}" data-offre-id="${o.id}" data-salaire="${k.salaire_demande_c}" data-minutes="${o.minutes_semaine}" data-ville="${esc(o.code_postal + " " + o.ville)}">${tr("Proposer le contrat")}</button>` : ""}
       ${k.statut !== "CONTRAT_PROPOSE" ? `<button class="lien-bouton" data-refuser="${k.id}">${tr("Ne pas retenir")}</button>` : `<span class="petit">${tr("En attente de la signature du salarié.")}</span>`}</div>` : ""}
     <div data-form></div><p class="erreur" data-erreur hidden></p></div>`;
@@ -368,7 +369,7 @@ function brancherEmployeur(vue, d, recharger) {
       ${[0, 1, 2].map(() => `<input type="datetime-local" data-cr>`).join("")}
       <label class="champ"><span>${tr("Entretien")}</span><select data-mode><option value="domicile">${tr(b.dataset.tese ? "sur place, dans l'établissement" : "à mon domicile")}</option><option value="telephone">${tr("par téléphone")}</option></select></label>
       <label class="champ"><span data-lieu-libelle>${tr(b.dataset.tese ? "Adresse de l'établissement (montrée seulement après confirmation)" : "Adresse du domicile (montrée seulement après confirmation)")}</span><input data-lieu maxlength="300"></label>
-      <p class="petit muet">${tr("L'entretien est gratuit. Les frais de mise en relation")} (${b.dataset.tese ? fraisMerTexte() : euros(R.CESU_FRAIS_MER_C)}) ${tr("se paient seulement si vous signez le contrat.")}</p>
+      <p class="petit muet">${tr("L'entretien est gratuit. Les frais de mise en relation")} (${b.dataset.tese ? fraisMerTexte(b.dataset.cp) : euros(R.CESU_FRAIS_MER_C)}) ${tr("se paient seulement si vous signez le contrat.")}</p>
       <button class="bouton plein" data-envoyer-entretien>${tr("Envoyer la proposition")}</button></div>`;
     traduire(boite);
     boite.querySelector("[data-mode]").onchange = e => { boite.querySelector("[data-lieu-libelle]").textContent = tr(e.target.value === "telephone"

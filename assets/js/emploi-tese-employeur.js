@@ -7,6 +7,7 @@ import { REGLES, euros } from "./regles.js";
 import { tr, LOCALE } from "./langue.js";
 import { esc } from "./commun.js";
 import { CESU_TACHES, CESU_JOURS, CESU_MOMENTS } from "./cesu.js";
+import { tvaFrais } from "./territoires.js";
 
 export const CONVENTIONS = [["HCR", "Hôtels, cafés, restaurants (IDCC 1979)"], ["HPA", "Hôtellerie de plein air (IDCC 1631)"],
   ["IMMOBILIER", "Immobilier (IDCC 1527)"], ["AUTRE", "Une autre convention"]];
@@ -22,9 +23,13 @@ export const MESSAGES_TESE = {
 const heures = min => { const h = Math.floor(min / 60), m = Math.round(min % 60); return m ? `${h} h ${String(m).padStart(2, "0")}` : `${h} h`; };
 const aujourdhui = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
 const dateCourte = d => new Date(d + "T12:00:00").toLocaleDateString(LOCALE || "fr-FR", { day: "numeric", month: "long", year: "numeric" });
-const ttc = ht => Math.round(ht * (1000 + REGLES.TVA_METROPOLE_PM) / 1000);
-export const fraisMerTexte = (ht = REGLES.TESE_FRAIS_MER_HT_C) => `${euros(ht)} ${tr("HT")} (${euros(ttc(ht))} ${tr("TTC")})`;
-export const fraisHeureTexte = (ht = REGLES.TESE_FRAIS_SERVICE_HEURE_HT_C) => `${euros(ht)} ${tr("HT")} (${euros(ttc(ht))} ${tr("TTC")})`;
+// TVA des frais selon le lieu de travail (17/12/2026) : 20 % en métropole, 8,5 % Guadeloupe, Martinique, Réunion, aucune en Guyane,
+// à Mayotte, Saint-Barthélemy et Saint-Martin (REGLES.OUTRE_MER). Le prix TESE est fixé hors taxes.
+const tvaPm = cp => (/^\d{5}$/.test(cp || "") ? tvaFrais(cp).pm : REGLES.TVA_METROPOLE_PM);
+const ttc = (ht, cp) => Math.round(ht * (1000 + tvaPm(cp)) / 1000);
+const avecTva = (ht, cp) => tvaPm(cp) ? `${euros(ht)} ${tr("HT")} (${euros(ttc(ht, cp))} ${tr("TTC")})` : `${euros(ht)} (${tr("pas de TVA dans ce territoire")})`;
+export const fraisMerTexte = (cp = "") => avecTva(REGLES.TESE_FRAIS_MER_HT_C, cp);
+export const fraisHeureTexte = (cp = "") => avecTva(REGLES.TESE_FRAIS_SERVICE_HEURE_HT_C, cp);
 export const conventionTexte = o => o.convention === "AUTRE" ? (o.convention_autre || tr("Autre convention")) : tr((CONVENTIONS.find(x => x[0] === o.convention) || [, ""])[1]);
 export const estTese = x => x?.dispositif === "TESE";
 /** « CDD saisonnier jusqu'au 30 septembre 2027 » ou « CDI à temps partiel ». */
@@ -74,7 +79,7 @@ export function brancherOffreTese(vue, { agir, rpc, recharger, chercherAdresse, 
       <div><span class="petit">${tr("Mise en relation, à la signature")}</span><b>${euros(REGLES.TESE_FRAIS_MER_HT_C)} ${tr("HT")}</b></div>
       <div><span class="petit">${tr("Frais de service par semaine")}</span><b>${euros(fraisSemaine)} ${tr("HT")}</b></div>
       ${semaines ? `<div><span class="petit">${tr("Frais Cleaneroo sur la saison")} (${semaines} ${tr("sem.")})</span><b>${euros(REGLES.TESE_FRAIS_MER_HT_C + fraisSemaine * semaines)} ${tr("HT")}</b></div>` : ""}</div>
-      <p class="petit muet">${tr("Les cotisations patronales s'ajoutent au salaire brut ; elles sont calculées par l'Urssaf avec le TESE et dépendent de votre établissement. Cleaneroo ne les estime pas. TVA de 20 % en sus sur les frais Cleaneroo.")}</p>`;
+      <p class="petit muet">${tr("Les cotisations patronales s'ajoutent au salaire brut ; elles sont calculées par l'Urssaf avec le TESE et dépendent de votre établissement. Cleaneroo ne les estime pas.")} ${tvaPm(f.cp.value) ? `${tr("TVA en sus sur les frais Cleaneroo :")} ${(tvaPm(f.cp.value) / 10).toLocaleString(LOCALE || "fr-FR")} %.` : tr("Pas de TVA sur les frais Cleaneroo dans ce territoire.")}</p>`;
     if (traduire) traduire(f.querySelector("[data-estimation-tese]"));
   };
   f.oninput = maj; f.onchange = maj; maj();
@@ -122,7 +127,7 @@ export function formContratTese(o, k, ligne) {
     <p class="petit muet" data-essai-max></p>
     <label class="champ"><span>${tr("Absences prévues (facultatif)")}</span><input data-abs maxlength="300"></label>
     <p class="petit muet">${tr("Le contrat est rédigé à partir de ces informations ; vous le signez en l'envoyant. Le modèle doit encore être validé par notre avocate avant l'ouverture au public. Vous restez responsable de la déclaration préalable à l'embauche, des déclarations TESE et du respect de votre convention collective.")}</p>
-    <p class="petit">${tr("Frais de mise en relation pour ce Cleaner, payés en envoyant le contrat :")} ${fraisMerTexte()}. ${tr("Ensuite, frais de service :")} ${fraisHeureTexte()} ${tr("par heure confirmée, prélevés chaque mois avec une facture.")}</p>
+    <p class="petit">${tr("Frais de mise en relation pour ce Cleaner, payés en envoyant le contrat :")} ${fraisMerTexte(o.code_postal)}. ${tr("Ensuite, frais de service :")} ${fraisHeureTexte(o.code_postal)} ${tr("par heure confirmée, prélevés chaque mois avec une facture.")}</p>
     <button class="bouton plein" data-envoyer-contrat-tese>${tr("Signer et envoyer le contrat")}</button></div>`;
 }
 
@@ -152,7 +157,7 @@ export function blocMoisTese(m, { moisAn, pastille, blocDeclaration }) {
       <div><dt>${tr("Heures")}</dt><dd>${heures(m.minutes_effectuees + m.minutes_dues)}</dd>${m.minutes_dues ? `<small>${tr("dont")} ${heures(m.minutes_dues)} ${tr("dues non travaillées")}</small>` : ""}</div>
       <div><dt>${tr("Salaire brut du mois")}</dt><dd>${euros(m.net_total_c)}</dd></div>
       <div><dt>${tr("Taux horaire brut")}</dt><dd>${euros(m.salaire_net_c)}</dd></div>
-      <div><dt>${tr("Frais de service Cleaneroo")}</dt><dd>${euros(m.frais_c || 0)} ${tr("TTC")}</dd></div>
+      <div><dt>${tr("Frais de service Cleaneroo")}</dt><dd>${euros(m.frais_c || 0)}</dd></div>
     </dl>
     ${aFaire ? `<p class="czm-note">${tr("À déclarer dans votre espace TESE (letese.urssaf.fr) : les heures du mois et le salaire brut. L'Urssaf calcule les cotisations et établit le bulletin.")}</p>
       ${blocDeclaration ? blocDeclaration({ ...m, cout_estime_c: 0 }) : ""}

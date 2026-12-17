@@ -479,3 +479,61 @@ begin
     execute d;
   end if;
 end $$;
+
+-- 16. TVA des frais Cleaneroo selon le territoire du lieu de travail (17/12/2026, demande de Michael) : même règle que
+-- REGLES.OUTRE_MER du site : 20 % en métropole ; 8,5 % en Guadeloupe, Martinique, La Réunion ; pas de TVA en Guyane, à Mayotte,
+-- à Saint-Barthélemy et à Saint-Martin (taxes locales à confirmer par l'expert-comptable). Prix inchangés : CESU fixé TTC
+-- (seule la part de TVA change sur la facture), TESE fixé HT (le TTC suit la TVA du territoire).
+create or replace function public.emploi_tva_pm(p_cp text) returns integer language sql immutable set search_path = '' as $$
+  select case when p_cp in ('97150', '97133') then 0
+    when left(coalesce(p_cp, ''), 3) in ('971', '972', '974') then 85
+    when left(coalesce(p_cp, ''), 3) in ('973', '976') then 0
+    else 200 end;
+$$;
+grant execute on function public.emploi_tva_pm(text) to anon, authenticated;
+
+create or replace function public.emploi_ttc_cp(p_ht integer, p_cp text) returns integer language sql stable security definer set search_path = '' as $$
+  select round(p_ht * (1000 + public.emploi_tva_pm(p_cp)) / 1000.0)::integer;
+$$;
+revoke all on function public.emploi_ttc_cp(integer, text) from public, anon;
+
+create or replace function public.emploi_frais_contrat(p_contrat uuid) returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('dispositif', c.dispositif,
+    'montant_c', case when c.dispositif = 'TESE' then public.emploi_ttc_cp(r.tese_frais_mer_ht_c, o.code_postal) else r.frais_mer_c end)
+  from public.cesu_contrats c join public.cesu_offres o on o.id = c.offre_id, public.cesu_reglages r where c.id = p_contrat and r.id = 1;
+$$;
+revoke all on function public.emploi_frais_contrat(uuid) from public, anon, authenticated;
+
+do $$
+declare d text;
+begin
+  select pg_get_functiondef('public.cesu_calculer_mois(uuid,date)'::regprocedure) into d;
+  d := replace(d, 'public.emploi_ttc_c(r.tese_frais_heure_ht_c) * eff', 'public.emploi_ttc_cp(r.tese_frais_heure_ht_c, cp) * eff');
+  execute d;
+end $$;
+
+create or replace function public.emploi_facturer(p_paiement uuid, p_libelle text) returns uuid language plpgsql security definer set search_path = '' as $$
+declare pa public.emploi_paiements; info jsonb; pm integer; ht integer; e jsonb; dest jsonb; f uuid; p public.profils; cp text; mention text;
+begin
+  select * into pa from public.emploi_paiements where id = p_paiement;
+  if pa.facture_id is not null then return pa.facture_id; end if;
+  select jsonb_object_agg(cle, valeur) into info from public.infos_cleaneroo;
+  select o.code_postal into cp from public.cesu_contrats c join public.cesu_offres o on o.id = c.offre_id
+    where c.id = coalesce(pa.contrat_id, (select m.contrat_id from public.cesu_mois m where m.id = pa.mois_id));
+  pm := public.emploi_tva_pm(cp);
+  ht := round(pa.montant_c * 1000.0 / (1000 + pm));
+  mention := case when pm = 0 then ' TVA non applicable dans ce territoire (Guyane, Mayotte, Saint-Barthélemy, Saint-Martin).' else '' end;
+  e := jsonb_build_object('nom', info->>'raison_sociale', 'siret', info->>'siret', 'adresse', info->>'adresse', 'tva_intracom', info->>'tva_intracom', 'email', info->>'email');
+  select * into p from public.profils where id = pa.employeur_id;
+  dest := jsonb_build_object('nom', trim(coalesce(nullif(p.raison_sociale, ''), coalesce(p.prenom, '') || ' ' || coalesce(p.nom, ''))), 'adresse', coalesce(p.adresse, ''));
+  insert into public.factures (numero, type, reference, emetteur, destinataire, client_id, espace, lignes, total_ht_c, tva_c, total_ttc_c, description, details)
+  values (public.prochain_numero('CLN-' || to_char(now() at time zone 'Europe/Paris', 'YYYY')), 'frais', 'EMPLOI-' || upper(substr(replace(pa.id::text, '-', ''), 1, 8)),
+    e, dest, pa.employeur_id, 'personnel',
+    jsonb_build_array(jsonb_build_object('libelle', p_libelle, 'quantite', 1, 'prix_ht_c', ht, 'tva_pct', pm / 10.0)),
+    ht, pa.montant_c - ht, pa.montant_c,
+    'Frais de service Cleaneroo (mise en relation pour un emploi). Le salaire est versé directement par l''employeur ; Cleaneroo n''est pas l''employeur.' || mention,
+    jsonb_build_object('emploi_paiement', pa.id, 'dispositif', pa.dispositif, 'objet', pa.objet, 'code_postal', cp, 'tva_pm', pm))
+  returning id into f;
+  update public.emploi_paiements set facture_id = f, maj_le = now() where id = pa.id;
+  return f;
+end $$;
