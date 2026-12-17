@@ -411,7 +411,7 @@ export const REGLES = {
   CESU_SEMAINES_PLANIFIEES: 8,
   // Frais Cleaneroo, payés par le particulier, TTC. HYPOTHÈSES à confirmer par Vincent.
   CESU_FRAIS_MER_C: 4900,                // mise en relation, une fois par offre
-  CESU_FRAIS_MER_MOMENT: "entretien",    // "entretien" ou "contrat"
+  CESU_FRAIS_MER_MOMENT: "contrat",      // payés à la signature du contrat (décision de Michael, 17/12/2026)
   CESU_FRAIS_SERVICE_HEURE_C: 200,       // par heure confirmée
   CESU_FRAIS_ELIGIBLES_CREDIT: false,
   // TESE (Titre emploi service entreprise, Urssaf) : un professionnel (hôtel, camping, conciergerie) emploie le Cleaner

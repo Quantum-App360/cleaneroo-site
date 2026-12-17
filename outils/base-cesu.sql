@@ -35,7 +35,7 @@ create table if not exists public.cesu_reglages (
   saisie_tardive_j smallint not null default 7,
   semaines_planifiees smallint not null default 8,
   frais_mer_c integer not null default 4900 check (frais_mer_c >= 0),
-  frais_mer_moment text not null default 'entretien' check (frais_mer_moment in ('entretien', 'contrat')),
+  frais_mer_moment text not null default 'contrat' check (frais_mer_moment in ('entretien', 'contrat')),
   frais_service_heure_c integer not null default 200 check (frais_service_heure_c >= 0),
   frais_eligibles_credit boolean not null default false,
   ponctuel boolean not null default false,

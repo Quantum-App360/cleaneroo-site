@@ -45,7 +45,7 @@ async function agir(bouton, appel, apres) {
     const r = await appel();
     const code = typeof r === "string" ? r : r?.erreur || (r?.ok ? "ok" : "ok");
     if (code !== "ok") throw new Error(code);
-    await apres();
+    await apres(r);
   } catch (x) {
     bouton.disabled = false;
     if (err) { err.hidden = false; err.textContent = message(x.message); } else alert(message(x.message));
@@ -138,6 +138,18 @@ export function brancherSalarie(vue, d, recharger) {
 /* ====================================================================== employeur */
 
 let R = REGLES;
+/** Frais de mise en relation (paiement à la signature du contrat, 17/12/2026) : page de paiement sécurisée Stripe. */
+async function payerFrais(contrat) {
+  const { data, error } = await supabase.functions.invoke("paiement-emploi", { body: { action: "creer", contrat } });
+  if (error || !data?.url) throw new Error(data?.erreur || "service");
+  location.href = data.url;
+}
+async function retourPaiement() {
+  const s = new URLSearchParams(location.search).get("paiement_emploi");
+  if (!s) return;
+  await supabase.functions.invoke("paiement-emploi", { body: { action: "verifier", session: s } }).catch(() => null);
+  history.replaceState(null, "", location.pathname + location.hash);
+}
 export async function pageEmployeurCesu(vue) {
   const ici = location.hash;
   const s = await session().catch(() => null);
@@ -147,6 +159,7 @@ export async function pageEmployeurCesu(vue) {
   const ouvert = await rpc("cesu_ouvert").catch(() => false);
   if (!ouvert) { vue.innerHTML = `<section class="bloc"><div class="etroit"><h1>${tr("Employer un(e) salarié(e) à domicile")}</h1><div class="trait-corail"></div>
     <p>${tr("Bientôt : vous pourrez trouver ici un(e) salarié(e) pour l'entretien régulier de votre domicile, déclaré(e) avec le Cesu.")}</p></div></section>`; traduire(vue); return; }
+  await retourPaiement();
   await rpc("cesu_rafraichir").catch(() => {});
   const [d, p] = await Promise.all([rpc("cesu_espace_employeur"), rpc("cesu_parametres").catch(() => null)]);
   if (location.hash !== ici) return;
@@ -209,12 +222,14 @@ function blocMois(m) {
 }
 
 function blocContratEmployeur(c) {
-  const st = { A_SIGNER: ["En attente de signature", "or"], EN_COURS: ["En cours", "vert"], SUIVI_ARRETE: ["Suivi arrêté", "doux"], TERMINE: ["Terminé", "doux"] }[c.statut] || [c.statut, ""];
+  const st = { A_PAYER: ["En attente du paiement des frais", "corail"], A_SIGNER: ["En attente de signature", "or"], EN_COURS: ["En cours", "vert"], SUIVI_ARRETE: ["Suivi arrêté", "doux"], TERMINE: ["Terminé", "doux"] }[c.statut] || [c.statut, ""];
   return `<div class="carte" data-zone><b>${esc(c.salarie || "")}</b> ${pastille(st[0], st[1])}
     <p>${heures(c.minutes_semaine)} ${tr(c.rythme === "quinzaine" ? "une semaine sur deux" : "par semaine")} · ${euros(c.salaire_net_c)} ${tr("net par heure")} · ${tr("depuis le")} ${dateJour(c.date_debut)}
       ${c.date_fin ? ` · ${tr("fin le")} ${dateJour(c.date_fin)}` : ""}${c.telephone && c.statut === "EN_COURS" ? ` · ${esc(c.telephone)}` : ""}</p>
     ${c.fin_essai && c.statut === "EN_COURS" ? `<p class="petit">${tr("Fin de la période d'essai :")} ${dateJour(c.fin_essai)}</p>` : ""}
     <details><summary>${tr("Lire le contrat")}</summary><pre class="cesu-texte-contrat">${esc(c.texte_fige || "")}</pre></details>
+    ${c.statut === "A_PAYER" ? `<p class="petit">${tr("Le contrat part au salarié dès le paiement des frais de mise en relation, par carte sur la page sécurisée Stripe. Votre carte est gardée par Stripe pour les frais de service mensuels.")}</p>
+      <button class="bouton plein" data-payer-frais="${c.id}">${tr("Payer les frais et envoyer le contrat")} (${euros(R.CESU_FRAIS_MER_C)})</button>` : ""}
     ${c.statut === "EN_COURS" ? `<div class="cesu-boutons"><button class="lien-bouton" data-recommander="${c.id}">${tr("Écrire une recommandation")}</button>
       <button class="lien-bouton" data-ouvrir-fin>${tr("Mettre fin au contrat")}</button></div><div data-boite-fin hidden>${guideFin(c, "employeur", R)}</div>` : ""}
     <p class="erreur" data-erreur hidden></p></div>`;
@@ -285,7 +300,7 @@ function brancherEmployeur(vue, d, recharger) {
         <div><span class="petit">${tr("Coût avec cotisations")}</span><b>${euros(m.coutC)}</b></div>
         <div><span class="petit">${tr("Après crédit d'impôt de 50 %")}</span><b>${euros(m.apresCreditC)}</b></div>
         <div><span class="petit">${tr("Frais de service Cleaneroo")}</span><b>${euros(m.fraisC)}</b></div></div>
-        <p class="petit muet">${tr("Frais de mise en relation :")} ${euros(R.CESU_FRAIS_MER_C)} ${tr("une fois, à l'entretien. Estimation ; les cotisations exactes sont calculées par l'Urssaf.")}</p>`;
+        <p class="petit muet">${tr("Frais de mise en relation :")} ${euros(R.CESU_FRAIS_MER_C)} ${tr("une fois, à la signature du contrat. Estimation ; les cotisations exactes sont calculées par l'Urssaf.")}</p>`;
       traduire(f.querySelector("[data-estimation]"));
     };
     f.oninput = estimer; estimer();
@@ -315,7 +330,7 @@ function brancherEmployeur(vue, d, recharger) {
       ${[0, 1, 2].map(() => `<input type="datetime-local" data-cr>`).join("")}
       <label class="champ"><span>${tr("Entretien")}</span><select data-mode><option value="domicile">${tr("à mon domicile")}</option><option value="telephone">${tr("par téléphone")}</option></select></label>
       <label class="champ"><span data-lieu-libelle>${tr("Adresse du domicile (montrée seulement après confirmation)")}</span><input data-lieu maxlength="300"></label>
-      <p class="petit muet">${tr("Frais de mise en relation :")} ${euros(R.CESU_FRAIS_MER_C)}${tr(", une seule fois pour cette offre.")}</p>
+      <p class="petit muet">${tr("L'entretien est gratuit. Les frais de mise en relation")} (${euros(R.CESU_FRAIS_MER_C)}) ${tr("se paient seulement si vous signez le contrat.")}</p>
       <button class="bouton plein" data-envoyer-entretien>${tr("Envoyer la proposition")}</button></div>`;
     traduire(boite);
     boite.querySelector("[data-mode]").onchange = e => { boite.querySelector("[data-lieu-libelle]").textContent = tr(e.target.value === "telephone"
@@ -338,6 +353,7 @@ function brancherEmployeur(vue, d, recharger) {
       <label class="champ"><span>${tr("Absences prévues (vacances, par exemple ; facultatif)")}</span><input data-abs maxlength="300"></label>
       ${b.dataset.mineur ? `<p class="petit">${tr("Salarié(e) de 16 ou 17 ans : horaires entre 6 h et 22 h, 8 h par jour au plus. En tant qu'employeur, vous êtes responsable du respect des règles applicables aux jeunes travailleurs.")}</p>` : ""}
       <p class="petit muet">${tr("Le contrat est rédigé à partir de ces informations ; vous le signez en l'envoyant. Le modèle doit encore être validé par notre avocate avant l'ouverture au public.")}</p>
+      <p class="petit">${tr("Frais de mise en relation, payés en envoyant le contrat :")} ${euros(R.CESU_FRAIS_MER_C)}. ${tr("Ensuite, frais de service :")} ${euros(R.CESU_FRAIS_SERVICE_HEURE_C)} ${tr("par heure confirmée, prélevés chaque mois avec une facture.")}</p>
       <button class="bouton plein" data-envoyer-contrat>${tr("Signer et envoyer le contrat")}</button></div>`;
     traduire(boite);
     boite.querySelector("[data-plus-jour]").onclick = () => { boite.querySelector("[data-jours]").insertAdjacentHTML("beforeend", ligne()); traduire(boite); };
@@ -345,8 +361,9 @@ function brancherEmployeur(vue, d, recharger) {
       adresse_travail: boite.querySelector("[data-adr]").value.trim(), date_debut: boite.querySelector("[data-debut]").value || null,
       jours: [...boite.querySelectorAll(".cesu-jour-ligne")].map(l => ({ jour: l.querySelector("[data-j]").value, debut: l.querySelector("[data-h]").value || "09:00", minutes: Number(l.querySelector("[data-m]").value) })),
       salaire_net_c: Math.round(Number(boite.querySelector("[data-sal]").value) * 100), essai_mois: boite.querySelector("[data-essai]").checked ? 1 : 0,
-      absences_prevues: boite.querySelector("[data-abs]").value.trim() } }), recharger);
+      absences_prevues: boite.querySelector("[data-abs]").value.trim() } }), r => r?.a_payer ? payerFrais(r.id) : recharger());
   });
+  q("[data-payer-frais]").forEach(b => b.onclick = () => agir(b, async () => { await payerFrais(b.dataset.payerFrais); return "ok"; }, () => {}));
   q("[data-confirmer]").forEach(b => b.onclick = () => agir(b, () => rpc("cesu_confirmer_passage", { p_passage: b.dataset.confirmer, p_accord: true }), recharger));
   q("[data-corriger]").forEach(b => b.onclick = () => {
     const min = prompt(tr("Durée réelle, en minutes :"), b.dataset.min); if (min === null) return;
