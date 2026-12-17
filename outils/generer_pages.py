@@ -8,7 +8,7 @@
 #   - les traductions des textes locaux des villes dans assets/js/traductions.js (bloc <villes-textes>).
 import io, json, os, re, html
 
-VERSION = "2026121718"
+VERSION = "2026121719"
 DATE_PLAN = "2026-11-06"        # date des pages dans sitemap.xml
 SITE = "https://cleaneroo.fr"
 
@@ -121,9 +121,9 @@ def gabarit(chemin, titre, description, corps, attrs="", indexer=True, og_type="
   <meta property="og:type" content="{og_type}">
   <meta property="og:locale" content="fr_FR">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="/favicon.png?v=3">
+  <link rel="icon" href="/favicon.png?v=4">
   <link rel="apple-touch-icon" href="/assets/img/icone-apple-180.png?v=3">
-  <link rel="icon" type="image/svg+xml" href="/assets/img/logo-marque.svg?v=3">
+  <link rel="icon" type="image/svg+xml" href="/assets/img/favicon-onglet.svg?v=4">
   <link rel="preload" href="/assets/polices/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
   {chargement("page.js")}
 </head>
