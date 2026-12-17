@@ -15,7 +15,7 @@ import { cesuPlancherNetC, cesuMois, cesuRecap, cesuTerritoireOk, CESU_TACHES, C
 import { cockpitEmployeur, blocDeclaration, blocCreditImpot, brancherOutilsEmployeur, compatibilite, blocCompatibilite,
   herosEmployeur, ongletsEspace, brancherOnglets, guideFin, brancherGuideFin, cockpitSalarie, blocPointage, lancerChrono, planningVivant, brancherPlanning, simulateurOffre } from "./emploi-cesu-outils.js";
 import { MESSAGES_TESE, estTese, contratTexte, conventionTexte, fraisMerTexte, formulaireOffreTese, brancherOffreTese, formContratTese,
-  brancherContratTese, blocMoisTese } from "./emploi-tese-employeur.js";
+  brancherContratTese, blocMoisTese, blocDerogation, derogationRequise } from "./emploi-tese-employeur.js";
 export const simulateur = (o, d) => simulateurOffre(o, d, REGLES);
 export { herosSalarie, ongletsEspace, brancherOnglets, relevesSalarie, guideFin } from "./emploi-cesu-outils.js";
 
@@ -72,6 +72,7 @@ export function blocsSalarie(d, partie = "tout") {
       <h2 class="titre-section">${icone("document", { tuile: true })}${tr("Contrat de travail à signer")}</h2>
       <p>${esc(estTese(c) ? c.entreprise_nom || "" : c.employeur || "")}${estTese(c) ? ` · ${contratTexte(c)}` : ""} · ${heures(c.minutes_semaine)} ${tr(c.rythme === "quinzaine" ? "une semaine sur deux" : "par semaine")} · ${euros(c.salaire_net_c)} ${unite(c)} · ${tr("à partir du")} ${dateJour(c.date_debut)}</p>
       <details><summary>${tr("Lire le contrat")}</summary><pre class="cesu-texte-contrat">${esc(c.texte_fige || "")}</pre></details>
+      ${blocDerogation(c)}
       <label class="champ"><span>${tr("Votre adresse (elle figure sur le contrat)")}</span><input data-adresse maxlength="300" autocomplete="street-address"></label>
       <label class="case"><input type="checkbox" data-lu> <span>${tr("J'ai lu le contrat et je le signe électroniquement.")}</span></label>
       <p class="erreur" data-erreur hidden></p>
@@ -124,7 +125,12 @@ export function brancherSalarie(vue, d, recharger) {
   vue.querySelectorAll("[data-signer]").forEach(b => b.onclick = () => {
     const z = b.closest("[data-zone]"), err = z.querySelector("[data-erreur]");
     if (!z.querySelector("[data-lu]").checked) { err.hidden = false; err.textContent = tr("Cochez la case pour signer."); return; }
-    agir(b, () => rpc("cesu_signer_contrat", { p_contrat: b.dataset.signer, p_adresse_salarie: z.querySelector("[data-adresse]").value.trim() }), recharger);
+    const c = (d.contrats || []).find(x => x.id === b.dataset.signer), motif = z.querySelector("[data-derog]:checked")?.value;
+    if (c && derogationRequise(c) && !motif) { err.hidden = false; err.textContent = message("derogation", true); return; }
+    agir(b, async () => {
+      if (motif) { const r = await rpc("tese_derogation_24h", { p_contrat: b.dataset.signer, p_motif: motif }); if (r !== "ok") return r; }
+      return rpc("cesu_signer_contrat", { p_contrat: b.dataset.signer, p_adresse_salarie: z.querySelector("[data-adresse]").value.trim() });
+    }, recharger, !!c && estTese(c));
   });
   vue.querySelectorAll("[data-refuser-contrat]").forEach(b => b.onclick = () => confirm(tr("Ne pas signer ce contrat ? L'employeur sera prévenu.")) && agir(b, () => rpc("cesu_refuser_contrat", { p_contrat: b.dataset.refuserContrat }), recharger));
   vue.querySelectorAll("[data-recu]").forEach(b => b.onclick = () => confirm(tr("Confirmez-vous avoir reçu ce salaire ?")) && agir(b, () => rpc("cesu_marquer_paye", { p_contrat: b.dataset.recu, p_mois: b.dataset.mois }), recharger));

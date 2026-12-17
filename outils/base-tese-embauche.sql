@@ -598,3 +598,62 @@ begin
     end if;
   end loop;
 end $$;
+
+-- 20. Corrections après vérification des textes (17/12/2026) :
+--  a) Temps partiel TESE de moins de 24 h par semaine (contrat de plus de 7 jours) : demande écrite et motivée du salarié
+--     obligatoire (Code du travail, L3123-7 et L3123-27) ; le salarié la fait dans Cleaneroo juste avant de signer, elle figure au contrat.
+--     Les salariés des particuliers employeurs (CESU) ne sont pas concernés.
+--  b) Période d'essai d'un CDD de plus de 6 mois : un jour par semaine, dans la limite d'un mois (L1242-10).
+--  c) CDD saisonnier : 9 mois au plus (prudence, à confirmer par l'avocate).
+alter table public.cesu_contrats
+  add column if not exists derogation_24h_motif text,
+  add column if not exists derogation_24h_le timestamptz;
+
+create or replace function public.tese_derogation_requise(c public.cesu_contrats) returns boolean language sql immutable set search_path = '' as $$
+  select c.dispositif = 'TESE' and c.minutes_semaine < 1440 and (c.date_fin is null or c.date_fin - c.date_debut + 1 > 7);
+$$;
+
+create or replace function public.tese_derogation_24h(p_contrat uuid, p_motif text) returns text language plpgsql security definer set search_path = '' as $$
+declare c public.cesu_contrats;
+begin
+  select * into c from public.cesu_contrats where id = p_contrat and salarie_id = auth.uid() and statut = 'A_SIGNER';
+  if c.id is null then return 'introuvable'; end if;
+  if not public.tese_derogation_requise(c) then return 'ok'; end if;
+  if p_motif not in ('personnel', 'cumul', 'etudes') then return 'motif'; end if;
+  update public.cesu_contrats set derogation_24h_motif = p_motif, derogation_24h_le = now() where id = c.id;
+  return 'ok';
+end $$;
+revoke all on function public.tese_derogation_24h(uuid, text) from public, anon;
+grant execute on function public.tese_derogation_24h(uuid, text) to authenticated;
+
+do $$
+declare d text;
+begin
+  -- Le contrat cite la demande du salarié.
+  select pg_get_functiondef('public.tese_texte_contrat(public.cesu_contrats,text)'::regprocedure) into d;
+  if position('derogation_24h_motif' in d) = 0 then
+    d := replace(d, 'case when c.type_contrat = ''CDI_PARTIEL'' then '', soit un temps partiel. Si cette durée est inférieure à 24 heures, elle l''''est à la demande écrite du salarié ou dans le cadre prévu par la convention.'' else ''.'' end,',
+      'case when c.type_contrat = ''CDI_PARTIEL'' then '', soit un temps partiel.'' else ''.'' end ||
+      case when public.tese_derogation_requise(c) then '' Cette durée, inférieure à 24 heures par semaine, est fixée à la demande écrite et motivée du salarié'' ||
+        case c.derogation_24h_motif when ''personnel'' then '' (contraintes personnelles)'' when ''cumul'' then '' (cumul de plusieurs emplois)''
+          when ''etudes'' then '' (poursuite d''''études, moins de 26 ans)'' else '''' end ||
+        coalesce('', faite dans Cleaneroo le '' || to_char(c.derogation_24h_le at time zone ''Europe/Paris'', ''DD/MM/YYYY''), '' (demande faite à la signature)'') || '' (Code du travail, articles L3123-7 et L3123-27).'' else '''' end,');
+    execute d;
+  end if;
+  -- La signature exige la demande quand elle est requise.
+  select pg_get_functiondef('public.cesu_signer_contrat(uuid,text)'::regprocedure) into d;
+  if position('derogation_24h' in d) = 0 then
+    d := replace(d, '  tese := c.dispositif = ''TESE'';', '  tese := c.dispositif = ''TESE'';
+  if public.tese_derogation_requise(c) and c.derogation_24h_le is null then return ''derogation''; end if;');
+    execute d;
+  end if;
+  -- Essai CDD > 6 mois : un jour par semaine, un mois au plus ; CDD saisonnier : 9 mois au plus.
+  select pg_get_functiondef('public.cesu_proposer_contrat(uuid,jsonb)'::regprocedure) into d;
+  d := replace(d, 'case when fin - debut + 1 <= 183 then least(14, greatest(1, ceil((fin - debut + 1) / 7.0)::int)) else 30 end',
+                  'least(case when fin - debut + 1 <= 183 then 14 else 30 end, greatest(1, ceil((fin - debut + 1) / 7.0)::int))');
+  d := replace(d, 'fin > (debut + interval ''12 months'')::date', 'fin > (debut + interval ''9 months'')::date');
+  execute d;
+  select pg_get_functiondef('public.tese_publier_offre(jsonb)'::regprocedure) into d;
+  d := replace(d, 'fin > (deb + interval ''12 months'')::date', 'fin > (deb + interval ''9 months'')::date');
+  execute d;
+end $$;

@@ -5638,3 +5638,7 @@ h1 .glossaire-i { width: 22px; height: 22px; font-size: 14px; vertical-align: 6p
 .czf-fin { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid rgba(11,47,51,.12); }
 .czf-note { margin: 0; font-size: 12px; opacity: .7; }
 .czp-liste li .czf-boite { grid-column: 1 / -1; }
+
+/* Demande pour moins de 24 h par semaine (TESE, 17/12/2026) */
+.cesu-derogation{border:1px solid rgba(127,140,160,.35);border-radius:14px;padding:12px 16px;margin:12px 0}
+.cesu-derogation legend{padding:0 6px;font-weight:600}

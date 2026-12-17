@@ -14,7 +14,8 @@ export const CONVENTIONS = [["HCR", "Hôtels, cafés, restaurants (IDCC 1979)"],
 export const TYPES = { CDD_SAISONNIER: "CDD saisonnier", CDI_PARTIEL: "CDI à temps partiel" };
 export const MESSAGES_TESE = {
   entreprise: "Indiquez le nom de l'établissement et son SIRET (14 chiffres).", type_contrat: "Choisissez le type de contrat.",
-  temps_partiel: "Un CDI à temps partiel fait moins de 35 h par semaine.", dates: "Indiquez les dates de la saison : la fin après le début, 12 mois au plus.",
+  temps_partiel: "Un CDI à temps partiel fait moins de 35 h par semaine.", dates: "Indiquez les dates de la saison : la fin après le début, 9 mois au plus.",
+  derogation: "Choisissez le motif de votre demande pour une durée de moins de 24 heures par semaine.", motif: "Choisissez le motif de votre demande.",
   convention: "Choisissez la convention collective de l'établissement.", tese: "Pour répondre, activez d'abord « employeurs professionnels (TESE) » dans votre espace.",
   age: "Le TESE est réservé aux 18 ans et plus.", essai: "Période d'essai trop longue pour ce contrat.",
   territoire: "Le TESE n'est pas disponible dans ce territoire (Mayotte, Saint-Barthélemy, Saint-Pierre-et-Miquelon).",
@@ -110,7 +111,7 @@ export function essaiMaxJours(type, debut, fin) {
   if (type !== "CDD_SAISONNIER") return 60;
   if (!debut || !fin) return 14;
   const jours = Math.round((new Date(fin) - new Date(debut)) / 864e5) + 1;
-  return jours <= 183 ? Math.min(14, Math.max(1, Math.ceil(jours / 7))) : 30;
+  return Math.min(jours <= 183 ? 14 : 30, Math.max(1, Math.ceil(jours / 7)));
 }
 
 export function formContratTese(o, k, ligne) {
@@ -125,6 +126,7 @@ export function formContratTese(o, k, ligne) {
     <div class="cesu-deux"><label class="champ"><span>${tr("Salaire brut par heure")}</span><input type="number" step="0.01" data-sal value="${(Number(k.salaire_demande_c) / 100).toFixed(2)}"></label>
       <label class="champ"><span>${tr("Période d'essai, en jours (0 si aucune)")}</span><input type="number" min="0" step="1" data-essai-j value="0"></label></div>
     <p class="petit muet" data-essai-max></p>
+    <p class="petit" data-moins-24h hidden>${tr("Moins de 24 heures par semaine : la loi l'autorise seulement à la demande écrite et motivée du salarié. Le Cleaner la fera dans Cleaneroo au moment de signer ; s'il ne la fait pas, il ne pourra pas signer.")}</p>
     <label class="champ"><span>${tr("Absences prévues (facultatif)")}</span><input data-abs maxlength="300"></label>
     <p class="petit muet">${tr("Le contrat est rédigé à partir de ces informations ; vous le signez en l'envoyant. Le modèle doit encore être validé par notre avocate avant l'ouverture au public. Vous restez responsable de la déclaration préalable à l'embauche, des déclarations TESE et du respect de votre convention collective.")}</p>
     <p class="petit">${tr("Frais de mise en relation pour ce Cleaner, payés en envoyant le contrat :")} ${fraisMerTexte(o.code_postal)}. ${tr("Ensuite, frais de service :")} ${fraisHeureTexte(o.code_postal)} ${tr("par heure confirmée, prélevés chaque mois avec une facture.")}</p>
@@ -134,6 +136,8 @@ export function formContratTese(o, k, ligne) {
 export function brancherContratTese(boite, { agir, rpc, idCandidature, payerFrais, recharger }) {
   const z = boite.querySelector("[data-tese-contrat]"), type = z.dataset.type;
   const majEssai = () => {
+    const total = [...z.querySelectorAll("[data-m]")].reduce((a, x) => a + Number(x.value), 0);
+    z.querySelector("[data-moins-24h]").hidden = total >= 1440;
     const max = essaiMaxJours(type, z.querySelector("[data-debut]").value, z.querySelector("[data-fin-cdd]")?.value);
     z.querySelector("[data-essai-max]").textContent = `${tr("Au plus")} ${max} ${tr("jours selon le Code du travail ; votre convention peut prévoir moins.")}`;
   };
@@ -183,4 +187,21 @@ export function offresTeseSalarie(offres, accepte) {
     <p class="petit muet">${tr("Convention :")} ${esc(conventionTexte(o))}. ${tr("Bulletin de salaire établi par l'Urssaf (TESE) ; vous ne payez rien.")}</p>
     ${o.remarques ? `<p class="petit">« ${esc(o.remarques)} »</p>` : ""}
     ${o.deja_candidat ? `<p class="petit muet">${tr("Candidature envoyée.")}</p>` : `<button class="bouton plein" data-candidater="${o.id}" data-salaire="${o.salaire_propose_c}" data-tese="1">${tr("Je suis intéressé(e)")}</button>`}</div>`).join("")}</div>`;
+}
+
+/* ------------------------------------------------------------------ salarié : demande pour moins de 24 h (TESE) */
+
+/** Moins de 24 h par semaine dans un contrat TESE de plus de 7 jours : demande écrite et motivée du salarié (L3123-7). */
+export function derogationRequise(c) {
+  if (!estTese(c) || c.minutes_semaine >= 1440) return false;
+  if (!c.date_fin) return true;
+  return (new Date(c.date_fin) - new Date(c.date_debut)) / 864e5 + 1 > 7;
+}
+export function blocDerogation(c) {
+  if (!derogationRequise(c)) return "";
+  return `<fieldset class="cesu-derogation"><legend>${tr("Votre demande pour travailler moins de 24 heures par semaine")}</legend>
+    <p class="petit">${tr("La loi fixe en principe un minimum de 24 heures par semaine. Ce contrat en prévoit moins : il ne peut être signé qu'à votre demande écrite et motivée. Choisissez votre motif ; votre demande, datée, figurera dans le contrat.")}</p>
+    <label class="case"><input type="radio" name="derog-${esc(c.id)}" value="personnel" data-derog> <span>${tr("Contraintes personnelles (famille, santé, autres)")}</span></label>
+    <label class="case"><input type="radio" name="derog-${esc(c.id)}" value="cumul" data-derog> <span>${tr("Je cumule plusieurs emplois")}</span></label>
+    <label class="case"><input type="radio" name="derog-${esc(c.id)}" value="etudes" data-derog> <span>${tr("Je poursuis des études et j'ai moins de 26 ans")}</span></label></fieldset>`;
 }
