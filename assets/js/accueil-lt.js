@@ -74,6 +74,7 @@ export function pageAccueilLT({ visiteur = true, fermees = false } = {}) {
         </div>
       </div>
       <div class="glb-boite" data-glb-boite>
+        <p class="glb-legende" aria-hidden="true">${tr("Jour et nuit en temps réel")}</p>
         <div class="glb-repli" data-glb-repli>${terr.map(([id, nom]) => `<button type="button" class="lt-btn lt-btn-verre" data-glb-repli-t="${id}">${tr(nom)}</button>`).join("")}</div>
       </div>
     </div>
@@ -81,6 +82,7 @@ export function pageAccueilLT({ visiteur = true, fermees = false } = {}) {
   </section>
   <nav class="glb-barre" data-glb-barre aria-label="${tr("Accès rapide")}">
     <a class="lt-btn lt-btn-plein" href="#/reserver">${tr("Réserver")}</a><a class="lt-btn glb-btn-cleaner" href="#/devenir-cleaneur">${tr("Devenir Cleaner")}</a></nav>
+  ${friseLancementAccueil()}
 
   <section class="alt-section">
     <div class="alt-conteneur lt-pile" style="gap:22px">

@@ -7960,4 +7960,5 @@ export const T = [
   ["Tapis", "Mats", "Tappetini", "Alfombrillas"],
   ["Cleaneroo : de Gap à toute la France, outre-mer compris.", "Cleaneroo: from Gap to all of France, overseas included.", "Cleaneroo: da Gap a tutta la Francia, oltremare compreso.", "Cleaneroo: de Gap a toda Francia, ultramar incluido."],
   ["Un seul réseau, les mêmes garanties partout : des Cleaners vérifiés, un prix affiché tout de suite et un paiement protégé.", "One network, the same guarantees everywhere: verified Cleaners, a price shown straight away and protected payment.", "Una sola rete, le stesse garanzie ovunque: Cleaner verificati, un prezzo mostrato subito e un pagamento protetto.", "Una sola red, las mismas garantías en todas partes: Cleaners verificados, un precio mostrado al instante y un pago protegido."],
+  ["Jour et nuit en temps réel", "Day and night in real time", "Giorno e notte in tempo reale", "Día y noche en tiempo real"],
 ];

@@ -1190,3 +1190,6 @@ body.lt-site.mode-cleaneur footer.pied .liens a { color: #A6B9C3 !important; } b
 @media (prefers-reduced-motion: reduce) { .lt .fn-lien { stroke-dashoffset: 0; animation: none !important; } .lt .fn-orbite, .lt .fn-anneau, .lt .fn-coeur img, .lt .fn-coeur::before { animation: none; } }
 
 .lt .glb-barre.visible.cachee { transform: translate(-50%, 140%); }
+.lt .glb-legende { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); margin: 0; font-size: 12px; font-weight: 600; opacity: .6; white-space: nowrap; z-index: 2; }
+.lt .glb-legende::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; background: linear-gradient(90deg, #F6DFA4 50%, #0B2A3A 50%); }
+.lt :not(.glb-3d) > .glb-legende { display: none; }

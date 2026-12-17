@@ -378,7 +378,11 @@ function pageAccueil() {
   ${appel}`;
   // Nouveau design (refonte Luxury Tech, phase 3) : nouveau haut de page, mêmes bandeaux et même suite.
   // Refonte du 17/12/2026 : bas de page plus court (Comment ça marche animé, technologie, confiance), avant / après de Vincent gardé.
-  if (designActif()) return pageAccueilLT({ visiteur, fermees: reservationsFermees() }) + bandeaux.replace("<div data-bandeau-lancement></div>", "") + suiteAccueilLT() + blocAvantApres() + sectionAvisPublics() + `<div class="lt lt-client accueil-lt accueil-lt-suite">${friseLancementAccueil()}${finaleAccueil()}</div>` + appel;
+  // Refonte du 17/12/2026 (choix de Michael) : feuille de route juste sous le globe, bandeau outre-mer et preuve photo retirés
+  // (le globe montre déjà l'outre-mer ; la preuve photo reviendra en film avec les nouvelles vidéos de Vincent).
+  if (designActif()) return pageAccueilLT({ visiteur, fermees: reservationsFermees() })
+    + bandeaux.replace("<div data-bandeau-lancement></div>", "").replace("<div data-bandeau-outre-mer></div>", "")
+    + suiteAccueilLT() + sectionAvisPublics() + `<div class="lt lt-client accueil-lt accueil-lt-suite">${finaleAccueil()}</div>` + appel;
   return `${visiteur ? accueilApp() : ""}
   <section class="heros-2026">
     <img class="heros-logo-mur" src="assets/img/logo-complet.webp" alt="" width="460" height="375" aria-hidden="true">

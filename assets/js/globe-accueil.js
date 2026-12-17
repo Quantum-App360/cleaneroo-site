@@ -47,13 +47,31 @@ export async function globeAccueil(boite, { surChoix } = {}) {
   cam.position.set(0, 0, LOIN);
   const incl = new THREE.Group(), tour = new THREE.Group(); incl.add(tour); scene.add(incl);
   const temps = { value: 0 }, pr = { value: rendu.getPixelRatio() };
+  // Jour et nuit en temps réel (17/12/2026) : point où le soleil est au zénith, calculé depuis l'heure exacte (déclinaison et
+  // équation du temps, précision de l'ordre du degré, largement suffisante pour l'image).
+  const soleil = { value: new THREE.Vector3() };
+  const placerSoleil = () => {
+    const d = new Date(), j = (Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5;
+    const g = 2 * Math.PI / 365 * (j - 1 + (d.getUTCHours() - 12) / 24);
+    const decl = (0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g)) / D;
+    const eqt = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+    const minutes = d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60;
+    const lon = -((minutes + eqt) / 4 - 180);
+    soleil.value.copy(vec(decl, ((lon + 540) % 360) - 180)).normalize();
+  };
+  placerSoleil();
+  const minuteurSoleil = setInterval(placerSoleil, 60000);
   const jetables = [];
   const garder = (...x) => { jetables.push(...x); return x[0]; };
 
   // Sphère de verre nacrée, bord lumineux
-  tour.add(new THREE.Mesh(garder(new THREE.SphereGeometry(R * .995, 96, 96)), garder(new THREE.ShaderMaterial({ transparent: true,
-    vertexShader: `varying vec3 n; varying vec3 v; void main(){ n=normalize(normalMatrix*normal); vec4 p=modelViewMatrix*vec4(position,1.); v=normalize(-p.xyz); gl_Position=projectionMatrix*p; }`,
-    fragmentShader: `varying vec3 n; varying vec3 v; void main(){ float f=pow(1.-max(dot(n,v),0.),2.4); vec3 c=mix(vec3(.94,.985,.995),vec3(.55,.86,.96),f); gl_FragColor=vec4(c,.97); }` }))));
+  tour.add(new THREE.Mesh(garder(new THREE.SphereGeometry(R * .995, 96, 96)), garder(new THREE.ShaderMaterial({ transparent: true, uniforms: { soleil },
+    vertexShader: `varying vec3 n; varying vec3 v; varying vec3 nl; void main(){ nl=normal; n=normalize(normalMatrix*normal); vec4 p=modelViewMatrix*vec4(position,1.); v=normalize(-p.xyz); gl_Position=projectionMatrix*p; }`,
+    fragmentShader: `uniform vec3 soleil; varying vec3 n; varying vec3 v; varying vec3 nl;
+      void main(){ float f=pow(1.-max(dot(n,v),0.),2.4); float e=dot(normalize(nl),soleil);
+        float jour=smoothstep(-.12,.18,e); float aube=exp(-pow(e/.09,2.));
+        vec3 cj=mix(vec3(.94,.985,.995),vec3(.55,.86,.96),f); vec3 cn=mix(vec3(.05,.12,.22),vec3(.16,.30,.52),f);
+        vec3 c=mix(cn,cj,jour)+vec3(1.,.62,.25)*aube*.28; gl_FragColor=vec4(c,.98); }` }))));
   // Double auréole : turquoise puis violet
   const aura = (r, col, k) => scene.add(new THREE.Mesh(garder(new THREE.SphereGeometry(R * r, 64, 64)), garder(new THREE.ShaderMaterial({ transparent: true, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false,
     vertexShader: `varying vec3 n; void main(){ n=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
@@ -66,16 +84,20 @@ export async function globeAccueil(boite, { surChoix } = {}) {
     pos[3 * i] = p.x; pos[3 * i + 1] = p.y; pos[3 * i + 2] = p.z; alea[i] = Math.random(); fr[i] = la > 41 && la < 51.5 && lo > -5.5 && lo < 9.8 ? 1 : 0; }
   const gp = garder(new THREE.BufferGeometry());
   gp.setAttribute("position", new THREE.BufferAttribute(pos, 3)); gp.setAttribute("alea", new THREE.BufferAttribute(alea, 1)); gp.setAttribute("fr", new THREE.BufferAttribute(fr, 1));
-  tour.add(new THREE.Points(gp, garder(new THREE.ShaderMaterial({ transparent: true, uniforms: { temps, pr },
-    vertexShader: `attribute float alea; attribute float fr; uniform float temps; uniform float pr; varying float lum; varying float vf;
+  tour.add(new THREE.Points(gp, garder(new THREE.ShaderMaterial({ transparent: true, uniforms: { temps, pr, soleil },
+    vertexShader: `attribute float alea; attribute float fr; uniform float temps; uniform float pr; uniform vec3 soleil; varying float lum; varying float vf; varying float nuit; varying float ville;
       void main(){ vec4 mv=modelViewMatrix*vec4(position,1.);
+        nuit=1.-smoothstep(-.12,.12,dot(normalize(position),soleil)); ville=step(.62,alea)*nuit*(.7+.3*sin(temps*2.+alea*60.));
         float vague=smoothstep(.93,1.,sin(position.y*6.+position.x*2.5-temps*1.4)*.5+.5);
         float eclat=fr*(.55+.45*sin(temps*3.+alea*40.));
         lum=max(vague*.9, eclat); vf=fr;
-        gl_PointSize=(2.6+lum*1.8)*pr*(${LOIN.toFixed(1)}/-mv.z); gl_Position=projectionMatrix*mv; }`,
-    fragmentShader: `varying float lum; varying float vf;
-      void main(){ vec2 d=gl_PointCoord-.5; if(dot(d,d)>.25) discard;
-        vec3 base=mix(vec3(.04,.40,.55),vec3(.02,.74,.90),vf); gl_FragColor=vec4(mix(base,vec3(.0,.82,.95),lum),.9); }` }))));
+        gl_PointSize=(2.6+lum*1.8+ville*1.6)*pr*(${LOIN.toFixed(1)}/-mv.z); gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `varying float lum; varying float vf; varying float nuit; varying float ville;
+      void main(){ vec2 d=gl_PointCoord-.5; float r2=dot(d,d); if(r2>.25) discard;
+        vec3 base=mix(vec3(.04,.40,.55),vec3(.02,.74,.90),vf); vec3 jour=mix(base,vec3(.0,.82,.95),lum);
+        vec3 sombre=mix(vec3(.20,.42,.60),vec3(.30,.60,.85),vf); vec3 lumiere=vec3(1.,.84,.45);
+        vec3 c=mix(jour,sombre,nuit); c=mix(c,lumiere,ville); float a=mix(.9,.55,nuit)+ville*.45*(1.-r2*3.);
+        gl_FragColor=vec4(c,min(1.,a)); }` }))));
 
   // Anneaux en orbite (s'effacent quand on s'approche d'un territoire)
   const anneau = (incX, incZ, vit, c1, c2) => {
@@ -206,7 +228,7 @@ export async function globeAccueil(boite, { surChoix } = {}) {
   };
   anim = requestAnimationFrame(boucle);
   const detruire = () => {
-    fini = true; cancelAnimationFrame(anim); ro.disconnect(); io.disconnect();
+    fini = true; cancelAnimationFrame(anim); clearInterval(minuteurSoleil); ro.disconnect(); io.disconnect();
     removeEventListener("pointermove", bouge); removeEventListener("pointerup", lache);
     jetables.forEach(x => x.dispose?.()); rendu.dispose(); rendu.forceContextLoss?.(); rendu.domElement.remove(); calque.remove();
   };
