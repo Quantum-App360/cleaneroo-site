@@ -7,6 +7,7 @@ import { tr, LOCALE } from "./langue.js";
 import { icone } from "./icones.js";
 import { REGLES, offreConciergerieOuverte } from "./regles.js";
 import { RACCOURCIS_VITRINE } from "./catalogue.js";
+import { PARCOURS, GARANTIES } from "./commun.js";
 
 const IMG = "/assets/img/";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -354,4 +355,77 @@ export function enrichirEspaceProLT(vue) {
   const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; io.disconnect();
     import("./carte-3d.js").then(m => m.carteQuartier(q, { etiquetteMoi: tr("Cleaner en route"), reperes, cible: [-2, 0, 2], camera: [8, 13, 17] })).catch(() => {}); }, { rootMargin: "200px" });
   io.observe(q);
+}
+
+/* ---------------------------------------------------------------- Bas de l'accueil (refonte du 17/12/2026, étape 2)
+ * « Comment ça marche ? » animé (un tracé lumineux avance d'étape en étape), « La technologie qui travaille pour vous »
+ * (quatre démonstrations animées de ce qui existe vraiment) et une bande de confiance unique (garanties + crédit d'impôt).
+ * Plus court que l'ancien bas de page : le tableau comparatif et les anciennes bandes sont remplacés. */
+export function suiteAccueilLT() {
+  const etapes = PARCOURS.particulier;
+  const tech = [
+    ["ia", "Inspection par intelligence artificielle", "À la fin de la mission, l'IA vérifie les photos de chaque pièce et signale ce qui manque avant le départ du Cleaner."],
+    ["suivi", "Suivi en direct", "« En route », arrivée confirmée par géolocalisation : vous savez qui vient, et quand."],
+    ["langues", "Messagerie traduite", "Un message reçu dans une autre langue se traduit en un geste : français, anglais, italien ou espagnol."],
+    ["notif", "Prévenu à chaque étape", "Cleaner confirmé, en route, compte rendu prêt : une notification à chaque moment important."]];
+  const scene = id => id === "ia" ? `<div class="tk-ia"><img src="${IMG}avant-apres/salle-de-bain-apres.svg" alt=""><i class="tk-scan"></i>
+      ${["Évier", "Miroir", "Sol"].map((z, i) => `<span class="tk-ok" style="--i:${i}">${icone("valide")}${tr(z)}</span>`).join("")}</div>`
+    : id === "suivi" ? `<div class="tk-suivi"><svg viewBox="0 0 200 110" aria-hidden="true"><path class="tk-rue" d="M10 95 C 50 95, 50 40, 95 45 S 150 90, 190 20"/><circle class="tk-maison" cx="190" cy="20" r="7"/><circle class="tk-cleaner" r="6"><animateMotion dur="5s" repeatCount="indefinite" path="M10 95 C 50 95, 50 40, 95 45 S 150 90, 190 20"/></circle></svg><span class="tk-etiq">${tr("En route")}</span></div>`
+    : id === "langues" ? `<div class="tk-langues"><div class="tk-bulle" data-tk-bulle>Je suis arrivée, je commence par la cuisine.</div><span class="tk-drapeaux"><b>FR</b><b>EN</b><b>IT</b><b>ES</b></span></div>`
+    : `<div class="tk-notifs">${["Cleaner confirmé", "En route", "Compte rendu prêt"].map((n, i) => `<div class="tk-notif" style="--i:${i}">${icone(["valide", "position", "appareil-photo"][i])}<span>${tr(n)}</span></div>`).join("")}</div>`;
+  return `<div class="lt lt-client accueil-lt accueil-lt-suite">
+  <section class="alt-section" data-cm>
+    <div class="alt-conteneur lt-pile" style="gap:22px">
+      <div class="lt-pile" style="gap:8px"><span class="lt-sur">${tr("En 5 étapes")}</span><h2 class="lt-titre-2">${tr("Comment ça marche ?")}</h2><p class="lt-texte">${tr("Du clic à la validation, tout se passe en ligne.")}</p></div>
+      <div class="cm-piste" role="tablist" aria-label="${tr("Comment ça marche ?")}">
+        <div class="cm-rail" aria-hidden="true"><i data-cm-rempli></i><b class="cm-comete" data-cm-comete></b></div>
+        ${etapes.map(([ic, t], i) => `<button type="button" role="tab" class="cm-station" data-cm-etape="${i}" aria-selected="${i === 0}"><span class="cm-rond">${icone(ic)}</span><span class="cm-nom">${tr(t)}</span></button>`).join("")}
+      </div>
+      <div class="cm-carte lt-carte" data-cm-carte aria-live="polite"></div>
+      <p><a class="lt-btn lt-btn-verre" href="#/comment-ca-marche">${tr("Entreprise, conciergerie ou Cleaneur : voir votre parcours ›")}</a></p>
+    </div>
+  </section>
+  <section class="alt-section">
+    <div class="alt-conteneur lt-pile" style="gap:22px">
+      <div class="lt-pile" style="gap:8px"><span class="lt-sur">${tr("100 % digitalisé")}</span><h2 class="lt-titre-2">${tr("La technologie qui travaille pour vous")}</h2></div>
+      <div class="tk-grille">${tech.map(([id, t, d]) => `<article class="lt-carte tk-carte"><div class="tk-scene">${scene(id)}</div><h3>${tr(t)}</h3><p>${tr(d)}</p></article>`).join("")}</div>
+    </div>
+  </section>
+  <section class="alt-section">
+    <div class="alt-conteneur">
+      <div class="lt-carte cf-bande">
+        <div class="lt-pile" style="gap:8px"><span class="lt-sur">${tr("En toute confiance")}</span><h2 class="lt-titre-2">${tr("Vos garanties Cleaneroo")}</h2></div>
+        <div class="cf-grille">${GARANTIES.map(([ic, t, d, lien, libLien]) => `<div class="cf-item">${icone(ic)}<div><b>${tr(t)}</b><span>${tr(d.split(". ")[0].replace(/\.$/, ""))}.</span>${lien ? ` <a href="${lien}">${tr(libLien)}</a>` : ""}</div></div>`).join("")}</div>
+        <div class="cf-credit">${icone("credit-impot")}<p><b>${tr("Crédit d'impôt selon éligibilité")}</b> · ${tr("Possible si le Cleaneur est déclaré « services à la personne » : le ménage, les vitres et les textiles à votre domicile peuvent alors ouvrir droit à un crédit d'impôt, selon votre situation et dans la limite des plafonds légaux. L'attestation fiscale des prestations éligibles vous est envoyée chaque mois.")}</p></div>
+      </div>
+    </div>
+  </section>
+</div>`;
+}
+
+/** Anime le bas de l'accueil : étapes qui avancent seules quand la section est à l'écran (pause au survol), bulle multilingue. */
+export function brancherSuiteAccueilLT(vue) {
+  const cm = vue.querySelector("[data-cm]"); if (!cm) return;
+  const etapes = PARCOURS.particulier, carte = cm.querySelector("[data-cm-carte]"), rempli = cm.querySelector("[data-cm-rempli]"), comete = cm.querySelector("[data-cm-comete]");
+  const stations = [...cm.querySelectorAll("[data-cm-etape]")];
+  const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let i = 0, minuteur = null, survol = false, visible = false;
+  const montrer = k => {
+    i = k; const [, t, d] = etapes[k], pct = k / (etapes.length - 1) * 100;
+    rempli.style.setProperty("--cm", `${pct}%`); comete.style.setProperty("--cm", `${pct}%`);
+    stations.forEach((s, j) => { s.setAttribute("aria-selected", String(j === k)); s.classList.toggle("passee", j < k); });
+    carte.classList.remove("entre"); void carte.offsetWidth;
+    carte.innerHTML = `<span class="cm-num">${k + 1}</span><div><h3>${tr(t)}</h3><p>${tr(d)}</p></div>`; carte.classList.add("entre");
+  };
+  const suivant = () => { clearTimeout(minuteur); if (!reduit && visible && !survol) minuteur = setTimeout(() => { montrer((i + 1) % etapes.length); suivant(); }, 4800); };
+  stations.forEach((s, k) => { s.onclick = () => { montrer(k); suivant(); }; s.onkeydown = e => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); const n = (k + (e.key === "ArrowRight" ? 1 : etapes.length - 1)) % etapes.length; stations[n].focus(); montrer(n); } }; });
+  cm.onpointerenter = () => { survol = true; clearTimeout(minuteur); }; cm.onpointerleave = () => { survol = false; suivant(); };
+  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) suivant(); else clearTimeout(minuteur); }, { threshold: .3 });
+  io.observe(cm); montrer(0);
+  // Bulle de la messagerie : le même message dans les 4 langues
+  const bulle = vue.querySelector("[data-tk-bulle]"), textes = ["Je suis arrivée, je commence par la cuisine.", "I've arrived, I'm starting with the kitchen.", "Sono arrivata, comincio dalla cucina.", "He llegado, empiezo por la cocina."];
+  let b = 0; const tb = bulle && !reduit ? setInterval(() => { if (!bulle.isConnected) return clearInterval(tb); b = (b + 1) % 4; bulle.classList.remove("change"); void bulle.offsetWidth; bulle.textContent = textes[b]; bulle.classList.add("change");
+    bulle.parentElement.querySelectorAll(".tk-drapeaux b").forEach((x, j) => x.classList.toggle("actif", j === b)); }, 2600) : null;
+  bulle?.parentElement.querySelector(".tk-drapeaux b")?.classList.add("actif");
+  addEventListener("hashchange", () => { io.disconnect(); clearTimeout(minuteur); if (tb) clearInterval(tb); }, { once: true });
 }

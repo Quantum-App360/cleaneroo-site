@@ -31,7 +31,7 @@ import { blocPaiement } from "./paiement.js";
 import { CONDITIONS, CONFIDENTIALITE, MENTIONS, texteLegal, GESTION_AVIS } from "./legal.js";
 import { pageQuiSommesNous } from "./qui-sommes-nous.js";
 import { pageDesignSystem, brancherDesignSystem } from "./design-system.js";
-import { pageAccueilLT, brancherAccueilLT, chargerFeuilleLT, enrichirEspaceLT, enrichirEspaceProLT } from "./accueil-lt.js";
+import { pageAccueilLT, brancherAccueilLT, chargerFeuilleLT, enrichirEspaceLT, enrichirEspaceProLT, suiteAccueilLT, brancherSuiteAccueilLT } from "./accueil-lt.js";
 import { enrichirConnecteLT } from "./connecte-lt.js";
 import { brancherGlossaire } from "./glossaire.js";   // petit « i » d'explication CESU, TESE, Cesu+, SIRET (17/12/2026)   // cockpits des espaces connectés (16/12/2026)   // refonte Luxury Tech, phase 3 (16/12/2026)
 import { transitionVitre } from "./vitre.js";
@@ -338,7 +338,7 @@ function accueilApp() {
 const PREUVES_ACCUEIL = [
   ["instantane", "Prix affiché avant de réserver", "Sans devis ni négociation"],
   ["bouclier-coche", "Cleaners vérifiés", "Identité, SIRET et assurance contrôlés"],
-  ["carte-bancaire", "Paiement après validation", "Sécurisé par Stripe, versé au Cleaner ensuite"],
+  ["carte-bancaire", "Paiement protégé", "Réglé en réservant, versé au Cleaner après validation"],
   ["appareil-photo", "Compte rendu photo", "Chaque pièce, avant et après"],
 ];
 function pageAccueil() {
@@ -347,6 +347,13 @@ function pageAccueil() {
   <div data-bandeau-sans-siret></div>
   <div data-bandeau-outre-mer></div>
   ${blocVideoPub()}`;
+  const appel = `${reservationsFermees() && visiteur ? `<section class="appel-2026"><div class="conteneur appel-final">
+      <div class="appel-texte revele"><span class="pastille-lancement sombre"><i></i>Bientôt</span>
+        <h2>Prêts pour l'ouverture ?</h2><p>${tr("Créez votre espace dès maintenant : vos logements et vos préférences seront prêts le jour de l'ouverture.")}</p>
+        <div class="boutons"><a class="bouton clair" href="#/compte/creer">${tr("Créer mon espace")}</a><a class="bouton contour-clair" href="#/estimer">${tr("Estimer mon prix")}</a></div></div>
+      <details class="appel-prevenir revele"><summary>${icone("cloche")}<span><b>${tr("Juste être prévenu de l'ouverture ?")}</b><small>${tr("Sans créer de compte : laissez vos coordonnées, nous vous écrivons le jour J.")}</small></span><i class="aller" aria-hidden="true">›</i></summary>
+        <div id="inscription">${formulaireInscription()}</div></details>
+    </div></section>` : ""}`;
   const suite = `  <section class="bloc bloc-doux bloc-frise"><div class="conteneur">
     ${titreSection("Comment ça marche ?", "Du clic à la validation, tout se passe en ligne.", "En 5 étapes")}
     ${blocFrise()}
@@ -368,15 +375,10 @@ function pageAccueil() {
   </div></section>
   ${bandeGaranties()}
   ${sectionAvisPublics()}
-  ${reservationsFermees() && visiteur ? `<section class="appel-2026"><div class="conteneur appel-final">
-      <div class="appel-texte revele"><span class="pastille-lancement sombre"><i></i>Bientôt</span>
-        <h2>Prêts pour l'ouverture ?</h2><p>${tr("Créez votre espace dès maintenant : vos logements et vos préférences seront prêts le jour de l'ouverture.")}</p>
-        <div class="boutons"><a class="bouton clair" href="#/compte/creer">${tr("Créer mon espace")}</a><a class="bouton contour-clair" href="#/estimer">${tr("Estimer mon prix")}</a></div></div>
-      <details class="appel-prevenir revele"><summary>${icone("cloche")}<span><b>${tr("Juste être prévenu de l'ouverture ?")}</b><small>${tr("Sans créer de compte : laissez vos coordonnées, nous vous écrivons le jour J.")}</small></span><i class="aller" aria-hidden="true">›</i></summary>
-        <div id="inscription">${formulaireInscription()}</div></details>
-    </div></section>` : ""}`;
+  ${appel}`;
   // Nouveau design (refonte Luxury Tech, phase 3) : nouveau haut de page, mêmes bandeaux et même suite.
-  if (designActif()) return pageAccueilLT({ visiteur, fermees: reservationsFermees() }) + bandeaux + suite;
+  // Refonte du 17/12/2026 : bas de page plus court (Comment ça marche animé, technologie, confiance), avant / après de Vincent gardé.
+  if (designActif()) return pageAccueilLT({ visiteur, fermees: reservationsFermees() }) + bandeaux + suiteAccueilLT() + blocAvantApres() + sectionAvisPublics() + appel;
   return `${visiteur ? accueilApp() : ""}
   <section class="heros-2026">
     <img class="heros-logo-mur" src="assets/img/logo-complet.webp" alt="" width="460" height="375" aria-hidden="true">
@@ -1001,7 +1003,7 @@ async function afficherPage() {
   brancherAvantApres(vue);
   brancherParcours(vue);
   brancherDesignSystem(vue);
-  brancherAccueilLT(vue);
+  brancherAccueilLT(vue); brancherSuiteAccueilLT(vue);
   if (vue.querySelector("[data-carte-cesu]")) import("./emploi-cesu.js").then(m => m.brancherCarteCesu(vue)).catch(() => {});
   if (vue.querySelector("[data-bandeau-lancement]")) import("./lancement.js").then(m => m.brancherBandeauLancement(vue)).catch(() => {});
   if (vue.querySelector("[data-bandeau-sans-siret]")) import("./sans-siret.js").then(m => m.brancherBandeauSansSiret(vue)).catch(() => {});
