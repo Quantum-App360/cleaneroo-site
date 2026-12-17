@@ -5613,3 +5613,16 @@ body.lt-site .cz-page-nuit input:not([type=checkbox]):not([type=radio]), body.lt
 .czr-totaux div:first-child dd { color: #fff; }
 .czr-note { font-size: 12px; color: #7F949E; margin: 10px 0 0; }
 .czm-paye { margin: 12px 0 0; font-weight: 700; color: #0A9E6F; }
+/* Petit « i » d'explication (17/12/2026) */
+.glossaire-i { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 4px; padding: 0; border-radius: 50%; border: 1.5px solid currentColor;
+  background: transparent; color: #0596C4; font: italic 700 12px/1 Georgia, "Times New Roman", serif; cursor: help; vertical-align: 2px; opacity: .85; flex: none; }
+.glossaire-i:hover, .glossaire-i[aria-expanded="true"] { opacity: 1; background: #0596C4; color: #fff; border-color: #0596C4; }
+.glossaire-i:focus-visible { outline: 3px solid #04BEE5; outline-offset: 2px; }
+h1 .glossaire-i { width: 22px; height: 22px; font-size: 14px; vertical-align: 6px; }
+.cz-page-nuit .glossaire-i, .mode-cleaneur .glossaire-i, .ss .glossaire-i { color: #7FDDF2; }
+.cz-page-nuit .glossaire-i:hover, .ss .glossaire-i:hover { background: #04BEE5; color: #06121A; border-color: #04BEE5; }
+.glossaire-bulle { position: fixed; z-index: 9999; display: grid; gap: 6px; padding: 14px 16px; border-radius: 14px; font-size: 14px; line-height: 1.5; text-align: left;
+  color: #EEF6F9; background: #0B2F33; box-shadow: 0 20px 40px -18px rgba(0,0,0,.55); }
+.glossaire-bulle b { font-size: 15px; color: #7FDDF2; }
+.glossaire-bulle::after { content: ""; position: absolute; left: var(--fleche, 50%); width: 12px; height: 12px; background: inherit; transform: translateX(-50%) rotate(45deg); }
+.glossaire-bulle[data-sens="haut"]::after { bottom: -6px; } .glossaire-bulle[data-sens="bas"]::after { top: -6px; }

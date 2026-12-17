@@ -32,7 +32,8 @@ import { CONDITIONS, CONFIDENTIALITE, MENTIONS, texteLegal, GESTION_AVIS } from 
 import { pageQuiSommesNous } from "./qui-sommes-nous.js";
 import { pageDesignSystem, brancherDesignSystem } from "./design-system.js";
 import { pageAccueilLT, brancherAccueilLT, chargerFeuilleLT, enrichirEspaceLT, enrichirEspaceProLT } from "./accueil-lt.js";
-import { enrichirConnecteLT } from "./connecte-lt.js";   // cockpits des espaces connectés (16/12/2026)   // refonte Luxury Tech, phase 3 (16/12/2026)
+import { enrichirConnecteLT } from "./connecte-lt.js";
+import { brancherGlossaire } from "./glossaire.js";   // petit « i » d'explication CESU, TESE, Cesu+, SIRET (17/12/2026)   // cockpits des espaces connectés (16/12/2026)   // refonte Luxury Tech, phase 3 (16/12/2026)
 import { transitionVitre } from "./vitre.js";
 import { compterPage } from "./compteur.js";
 import { suivreEnDirect, demoSuivi } from "./suivi-live.js";
@@ -825,6 +826,12 @@ async function afficherPage() {
   try { document.body.classList.toggle("visiteur", !localStorage.getItem("cleaneroo-moi")); } catch { /* rien */ }
   // Nouveau design (refonte Luxury Tech) : en-tête, barre des espaces et bandeau de lancement restylés seulement quand il est allumé.
   document.body.classList.toggle("lt-site", designActif()); if (designActif()) chargerFeuilleLT();
+  if (!window.__glossaireObs) {
+    const v = document.getElementById("vue");
+    let attente = 0;
+    window.__glossaireObs = new MutationObserver(() => { clearTimeout(attente); attente = setTimeout(() => brancherGlossaire(v), 60); });
+    window.__glossaireObs.observe(v, { childList: true, subtree: true });
+  }
   // Espaces enrichis (nouveau design) : ajoutés dès que la page d'un espace apparaît (construite par compte.js).
   if (designActif() && !window.__ltObservateur) {
     const v = document.getElementById("vue");
