@@ -10,6 +10,10 @@ const TERMES = [
     texte: "Le chèque emploi service universel est le service de l'Urssaf qui permet à un particulier de déclarer et payer simplement la personne qui travaille chez lui. Le salarié a un vrai contrat, un bulletin de salaire, des congés payés et ses droits (retraite, chômage, maladie). Aucun SIRET n'est demandé." },
   { cle: "tese", motif: /\bTESE\b|\bTese\b/, titre: "TESE",
     texte: "Le titre emploi service entreprise est le service de l'Urssaf qui permet à une entreprise (hôtel, camping, conciergerie) de déclarer simplement ses salariés : l'Urssaf calcule les cotisations et fait le bulletin de salaire. Pour le salarié : un vrai contrat de travail, sans SIRET." },
+  { cle: "sexe", motif: /^\s*Sexe\b/, titre: "Pourquoi cette question ?",
+    texte: "Chaque année, Cleaneroo doit déclarer au préfet le nombre de personnes qu'il aide à trouver un emploi, réparties par âge et par sexe (article R5323-8 du Code du travail). Votre réponse sert uniquement à ces chiffres : elle n'est jamais montrée aux employeurs et n'a aucun effet sur les offres que vous recevez." },
+  { cle: "naissance", motif: /Année de naissance/, titre: "Pourquoi cette question ?",
+    texte: "Elle sert à la même déclaration annuelle au préfet (âge des personnes accompagnées vers l'emploi) et à vérifier l'âge minimum : 16 ans pour le CESU, 18 ans pour le TESE. Elle n'est jamais montrée aux employeurs." },
   { cle: "siret", motif: /\bSIRET\b/, titre: "SIRET",
     texte: "Numéro qui identifie une entreprise, par exemple une micro-entreprise. Il est demandé aux Cleaners indépendants, jamais aux salariés en CESU ou en TESE." },
 ];
@@ -50,7 +54,8 @@ export function brancherGlossaire(racine = document.getElementById("vue")) {
   racine.querySelectorAll(CIBLES).forEach(el => {
     if (el.dataset.glossaireFait || el.closest("a, button:not(.czo-onglet), .glossaire-bulle, .ss-hero h1") || el.querySelector(".glossaire-i")) return;
     const texte = el.textContent || "";
-    const t = TERMES.find(x => x.motif.test(texte));
+    // Un champ peut désigner son terme lui-même (data-glossaire-terme) : le « i » apparaît alors dans toutes les langues.
+    const t = el.dataset.glossaireTerme ? TERMES.find(x => x.cle === el.dataset.glossaireTerme) : TERMES.find(x => x.motif.test(texte));
     el.dataset.glossaireFait = "1";
     // Un seul « i » par mot et par page : à la première apparition, pour ne pas charger l'écran.
     if (!t || racine.querySelector(`.glossaire-i[data-glossaire="${t.cle}"]`)) return;

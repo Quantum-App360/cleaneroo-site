@@ -772,6 +772,17 @@
   },
   {
    "id": "n71",
+   "source": "outils/base-placement-prefet.sql",
+   "fonction": "placement_rappel",
+   "moment": "",
+   "espace": "admin",
+   "type": "alerte",
+   "niveau": "important",
+   "titre": "Déclaration de placement … à envoyer au préfet",
+   "texte": "Avant le 31 mars : chiffre d'affaires du placement et personnes reçues, placées et inscrites, par âge et par sexe. Les chiffres sont prêts dans le back-office, onglet Emploi sans SIRET."
+  },
+  {
+   "id": "n72",
    "source": "outils/base-premiere-mission-accompagnee.sql",
    "fonction": "decider_mission_test",
    "moment": "",
@@ -782,7 +793,7 @@
    "texte": "Votre compte est activé : toutes les missions vous sont maintenant proposées."
   },
   {
-   "id": "n72",
+   "id": "n73",
    "source": "outils/base-premiere-mission-accompagnee.sql",
    "fonction": "activer_apres_avis",
    "moment": "",
@@ -793,7 +804,7 @@
    "texte": "Le client vous a donné 5/5 : votre compte est activé, toutes les missions vous sont maintenant proposées."
   },
   {
-   "id": "n73",
+   "id": "n74",
    "source": "outils/base-prix-conciergeries.sql",
    "fonction": "relancer_prix_bas",
    "moment": "",
@@ -804,7 +815,7 @@
    "texte": "Ménage du 04/12 à Gap : passez à 65,00 € pour le confier plus vite. Ouvrez la demande pour ajuster le prix."
   },
   {
-   "id": "n74",
+   "id": "n75",
    "source": "outils/base-propositions-2.sql",
    "fonction": "proposer",
    "moment": "",
@@ -815,7 +826,7 @@
    "texte": "Inès · 65,00 €"
   },
   {
-   "id": "n75",
+   "id": "n76",
    "source": "outils/base-propositions-2.sql",
    "fonction": "expirer_propositions",
    "moment": "",
@@ -826,7 +837,7 @@
    "texte": "Le client n'a pas répondu à temps : vous êtes libéré de ce créneau."
   },
   {
-   "id": "n76",
+   "id": "n77",
    "source": "outils/base-propositions.sql",
    "fonction": "refuser_proposition",
    "moment": "",
@@ -837,7 +848,7 @@
    "texte": "Le client a choisi une autre option."
   },
   {
-   "id": "n77",
+   "id": "n78",
    "source": "outils/base-releves-proprietaires.sql",
    "fonction": "publier_releve",
    "moment": "",
@@ -848,7 +859,7 @@
    "texte": "Votre conciergerie a partagé le relevé de 11/2026 : retrouvez-le dans « Équipe et propriétaires »."
   },
   {
-   "id": "n78",
+   "id": "n79",
    "source": "outils/base-societe-equipe.sql",
    "fonction": "rejoindre_equipe",
    "moment": "",
@@ -859,7 +870,7 @@
    "texte": "Sa pièce d'identité est en cours de vérification par Cleaneroo."
   },
   {
-   "id": "n79",
+   "id": "n80",
    "source": "outils/base-societe-equipe.sql",
    "fonction": "attribuer_mission",
    "moment": "",
@@ -870,7 +881,7 @@
    "texte": "Gap · vous êtes chef d'équipe"
   },
   {
-   "id": "n80",
+   "id": "n81",
    "source": "outils/base-societe-equipe.sql",
    "fonction": "attribuer_mission",
    "moment": "",
@@ -881,7 +892,7 @@
    "texte": "Gap · en équipe"
   },
   {
-   "id": "n81",
+   "id": "n82",
    "source": "outils/base-societe-equipe.sql",
    "fonction": "decider_salarie",
    "moment": "",
@@ -892,7 +903,7 @@
    "texte": "Votre employeur peut vous attribuer des missions."
   },
   {
-   "id": "n82",
+   "id": "n83",
    "source": "outils/base-tese-embauche.sql",
    "fonction": "cesu_candidater",
    "moment": "",
@@ -903,7 +914,7 @@
    "texte": "Une personne a répondu à votre offre. Ouvrez votre espace employeur pour voir son profil."
   },
   {
-   "id": "n83",
+   "id": "n84",
    "source": "outils/base-tese-embauche.sql",
    "fonction": "cesu_proposer_contrat",
    "moment": "",
@@ -914,7 +925,7 @@
    "texte": "Un employeur vous propose un contrat de travail. Lisez-le et signez-le dans votre espace Emploi CESU."
   },
   {
-   "id": "n84",
+   "id": "n85",
    "source": "outils/base-tese-embauche.sql",
    "fonction": "cesu_declarer_mois",
    "moment": "",
@@ -925,7 +936,7 @@
    "texte": "Votre employeur indique avoir déclaré le mois de 11/2026…TESE… au TESE. Votre bulletin de salaire est établi par l'Urssaf.… au Cesu. Votre bulletin arrive de l'Urssaf.…"
   },
   {
-   "id": "n85",
+   "id": "n86",
    "source": "outils/base-tese-embauche.sql",
    "fonction": "cesu_frais_mois_resultat",
    "moment": "",
@@ -936,7 +947,7 @@
    "texte": "Le prélèvement des frais de service du mois n'a pas pu se faire. Mettez à jour votre carte dans votre espace employeur."
   },
   {
-   "id": "n86",
+   "id": "n87",
    "source": "outils/base-tese-embauche.sql",
    "fonction": "cesu_signer_contrat",
    "moment": "",

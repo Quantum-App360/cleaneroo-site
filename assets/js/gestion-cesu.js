@@ -70,8 +70,10 @@ export async function ecranCesu(vue, titre, rebrancher = () => {}) {
     <h2 class="titre-section">Signalements ouverts</h2>
     ${(g.signalements || []).length ? `<ul>${g.signalements.map(s => `<li>${date(s.cree_le)} · <b>${esc(SIGNALEMENTS[s.type] || s.type)}</b> · ${esc(s.texte)}</li>`).join("")}</ul>` : `<p class="petit">Aucun signalement.</p>`}
     <p class="petit muet">Offres publiées : ${g.compteurs?.offres ?? 0} · contrats en cours : ${g.compteurs?.contrats ?? 0} · déclarations en retard : ${g.compteurs?.retards ?? 0}.</p>
+    <div data-placement-prefet></div>
     <div data-tese-gestion></div>`;
   blocTeseGestion(vue).catch(() => {});
+  import("./gestion-placement.js").then(m => m.blocPlacementPrefet(vue)).catch(() => {});
   const recharger = () => ecranCesu(vue, titre, rebrancher);
   vue.querySelectorAll("[data-etat]").forEach(b => b.onclick = async () => {
     if (b.dataset.etat === g.etat) return;

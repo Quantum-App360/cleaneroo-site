@@ -207,6 +207,7 @@ function ecranInscription(vue, d) {
     ${etatPiece ? `<p class="${d.identite === "REFUSE" ? "erreur" : "petit"}">${tr(etatPiece)}</p>` : ""}
     ${d.identite === "ACCEPTE" || d.identite === "A_VERIFIER" ? "" : `<label class="champ">${tr("Pièce d'identité (photo ou PDF, 10 Mo maximum)")}<input type="file" name="piece" accept="image/*,application/pdf"></label>`}
     ${choixAge(p.mineur ? "16" : p.majeur_certifie ? "18" : "", p.representant_legal)}
+    ${champsDeclaration(p)}
     ${p.mineur || !p.majeur_certifie ? `<div data-bloc-mineur${p.mineur ? "" : " hidden"}>${["ACCEPTE", "A_VERIFIER"].includes(d.autorisation) ? `<p class="petit">${tr(d.autorisation === "ACCEPTE" ? "Autorisation parentale vérifiée." : "Autorisation parentale reçue : vérification en cours.")}</p>`
       : `<label class="champ">${tr("Autorisation écrite et signée de votre parent ou tuteur (photo ou PDF)")}<input type="file" name="autorisation" accept="image/*,application/pdf"></label>`}</div>` : ""}
     <p class="erreur" data-erreur></p><p><button type="button" class="bouton" data-suivant>${tr("Continuer")}</button></p>`;
@@ -232,12 +233,14 @@ function ecranInscription(vue, d) {
         const age = f.age?.value || "", rep = (f.representant?.value || "").trim();
         if (!age) { erreur("Indiquez votre âge : 18 ans ou plus, ou 16-17 ans."); return; }
         if (age === "16" && rep.length < 3) { erreur("Indiquez le nom de votre parent ou tuteur."); return; }
+        const decl = lireDeclaration(f, age); if (decl.erreur) { erreur(decl.erreur); return; }
         const fichier = f.piece?.files?.[0], auto = f.autorisation?.files?.[0];
         if (!fichier && !["ACCEPTE", "A_VERIFIER"].includes(d.identite)) { erreur("Ajoutez votre pièce d'identité."); return; }
         if (age === "16" && !auto && !["ACCEPTE", "A_VERIFIER"].includes(d.autorisation)) { erreur("Ajoutez l'autorisation signée de votre parent ou tuteur."); return; }
         if (fichier) { analyserDocument(await deposerDocument("identite", fichier)); d.identite = "A_VERIFIER"; }
         if (age === "16" && auto) { await deposerDocument("autorisation_parentale", auto); d.autorisation = "A_VERIFIER"; }
-        await rpc("cesu_creer_profil", { p: age === "16" ? { mineur: true, representant_legal: rep } : { majeur: true, mineur: false } });
+        await rpc("cesu_creer_profil", { p: { ...(age === "16" ? { mineur: true, representant_legal: rep } : { majeur: true, mineur: false }), sexe: decl.sexe, annee_naissance: decl.annee } });
+        d.profil = { ...(d.profil || {}), sexe: decl.sexe, annee_naissance: decl.annee };
         d.profil = { ...(d.profil || {}), majeur_certifie: age === "18", mineur: age === "16", representant_legal: rep };
       }
       if (e === 4) {
@@ -326,6 +329,8 @@ async function ecranAccueil(vue, d) {
   if (!valide) aFaire.push(p.motif ? `${tr("Votre profil doit être complété :")} ${esc(p.motif)} <a href="#/emploi-cesu/profil">${tr("Modifier mon profil")} ›</a>`
     : d.identite === "REFUSE" ? `${tr("Pièce d'identité refusée : envoyez-en une nouvelle.")}` : tr("Votre profil est en cours de vérification par Cleaneroo."));
   if ((d.contrats || []).some(c => c.statut === "A_SIGNER")) aFaire.push(tr("Un contrat de travail attend votre signature."));
+  if (!p.sexe || !p.annee_naissance) aFaire.push(`<form class="cesu-decl" data-form-decl novalidate>${tr("Complétez votre profil :")}${champsDeclaration(p)}
+    <p class="erreur" data-erreur-decl></p><button type="submit" class="bouton petit-bouton">${tr("Enregistrer")}</button></form>`);
   if (p.mineur && !["ACCEPTE", "A_VERIFIER"].includes(d.autorisation)) aFaire.push(`${tr(d.autorisation === "REFUSE" ? "Autorisation parentale refusée : envoyez-en une nouvelle." : "Déposez l'autorisation écrite de votre parent ou tuteur.")} <a href="#/emploi-cesu/profil">${tr("Mon profil")} ›</a>`);
   const JOURS = Object.fromEntries(CESU_JOURS), TACHES = Object.fromEntries(CESU_TACHES);
   const P = parcours, nOffres = offres.filter(o => !o.deja_candidat).length + (offresTese || []).filter(o => !o.deja_candidat).length;
@@ -358,6 +363,16 @@ async function ecranAccueil(vue, d) {
   traduire(vue);
   brancherSalaires(vue, d);
   parcours?.brancherSalarie(vue, d, () => recharger(vue));
+  const fd = vue.querySelector("[data-form-decl]");
+  if (fd) fd.onsubmit = async e => {
+    e.preventDefault();
+    const err = fd.querySelector("[data-erreur-decl]"), decl = lireDeclaration(fd, p.mineur ? "16" : "18");
+    if (decl.erreur) { err.textContent = tr(decl.erreur); return; }
+    const b = fd.querySelector("button"); b.disabled = true;
+    try { const r = await rpc("cesu_creer_profil", { p: { sexe: decl.sexe, annee_naissance: decl.annee } });
+      if (r === "sexe" || r === "annee") throw new Error(tr("Vérifiez votre réponse.")); recharger(vue); }
+    catch (x) { b.disabled = false; err.textContent = x.message || tr("Le service est momentanément indisponible. Réessayez dans quelques minutes."); }
+  };
   parcours?.brancherOnglets(vue, "cleaneroo-cesu-onglet-salarie");
   import("./emploi-tese.js").then(m => m.brancherChoixTese(vue)).catch(() => {});
 }
@@ -424,6 +439,24 @@ function choixAge(valeur, representant) {
       <label class="champ"><span>${tr("Nom et lien de votre parent ou tuteur (exemple : Marie Martin, mère)")}</span><input name="representant" maxlength="160" value="${esc(representant || "")}"></label>
       <p class="petit">${tr("Avant 18 ans, il faut l'autorisation écrite et signée de votre parent ou tuteur, à déposer dans votre espace. Vous ne travaillez jamais entre 22 h et 6 h. Le TESE (employeurs professionnels) est réservé aux 18 ans et plus.")}</p>
     </div></fieldset>`;
+}
+/* Sexe et année de naissance (17/12/2026, décision de Michael) : demandés pour la déclaration annuelle obligatoire au préfet
+ * (activité de placement, R5323-8), expliqués par le petit « i ». Jamais montrés aux employeurs. */
+function champsDeclaration(p = {}) {
+  const an = new Date().getFullYear();
+  return `<fieldset class="cesu-age"><legend data-glossaire-terme="sexe">${tr("Sexe")}</legend>
+    <label class="case"><input type="radio" name="sexe" value="F"${p.sexe === "F" ? " checked" : ""}> <span>${tr("Femme")}</span></label>
+    <label class="case"><input type="radio" name="sexe" value="H"${p.sexe === "H" ? " checked" : ""}> <span>${tr("Homme")}</span></label></fieldset>
+    <label class="champ"><span data-glossaire-terme="naissance">${tr("Année de naissance")}</span><input name="annee_naissance" type="number" inputmode="numeric" min="1920" max="${an - 16}" placeholder="${an - 30}" value="${p.annee_naissance || ""}"></label>
+    <p class="petit muet">${tr("Utilisés seulement pour une déclaration obligatoire ; jamais montrés aux employeurs.")}</p>`;
+}
+function lireDeclaration(f, age) {
+  const sexe = f.querySelector("[name=sexe]:checked")?.value || "", annee = Number(f.annee_naissance?.value || 0), an = new Date().getFullYear();
+  if (!sexe) return { erreur: "Indiquez si vous êtes une femme ou un homme." };
+  if (!annee || annee < 1920 || annee > an - 16) return { erreur: "Indiquez votre année de naissance (4 chiffres)." };
+  if (age === "18" && an - annee < 18) return { erreur: "Votre année de naissance ne correspond pas à 18 ans ou plus." };
+  if (age === "16" && (an - annee < 16 || an - annee > 18)) return { erreur: "Votre année de naissance ne correspond pas à 16 ou 17 ans." };
+  return { sexe, annee };
 }
 function brancherAge(f) {
   const maj = () => {
