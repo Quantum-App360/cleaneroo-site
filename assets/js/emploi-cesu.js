@@ -358,7 +358,7 @@ async function ecranAccueil(vue, d) {
       <p class="czs-compte"><a href="#/emploi-cesu/compte">${tr("Mon compte et mon profil")} ›</a></p>`)}
     ${panneau("planning", P ? (P.blocsSalarie(d, "planning") || "") + ((d.contrats || []).some(c => c.statut === "EN_COURS") ? P.blocAgenda() : "") : "")}
     ${panneau("offres", `${P ? P.blocsSalarie(d, "candidatures") : ""}<h2 class="czp-titre">${tr("Offres près de chez vous")}</h2>${listeOffres}${listeTese}`)}
-    ${panneau("salaires", `<h2 class="czp-titre">${tr("Mes relevés")}</h2>${blocSalaires(d, P)}${bandeauGratuit()}<h2 class="czp-titre">${tr("Mes droits")}</h2>${blocDroits()}`)}
+    ${panneau("salaires", `<h2 class="czp-titre">${tr("Mes relevés")}</h2>${blocSalaires(d, P)}${P ? P.blocDocuments(d.mois || [], "salarie") : ""}${bandeauGratuit()}<h2 class="czp-titre">${tr("Mes droits")}</h2>${blocDroits()}`)}
   </div></section>`;
   traduire(vue);
   brancherSalaires(vue, d);

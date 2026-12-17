@@ -130,7 +130,29 @@ begin
         'Avez-vous reçu votre salaire de ' || public.emploi_mois_nom(m.mois) || ' ?',
         'Votre employeur a déclaré ' || public.emploi_mois_nom(m.mois) || '. Dès que le salaire est sur votre compte, indiquez-le dans votre espace : votre relevé sera complet.') then n := n + 1; end if;
     end if;
+    -- g) Documents : relevé du mois prêt (mois déclaré), pour les deux.
+    if m.statut = 'DECLARE' then
+      if public.emploi_journaliser('releve-e:' || m.id, m.employeur_id, 'employeur', m.contrat_id, 'releve',
+        'Relevé de ' || public.emploi_mois_nom(m.mois) || ' prêt',
+        'Le relevé de ' || public.emploi_mois_nom(m.mois) || ' avec ' || m.salarie || ' est prêt dans votre espace, onglet Impôts, rubrique Mes documents (téléchargeable en PDF).') then n := n + 1; end if;
+      if public.emploi_journaliser('releve-s:' || m.id, m.salarie_id, 'salarie', m.contrat_id, 'releve',
+        'Relevé de ' || public.emploi_mois_nom(m.mois) || ' prêt',
+        'Le relevé de vos heures de ' || public.emploi_mois_nom(m.mois) || ' chez ' || m.employeur || ' est prêt dans votre espace, onglet Salaires et droits (téléchargeable en PDF).') then n := n + 1; end if;
+    end if;
   end loop;
+
+  -- h) Documents : récapitulatif de l'année écoulée, en janvier (à partir du 5).
+  if extract(month from auj) = 1 and extract(day from auj) >= 5 then
+    for c in select distinct k.employeur_id cpt, 'employeur' rl from public.cesu_mois mm join public.cesu_contrats k on k.id = mm.contrat_id
+        where extract(year from mm.mois) = extract(year from auj) - 1
+      union select distinct k.salarie_id, 'salarie' from public.cesu_mois mm join public.cesu_contrats k on k.id = mm.contrat_id
+        where extract(year from mm.mois) = extract(year from auj) - 1 loop
+      if public.emploi_journaliser('recap:' || c.rl || ':' || c.cpt || ':' || (extract(year from auj)::int - 1), c.cpt, c.rl, null, 'recap',
+        'Votre récapitulatif ' || (extract(year from auj)::int - 1) || ' est prêt',
+        case when c.rl = 'employeur' then 'Heures, salaires, coût et crédit d''impôt estimé de l''année : de quoi vérifier l''attestation fiscale de l''Urssaf. Dans votre espace, onglet Impôts.'
+          else 'Heures et salaires de l''année, par employeur : de quoi vérifier votre déclaration de revenus. Dans votre espace, onglet Salaires et droits.' end) then n := n + 1; end if;
+    end loop;
+  end if;
 
   -- f) TESE : déclaration préalable à l'embauche avant le premier jour.
   for c in select k.id, k.employeur_id, k.date_debut, k.entreprise_nom, p.prenom from public.cesu_contrats k left join public.profils p on p.id = k.salarie_id
