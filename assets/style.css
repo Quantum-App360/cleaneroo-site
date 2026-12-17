@@ -5626,3 +5626,15 @@ h1 .glossaire-i { width: 22px; height: 22px; font-size: 14px; vertical-align: 6p
 .glossaire-bulle b { font-size: 15px; color: #7FDDF2; }
 .glossaire-bulle::after { content: ""; position: absolute; left: var(--fleche, 50%); width: 12px; height: 12px; background: inherit; transform: translateX(-50%) rotate(45deg); }
 .glossaire-bulle[data-sens="haut"]::after { bottom: -6px; } .glossaire-bulle[data-sens="bas"]::after { top: -6px; }
+/* Guide de fin de contrat (17/12/2026) */
+.czf { margin-top: 12px; padding: 16px; border-radius: 14px; background: #F3F8F9; display: grid; gap: 12px; }
+.cz-page-nuit .czf { background: #0A1820; }
+.czf-intro { margin: 0; font-size: 14px; } .czf-choix { display: grid; gap: 6px; }
+.czf-etapes { margin: 0; padding-left: 22px; display: grid; gap: 12px; }
+.czf-etapes li { display: grid; gap: 3px; } .czf-etapes li::marker { font-weight: 800; color: #0596C4; }
+.czf-etapes span { font-size: 14px; opacity: .85; }
+.czf-lettre summary { cursor: pointer; color: #0596C4; font-weight: 700; font-size: 14px; }
+.czf-lettre textarea { width: 100%; margin: 8px 0; font: 13px/1.5 inherit; font-family: inherit; border-radius: 10px; padding: 10px; }
+.czf-fin { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid rgba(11,47,51,.12); }
+.czf-note { margin: 0; font-size: 12px; opacity: .7; }
+.czp-liste li .czf-boite { grid-column: 1 / -1; }

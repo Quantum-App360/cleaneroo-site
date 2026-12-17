@@ -347,3 +347,91 @@ export function relevesSalarie(d) {
   }).join("")}</div>
   <p class="czr-note">${tr("Votre salaire est versé par votre employeur (virement, Cesu ou Cesu+) ; Cleaneroo ne verse aucun salaire. Votre bulletin de salaire officiel est disponible dans votre espace salarié Cesu de l'Urssaf.")}</p>`;
 }
+
+/* ================================================================== guide de fin de contrat (17/12/2026) */
+import { cesuAncienneteMois, cesuPreavis, cesuAjouterJoursOuvrables, cesuApresPreavis, cesuIndemniteLicenciementC } from "./cesu.js";
+const jj = d => d.toLocaleDateString(LOCALE || "fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const iso = d => d.toLocaleDateString("sv-SE");
+
+/** Guide pas à pas pour mettre fin à un contrat CESU, côté employeur ou salarié. Il calcule les dates et le préavis ; l'enregistrement final
+ *  passe par cesu_finir_contrat. Cleaneroo n'est pas partie au contrat : c'est une aide, pas un conseil juridique. */
+export function guideFin(c, role, R = REGLES) {
+  const anc = cesuAncienneteMois(c.date_debut), auj = new Date(), essai = c.fin_essai && aujourdhui() <= c.fin_essai;
+  const choix = role === "employeur"
+    ? [essai && ["essai", "Arrêter pendant la période d'essai"], ["licenciement", "Licenciement"], ["conventionnelle", "Rupture conventionnelle (d'un commun accord)"]]
+    : [essai && ["essai", "Arrêter pendant la période d'essai"], ["demission", "Démission"], ["conventionnelle", "Rupture conventionnelle (d'un commun accord)"]];
+  return `<div class="czf" data-guide-fin data-fin-contrat="${c.id}" data-role="${role}" data-anciennete="${anc}" data-debut="${c.date_debut}"
+      data-net="${c.salaire_net_c}" data-minutes="${c.minutes_semaine}" data-rythme="${c.rythme}">
+    <p class="czf-intro">${tr("Ancienneté :")} <b>${anc < 1 ? tr("moins d'un mois") : `${anc} ${tr(anc > 1 ? "mois" : "mois")}`}</b>.
+      ${tr("Choisissez la situation : Cleaneroo calcule les dates à respecter et vous donne les modèles de lettre.")}</p>
+    <div class="czf-choix">${choix.filter(Boolean).map(([v, l]) => `<label class="case"><input type="radio" name="fin-${c.id}" value="${v}"> <span>${tr(l)}</span></label>`).join("")}</div>
+    <div data-etapes></div>
+    <p class="czf-note">${tr("Aide fournie par Cleaneroo, qui n'est pas partie au contrat et ne donne pas de conseil juridique. Les règles viennent de la convention collective des particuliers employeurs (IDCC 3239) ; en cas de doute, renseignez-vous sur service-public.fr ou auprès d'un professionnel du droit.")}</p>
+  </div>`;
+}
+function etapesFin(type, boite) {
+  const anc = Number(boite.dataset.anciennete), auj = new Date();
+  const brutMensuelC = Math.round(cesuMois(Number(boite.dataset.net), Number(boite.dataset.minutes), boite.dataset.rythme).netC * 1000 / (1000 - REGLES.CESU_TAUX_SALARIAL_PM));
+  const lettre = texte => `<details class="czf-lettre"><summary>${tr("Modèle de lettre")}</summary><textarea readonly rows="8">${esc(tr(texte))}</textarea>
+    <button type="button" class="cz-copier" data-copier-lettre>${tr("Copier")}</button></details>`;
+  let html = "", fin = auj;
+  if (type === "essai") {
+    fin = new Date(auj); fin.setDate(fin.getDate() + 2);
+    html = `<ol class="czf-etapes"><li><b>${tr("Prévenez l'autre partie par écrit")}</b><span>${tr("Pendant la période d'essai, il suffit de prévenir : 24 heures avant si la personne a travaillé moins de 8 jours, 48 heures avant sinon.")}</span></li>
+      <li><b>${tr("Dernier jour au plus tôt :")} ${jj(fin)}</b><span>${tr("Les heures travaillées jusque-là sont payées normalement.")}</span></li></ol>`;
+  } else if (type === "licenciement") {
+    const entretien = cesuAjouterJoursOuvrables(auj, 5), notif = cesuAjouterJoursOuvrables(entretien, 2), p = cesuPreavis("licenciement", anc);
+    fin = cesuApresPreavis(notif, p);
+    const ind = cesuIndemniteLicenciementC(anc, brutMensuelC);
+    html = `<ol class="czf-etapes">
+      <li><b>${tr("Envoyez la convocation à un entretien préalable")}</b><span>${tr("Par lettre recommandée avec accusé de réception, ou remise en main propre contre signature. Il faut un motif réel et sérieux.")}</span>
+        ${lettre("Madame, Monsieur,\n\nJe vous informe que j'envisage de mettre fin à votre contrat de travail. Je vous convoque à un entretien préalable le [date] à [heure], à mon domicile, [adresse].\n\nVeuillez agréer mes salutations distinguées.\n\n[Nom, prénom, signature]")}</li>
+      <li><b>${tr("Entretien, au plus tôt le")} ${jj(entretien)}</b><span>${tr("Expliquez les raisons et écoutez la réponse. La décision ne se prend pas pendant l'entretien.")}</span></li>
+      <li><b>${tr("Lettre de licenciement, au plus tôt le")} ${jj(notif)}</b><span>${tr("Par lettre recommandée avec accusé de réception, en écrivant clairement le motif.")}</span>
+        ${lettre("Madame, Monsieur,\n\nÀ la suite de notre entretien du [date], je vous informe de ma décision de vous licencier pour le motif suivant : [motif précis].\n\nVotre préavis de [durée] commencera à la date de première présentation de cette lettre.\n\nVeuillez agréer mes salutations distinguées.\n\n[Nom, prénom, signature]")}</li>
+      <li><b>${tr("Préavis :")} ${tr(p.libelle)}</b><span>${tr("Dernier jour au plus tôt :")} ${jj(fin)}. ${tr("Pendant le préavis, les passages continuent et sont payés.")}</span></li>
+      <li><b>${tr("Indemnité de licenciement :")} ${ind ? `${tr("environ")} ${euros(ind)}` : tr("aucune (moins de 8 mois d'ancienneté)")}</b><span>${tr("Estimation à partir du salaire brut moyen ; pas d'indemnité en cas de faute grave ou lourde.")}</span></li>
+      <li><b>${tr("Documents à remettre à la fin")}</b><span>${tr("Certificat de travail, attestation France Travail et reçu pour solde de tout compte, avec le dernier salaire et les heures dues.")}</span></li></ol>`;
+  } else if (type === "demission") {
+    const p = cesuPreavis("demission", anc); fin = cesuApresPreavis(auj, p);
+    html = `<ol class="czf-etapes">
+      <li><b>${tr("Prévenez votre employeur par écrit")}</b><span>${tr("Par lettre recommandée avec accusé de réception, ou remise en main propre contre signature.")}</span>
+        ${lettre("Madame, Monsieur,\n\nJe vous informe de ma décision de démissionner de mon poste. Mon préavis de [durée] commencera à la réception de cette lettre.\n\nVeuillez agréer mes salutations distinguées.\n\n[Nom, prénom, signature]")}</li>
+      <li><b>${tr("Préavis :")} ${tr(p.libelle)}</b><span>${tr("Dernier jour au plus tôt :")} ${jj(fin)}. ${tr("Votre employeur peut accepter de vous en dispenser.")}</span></li>
+      <li><b>${tr("Documents à recevoir")}</b><span>${tr("Certificat de travail, attestation France Travail et reçu pour solde de tout compte.")}</span></li></ol>`;
+  } else {
+    fin = new Date(auj); fin.setDate(fin.getDate() + 45);
+    html = `<ol class="czf-etapes">
+      <li><b>${tr("Mettez-vous d'accord")}</b><span>${tr("Date de fin et indemnité (au moins égale à l'indemnité de licenciement), lors d'un ou plusieurs entretiens.")}</span></li>
+      <li><b>${tr("Remplissez la demande en ligne")}</b><span>${tr("Sur le service officiel TéléRC, signée par les deux.")} <a href="https://www.telerc.travail.gouv.fr" target="_blank" rel="noopener">telerc.travail.gouv.fr ›</a></span></li>
+      <li><b>${tr("Délais")}</b><span>${tr("15 jours pour changer d'avis, puis 15 jours ouvrables d'examen par l'administration. Le contrat s'arrête après la validation.")}</span></li></ol>`;
+  }
+  boite.querySelector("[data-etapes]").innerHTML = `${html}
+    <div class="czf-fin" data-zone><label class="champ"><span>${tr("Date du dernier jour")}</span><input type="date" data-date-fin value="${iso(fin)}" min="${aujourdhui()}"></label>
+      <label class="champ"><span>${tr("Message pour l'autre partie (facultatif)")}</span><input data-motif-fin maxlength="200"></label>
+      <button type="button" class="bouton plein" data-enregistrer-fin="${type}">${tr("Enregistrer la fin du contrat")}</button><p class="erreur" data-erreur hidden></p>
+      <p class="czf-note">${tr("Enregistrer ici arrête le planning après cette date et prévient l'autre partie. Cela ne remplace pas les lettres ci-dessus.")}</p></div>`;
+  traduire(boite.querySelector("[data-etapes]"));
+  boite.querySelectorAll("[data-copier-lettre]").forEach(b => b.onclick = async () => {
+    try { await navigator.clipboard.writeText(b.previousElementSibling.value); b.textContent = tr("Copié"); setTimeout(() => { b.textContent = tr("Copier"); }, 1600); } catch { /* rien */ }
+  });
+}
+export function brancherGuideFin(racine, rpcFn, recharger, messageFn) {
+  racine.querySelectorAll("[data-guide-fin]").forEach(boite => {
+    boite.querySelectorAll("input[type=radio]").forEach(r => r.onchange = () => {
+      etapesFin(r.value, boite);
+      const b = boite.querySelector("[data-enregistrer-fin]");
+      b.onclick = async () => {
+        const z = b.closest("[data-zone]"), err = z.querySelector("[data-erreur]");
+        if (!confirm(tr("Enregistrer la fin du contrat à cette date ? L'autre partie sera prévenue."))) return;
+        b.disabled = true; err.hidden = true;
+        try {
+          const res = await rpcFn("cesu_finir_contrat", { p_contrat: boite.dataset.finContrat, p_date_fin: z.querySelector("[data-date-fin]").value,
+            p_motif: z.querySelector("[data-motif-fin]").value.trim(), p_type: b.dataset.enregistrerFin });
+          if (res !== "ok") throw new Error(res);
+          recharger();
+        } catch (x) { b.disabled = false; err.hidden = false; err.textContent = messageFn(x.message); }
+      };
+    });
+  });
+}

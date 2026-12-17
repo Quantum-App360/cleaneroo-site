@@ -159,3 +159,47 @@ export function ecartsReglages(ligne, R = REGLES) {
   }
   return ecarts;
 }
+
+/* Fin de contrat (17/12/2026), convention collective des particuliers employeurs (IDCC 3239). À faire valider par l'avocate.
+ * Préavis : licenciement 1 semaine (< 6 mois d'ancienneté), 1 mois (6 mois à < 2 ans), 2 mois (2 ans et plus) ;
+ * démission 1 semaine, 2 semaines, 1 mois. Période d'essai : délai de prévenance de 24 h (moins de 8 jours de présence) ou 48 h.
+ * Indemnité de licenciement (hors faute grave ou lourde), dès 8 mois d'ancienneté : 1/4 de mois de salaire brut par année jusqu'à 10 ans,
+ * 1/3 au-delà (minimum légal). Procédure de licenciement : convocation à un entretien préalable (lettre recommandée ou remise en main
+ * propre), entretien au moins 5 jours ouvrables plus tard, lettre de licenciement au moins 2 jours ouvrables après l'entretien. */
+export function cesuAncienneteMois(debut, ref = new Date()) {
+  const d = new Date(String(debut).slice(0, 10) + "T12:00:00"), r = new Date(ref);
+  return Math.max(0, (r.getFullYear() - d.getFullYear()) * 12 + (r.getMonth() - d.getMonth()) - (r.getDate() < d.getDate() ? 1 : 0));
+}
+export function cesuPreavis(type, ancienneteMois) {
+  if (type === "licenciement") return ancienneteMois < 6 ? { jours: 7, libelle: "1 semaine" } : ancienneteMois < 24 ? { mois: 1, libelle: "1 mois" } : { mois: 2, libelle: "2 mois" };
+  if (type === "demission") return ancienneteMois < 6 ? { jours: 7, libelle: "1 semaine" } : ancienneteMois < 24 ? { jours: 14, libelle: "2 semaines" } : { mois: 1, libelle: "1 mois" };
+  return { jours: 0, libelle: "" };
+}
+function paques(an) {
+  const a = an % 19, b = Math.floor(an / 100), c = an % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  return new Date(an, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1, 12);
+}
+/** Jour férié national (même règle que cesu_est_ferie côté serveur). */
+export function cesuEstFerie(date) {
+  const d = new Date(date), md = `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  if (["01-01", "05-01", "05-08", "07-14", "08-15", "11-01", "11-11", "12-25"].includes(md)) return true;
+  const p = paques(d.getFullYear()), j = n => { const x = new Date(p); x.setDate(x.getDate() + n); return x.toDateString(); };
+  return [j(1), j(39), j(50)].includes(d.toDateString());
+}
+export function cesuAjouterJoursOuvrables(date, n) {
+  const d = new Date(date); let k = 0;
+  while (k < n) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && !cesuEstFerie(d)) k++; }   // jours ouvrables : du lundi au samedi, hors jours fériés
+  return d;
+}
+export function cesuApresPreavis(date, p) {
+  const d = new Date(date);
+  if (p.mois) d.setMonth(d.getMonth() + p.mois); else d.setDate(d.getDate() + (p.jours || 0));
+  return d;
+}
+/** Indemnité légale de licenciement, en centimes, à partir du salaire brut mensuel moyen (estimation). */
+export function cesuIndemniteLicenciementC(ancienneteMois, brutMensuelC) {
+  if (ancienneteMois < 8) return 0;
+  const ans = ancienneteMois / 12;
+  return Math.round(brutMensuelC * (Math.min(ans, 10) / 4 + Math.max(0, ans - 10) / 3));
+}

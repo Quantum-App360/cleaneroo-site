@@ -13,9 +13,9 @@ import { esc } from "./commun.js";
 import { chercherAdresse } from "./cartes.js";
 import { cesuPlancherNetC, cesuMois, cesuRecap, cesuTerritoireOk, CESU_TACHES, CESU_JOURS, CESU_MOMENTS, reglesDepuisServeur } from "./cesu.js";
 import { cockpitEmployeur, blocDeclaration, blocCreditImpot, brancherOutilsEmployeur, compatibilite, blocCompatibilite,
-  herosEmployeur, ongletsEspace, brancherOnglets, cockpitSalarie, blocPointage, lancerChrono, planningVivant, brancherPlanning, simulateurOffre } from "./emploi-cesu-outils.js";
+  herosEmployeur, ongletsEspace, brancherOnglets, guideFin, brancherGuideFin, cockpitSalarie, blocPointage, lancerChrono, planningVivant, brancherPlanning, simulateurOffre } from "./emploi-cesu-outils.js";
 export const simulateur = (o, d) => simulateurOffre(o, d, REGLES);
-export { herosSalarie, ongletsEspace, brancherOnglets, relevesSalarie } from "./emploi-cesu-outils.js";
+export { herosSalarie, ongletsEspace, brancherOnglets, relevesSalarie, guideFin } from "./emploi-cesu-outils.js";
 
 const rpc = async (nom, args = {}) => { const { data, error } = await supabase.rpc(nom, args); if (error) throw new Error(error.message); return data; };
 const JOURS = Object.fromEntries(CESU_JOURS), TACHES = Object.fromEntries(CESU_TACHES);
@@ -34,7 +34,7 @@ const MESSAGES = {
   creneau: "Ce créneau n'est plus disponible.", jours: "Indiquez au moins un jour de travail.", date: "La date ne peut pas être passée.",
   adresse: "Indiquez l'adresse complète.", jour: "Ce passage ne peut pas être pointé aujourd'hui.", minutes: "Indiquez une durée entre 15 minutes et 12 heures.",
   motif: "Indiquez la durée réelle et la raison de la correction.", texte: "Entre 10 et 300 caractères.", usage_logement: "Indiquez s'il s'agit de votre résidence principale ou secondaire.",
-  coupe: "Ce service n'est pas encore ouvert.",
+  coupe: "Ce service n'est pas encore ouvert.", essai: "La période d'essai est terminée : choisissez une autre situation.", type: "Cette situation ne correspond pas à votre rôle.",
   horaires_mineur: "Avec un(e) salarié(e) de 16 ou 17 ans : horaires entre 6 h et 22 h, 8 h par jour au plus.",
 };
 const message = code => tr(MESSAGES[code] || "Le service est momentanément indisponible. Réessayez dans quelques minutes.");
@@ -101,7 +101,8 @@ const LIBELLE_PASSAGE = { PREVU: "Prévu", EN_COURS: "En cours", A_CONFIRMER: "�
 
 /** Branche les boutons des blocs salarié et des offres (candidater). */
 export function brancherSalarie(vue, d, recharger) {
-  lancerChrono(vue); brancherPlanning(vue, d);
+  lancerChrono(vue); brancherPlanning(vue, d); brancherGuideFin(vue, rpc, recharger, message);
+  vue.querySelectorAll("[data-ouvrir-fin]").forEach(b => b.onclick = () => { const x = b.closest("li, [data-zone]").querySelector("[data-boite-fin]"); x.hidden = !x.hidden; });
   const R2 = d.plancher_net_c || cesuPlancherNetC();
   vue.querySelectorAll("[data-candidater]").forEach(b => b.onclick = () => {
     const carte = b.closest(".carte"), propose = Number(b.dataset.salaire);
@@ -215,7 +216,7 @@ function blocContratEmployeur(c) {
     ${c.fin_essai && c.statut === "EN_COURS" ? `<p class="petit">${tr("Fin de la période d'essai :")} ${dateJour(c.fin_essai)}</p>` : ""}
     <details><summary>${tr("Lire le contrat")}</summary><pre class="cesu-texte-contrat">${esc(c.texte_fige || "")}</pre></details>
     ${c.statut === "EN_COURS" ? `<div class="cesu-boutons"><button class="lien-bouton" data-recommander="${c.id}">${tr("Écrire une recommandation")}</button>
-      <button class="lien-bouton" data-finir="${c.id}">${tr("Mettre fin au contrat")}</button></div>` : ""}
+      <button class="lien-bouton" data-ouvrir-fin>${tr("Mettre fin au contrat")}</button></div><div data-boite-fin hidden>${guideFin(c, "employeur", R)}</div>` : ""}
     <p class="erreur" data-erreur hidden></p></div>`;
 }
 
@@ -358,11 +359,8 @@ function brancherEmployeur(vue, d, recharger) {
   });
   q("[data-paye]").forEach(b => b.onclick = () => confirm(tr("Confirmez-vous avoir versé ce salaire ?")) && agir(b, () => rpc("cesu_marquer_paye", { p_contrat: b.dataset.paye, p_mois: b.dataset.mois }), recharger));
   q("[data-declarer]").forEach(b => b.onclick = () => confirm(tr("Confirmez-vous avoir déclaré ce mois sur cesu.urssaf.fr ?")) && agir(b, () => rpc("cesu_declarer_mois", { p_contrat: b.dataset.declarer, p_mois: b.dataset.mois }), recharger));
-  q("[data-finir]").forEach(b => b.onclick = () => {
-    const date = prompt(tr("Date du dernier jour (AAAA-MM-JJ) :"), aujourdhui()); if (!date) return;
-    const motif = prompt(tr("Motif (transmis au salarié) :")) || "";
-    agir(b, () => rpc("cesu_finir_contrat", { p_contrat: b.dataset.finir, p_date_fin: date, p_motif: motif.trim() }), recharger);
-  });
+  q("[data-ouvrir-fin]").forEach(b => b.onclick = () => { const x = b.closest("[data-zone]").querySelector("[data-boite-fin]"); x.hidden = !x.hidden; });
+  brancherGuideFin(vue, rpc, recharger, message);
   q("[data-recommander]").forEach(b => b.onclick = () => {
     const texte = prompt(tr("Votre recommandation (10 à 300 caractères ; le salarié choisit de l'afficher) :")); if (!texte) return;
     agir(b, () => rpc("cesu_recommander", { p_contrat: b.dataset.recommander, p_texte: texte.trim() }), recharger);
