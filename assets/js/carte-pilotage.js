@@ -21,6 +21,24 @@ const ORTHO = "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1
 const DEM = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
 const reduit = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** Monde entier moins la France métropolitaine et l'outre-mer (contours Natural Earth simplifiés, assets/geo/territoires-3d.json,
+ *  en km autour du centre de chaque territoire) : un polygone avec des trous, pour griser les pays non éligibles. */
+async function masqueHorsZone() {
+  const G = await fetch("/assets/geo/territoires-3d.json").then(r => r.json());
+  const aire = r => r.reduce((s, [x1, y1], i) => { const [x2, y2] = r[(i + 1) % r.length]; return s + (x2 - x1) * (y2 + y1); }, 0);   // > 0 : sens horaire
+  const exterieur = [[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]];   // sens trigonométrique
+  const trous = [];
+  for (const t of Object.values(G)) {
+    const [lo0, la0] = t.centre, kx = 1 / (111.32 * Math.cos(la0 * Math.PI / 180)), ky = 1 / 110.57;
+    for (const a of t.anneaux) {
+      let r = a.map(([x, y]) => [lo0 + x * kx, la0 + y * ky]); if (r.length < 3) continue;
+      r.push(r[0]); if (aire(r) < 0) r = r.reverse();   // trous en sens horaire, à l'inverse de l'extérieur
+      trous.push(r);
+    }
+  }
+  return { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [exterieur, ...trous] } };
+}
+
 /** Arc (grand cercle) entre deux points, pour des liaisons qui s'incurvent comme sur un globe. */
 function arc([lo1, la1], [lo2, la2], n = 64) {
   const r = Math.PI / 180, p1 = [la1 * r, lo1 * r], p2 = [la2 * r, lo2 * r];
@@ -60,13 +78,16 @@ export async function cartePilotage(boite, { points = [], avecZones = true, popu
   };
   carte.on("load", () => {
     const d = sourcesDonnees();
-    // Fond plus discret : espaces verts, bois et routes atténués, pour que seules les zones ressortent (18/12/2026).
-    for (const l of carte.getStyle().layers) {
-      try {
-        if (l.type === "fill" && /park|wood|forest|grass|landcover|landuse|vert|parc|bois/i.test(l.id)) carte.setPaintProperty(l.id, "fill-opacity", 0.18);
-        else if (l.type === "line" && l["source-layer"] === "transportation") carte.setPaintProperty(l.id, "line-opacity", 0.35);
-      } catch { /* couche sans cette propriété */ }
-    }
+    // 18/12/2026 (Vincent) : vue satellite (photos aériennes IGN, France et outre-mer) et, autour, les pays non éligibles d'une autre
+    // couleur (voile gris-bleu) pour distinguer d'un coup d'œil où Cleaneroo intervient. Les noms de villes restent au-dessus.
+    const premierNom = carte.getStyle().layers.find(l => l.type === "symbol")?.id;
+    carte.addSource("ortho", { type: "raster", tiles: [ORTHO], tileSize: 256, maxzoom: 19, attribution: "© IGN" });
+    carte.addLayer({ id: "ortho", type: "raster", source: "ortho", paint: { "raster-fade-duration": 0 } }, premierNom);
+    masqueHorsZone().then(m => { if (!m || !carte.getStyle()) return;
+      carte.addSource("hors-zone", { type: "geojson", data: m });
+      carte.addLayer({ id: "hors-zone", type: "fill", source: "hors-zone", paint: { "fill-color": "#C9D3D8", "fill-opacity": 0.9 } }, premierNom);
+      carte.addLayer({ id: "hors-zone-bord", type: "line", source: "hors-zone", paint: { "line-color": "#FFFFFF", "line-width": 1.5, "line-opacity": 0.9 } }, premierNom);
+    }).catch(() => null);
     carte.addSource("zones", { type: "geojson", data: d.zones });
     // Zones éligibles (zones d'intervention des Cleaners affichés) : aplat vert léger et bord net, toutes de la même couleur.
     carte.addLayer({ id: "zones-fond", type: "fill", source: "zones", paint: { "fill-color": "#0DC88D", "fill-opacity": 0.2 } });
