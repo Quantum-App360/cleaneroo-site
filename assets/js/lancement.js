@@ -9,7 +9,7 @@ import { REGLES, reservationsFermees } from "./regles.js";
 import { tr, traduire } from "./langue.js";
 import { esc } from "./commun.js";
 import { secteursPublics, supabase } from "./donnees.js";
-import { chargerLeaflet } from "./cartes.js";
+import { chargerLeaflet, placerInscrits } from "./cartes.js";
 
 export const ETAPES = [
   { id: "idee", periode: "Juin 2026", titre: "Naissance du projet", etat: "termine",
@@ -243,7 +243,7 @@ async function carte(vue) {
   const boite = vue.querySelector("[data-rl-carte]");
   if (!boite) return;
   const [L, secteurs, inscrits] = await Promise.all([chargerLeaflet(), secteursPublics(null).catch(() => null),
-    supabase.rpc("inscrits_points_publics").then(r => r.error ? [] : r.data || [], () => [])]);
+    supabase.rpc("inscrits_points_publics").then(r => r.error ? [] : r.data || [], () => []).then(placerInscrits)]);
   if (!boite.isConnected) return;
   const m = L.map(boite, { scrollWheelZoom: false, attributionControl: true, zoomControl: true }).setView([46.6, 2.4], 5);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "© OpenStreetMap", className: "rl-tuiles" }).addTo(m);

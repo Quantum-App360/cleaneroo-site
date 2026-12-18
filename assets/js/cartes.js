@@ -62,6 +62,23 @@ export async function chercherAdresse(texte, codePostal = "") {
   } catch { return null; }
 }
 
+/** Points publics des inscrits (inscrits_points_publics) : ceux qui n'ont qu'un code postal sont posés sur leur commune,
+ *  comme sur la carte admin (18/12/2026, Vincent : « pourquoi 22 alors que l'on en a 26 sur l'admin »). Communes gardées en mémoire. */
+export async function placerInscrits(liste) {
+  const l = (liste || []).map(p => ({ ...p }));
+  const cps = [...new Set(l.filter(p => (p.lat == null || p.lon == null) && /^\d{5}$/.test(p.code_postal || "")).map(p => p.code_postal))];
+  if (cps.length) {
+    let cache = {}; try { cache = JSON.parse(localStorage.getItem("cleaneroo-communes-cp") || "{}"); } catch {}
+    await Promise.all(cps.filter(cp => !cache[cp]).map(async cp => {
+      try { const r = await fetch(`${GEO}/search?q=${cp}&type=municipality&limit=1`); const f = r.ok ? (await r.json()).features?.[0] : null;
+        if (f) cache[cp] = [f.geometry.coordinates[1], f.geometry.coordinates[0]]; } catch {}
+    }));
+    try { localStorage.setItem("cleaneroo-communes-cp", JSON.stringify(cache)); } catch {}
+    l.forEach(p => { if ((p.lat == null || p.lon == null) && cache[p.code_postal]) { [p.lat, p.lon] = cache[p.code_postal].map(v => Math.round(v * 20) / 20); } });
+  }
+  return l.filter(p => p.lat != null && p.lon != null);
+}
+
 /** Adresse la plus proche d'une position (rue, code postal, ville), ou null. */
 export async function adresseDe(lat, lon) {
   if (dansMonaco(lat, lon)) return { lat, lon, rue: "", codePostal: "98000", ville: "Monaco", type: "municipality" };

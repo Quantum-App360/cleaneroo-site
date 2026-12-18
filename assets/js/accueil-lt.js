@@ -149,7 +149,8 @@ function brancherGlobe(racine) {
   document.body.classList.add("accueil-globe"); addEventListener("hashchange", () => document.body.classList.remove("accueil-globe"), { once: true });
   let infos = null, globe = null;
   // Cleaners déjà inscrits (18/12/2026) : points publics (position arrondie à environ 5 km, comme sur la page « En route vers le lancement »)
-  const inscrits = import("./donnees.js").then(d => d.supabase.rpc("inscrits_points_publics")).then(r => r?.error ? [] : r?.data || [], () => []);
+  const inscrits = import("./donnees.js").then(d => d.supabase.rpc("inscrits_points_publics")).then(r => r?.error ? [] : r?.data || [], () => [])
+    .then(l => import("./cartes.js").then(c => c.placerInscrits(l), () => l));
   const centres = { metropole: [46.6, 2.4, 800], guadeloupe: [16.2, -61.55, 80], martinique: [14.64, -61.02, 60], guyane: [4.2, -53.1, 350],
     reunion: [-21.13, 55.53, 70], mayotte: [-12.82, 45.15, 40], "saint-barthelemy": [17.9, -62.835, 10], "saint-martin": [18.07, -63.05, 12] };
   const km = (a, b, c, d) => { const r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.hypot(x, y) * 6371; };
