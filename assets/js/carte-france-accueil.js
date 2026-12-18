@@ -30,15 +30,18 @@ function ecarter(liste, r0 = .045) {
 
 /** Centre et zoom qui montrent tout le cadre [[ouest, sud], [est, nord]] dans la boîte (tuiles de 512 px, marges comprises). */
 function cadrage([[o, su], [e, n]], boite) {
-  const w = (boite.clientWidth || 300) * .86, h = (boite.clientHeight || 300) * .8;
+  // Place laissée en haut au titre et au retour, en bas au choix de vue
+  const W = boite.clientWidth || 300, H = boite.clientHeight || 300, tete = boite.closest(".glb-france")?.querySelector(".glbf-tete"),
+    padding = { top: Math.round(Math.max(56, H * .17, tete ? tete.offsetTop + tete.offsetHeight + 10 : 0)), bottom: Math.round(Math.max(40, H * .11)), left: Math.round(W * .05), right: Math.round(W * .05) };
+  const w = W - padding.left - padding.right, h = H - padding.top - padding.bottom;
   const y = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / (2 * Math.PI);   // Mercator, en tours de Terre
   const zoom = Math.log2(Math.min(w / ((e - o) / 360 * 512), h / ((y(n) - y(su)) * 512)));
   const yc = (y(n) + y(su)) / 2, latc = (2 * Math.atan(Math.exp(yc * 2 * Math.PI)) - Math.PI / 2) * 180 / Math.PI;
-  return { center: [(o + e) / 2, latc], zoom };
+  return { center: [(o + e) / 2, latc], zoom, padding };
 }
 
 /** Ouvre la carte dans [boite] (élément déjà posé à sa place). Renvoie { detruire } ou null sans WebGL. */
-export async function carteFranceAccueil(boite, { points = [], territoire = "metropole" } = {}) {
+export async function carteFranceAccueil(boite, { points = [], territoire = "metropole", pret = () => {}, pose = () => {} } = {}) {
   const FRANCE = CADRES[territoire] || CADRES.metropole;
   const depart = [(FRANCE[0][0] + FRANCE[1][0]) / 2, (FRANCE[0][1] + FRANCE[1][1]) / 2];
   if (!webglDisponible()) return null;
@@ -47,7 +50,9 @@ export async function carteFranceAccueil(boite, { points = [], territoire = "met
   const coords = ecarter(points, Math.min(.045, (FRANCE[1][0] - FRANCE[0][0]) * .02));
   const style = { ...base, projection: { type: "globe" },
     sky: { "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 1, 4, .6, 6, 0] } };
-  const carte = new gl.Map({ container: boite, style, center: depart, zoom: 1.4, minZoom: 1.2, maxZoom: 14, pitch: 0, maxPitch: 0,
+  // Départ : la Terre à la taille du globe 3D de l'accueil (≈ 77 % de la boîte), centrée sur le territoire
+  const zDepart = Math.log2((Math.min(boite.clientWidth, boite.clientHeight) || 300) * .77 * Math.PI / 512);
+  const carte = new gl.Map({ container: boite, style, center: depart, zoom: zDepart, minZoom: zDepart - .3, maxZoom: 14, pitch: 0, maxPitch: 0,
     dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: false, fadeDuration: 0, renderWorldCopies: false,
     cooperativeGestures: false });
   carte.touchZoomRotate.disableRotation();
@@ -95,21 +100,30 @@ export async function carteFranceAccueil(boite, { points = [], territoire = "met
       paint: { "circle-color": "#12A234", "circle-radius": ["interpolate", ["linear"], ["zoom"], 2, 3, 5, 6, 9, 8],
         "circle-stroke-color": "#FFFFFF", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 2, 1, 5, 2] } });
     appliquer();
-    // Pulsation des points (douce, coupée si l'utilisateur préfère moins d'animations)
-    if (!reduit()) {
+    // Pulsation des points (douce, coupée si l'utilisateur préfère moins d'animations), lancée une fois posé
+    const pulser = () => { if (reduit() || fini) return;
       const pulse = now => { if (fini) return; anim = requestAnimationFrame(pulse);
         const k = (now / 2200) % 1, z = carte.getZoom(), r0 = z < 4 ? 4 : z < 7 ? 7 : 9;
         carte.setPaintProperty("inscrits-onde", "circle-radius", r0 + k * r0 * 1.8);
         carte.setPaintProperty("inscrits-onde", "circle-opacity", .55 * (1 - k)); };
-      anim = requestAnimationFrame(pulse);
-    }
+      anim = requestAnimationFrame(pulse); };
     // Plongée de la Terre vers la France
     // Marges proportionnelles à la carte (sur un petit écran, des marges fixes ne laissaient plus de place et le cadrage partait de travers)
     // Cadrage calculé ici (cameraForBounds se trompe en projection globe tant qu'on part de loin : la carte s'arrêtait sur l'Allemagne)
     const cadre = () => cadrage(FRANCE, boite);
     const cam = cadre();
-    if (cam) carte.setMaxZoom(Math.max(ZOOM_MAX, Math.min(13, cam.zoom + 1.5)));
-    if (cam) reduit() ? carte.jumpTo(cam) : carte.flyTo({ ...cam, duration: 2400, curve: 1.6, essential: true });
+    carte.setMaxZoom(Math.max(ZOOM_MAX, Math.min(13, cam.zoom + 1.5)));
+    // Points masqués pendant le vol (ils apparaissent à l'arrivée)
+    carte.setPaintProperty("inscrits", "circle-opacity", 0); carte.setPaintProperty("inscrits", "circle-stroke-opacity", 0); carte.setPaintProperty("inscrits-onde", "circle-opacity", 0);
+    const poser = () => { if (fini) return; carte.setPaintProperty("inscrits", "circle-opacity-transition", { duration: 500 });
+      carte.setPaintProperty("inscrits", "circle-stroke-opacity-transition", { duration: 500 });
+      carte.setPaintProperty("inscrits", "circle-opacity", 1); carte.setPaintProperty("inscrits", "circle-stroke-opacity", 1); pulser(); pose(); };
+    // Premières images chargées : on montre la carte (fondu croisé avec le globe 3D), puis on plonge
+    let parti = false;
+    const partir = () => { if (parti || fini) return; parti = true; pret();
+      if (reduit()) { carte.jumpTo(cam); poser(); return; }
+      setTimeout(() => { if (fini) return; carte.flyTo({ ...cam, duration: 2600, curve: 1.5, essential: true }); carte.once("moveend", poser); }, 650); };
+    carte.once("idle", partir); setTimeout(partir, 2500);   // images lentes : on part quand même
   });
   // Crédits repliés en « i » (ils s'ouvrent d'un clic) : la carte reste dégagée
   // (la pulsation redessine sans cesse : on ne peut pas attendre l'événement « idle », on replie au chargement)
@@ -118,6 +132,11 @@ export async function carteFranceAccueil(boite, { points = [], territoire = "met
   carte.on("error", () => {});   // une tuile qui manque ne doit jamais casser l'accueil
 
   return {
+    /** Chemin inverse : la carte remonte vers l'espace, à la taille du globe 3D. */
+    sortir() { return new Promise(ok => { if (fini || reduit()) return ok();
+      cancelAnimationFrame(anim); try { carte.setPaintProperty("inscrits-onde", "circle-opacity", 0); } catch {}
+      carte.flyTo({ center: carte.getCenter(), zoom: zDepart, padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 1300, curve: 1.4, essential: true });
+      carte.once("moveend", ok); setTimeout(ok, 1700); }); },
     detruire() { fini = true; cancelAnimationFrame(anim); try { carte.remove(); } catch {} choix.remove(); },
     recadrer() { carte.flyTo({ ...cadrage(FRANCE, boite), duration: 900 }); },
   };

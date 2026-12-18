@@ -191,20 +191,32 @@ function brancherGlobe(racine) {
       <!-- noms des villes par-dessus les points, pour rester lisibles -->
       ${villes.map(([n, la, lo]) => { const [x, y] = proj(la, lo); return `<g class="glbf-ville${n === "Gap" ? " gap" : ""}"><text x="${(x + 8 * k).toFixed(1)}" y="${(y + 3.6 * k).toFixed(1)}" font-size="${(10.5 * k).toFixed(1)}" stroke-width="${(3 * k).toFixed(1)}">${n}</text></g>`; }).join("")}
     </svg></div>
-    <button type="button" class="glbf-retour">‹ ${tr("Revenir au globe")}</button>`;
-    boite.appendChild(france); boite.classList.add("glb-vue-france");
-    requestAnimationFrame(() => france?.classList.add("visible"));
-    // Vraie carte (globe MapLibre qui plonge sur la France, déplaçable) ; le dessin SVG ci-dessus reste en secours sans WebGL.
+    <button type="button" class="glbf-retour" aria-label="${tr("Revenir au globe")}">‹ ${tr("Globe")}</button>`;
+    boite.appendChild(france);
+    // 18/12/2026 (Vincent : « soigne la transition ») : enchaînement sans coupure.
+    //  1. le globe 3D tourne vers le territoire pendant que la vraie carte se charge, invisible, à la même taille que lui ;
+    //  2. fondu croisé globe 3D → globe de la carte (même place, même taille : on ne voit pas le changement) ;
+    //  3. plongée sur le territoire, puis le titre, les boutons et les points apparaissent ;
+    //  4. au retour, chemin inverse : la carte remonte vers l'espace et se fond dans le globe 3D.
+    // Sans WebGL ou si la carte ne se charge pas : le dessin SVG, en fondu simple.
     const ici = france, zoneCarte = france.querySelector(".glbf-carte");
     let carte = null;
+    const secours = () => { if (france !== ici || carte) return; boite.classList.add("glb-vue-france"); ici.classList.add("visible", "posee"); };
+    const delai = setTimeout(secours, 4000);
     import("./carte-france-accueil.js").then(async m => {
       const el = document.createElement("div"); el.className = "glbf-gl"; zoneCarte.appendChild(el);
-      carte = await m.carteFranceAccueil(el, { points: liste || [], territoire: id });
-      if (!carte || france !== ici) { carte?.detruire(); el.remove(); return; }
       zoneCarte.classList.add("avec-gl");
-    }).catch(() => {});
-    france.querySelector(".glbf-retour").onclick = () => { boite.classList.remove("glb-vue-france"); const f = france; france = null; f.classList.remove("visible");
-      setTimeout(() => { carte?.detruire(); f.remove(); }, 400); };
+      const c = await m.carteFranceAccueil(el, { points: liste || [], territoire: id,
+        pret: () => { if (france !== ici) return; clearTimeout(delai); boite.classList.add("glb-vue-france"); ici.classList.add("visible"); },
+        pose: () => { if (france === ici) ici.classList.add("posee"); } });
+      if (!c || france !== ici) { c?.detruire(); el.remove(); zoneCarte.classList.remove("avec-gl"); clearTimeout(delai); secours(); return; }
+      carte = c;
+    }).catch(() => { zoneCarte.classList.remove("avec-gl"); clearTimeout(delai); secours(); });
+    france.querySelector(".glbf-retour").onclick = async () => {
+      const f = france; france = null; clearTimeout(delai); f.classList.remove("posee");
+      if (carte && f.classList.contains("visible")) await carte.sortir();
+      boite.classList.remove("glb-vue-france"); f.classList.remove("visible");
+      setTimeout(() => { carte?.detruire(); f.remove(); }, 700); };
   };
   const montrer = async id => {
     const om = REGLES.OUTRE_MER.find(t => t.id === id);
