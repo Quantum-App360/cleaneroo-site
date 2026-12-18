@@ -175,12 +175,23 @@ export async function globeAccueil(boite, { surChoix } = {}) {
       const q = b.haut.clone().applyMatrix4(tour.matrixWorld).project(cam);
       const d = Math.hypot((q.x + 1) / 2 * r.width - (e.clientX - r.left), (1 - q.y) / 2 * r.height - (e.clientY - r.top)); if (d < dmin) { dmin = d; meilleur = b.t.id; } });
     return meilleur; };
+  // Clic sur la France elle-même (18/12/2026, Vincent) : on retrouve le point du globe sous la souris (rayon caméra → sphère),
+  // on le ramène en latitude et longitude, et s'il tombe en France métropolitaine (Corse comprise), on zoome dessus.
+  const rayon = new THREE.Raycaster(), ndc = new THREE.Vector2(), sphere = new THREE.Sphere(new THREE.Vector3(), R), touche = new THREE.Vector3(), inv = new THREE.Matrix4();
+  const surFrance = e => {
+    const r = rendu.domElement.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1));
+    rayon.setFromCamera(ndc, cam); if (!rayon.ray.intersectSphere(sphere, touche)) return false;
+    tour.updateMatrixWorld(); touche.applyMatrix4(inv.copy(tour.matrixWorld).invert());
+    const lat = 90 - Math.acos(Math.max(-1, Math.min(1, touche.y / R))) / D;
+    let lon = Math.atan2(touche.z, -touche.x) / D - 180; if (lon < -180) lon += 360;
+    return lat > 41.2 && lat < 51.2 && lon > -5.3 && lon < 9.7;
+  };
   const survoler = id => { clearTimeout(survolMinuteur); if (id && id !== actif) survolMinuteur = setTimeout(() => choisir(id), 180); };
   boutons.forEach(b => { b.onpointerenter = e => { if (e.pointerType === "mouse") survoler(b.dataset.glb); }; b.onfocus = () => survoler(b.dataset.glb); });
   boite.addEventListener("pointermove", e => {
     if (glisse || e.pointerType !== "mouse") return;
     const meilleur = proche(e);
-    boite.style.cursor = meilleur ? "pointer" : ""; survoler(meilleur);
+    boite.style.cursor = meilleur || surFrance(e) ? "pointer" : ""; survoler(meilleur);
   });
   groupe.onclick = () => choisir("guadeloupe");
 
@@ -216,7 +227,7 @@ export async function globeAccueil(boite, { surChoix } = {}) {
   const bouge = e => { if (!glisse) return; const f = Math.max(.12, 1 - zoom * .6); tour.rotation.y = glisse.ry + (e.clientX - glisse.x) * .006 * f; incl.rotation.x = Math.max(-1.3, Math.min(1.3, glisse.rx + (e.clientY - glisse.y) * .004 * f)); };
   const lache = e => { if (!glisse || pince) { glisse = null; return; } const bref = Math.hypot(e.clientX - glisse.x, e.clientY - glisse.y) < 6; glisse = null; pause = performance.now() + 4000;
     // Un toucher bref (sans glisser) près d'une balise choisit ce territoire, sur téléphone aussi
-    if (bref) { const id = proche(e); if (id) choisir(id, { clic: true }); } };
+    if (bref) { const id = surFrance(e) ? "metropole" : proche(e); if (id) choisir(id, { clic: true }); } };
   boite.addEventListener("pointerdown", e => { if (!e.target.closest("button")) appui(e); }); addEventListener("pointermove", bouge); addEventListener("pointerup", lache);
   function choisir(id, { clic = false } = {}) {
     const t = T(id); if (!t) return; auto = false; actif = id;
