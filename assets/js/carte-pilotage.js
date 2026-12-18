@@ -115,13 +115,14 @@ export async function cartePilotage(boite, { points = [], avecZones = true, popu
     appliquerVue();
     carte.addSource("zones", { type: "geojson", data: d.zones });
     // Zones éligibles (zones d'intervention des Cleaners affichés) : aplat vert léger et bord net, toutes de la même couleur.
-    carte.addLayer({ id: "zones-fond", type: "fill", source: "zones", paint: { "fill-color": "#19E3A1", "fill-opacity": 0.26 } });
-    carte.addLayer({ id: "zones-bord", type: "line", source: "zones", paint: { "line-color": "#FFFFFF", "line-width": 1.8, "line-opacity": 0.9, "line-dasharray": [3, 2] } });
+    // Vu de haut : un point par Cleaner, sans zone ; les zones apparaissent en zoomant (à partir de l'échelle d'une région).
+    carte.addLayer({ id: "zones-fond", type: "fill", source: "zones", paint: { "fill-color": "#19E3A1", "fill-opacity": ["interpolate", ["linear"], ["zoom"], 6.5, 0, 7.5, 0.26] } });
+    carte.addLayer({ id: "zones-bord", type: "line", source: "zones", paint: { "line-color": "#FFFFFF", "line-width": 1.8, "line-opacity": ["interpolate", ["linear"], ["zoom"], 6.5, 0, 7.5, 0.9], "line-dasharray": [3, 2] } });
     // Cleaners : petits points sobres, regroupés quand ils sont proches
     carte.addSource("cleaners", { type: "geojson", data: d.cleaners });   // un point par Cleaner, sans regroupement (18/12/2026)
     carte.addLayer({ id: "groupes", type: "circle", source: "cleaners", filter: ["has", "point_count"], paint: { "circle-color": "#FFFFFF", "circle-radius": ["step", ["get", "point_count"], 14, 10, 18, 30, 23], "circle-stroke-color": "#0B2F33", "circle-stroke-width": 1.5 } });
     carte.addLayer({ id: "groupes-nombre", type: "symbol", source: "cleaners", filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": ["Noto Sans Bold"], "text-size": 12 }, paint: { "text-color": "#0B2F33" } });
-    carte.addLayer({ id: "cleaners", type: "circle", source: "cleaners", filter: ["!", ["has", "point_count"]], paint: { "circle-color": ["get", "couleur"], "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 5, 12, 8], "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 2.5 } });
+    carte.addLayer({ id: "cleaners", type: "circle", source: "cleaners", filter: ["!", ["has", "point_count"]], paint: { "circle-color": ["get", "couleur"], "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 5.5, 7, 6.5, 12, 8.5], "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 2.5 } });
     // Interactions
     carte.on("click", "groupes", async e => {
       const f = e.features[0]; const z = await carte.getSource("cleaners").getClusterExpansionZoom(f.properties.cluster_id);
