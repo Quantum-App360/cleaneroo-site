@@ -92,10 +92,11 @@ export async function ecranCarte(vue, titre, ouvrirDossier = () => {}, rebranche
   const resume = () => { const n = places().length, sans = tous.length - n;
     return `${tous.length} Cleaner${tous.length > 1 ? "s" : ""} · ${n} sur la carte${sans ? ` · ${sans} ${aPlacer.some(c => c.lat == null && !c._fini) ? "en cours de placement" : "sans adresse ni ville"}` : ""}. Cercle : zone d'intervention choisie par le Cleaner.`; };
   const compte = e => tous.filter(c => c.etat === e).length;
-  const choisis = new Set(Object.keys(ETATS));
+  // 18/12/2026 (Vincent) : par défaut, seuls les Cleaners validés (zones éligibles) ; les autres états se cochent au besoin.
+  const choisis = new Set(["valide"]);
   vue.innerHTML = `${titre}
     <p class="muet" id="bo-carte-resume">${resume()}</p>
-    <div class="bo-carte-filtres">${Object.entries(ETATS).map(([k, [nom, coul]]) => `<label><input type="checkbox" data-etat="${k}" checked>
+    <div class="bo-carte-filtres">${Object.entries(ETATS).map(([k, [nom, coul]]) => `<label><input type="checkbox" data-etat="${k}"${k === "valide" ? " checked" : ""}>
       <span class="bo-pastille" style="background:${coul}"></span>${nom} (${compte(k)})</label>`).join("")}
       ${cesu.length ? `<label><input type="checkbox" data-cesu checked> <span class="bo-pastille" style="background:#fff;border:2px solid #3D7FE8"></span>Salariés CESU (${cesu.length})</label>` : ""}
       <label><input type="checkbox" data-zones checked> <span class="bo-pastille" style="background:rgba(13,200,141,.35);border:1.5px solid #0A9E70"></span>Zones éligibles</label></div>
