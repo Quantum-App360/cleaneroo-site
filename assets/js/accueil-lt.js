@@ -144,7 +144,7 @@ function brancherGlobe(racine) {
     const heure = new Date().toLocaleTimeString(LOCALE, { timeZone: om?.fuseau || "Europe/Paris", hour: "2-digit", minute: "2-digit" });
     const photo = om ? `${IMG}outre-mer/en-tete-${id}-480.webp` : `${IMG}espaces/client-particulier-640.webp`;
     fiche.classList.toggle("prem", !!om?.premium);
-    fiche.innerHTML = `<div class="glb-photo" style="background-image:url('${photo}')"></div>
+    fiche.innerHTML = `<div class="glb-photo" style="background-image:url('${photo}');background-position:${om ? "50% 22%" : "70% 36%"}"></div>
       <div class="glb-corps"><div class="glb-nom"><b>${esc(tr(om?.nom || "Métropole"))}</b>${om?.premium ? `<span class="glb-prem">${tr("PREMIUM")}</span>` : ""}</div>
         <p>${esc(besoins.join(" · "))}</p><small>${tr("Heure locale")} : ${heure}</small>
         <div class="glb-choix">

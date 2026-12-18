@@ -1250,3 +1250,8 @@ body.lt-site.mode-cleaneur footer.pied .liens a { color: #A6B9C3 !important; } b
 .lt .glb-zoom.zoome .glb-zoom-ensemble { display: block; }
 .lt :not(.glb-3d) > .glb-zoom { display: none; }
 @media (max-width: 760px) { .lt .glb-zoom { right: 0; bottom: 12%; } .lt .glb-zoom button { width: 34px; height: 34px; font-size: 18px; } }
+/* 18/12/2026 (Vincent) : la photo de la fiche du territoire n'est plus une bande étroite à gauche qui coupait la scène (enfant
+   coupé en deux) : elle passe en bandeau sur toute la largeur, au-dessus du texte, cadrée sur la famille. */
+.lt .glb-fiche { grid-template-columns: 1fr; }
+.lt .glb-photo { min-height: 0; height: 140px; background-position: 70% 36%; }
+@media (max-width: 860px) { .lt .glb-fiche { grid-template-columns: 1fr; } .lt .glb-photo { height: 108px; } }
