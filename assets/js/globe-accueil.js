@@ -282,7 +282,7 @@ export async function globeAccueil(boite, { surChoix } = {}) {
     pos.filter(q => q.devant).sort((a, c) => balises[c.i].t.lat - balises[a.i].t.lat || a.i - c.i).forEach(q => {
       q.x = Math.max(ox + q.w / 2 + 2, Math.min(ox + L - q.w / 2 - 2, q.x));
       for (let essai = 0; essai < 12; essai++) {
-        const gene = places.find(r => Math.abs(r.x - q.x) < (r.w + q.w) / 2 + marge && Math.abs((r.y - .7 * r.hh) - (q.y - .7 * q.hh)) < (r.hh + q.hh) / 2 + marge);
+        const gene = places.find(r => Math.abs(r.x - q.x) < (r.w + q.w) / 2 + marge && Math.abs((r.y - .7 * r.hh) - (q.y - .7 * q.hh)) < (r.hh + q.hh) / 2 + marge - .5);   // - .5 : une étiquette posée pile sous une autre ne la « touche » plus (arrondi), sinon elle restait coincée sur la suivante
         if (!gene) break;
         q.y = gene.y - .7 * gene.hh + (gene.hh + q.hh) / 2 + marge + .7 * q.hh;
       }
