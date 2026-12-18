@@ -76,6 +76,10 @@ export async function cartePilotage(boite, { points = [], avecZones = true, popu
       zones: { type: "FeatureCollection", features: avecZones ? pts.filter(p => p.zoneKm).map(p => ({ ...cerclePolygone(p.zoneLat ?? p.lat, p.zoneLon ?? p.lon, p.zoneKm), properties: { couleur: p.couleur } })) : [] },
     };
   };
+  // Légende posée sur la carte (18/12/2026)
+  const legende = document.createElement("div"); legende.className = "carte-legende";
+  legende.innerHTML = `<span><i class="lg-zone"></i>Zone couverte par un Cleaner</span><span><i class="lg-eligible"></i>Territoire éligible</span><span><i class="lg-hors"></i>Hors zone</span>`;
+  boite.appendChild(legende);
   carte.on("load", () => {
     const d = sourcesDonnees();
     // 18/12/2026 (Vincent) : vue satellite (photos aériennes IGN, France et outre-mer) et, autour, les pays non éligibles d'une autre
@@ -85,18 +89,22 @@ export async function cartePilotage(boite, { points = [], avecZones = true, popu
     carte.addLayer({ id: "ortho", type: "raster", source: "ortho", paint: { "raster-fade-duration": 0 } }, premierNom);
     masqueHorsZone().then(m => { if (!m || !carte.getStyle()) return;
       carte.addSource("hors-zone", { type: "geojson", data: m });
-      carte.addLayer({ id: "hors-zone", type: "fill", source: "hors-zone", paint: { "fill-color": "#C9D3D8", "fill-opacity": 0.9 } }, premierNom);
-      carte.addLayer({ id: "hors-zone-bord", type: "line", source: "hors-zone", paint: { "line-color": "#FFFFFF", "line-width": 1.5, "line-opacity": 0.9 } }, premierNom);
+      // Hors zone : voile bleu nuit qui assombrit sans effacer ; frontière en liseré turquoise lumineux.
+      carte.addLayer({ id: "hors-zone", type: "fill", source: "hors-zone", paint: { "fill-color": "#0B2F33", "fill-opacity": 0.66 } }, premierNom);
+      carte.addLayer({ id: "hors-zone-halo", type: "line", source: "hors-zone", layout: { "line-join": "round" },
+        paint: { "line-color": "#04BEE5", "line-width": ["interpolate", ["linear"], ["zoom"], 3, 5, 10, 12], "line-blur": ["interpolate", ["linear"], ["zoom"], 3, 4, 10, 9], "line-opacity": 0.55 } }, premierNom);
+      carte.addLayer({ id: "hors-zone-bord", type: "line", source: "hors-zone", layout: { "line-join": "round" },
+        paint: { "line-color": "#B8F5FF", "line-width": ["interpolate", ["linear"], ["zoom"], 3, 1, 10, 2], "line-opacity": 0.95 } }, premierNom);
     }).catch(() => null);
     carte.addSource("zones", { type: "geojson", data: d.zones });
     // Zones éligibles (zones d'intervention des Cleaners affichés) : aplat vert léger et bord net, toutes de la même couleur.
-    carte.addLayer({ id: "zones-fond", type: "fill", source: "zones", paint: { "fill-color": "#0DC88D", "fill-opacity": 0.2 } });
-    carte.addLayer({ id: "zones-bord", type: "line", source: "zones", paint: { "line-color": "#0A9E70", "line-width": 2, "line-opacity": 0.9 } });
+    carte.addLayer({ id: "zones-fond", type: "fill", source: "zones", paint: { "fill-color": "#19E3A1", "fill-opacity": 0.26 } });
+    carte.addLayer({ id: "zones-bord", type: "line", source: "zones", paint: { "line-color": "#FFFFFF", "line-width": 1.8, "line-opacity": 0.9, "line-dasharray": [3, 2] } });
     // Cleaners : petits points sobres, regroupés quand ils sont proches
     carte.addSource("cleaners", { type: "geojson", data: d.cleaners });   // un point par Cleaner, sans regroupement (18/12/2026)
     carte.addLayer({ id: "groupes", type: "circle", source: "cleaners", filter: ["has", "point_count"], paint: { "circle-color": "#FFFFFF", "circle-radius": ["step", ["get", "point_count"], 14, 10, 18, 30, 23], "circle-stroke-color": "#0B2F33", "circle-stroke-width": 1.5 } });
     carte.addLayer({ id: "groupes-nombre", type: "symbol", source: "cleaners", filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": ["Noto Sans Bold"], "text-size": 12 }, paint: { "text-color": "#0B2F33" } });
-    carte.addLayer({ id: "cleaners", type: "circle", source: "cleaners", filter: ["!", ["has", "point_count"]], paint: { "circle-color": ["get", "couleur"], "circle-radius": 6, "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 2 } });
+    carte.addLayer({ id: "cleaners", type: "circle", source: "cleaners", filter: ["!", ["has", "point_count"]], paint: { "circle-color": ["get", "couleur"], "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 5, 12, 8], "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 2.5 } });
     // Interactions
     carte.on("click", "groupes", async e => {
       const f = e.features[0]; const z = await carte.getSource("cleaners").getClusterExpansionZoom(f.properties.cluster_id);
@@ -122,6 +130,6 @@ export async function cartePilotage(boite, { points = [], avecZones = true, popu
     fiche: ouvrirFiche,
     vue() { /* une seule vue, claire */ },
     relief() { /* sans relief */ },
-    detruire() { fin = true; fiche?.remove(); carte.remove(); },
+    detruire() { fin = true; fiche?.remove(); legende.remove(); carte.remove(); },
   };
 }

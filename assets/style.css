@@ -5747,3 +5747,12 @@ h1 .glossaire-i { width: 22px; height: 22px; font-size: 14px; vertical-align: 6p
   border-radius: 0; padding: 9px 16px; z-index: 29; box-shadow: none; transition: none; }
 .bandeau-hors-ligne.visible { display: flex; transform: none; }
 .bandeau-hors-ligne:not(.visible) { display: none; }
+/* Légende de la carte des Cleaners (18/12/2026) */
+.bo-carte-pilotage { position: relative; }
+.carte-legende { position: absolute; left: 12px; bottom: 12px; z-index: 2; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 12px;
+  background: rgba(11,47,51,.82); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #EAF6F8; font-size: 12.5px; font-weight: 600; pointer-events: none; }
+.carte-legende span { display: flex; align-items: center; gap: 8px; }
+.carte-legende i { width: 16px; height: 12px; border-radius: 4px; flex: none; }
+.carte-legende .lg-zone { background: rgba(25,227,161,.45); border: 1.5px dashed #fff; }
+.carte-legende .lg-eligible { background: linear-gradient(135deg, #4F7A4A, #8C9A6B); border: 1.5px solid #B8F5FF; box-shadow: 0 0 6px #04BEE5; }
+.carte-legende .lg-hors { background: rgba(11,47,51,.9); border: 1px solid rgba(255,255,255,.25); }
