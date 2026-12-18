@@ -7983,4 +7983,8 @@ export const T = [
   ["Voir la page", "See the page", "Vedi la pagina", "Ver la página"],
   ["Prestation précédente", "Previous service", "Prestazione precedente", "Servicio anterior"],
   ["Prestation suivante", "Next service", "Prestazione successiva", "Servicio siguiente"],
+  ["Cleaners déjà inscrits", "Cleaners already signed up", "Cleaner già iscritti", "Cleaners ya inscritos"],
+  ["Cleaner déjà inscrit", "Cleaner already signed up", "Cleaner già iscritto", "Cleaner ya inscrito"],
+  ["Voir les Cleaners sur le globe", "See the Cleaners on the globe", "Vedi i Cleaner sul globo", "Ver los Cleaners en el globo"],
+  ["Carte détaillée", "Detailed map", "Mappa dettagliata", "Mapa detallado"],
 ];

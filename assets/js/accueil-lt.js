@@ -147,7 +147,14 @@ function brancherGlobe(racine) {
   const fiche = racine.querySelector("[data-glb-fiche]"), boite = racine.querySelector("[data-glb-boite]"), barre = racine.querySelector("[data-glb-barre]");
   // 18/12/2026 : le bandeau « Inscriptions ouvertes » du haut de page répète la mention sous les boutons : masqué sur cette page.
   document.body.classList.add("accueil-globe"); addEventListener("hashchange", () => document.body.classList.remove("accueil-globe"), { once: true });
-  let infos = null;
+  let infos = null, globe = null;
+  // Cleaners déjà inscrits (18/12/2026) : points publics (position arrondie à environ 5 km, comme sur la page « En route vers le lancement »)
+  const inscrits = import("./donnees.js").then(d => d.supabase.rpc("inscrits_points_publics")).then(r => r?.error ? [] : r?.data || [], () => []);
+  const centres = { metropole: [46.6, 2.4, 800], guadeloupe: [16.2, -61.55, 80], martinique: [14.64, -61.02, 60], guyane: [4.2, -53.1, 350],
+    reunion: [-21.13, 55.53, 70], mayotte: [-12.82, 45.15, 40], "saint-barthelemy": [17.9, -62.835, 10], "saint-martin": [18.07, -63.05, 12] };
+  const km = (a, b, c, d) => { const r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.hypot(x, y) * 6371; };
+  const nbInscrits = async id => { const l = await inscrits; const c = centres[id];
+    if (!c) return 0; return l.filter(p => p.lat != null && km(c[0], c[1], +p.lat, +p.lon) <= c[2]).length; };
   const montrer = async id => {
     const om = REGLES.OUTRE_MER.find(t => t.id === id);
     if (om && !infos) infos = await import("./outre-mer.js").catch(() => null);
@@ -158,7 +165,14 @@ function brancherGlobe(racine) {
     fiche.innerHTML = `<div class="glb-photo" style="background-image:url('${photo}');background-position:${om ? "50% 22%" : "70% 36%"}"></div>
       <div class="glb-corps"><div class="glb-nom"><b>${esc(tr(om?.nom || "Métropole"))}</b>${om?.premium ? `<span class="glb-prem">${tr("PREMIUM")}</span>` : ""}</div>
         <p>${esc(besoins.join(" · "))}</p><small>${tr("Heure locale")} : ${heure}</small>
+        <div class="glb-inscrits" data-glb-inscrits></div>
         ${om ? `<a class="glb-plus" href="#/outre-mer/${id}">${tr("Voir la page")} ${esc(tr(om.nom))} ›</a>` : ""}</div>`;
+    const n = await nbInscrits(id), zone = fiche.querySelector("[data-glb-inscrits]");
+    if (!zone || !n) return;
+    zone.innerHTML = `<span class="glb-inscrits-nb"><span class="lt-point"></span>${n} ${tr(n > 1 ? "Cleaners déjà inscrits" : "Cleaner déjà inscrit")}</span>
+      <button type="button" class="lt-btn glb-voir-cleaners">${tr("Voir les Cleaners sur le globe")}</button>
+      <a class="glb-plus" href="#/lancement">${tr("Carte détaillée")} ›</a>`;
+    zone.querySelector(".glb-voir-cleaners").onclick = () => { boite.scrollIntoView({ behavior: "smooth", block: "center" }); globe?.choisir?.(id, { clic: true }); };
   };
   montrer("metropole");
   racine.querySelectorAll("[data-glb-repli-t]").forEach(b => b.onclick = () => montrer(b.dataset.glbRepliT));
@@ -166,12 +180,12 @@ function brancherGlobe(racine) {
   const acces = racine.querySelector("[data-glb-acces]");
   if (barre && acces) { const io = new IntersectionObserver(([e]) => barre.classList.toggle("visible", !e.isIntersecting), { threshold: 0 }); io.observe(acces);
     addEventListener("hashchange", () => io.disconnect(), { once: true }); }
-  let globe = null;
   import("./globe-accueil.js").then(async m => {
     if (!m.globePossible() || !boite.isConnected) return;
     boite.classList.add("glb-3d");
     globe = await m.globeAccueil(boite, { surChoix: t => montrer(t.id) });
     globe?.choisir?.("metropole");   // au chargement : le globe tourné vers le territoire affiché (la métropole)
+    inscrits.then(l => globe?.montrerCleaners?.(l));
   }).catch(() => boite.classList.remove("glb-3d"));
   addEventListener("hashchange", () => globe?.detruire?.(), { once: true });
 }

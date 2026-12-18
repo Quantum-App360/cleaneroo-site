@@ -1296,3 +1296,10 @@ body.accueil-globe #lancement { display: none; }
 .lt .pr360-fleche:hover { background: #fff; }
 .lt .pr360-fleche.gauche { left: 0; } .lt .pr360-fleche.droite { right: 0; }
 @media (max-width: 760px) { .lt .pr360-fleche { width: 38px; height: 38px; font-size: 22px; } }
+/* 18/12/2026 : Cleaners déjà inscrits dans la fiche du territoire */
+.lt .glb-inscrits:empty { display: none; }
+.lt .glb-inscrits { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; }
+.lt .glb-inscrits-nb { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: #0A7A5A; }
+.lt .glb-inscrits-nb .lt-point { background: #19E3A1; box-shadow: 0 0 0 4px rgba(25,227,161,.2); }
+.lt .glb-voir-cleaners { min-height: 40px; padding: 0 16px; font-size: 14px; background: #0B2F33; color: #fff; border: 0; }
+.lt .glb-inscrits .glb-plus { margin-top: 0; }

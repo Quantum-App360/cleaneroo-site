@@ -128,12 +128,13 @@ export async function globeAccueil(boite, { surChoix } = {}) {
   });
 
   // Connexions colorées parcourues par des comètes
+  const liens = new THREE.Group(); tour.add(liens);   // connexions colorées, masquées quand on zoome sur la France
   const connexions = LIENS.map(([a, b], k) => {
     const A = T(a), B = T(b), pa = a === "gap" ? vec(GAP[0], GAP[1], R * 1.13) : vec(A.lat, A.lon), pb = vec(B.lat, B.lon), m = pa.clone().add(pb).multiplyScalar(.5), d = pa.distanceTo(pb);
     const courbe = new THREE.QuadraticBezierCurve3(pa, m.normalize().multiplyScalar(1 + (b === "metropole" ? .06 : d * (a === "gap" ? .72 : .9))), pb);
     const ca = new THREE.Color(A.c).toArray().join(","), cb = new THREE.Color(B.c).toArray().join(","), vit = .16 + Math.random() * .08, dec = Math.random();
     const cm = new THREE.Color(MILIEUX[k % MILIEUX.length]).toArray().join(",");
-    tour.add(new THREE.Mesh(garder(new THREE.TubeGeometry(courbe, 140, .0055, 8, false)), garder(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { temps },
+    liens.add(new THREE.Mesh(garder(new THREE.TubeGeometry(courbe, 140, .0055, 8, false)), garder(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { temps },
       vertexShader: `varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
       fragmentShader: `varying vec2 u; uniform float temps;
         void main(){ float x=u.x; float p=fract(x-temps*${vit.toFixed(3)}+${dec.toFixed(3)}); float q=fract(p+.5);
@@ -167,7 +168,7 @@ export async function globeAccueil(boite, { surChoix } = {}) {
   calque.innerHTML = TERRITOIRES.map(t => `<button type="button" class="glb-et${t.premium ? " prem" : ""}" data-glb="${t.id}">${tr(t.nom)}</button>`).join("")
     + `<button type="button" class="glb-et" data-glb-groupe="antilles">${tr("Antilles")}</button>`;
   const boutons = [...calque.querySelectorAll("[data-glb]")], groupe = calque.querySelector("[data-glb-groupe]");
-  boutons.forEach(b => b.onclick = () => choisir(b.dataset.glb));
+  boutons.forEach(b => b.onclick = () => choisir(b.dataset.glb, { clic: true }));
   let survolMinuteur = 0;
   const proche = e => { const r = rendu.domElement.getBoundingClientRect(); let meilleur = null, dmin = 38;
     balises.forEach((b, i) => { if (boutons[i].style.opacity === "0" && !(ANTILLES.includes(b.t.id) && groupe.style.opacity === "1")) return;
@@ -212,13 +213,15 @@ export async function globeAccueil(boite, { surChoix } = {}) {
   let cible = null, auto = true, glisse = null, pause = 0, actif = null, visible = true, anim = 0, fini = false;
   tour.rotation.y = -Math.PI / 2 - 2.4 * D + .35; incl.rotation.x = 30 * D;
   const appui = e => { if (doigts.size > 1) return; glisse = { x: e.clientX, y: e.clientY, ry: tour.rotation.y, rx: incl.rotation.x }; cible = null; auto = false; };
-  const bouge = e => { if (!glisse) return; const f = 1 - zoom * .65; tour.rotation.y = glisse.ry + (e.clientX - glisse.x) * .006 * f; incl.rotation.x = Math.max(-1.3, Math.min(1.3, glisse.rx + (e.clientY - glisse.y) * .004 * f)); };
+  const bouge = e => { if (!glisse) return; const f = Math.max(.12, 1 - zoom * .6); tour.rotation.y = glisse.ry + (e.clientX - glisse.x) * .006 * f; incl.rotation.x = Math.max(-1.3, Math.min(1.3, glisse.rx + (e.clientY - glisse.y) * .004 * f)); };
   const lache = e => { if (!glisse || pince) { glisse = null; return; } const bref = Math.hypot(e.clientX - glisse.x, e.clientY - glisse.y) < 6; glisse = null; pause = performance.now() + 4000;
     // Un toucher bref (sans glisser) près d'une balise choisit ce territoire, sur téléphone aussi
-    if (bref) { const id = proche(e); if (id) choisir(id); } };
+    if (bref) { const id = proche(e); if (id) choisir(id, { clic: true }); } };
   boite.addEventListener("pointerdown", e => { if (!e.target.closest("button")) appui(e); }); addEventListener("pointermove", bouge); addEventListener("pointerup", lache);
-  function choisir(id) {
+  function choisir(id, { clic = false } = {}) {
     const t = T(id); if (!t) return; auto = false; actif = id;
+    // 18/12/2026 (Vincent) : un clic sur « Métropole » rapproche le globe de la France pour voir les Cleaners déjà inscrits.
+    if (clic && id === "metropole" && zoom < 1.25) { zoom = 1.25; majZoom(); }   // au plus près de la France (au-delà du zoom des boutons)
     let ry = -Math.PI / 2 - t.lon * D; while (ry - tour.rotation.y > Math.PI) ry -= 2 * Math.PI; while (tour.rotation.y - ry > Math.PI) ry += 2 * Math.PI;
     cible = { ry, rx: t.lat * D, z: Math.min(PRES, zLibre()) };
     boutons.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.glb === id)));
@@ -237,15 +240,18 @@ export async function globeAccueil(boite, { surChoix } = {}) {
     if (!visible || document.hidden) return;   // rien n'est calculé hors de l'écran : batterie ménagée
     temps.value = now / 1000;
     if (cible) { tour.rotation.y += (cible.ry - tour.rotation.y) * .06; incl.rotation.x += (cible.rx - incl.rotation.x) * .06; cam.position.z += (cible.z - cam.position.z) * .05; }
-    else if (!glisse && (auto || now > pause)) { tour.rotation.y += dt * .00006 * (1 - zoom * .7); cam.position.z += (zLibre() - cam.position.z) * .05; }
+    else if (!glisse && (auto || now > pause)) { tour.rotation.y += dt * .00006 * Math.max(0, 1 - zoom * .7); cam.position.z += (zLibre() - cam.position.z) * .05; }
     else cam.position.z += (zLibre() - cam.position.z) * .08;
     orbites[0].rotation.y += dt * .00008; orbites[1].rotation.y -= dt * .00005;
     const vis = Math.max(0, Math.min(1, (cam.position.z - 5.2) / .4)); orbites.forEach(o => { o.visible = vis > .02; o.material.uniforms.opacite.value = vis; });
     connexions.forEach(c => { let p = (temps.value * c.vit - c.dec) % 1; if (p < 0) p += 1; if (p < c.dernier) balises[c.b].eclat = 1; c.dernier = p; });
     balises.forEach((b, i) => { b.ondes.forEach((o, j) => { const k = (now / 1700 + i * .17 + j * .5) % 1; o.scale.setScalar(1 + k * (2.4 + b.eclat * 2)); o.material.opacity = (1 - k) * (.7 + b.eclat * .3); });
       b.eclat = Math.max(0, b.eclat - dt * .0012); });
+    hub.visible = liens.visible = zoom < .9;   // zoomé sur la France : le repère de Gap s'efface au profit des Cleaners
+    if (nuage) nuage.material.size = (20 + 4 * Math.sin(now / 420)) * rendu.getPixelRatio();
     { const k = (now / 1400) % 1; ondeHub.scale.setScalar(1 + k * 1.8); ondeHub.material.opacity = (1 - k) * .8; arcEnCiel.rotation.z += dt * .0006;
-      v.copy(logo.position).applyMatrix4(tour.matrixWorld); logo.visible = halo.visible = v.dot(cam.position) > 1.1; halo.material.opacity = .75 + .25 * Math.sin(now / 500); }
+      v.copy(logo.position).applyMatrix4(tour.matrixWorld); logo.visible = halo.visible = v.dot(cam.position) > 1.1; halo.material.opacity = (.75 + .25 * Math.sin(now / 500)) * (1 - Math.min(1, zoom * 1.6));
+      logo.material.opacity = 1 - Math.min(.92, zoom * 1.3); }   // zoomé sur la France : le logo s'efface pour laisser voir les Cleaners
     rendu.render(scene, cam);
     // Étiquettes : suivent les balises, cachées derrière le globe ; Antilles regroupées tant qu'on ne s'en approche pas sur petit écran
     cam.getWorldPosition(cv); const cn = cv.clone().normalize(), ech = Math.min(1, l / 1.3 / 700);
@@ -287,5 +293,19 @@ export async function globeAccueil(boite, { surChoix } = {}) {
     removeEventListener("pointermove", bouge); removeEventListener("pointerup", lache);
     jetables.forEach(x => x.dispose?.()); rendu.dispose(); rendu.forceContextLoss?.(); rendu.domElement.remove(); calque.remove(); cmd.remove();
   };
-  return { choisir, detruire };
+  // Cleaners déjà inscrits (points publics, position arrondie à environ 5 km) : petits points verts lumineux posés sur le globe.
+  let nuage = null;
+  const tache = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d");
+    const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.28, "rgba(255,255,255,1)"); g.addColorStop(.36, "rgba(18,162,52,1)"); g.addColorStop(.6, "rgba(25,227,161,.85)"); g.addColorStop(1, "rgba(25,227,161,0)");
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64); return garder(new THREE.CanvasTexture(c)); })();
+  const montrerCleaners = liste => {
+    if (nuage) { tour.remove(nuage); nuage = null; }
+    const pts = (liste || []).filter(p => p.lat != null && p.lon != null); if (!pts.length) return;
+    const g = garder(new THREE.BufferGeometry()); const pos = [];
+    pts.forEach(p => { const v = vec(+p.lat, +p.lon, R * 1.004); pos.push(v.x, v.y, v.z); });
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    nuage = new THREE.Points(g, garder(new THREE.PointsMaterial({ map: tache, size: 13 * rendu.getPixelRatio(), sizeAttenuation: false, transparent: true, depthWrite: false, depthTest: true })));
+    nuage.renderOrder = 4; tour.add(nuage);
+  };
+  return { choisir, detruire, montrerCleaners };
 }
