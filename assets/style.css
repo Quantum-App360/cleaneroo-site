@@ -5747,12 +5747,17 @@ h1 .glossaire-i { width: 22px; height: 22px; font-size: 14px; vertical-align: 6p
   border-radius: 0; padding: 9px 16px; z-index: 29; box-shadow: none; transition: none; }
 .bandeau-hors-ligne.visible { display: flex; transform: none; }
 .bandeau-hors-ligne:not(.visible) { display: none; }
-/* Légende de la carte des Cleaners (18/12/2026) */
+/* Légende et choix Plan / Satellite de la carte des Cleaners (18/12/2026, façon Google Maps) */
 .bo-carte-pilotage { position: relative; }
-.carte-legende { position: absolute; left: 12px; bottom: 12px; z-index: 2; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 12px;
-  background: rgba(11,47,51,.82); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #EAF6F8; font-size: 12.5px; font-weight: 600; pointer-events: none; }
+.carte-legende { position: absolute; left: 12px; bottom: 12px; z-index: 2; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px;
+  background: rgba(255,255,255,.95); color: #1F2A2C; font-size: 12.5px; font-weight: 600; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
 .carte-legende span { display: flex; align-items: center; gap: 8px; }
-.carte-legende i { width: 16px; height: 12px; border-radius: 4px; flex: none; }
-.carte-legende .lg-zone { background: rgba(25,227,161,.45); border: 1.5px dashed #fff; }
-.carte-legende .lg-eligible { background: linear-gradient(135deg, #4F7A4A, #8C9A6B); border: 1.5px solid #B8F5FF; box-shadow: 0 0 6px #04BEE5; }
-.carte-legende .lg-hors { background: rgba(11,47,51,.9); border: 1px solid rgba(255,255,255,.25); }
+.carte-legende i { width: 16px; height: 12px; border-radius: 3px; flex: none; }
+.carte-legende .lg-zone { background: rgba(25,227,161,.5); border: 1.5px dashed #0A9E70; }
+.carte-legende .lg-eligible { background: linear-gradient(135deg, #4F7A4A, #8C9A6B); border: 1.5px solid #04BEE5; }
+.carte-legende .lg-hors { background: #8E9CA1; border: 1px solid #6B7A80; }
+.carte-choix-vue { position: absolute; left: 12px; top: 12px; z-index: 2; display: flex; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+.carte-choix-vue button { border: 0; background: #fff; color: #1F2A2C; font: 600 13px/1 inherit; padding: 10px 14px; cursor: pointer; }
+.carte-choix-vue button + button { border-left: 1px solid #E2E6E8; }
+.carte-choix-vue button[aria-pressed="true"] { background: #fff; color: #0A7FA0; box-shadow: inset 0 -3px 0 #04BEE5; }
+.carte-choix-vue button:hover { background: #F4F7F8; }
