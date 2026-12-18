@@ -9,31 +9,36 @@ import { tr } from "./langue.js";
 
 const MONDE = "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg";
 const ORTHO = "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/jpeg&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}";
-const FRANCE = [[-5.3, 41.2], [9.7, 51.2]];
-const ZOOM_MAX = 9;   // au-delà, la position arrondie à 5 km paraîtrait précise
+// Cadre de chaque territoire (contours de assets/geo/territoires-3d.json, avec une marge)
+const CADRES = { metropole: [[-5.3, 41.2], [9.7, 51.2]], guyane: [[-54.7, 2.0], [-51.5, 5.9]], guadeloupe: [[-61.85, 15.8], [-60.95, 16.55]],
+  martinique: [[-61.28, 14.36], [-60.76, 14.93]], reunion: [[55.18, -21.42], [55.9, -20.81]], mayotte: [[44.98, -13.03], [45.33, -12.61]],
+  "saint-barthelemy": [[-62.91, 17.86], [-62.76, 17.95]], "saint-martin": [[-63.17, 18.0], [-62.98, 18.14]] };
+const ZOOM_MAX = 9;   // en métropole ; au-delà, la position arrondie à 5 km paraîtrait précise (sur une île : un cran de plus que le cadre)
 const reduit = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const NOM = ["coalesce", ["get", "name:fr"], ["get", "name:latin"], ["get", "name"]];
 
 /** Points écartés en petit cercle quand plusieurs inscrits tombent au même endroit (sinon un seul point visible). */
-function ecarter(liste) {
+function ecarter(liste, r0 = .045) {
   const cases = new Map();
   liste.filter(p => p.lat != null && p.lon != null).forEach(p => { const k = `${(+p.lat).toFixed(2)},${(+p.lon).toFixed(2)}`; cases.set(k, [...(cases.get(k) || []), p]); });
   return [...cases.values()].flatMap(g => g.map((p, i) => {
     if (g.length < 2) return [+p.lon, +p.lat];
-    const a = i / g.length * 2 * Math.PI, r = .045 + g.length * .004;
+    const a = i / g.length * 2 * Math.PI, r = r0 * (1 + g.length * .09);
     return [+p.lon + r * Math.cos(a) / Math.cos(p.lat * Math.PI / 180), +p.lat + r * Math.sin(a)];
   }));
 }
 
 /** Ouvre la carte dans [boite] (élément déjà posé à sa place). Renvoie { detruire } ou null sans WebGL. */
-export async function carteFranceAccueil(boite, { points = [], depart = [2.4, 46.6] } = {}) {
+export async function carteFranceAccueil(boite, { points = [], territoire = "metropole" } = {}) {
+  const FRANCE = CADRES[territoire] || CADRES.metropole;
+  const depart = [(FRANCE[0][0] + FRANCE[1][0]) / 2, (FRANCE[0][1] + FRANCE[1][1]) / 2];
   if (!webglDisponible()) return null;
   const gl = await chargerMaplibre();
   const base = styleCleaneroo("client");
-  const coords = ecarter(points);
+  const coords = ecarter(points, Math.min(.045, (FRANCE[1][0] - FRANCE[0][0]) * .02));
   const style = { ...base, projection: { type: "globe" },
     sky: { "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 1, 4, .6, 6, 0] } };
-  const carte = new gl.Map({ container: boite, style, center: depart, zoom: 1.4, minZoom: 1.2, maxZoom: ZOOM_MAX, pitch: 0, maxPitch: 0,
+  const carte = new gl.Map({ container: boite, style, center: depart, zoom: 1.4, minZoom: 1.2, maxZoom: 14, pitch: 0, maxPitch: 0,
     dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: false, fadeDuration: 0, renderWorldCopies: false,
     cooperativeGestures: false });
   carte.touchZoomRotate.disableRotation();
@@ -92,6 +97,7 @@ export async function carteFranceAccueil(boite, { points = [], depart = [2.4, 46
     // Plongée de la Terre vers la France
     const cadre = () => carte.cameraForBounds(FRANCE, { padding: { top: 56, bottom: 40, left: 24, right: 24 } });
     const cam = cadre();
+    if (cam) carte.setMaxZoom(Math.max(ZOOM_MAX, Math.min(13, cam.zoom + 1.5)));
     if (cam) reduit() ? carte.jumpTo(cam) : carte.flyTo({ ...cam, duration: 2400, curve: 1.6, essential: true });
   });
   // Crédits repliés en « i » (ils s'ouvrent d'un clic) : la carte reste dégagée
