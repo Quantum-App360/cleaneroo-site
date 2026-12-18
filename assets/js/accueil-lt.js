@@ -103,7 +103,9 @@ export function pageAccueilLT({ visiteur = true, fermees = false } = {}) {
       <div class="lt-pile" style="gap:8px"><span class="lt-sur">${tr("Prestations")}</span><h2 class="lt-titre-2">${tr("Nos prestations")}</h2><p class="lt-texte">${tr("Le prix s'affiche dès que vous décrivez votre besoin.")}</p></div>
       <div class="pr360" data-pr360 role="list" aria-label="${tr("Nos prestations")}">${RACCOURCIS_VITRINE.map(([id, nom, sous]) => `<a class="pr360-carte" role="listitem" href="#/estimer/${id}">
         <img src="${IMG}rubriques/client-${id}-640.webp" alt="" loading="lazy"><span class="pr360-texte"><b>${esc(nom)}</b><span>${esc(sous)}</span><em>${tr("Estimer mon prix")} ›</em></span></a>`).join("")}
-        <div class="pr360-sol" aria-hidden="true"></div></div>
+        <div class="pr360-sol" aria-hidden="true"></div>
+        <button type="button" class="pr360-fleche gauche" data-pr360-fleche="-1" aria-label="${tr("Prestation précédente")}">‹</button>
+        <button type="button" class="pr360-fleche droite" data-pr360-fleche="1" aria-label="${tr("Prestation suivante")}">›</button></div>
       <p><a class="lt-btn lt-btn-verre" href="#/prestations">${tr("Voir toutes les prestations ›")}</a></p>
     </div>
   </section>
@@ -431,19 +433,32 @@ function brancherEspaces(vue) {
 function brancherPrestations360(vue) {
   const z = vue.querySelector("[data-pr360]"); if (!z) return;
   const cartes = [...z.querySelectorAll(".pr360-carte")], n = cartes.length, reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let a = 0, pause = false, glisse = null, t0 = performance.now(), fini = false, visible = true;
+  let a = 0, pause = false, glisse = null, t0 = performance.now(), fini = false, visible = true, cible = null;
+  const pas = 2 * Math.PI / n, cran = v => Math.round(v / pas) * pas;
   const placer = () => { const R = Math.min(460, z.clientWidth * .38);
     cartes.forEach((c, i) => { const th = a + i * 2 * Math.PI / n, x = Math.sin(th) * R, p = (Math.cos(th) + 1) / 2;
       c.style.transform = `translate(-50%, -50%) translateX(${x.toFixed(1)}px) scale(${(.62 + .38 * p).toFixed(3)}) rotateY(${(-Math.sin(th) * 38).toFixed(1)}deg)`;
       c.style.opacity = (.35 + .65 * p).toFixed(3); c.style.zIndex = String(Math.round(p * 100)); c.style.filter = `blur(${((1 - p) * 1.6).toFixed(2)}px)`;
       c.tabIndex = p > .9 ? 0 : -1; c.classList.toggle("devant", p > .9); }); };
   const boucle = t => { if (fini) return; requestAnimationFrame(boucle); const dt = Math.min(50, t - t0); t0 = t;
-    if (!visible) return; if (!pause && !glisse && !reduit) a -= dt * .00018; placer(); };
+    if (!visible) return;
+    if (cible != null && !glisse) { a += (cible - a) * Math.min(1, dt * .012); if (Math.abs(cible - a) < .002) { a = cible; cible = null; } }
+    else if (!pause && !glisse && !reduit) a -= dt * .00018;
+    placer(); };
   z.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") pause = true; });
   z.addEventListener("pointerleave", () => { pause = false; });
-  z.addEventListener("pointerdown", e => { glisse = { x: e.clientX, a, bouge: false }; });
+  // 18/12/2026 (Vincent) : faire défiler à la souris. Glisser (les images et liens ne partent plus en « glisser-déposer » du navigateur),
+  // molette horizontale ou pavé tactile, flèches ‹ › ; au lâcher, la carte la plus proche se place devant.
+  z.addEventListener("dragstart", e => e.preventDefault());
+  cartes.forEach(c => { c.draggable = false; c.querySelector("img")?.setAttribute("draggable", "false"); });
+  z.addEventListener("pointerdown", e => { if (e.target.closest("[data-pr360-fleche]")) return; if (e.pointerType === "mouse") e.preventDefault();
+    glisse = { x: e.clientX, a, bouge: false }; cible = null; z.classList.add("glisse"); });
   addEventListener("pointermove", e => { if (!glisse) return; const dx = e.clientX - glisse.x; if (Math.abs(dx) > 6) glisse.bouge = true; a = glisse.a + dx * .006; });
-  addEventListener("pointerup", () => { if (glisse?.bouge) z.dataset.glisse = "1"; glisse = null; setTimeout(() => delete z.dataset.glisse, 0); });
+  addEventListener("pointerup", () => { if (!glisse) return; if (glisse.bouge) { z.dataset.glisse = "1"; cible = cran(a); } glisse = null; z.classList.remove("glisse"); setTimeout(() => delete z.dataset.glisse, 0); });
+  let finMolette = 0;
+  z.addEventListener("wheel", e => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); cible = null; a -= e.deltaX * .004;
+    clearTimeout(finMolette); finMolette = setTimeout(() => { cible = cran(a); }, 160); }, { passive: false });
+  z.querySelectorAll("[data-pr360-fleche]").forEach(b => b.onclick = () => { cible = cran((cible ?? a) - +b.dataset.pr360Fleche * pas); pause = true; });
   cartes.forEach(c => c.addEventListener("click", e => { if (z.dataset.glisse) e.preventDefault(); }));
   cartes.forEach((c, i) => c.addEventListener("focus", () => { a = -i * 2 * Math.PI / n; pause = true; }));
   const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }); io.observe(z);

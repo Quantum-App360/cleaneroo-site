@@ -7981,4 +7981,6 @@ export const T = [
   ["Inscriptions ouvertes. Réservations disponibles au lancement.", "Sign-ups are open. Bookings available at launch.", "Iscrizioni aperte. Prenotazioni disponibili al lancio.", "Inscripciones abiertas. Reservas disponibles en el lanzamiento."],
   ["Choisir un territoire", "Choose a territory", "Scegli un territorio", "Elige un territorio"],
   ["Voir la page", "See the page", "Vedi la pagina", "Ver la página"],
+  ["Prestation précédente", "Previous service", "Prestazione precedente", "Servicio anterior"],
+  ["Prestation suivante", "Next service", "Prestazione successiva", "Servicio siguiente"],
 ];

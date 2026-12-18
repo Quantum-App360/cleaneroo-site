@@ -1287,3 +1287,12 @@ body.accueil-globe #lancement { display: none; }
   .lt .glb-fiche-zone .glb-fiche { grid-template-columns: 1fr; }
   .lt .glb-fiche-zone .glb-photo { min-height: 0; height: 130px; }
 }
+/* 18/12/2026 : carrousel des prestations à la souris (glisser, molette horizontale, flèches). */
+.lt .pr360 { cursor: grab; }
+.lt .pr360.glisse { cursor: grabbing; }
+.lt .pr360-carte, .lt .pr360-carte img { -webkit-user-drag: none; user-select: none; }
+.lt .pr360-fleche { position: absolute; top: 50%; z-index: 200; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(11,47,51,.14);
+  background: rgba(255,255,255,.92); color: #0B2F33; font: 600 26px/1 inherit; cursor: pointer; box-shadow: 0 8px 22px -12px rgba(11,47,51,.45); display: grid; place-items: center; padding: 0 0 3px; }
+.lt .pr360-fleche:hover { background: #fff; }
+.lt .pr360-fleche.gauche { left: 0; } .lt .pr360-fleche.droite { right: 0; }
+@media (max-width: 760px) { .lt .pr360-fleche { width: 38px; height: 38px; font-size: 22px; } }

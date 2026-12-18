@@ -228,6 +228,7 @@ export async function globeAccueil(boite, { surChoix } = {}) {
   const ro = new ResizeObserver(taille); ro.observe(boite);
   const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0 }); io.observe(boite);
   const v = new THREE.Vector3(), cv = new THREE.Vector3(); let t0 = performance.now();
+  const lisse = [];
   const boucle = now => {
     if (fini) return;
     anim = requestAnimationFrame(boucle);
@@ -256,7 +257,9 @@ export async function globeAccueil(boite, { surChoix } = {}) {
       const devant = v.dot(cv) > 1.25 && !(regrouper && ANTILLES.includes(b.t.id));
       const p = v.clone().project(cam);
       return { i, devant, x: (p.x + 1) / 2 * l + b.t.dx * ech, y: (1 - p.y) / 2 * h + b.t.dy * ech, w: boutons[i].offsetWidth || 90, hh: boutons[i].offsetHeight || 30 }; });
-    pos.filter(q => q.devant).sort((a, c) => a.y - c.y).forEach(q => {
+    // 18/12/2026 (vidéo de Vincent : les étiquettes sautaient et le clic sur Saint-Barthélemy choisissait la Guadeloupe) : ordre fixe,
+    // du nord au sud (latitude), au lieu de l'ordre à l'écran qui s'inversait d'une image à l'autre quand deux îles étaient à la même hauteur.
+    pos.filter(q => q.devant).sort((a, c) => balises[c.i].t.lat - balises[a.i].t.lat || a.i - c.i).forEach(q => {
       q.x = Math.max(ox + q.w / 2 + 2, Math.min(ox + L - q.w / 2 - 2, q.x));
       for (let essai = 0; essai < 12; essai++) {
         const gene = places.find(r => Math.abs(r.x - q.x) < (r.w + q.w) / 2 + marge && Math.abs(r.y - q.y) < (r.hh + q.hh) / 2 + marge);
@@ -267,7 +270,10 @@ export async function globeAccueil(boite, { surChoix } = {}) {
     });
     balises.forEach((b, i) => {
       const el = boutons[i]; v.copy(b.haut).applyMatrix4(tour.matrixWorld);
-      const { devant, x, y } = pos[i];
+      const { devant } = pos[i];
+      // Position lissée : l'étiquette glisse vers sa place au lieu de sauter (plus de tremblement sous la souris).
+      const pr = lisse[i]; const x = pr && devant ? pr.x + (pos[i].x - pr.x) * .35 : pos[i].x, y = pr && devant ? pr.y + (pos[i].y - pr.y) * .35 : pos[i].y;
+      lisse[i] = devant ? { x, y } : null;
       const p = v.clone().project(cam);
       el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -120%)`;
       el.style.opacity = devant ? 1 : 0; el.style.pointerEvents = devant ? "auto" : "none"; el.tabIndex = devant ? 0 : -1;
