@@ -5731,3 +5731,13 @@ h1 .glossaire-i { width: 22px; height: 22px; font-size: 14px; vertical-align: 6p
 .lancement-cleaner .mv-carte { background: rgba(255,255,255,.10); color: inherit; }
 .lancement-cleaner .planning-cadenas { background: #0A1E38; color: #EAF6F8; border-color: rgba(63,224,238,.35); }
 .lancement-cleaner .planning-cadenas svg { color: #3FE0EE; }
+/* 18/12/2026 (Vincent) : carte du back-office claire et sobre, zones éligibles en avant. */
+.bo-carte.bo-carte-pilotage { height: min(640px, 72vh); border-radius: 16px; border: 1px solid #D3E0DF; background: #EEF4F3; box-shadow: none; }
+.bo-pilotage-barre { justify-content: flex-start; }
+.bo-pilotage-groupe button { min-height: 36px; border: 1px solid #D3E0DF; background: #fff; color: #0B2F33; font-weight: 600; }
+.bo-pilotage-groupe button:hover { background: #F1F7F6; }
+.popup-pilotage .maplibregl-popup-content { background: #fff; color: #0B2F33; border: 1px solid #D3E0DF; border-radius: 12px; box-shadow: 0 12px 30px -12px rgba(11,47,51,.35); }
+.popup-pilotage .maplibregl-popup-content .bo-popup p { color: #47605F; }
+.popup-pilotage .maplibregl-popup-content a { color: #0A7FA0; }
+.popup-pilotage .maplibregl-popup-close-button { color: #0B2F33; }
+.popup-pilotage.maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: #fff; }

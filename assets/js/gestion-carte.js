@@ -98,9 +98,8 @@ export async function ecranCarte(vue, titre, ouvrirDossier = () => {}, rebranche
     <div class="bo-carte-filtres">${Object.entries(ETATS).map(([k, [nom, coul]]) => `<label><input type="checkbox" data-etat="${k}" checked>
       <span class="bo-pastille" style="background:${coul}"></span>${nom} (${compte(k)})</label>`).join("")}
       ${cesu.length ? `<label><input type="checkbox" data-cesu checked> <span class="bo-pastille" style="background:#fff;border:2px solid #3D7FE8"></span>Salariés CESU (${cesu.length})</label>` : ""}
-      <label><input type="checkbox" data-zones checked> Afficher les zones</label></div>
+      <label><input type="checkbox" data-zones checked> <span class="bo-pastille" style="background:rgba(13,200,141,.35);border:1.5px solid #0A9E70"></span>Zones éligibles</label></div>
     <div class="bo-pilotage-barre" data-barre-pilotage hidden>
-      <div class="bo-pilotage-groupe" role="group" aria-label="Fond de carte"><button type="button" data-vue="satellite" aria-pressed="true">Satellite</button><button type="button" data-vue="sombre" aria-pressed="false">Sombre et relief</button><button type="button" data-relief aria-pressed="false">Relief 3D</button></div>
       <div class="bo-pilotage-groupe bo-pilotage-terr">${Object.entries(TERRITOIRES_VUES).map(([id, v]) => `<button type="button" data-terr="${id}">${esc(v.nom)}</button>`).join("")}</div>
     </div>
     <div class="bo-carte" id="bo-carte"></div>
@@ -110,7 +109,7 @@ export async function ecranCarte(vue, titre, ouvrirDossier = () => {}, rebranche
         <td data-zone-km="${c.id}">${c.zone_km ?? "—"} km</td><td><span class="bo-pastille" style="background:${ETATS[c.etat][1]}"></span> ${ETATS[c.etat][0]}</td>
         <td>${alertesDe(c).map(esc).join(", ")}</td></tr>`).join("")}</table></div>`;
   rebrancher();
-  // Carte de pilotage (satellite IGN, sombre avec relief, globe) quand le navigateur affiche WebGL ; sinon la carte Leaflet d'avant.
+  // Carte de pilotage (plan clair, zones éligibles en avant, 18/12/2026) quand le navigateur affiche WebGL ; sinon la carte Leaflet d'avant.
   if (webglDisponible()) {
     const boite = vue.querySelector("#bo-carte"); boite.classList.add("bo-carte-pilotage");
     pilotage?.detruire?.(); pilotage = null;
@@ -129,9 +128,6 @@ export async function ecranCarte(vue, titre, ouvrirDossier = () => {}, rebranche
       vue.querySelectorAll("[data-etat]").forEach(c => c.onchange = () => { c.checked ? choisis.add(c.dataset.etat) : choisis.delete(c.dataset.etat); redessiner(); });
       vue.querySelector("[data-zones]").onchange = redessiner;
       vue.querySelector("[data-cesu]")?.addEventListener("change", redessiner);
-      barre.querySelectorAll("[data-vue]").forEach(b => b.onclick = () => { pilotage.vue(b.dataset.vue); barre.querySelectorAll("[data-vue]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); });
-      const rb = barre.querySelector("[data-relief]");
-      rb.onclick = () => { const on = rb.getAttribute("aria-pressed") !== "true"; rb.setAttribute("aria-pressed", String(on)); pilotage.relief(on); };
       barre.querySelectorAll("[data-terr]").forEach(b => b.onclick = () => pilotage.voler(b.dataset.terr));
       vue.querySelectorAll("[data-ligne]").forEach(tr => tr.onclick = () => {
         const c = tous.find(x => x.id === tr.dataset.ligne);

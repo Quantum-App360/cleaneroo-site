@@ -42,22 +42,13 @@ function arc([lo1, la1], [lo2, la2], n = 64) {
 export async function cartePilotage(boite, { points = [], avecZones = true, popup = () => "", onOuvrir = () => {} } = {}) {
   if (!webglDisponible()) return null;
   const gl = await chargerMaplibre();
-  const base = styleCleaneroo("nuit", { relief: true });
-  base.projection = { type: "globe" };
-  base.sky = { "sky-color": "#04101A", "horizon-color": "#0A3A52", "fog-color": "#04101A", "sky-horizon-blend": 0.6, "horizon-fog-blend": 0.6, "fog-ground-blend": 0.4, "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 1, 6, 0.6, 9, 0] };
-  base.sources.ortho = { type: "raster", tiles: [ORTHO], tileSize: 256, maxzoom: 19, attribution: '<a href="https://geoservices.ign.fr" target="_blank" rel="noopener">© IGN</a>' };
-  base.sources.dem = { type: "raster-dem", tiles: [DEM], tileSize: 256, maxzoom: 14, encoding: "terrarium", attribution: '<a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>' };
-  base.sources.ombre = { type: "raster-dem", tiles: [DEM], tileSize: 256, maxzoom: 14, encoding: "terrarium" };   // source à part pour l'ombrage (recommandé par MapLibre)
-  const iEau = base.layers.findIndex(l => l.id === "cours-eau");
-  // Photos aériennes étalonnées « nuit » (plus sombres, plus froides), puis l'ombrage du relief pour la vue sombre
-  base.layers.splice(iEau + 1, 0,
-    { id: "ortho", type: "raster", source: "ortho", minzoom: 4, paint: { "raster-brightness-max": 0.82, "raster-contrast": 0.18, "raster-saturation": 0.12, "raster-hue-rotate": -6,
-      "raster-opacity": ["interpolate", ["linear"], ["zoom"], 4, 0, 5.5, 1] } },
-    { id: "relief-ombre", type: "hillshade", source: "ombre", layout: { visibility: "none" }, paint: { "hillshade-shadow-color": "#01060A", "hillshade-highlight-color": "#3FA9C9",
-      "hillshade-accent-color": "#0A3A52", "hillshade-exaggeration": 0.65 } });
-  const carte = new gl.Map({ container: boite, style: base, center: [-18, 20], zoom: 1.6, pitch: 0, maxPitch: 75, attributionControl: false, fadeDuration: reduit() ? 0 : 200 });
+  // 18/12/2026 (Vincent : « carte claire et sobre, en avant que des zones éligibles ») : plan clair Cleaneroo, sans globe, sans photos
+  // aériennes, sans relief ni liaisons lumineuses ; les zones couvertes par les Cleaners sont l'élément principal.
+  const base = styleCleaneroo("client");
+  const carte = new gl.Map({ container: boite, style: base, center: TERRITOIRES_VUES.metropole.centre, zoom: TERRITOIRES_VUES.metropole.zoom, pitch: 0, maxPitch: 0, dragRotate: false,
+    attributionControl: false, fadeDuration: reduit() ? 0 : 200 });
   carte.addControl(new gl.AttributionControl({ compact: true }), "bottom-right");
-  carte.addControl(new gl.NavigationControl({ visualizePitch: true }), "top-right");
+  carte.addControl(new gl.NavigationControl({ showCompass: false }), "top-right");
   let mode = "satellite", reliefOn = false, fin = false, choisi = null;
 
   const sourcesDonnees = () => {
@@ -70,26 +61,14 @@ export async function cartePilotage(boite, { points = [], avecZones = true, popu
   carte.on("load", () => {
     const d = sourcesDonnees();
     carte.addSource("zones", { type: "geojson", data: d.zones });
-    carte.addLayer({ id: "zones-halo", type: "line", source: "zones", paint: { "line-color": ["get", "couleur"], "line-width": 7, "line-blur": 6, "line-opacity": 0.45 } });
-    carte.addLayer({ id: "zones-fond", type: "fill", source: "zones", paint: { "fill-color": ["get", "couleur"], "fill-opacity": 0.08 } });
-    carte.addLayer({ id: "zones-bord", type: "line", source: "zones", paint: { "line-color": ["get", "couleur"], "line-width": 1.4, "line-opacity": 0.9 } });
-    // Liaisons métropole → outre-mer (grands cercles), visibles à petite échelle
-    carte.addSource("liaisons", { type: "geojson", lineMetrics: true, data: { type: "FeatureCollection", features: POLES.slice(1).map(p => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: arc(POLES[0], p) } })) } });
-    carte.addLayer({ id: "liaisons-halo", type: "line", source: "liaisons", maxzoom: 7, paint: { "line-color": "#04BEE5", "line-width": 6, "line-blur": 5, "line-opacity": ["interpolate", ["linear"], ["zoom"], 2, 0.4, 5, 0.18, 7, 0] } });
-    carte.addLayer({ id: "liaisons", type: "line", source: "liaisons", maxzoom: 7, layout: { "line-cap": "round" },
-      paint: { "line-opacity": ["interpolate", ["linear"], ["zoom"], 2, 1, 5, 0.45, 7, 0], "line-width": 1.6, "line-gradient": ["interpolate", ["linear"], ["line-progress"], 0, "#7FE3C8", 0.5, "#04BEE5", 1, "#F5C451"] } });
-    carte.addSource("poles", { type: "geojson", data: { type: "FeatureCollection", features: POLES.map(([lo, la, n]) => ({ type: "Feature", properties: { nom: n }, geometry: { type: "Point", coordinates: [lo, la] } })) } });
-    carte.addLayer({ id: "poles-halo", type: "circle", source: "poles", maxzoom: 8, paint: { "circle-radius": 14, "circle-color": "#04BEE5", "circle-blur": 1, "circle-opacity": 0.55 } });
-    carte.addLayer({ id: "poles", type: "circle", source: "poles", maxzoom: 8, paint: { "circle-radius": 3.5, "circle-color": "#EAF6FA", "circle-stroke-color": "#04BEE5", "circle-stroke-width": 1.5 } });
-    carte.addLayer({ id: "poles-noms", type: "symbol", source: "poles", maxzoom: 8, layout: { "text-field": ["get", "nom"], "text-font": ["Noto Sans Bold"], "text-size": 12, "text-offset": [0, 1.3], "text-anchor": "top" },
-      paint: { "text-color": "#EAF6FA", "text-halo-color": "#04101A", "text-halo-width": 1.6 } });
-    // Cleaners : regroupés quand ils sont proches, points lumineux sinon
-    carte.addSource("cleaners", { type: "geojson", data: d.cleaners, cluster: true, clusterRadius: 46, clusterMaxZoom: 12 });
-    carte.addLayer({ id: "groupes-halo", type: "circle", source: "cleaners", filter: ["has", "point_count"], paint: { "circle-color": "#04BEE5", "circle-radius": ["step", ["get", "point_count"], 26, 10, 34, 30, 44], "circle-blur": 0.9, "circle-opacity": 0.5 } });
-    carte.addLayer({ id: "groupes", type: "circle", source: "cleaners", filter: ["has", "point_count"], paint: { "circle-color": "#06263A", "circle-radius": ["step", ["get", "point_count"], 16, 10, 21, 30, 27], "circle-stroke-color": "#04BEE5", "circle-stroke-width": 2 } });
-    carte.addLayer({ id: "groupes-nombre", type: "symbol", source: "cleaners", filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": ["Noto Sans Bold"], "text-size": 13 }, paint: { "text-color": "#EAF6FA" } });
-    carte.addLayer({ id: "cleaners-halo", type: "circle", source: "cleaners", filter: ["!", ["has", "point_count"]], paint: { "circle-color": ["get", "couleur"], "circle-radius": 18, "circle-blur": 1, "circle-opacity": 0.7 } });
-    carte.addLayer({ id: "cleaners", type: "circle", source: "cleaners", filter: ["!", ["has", "point_count"]], paint: { "circle-color": ["get", "couleur"], "circle-radius": 6.5, "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 2 } });
+    // Zones éligibles (zones d'intervention des Cleaners affichés) : aplat vert léger et bord net, toutes de la même couleur.
+    carte.addLayer({ id: "zones-fond", type: "fill", source: "zones", paint: { "fill-color": "#0DC88D", "fill-opacity": 0.14 } });
+    carte.addLayer({ id: "zones-bord", type: "line", source: "zones", paint: { "line-color": "#0A9E70", "line-width": 1.6, "line-opacity": 0.85 } });
+    // Cleaners : petits points sobres, regroupés quand ils sont proches
+    carte.addSource("cleaners", { type: "geojson", data: d.cleaners, cluster: true, clusterRadius: 40, clusterMaxZoom: 11 });
+    carte.addLayer({ id: "groupes", type: "circle", source: "cleaners", filter: ["has", "point_count"], paint: { "circle-color": "#FFFFFF", "circle-radius": ["step", ["get", "point_count"], 14, 10, 18, 30, 23], "circle-stroke-color": "#0B2F33", "circle-stroke-width": 1.5 } });
+    carte.addLayer({ id: "groupes-nombre", type: "symbol", source: "cleaners", filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": ["Noto Sans Bold"], "text-size": 12 }, paint: { "text-color": "#0B2F33" } });
+    carte.addLayer({ id: "cleaners", type: "circle", source: "cleaners", filter: ["!", ["has", "point_count"]], paint: { "circle-color": ["get", "couleur"], "circle-radius": 5.5, "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 1.5 } });
     // Interactions
     carte.on("click", "groupes", async e => {
       const f = e.features[0]; const z = await carte.getSource("cleaners").getClusterExpansionZoom(f.properties.cluster_id);
@@ -97,13 +76,6 @@ export async function cartePilotage(boite, { points = [], avecZones = true, popu
     });
     carte.on("click", "cleaners", e => ouvrirFiche(e.features[0].properties.id, e.features[0].geometry.coordinates));
     for (const id of ["groupes", "cleaners"]) { carte.on("mouseenter", id, () => { carte.getCanvas().style.cursor = "pointer"; }); carte.on("mouseleave", id, () => { carte.getCanvas().style.cursor = ""; }); }
-    // Halo qui respire (désactivé avec « réduire les animations »)
-    if (!reduit()) { const t0 = performance.now(); const pulse = t => { if (fin) return; const k = (Math.sin((t - t0) / 600) + 1) / 2;
-      if (carte.getLayer("cleaners-halo")) { carte.setPaintProperty("cleaners-halo", "circle-radius", 14 + k * 10); carte.setPaintProperty("cleaners-halo", "circle-opacity", 0.75 - k * 0.45); }
-      setTimeout(() => requestAnimationFrame(pulse), 60); }; requestAnimationFrame(pulse); }
-    appliquerVue();
-    // Entrée en scène : du globe vers la France
-    setTimeout(() => { if (!fin && !choisi) carte.flyTo({ center: TERRITOIRES_VUES.metropole.centre, zoom: TERRITOIRES_VUES.metropole.zoom, pitch: 0, duration: reduit() ? 0 : 3200, essential: true }); }, 600);
   });
 
   let fiche = null;
@@ -112,27 +84,16 @@ export async function cartePilotage(boite, { points = [], avecZones = true, popu
     fiche = new gl.Popup({ offset: 16, maxWidth: "300px", className: "popup-pilotage" }).setLngLat(coords).setHTML(popup(id)).addTo(carte);
     fiche.getElement()?.querySelector("[data-ouvrir]")?.addEventListener("click", ev => onOuvrir(ev.currentTarget.dataset.ouvrir));
   }
-  function appliquerVue() {
-    if (!carte.isStyleLoaded()) return;
-    const sat = mode === "satellite";
-    carte.setLayoutProperty("ortho", "visibility", sat ? "visible" : "none");
-    carte.setLayoutProperty("relief-ombre", "visibility", sat ? "none" : "visible");
-    // Vue satellite : fonds vectoriels masqués, routes en filigrane lumineux ; vue sombre : tout le plan Cleaneroo
-    for (const id of ["habitat", "bois", "vert", "parcs", "eau", "cours-eau"]) if (carte.getLayer(id)) carte.setLayoutProperty(id, "visibility", sat ? "none" : "visible");
-    for (const id of ["mineures-bord", "majeures-bord", "autoroutes-bord", "chemins"]) if (carte.getLayer(id)) carte.setLayoutProperty(id, "visibility", sat ? "none" : "visible");
-    for (const id of ["mineures", "majeures", "autoroutes"]) if (carte.getLayer(id)) carte.setPaintProperty(id, "line-opacity", sat ? 0.35 : 1);
-    if (carte.getLayer("batiments")) carte.setPaintProperty("batiments", "fill-extrusion-opacity", sat ? 0.55 : 0.9);
-    carte.setTerrain(reliefOn || !sat ? { source: "dem", exaggeration: sat ? 1.3 : 1.5 } : null);
-  }
+  function appliquerVue() { /* une seule vue, claire (18/12/2026) */ }
   return {
     carte,
     maj(nouveaux, zones = avecZones) { points = nouveaux; avecZones = zones; const d = sourcesDonnees(); carte.getSource("cleaners")?.setData(d.cleaners); carte.getSource("zones")?.setData(d.zones); },
     voler(id) { const v = TERRITOIRES_VUES[id]; if (!v) return; choisi = id;
-      carte.flyTo({ center: v.centre, zoom: v.zoom, pitch: reliefOn || mode !== "satellite" ? 60 : (id === "metropole" ? 0 : 35), bearing: id === "metropole" ? 0 : -15, duration: reduit() ? 0 : 2600, essential: true }); },
+      carte.flyTo({ center: v.centre, zoom: v.zoom, pitch: 0, bearing: 0, duration: reduit() ? 0 : 1600, essential: true }); },
     allerA(lon, lat, zoom = 12) { carte.flyTo({ center: [lon, lat], zoom, duration: reduit() ? 0 : 1600 }); },
     fiche: ouvrirFiche,
-    vue(m) { mode = m; appliquerVue(); if (m !== "satellite" && carte.getPitch() < 30) carte.easeTo({ pitch: 55, duration: reduit() ? 0 : 900 }); },
-    relief(on) { reliefOn = on; appliquerVue(); carte.easeTo({ pitch: on ? 60 : 0, duration: reduit() ? 0 : 900 }); },
+    vue() { /* une seule vue, claire */ },
+    relief() { /* sans relief */ },
     detruire() { fin = true; fiche?.remove(); carte.remove(); },
   };
 }
