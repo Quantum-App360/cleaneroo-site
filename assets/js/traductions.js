@@ -7991,4 +7991,5 @@ export const T = [
   ["Carte de France des Cleaners inscrits", "Map of France showing registered Cleaners", "Mappa della Francia dei Cleaner iscritti", "Mapa de Francia de los Cleaners inscritos"],
   ["Position arrondie à environ 5 km", "Position rounded to about 5 km", "Posizione arrotondata a circa 5 km", "Posición redondeada a unos 5 km"],
   ["Revenir au globe", "Back to the globe", "Torna al globo", "Volver al globo"],
+  ["Satellite", "Satellite", "Satellite", "Satélite"],
 ];

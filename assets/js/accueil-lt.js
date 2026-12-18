@@ -176,7 +176,7 @@ function brancherGlobe(racine) {
     const k = vb[2] / 360;   // tailles en unités du dessin : lisibles quelle que soit la taille de la carte à l'écran
     france = document.createElement("div"); france.className = "glb-france"; france.style.setProperty("--k", k.toFixed(2));
     france.innerHTML = `<div class="glbf-tete"><b>${pts.length} ${tr(pts.length > 1 ? "Cleaners déjà inscrits" : "Cleaner déjà inscrit")}</b><span>${tr("Position arrondie à environ 5 km")}</span></div>
-    <svg viewBox="${vb.map(v => v.toFixed(0)).join(" ")}" role="img" aria-label="${tr("Carte de France des Cleaners inscrits")}">
+    <div class="glbf-carte"><svg viewBox="${vb.map(v => v.toFixed(0)).join(" ")}" role="img" aria-label="${tr("Carte de France des Cleaners inscrits")}">
       <defs><linearGradient id="glbf-sol" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E6FBF6"/><stop offset="1" stop-color="#C9EEF6"/></linearGradient>
         <filter id="glbf-ombre" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#0B2F33" flood-opacity=".18"/></filter></defs>
       <path d="${chemin}" fill="url(#glbf-sol)" stroke="#04BEE5" stroke-width="${(1.3 * k).toFixed(1)}" stroke-linejoin="round" filter="url(#glbf-ombre)"/>
@@ -184,11 +184,21 @@ function brancherGlobe(racine) {
       ${places.map(([x, y], i) => `<g class="glbf-pt" style="--d:${(i % 12) * .18}s"><circle class="onde" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(6.5 * k).toFixed(1)}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(6 * k).toFixed(1)}" stroke-width="${(2 * k).toFixed(1)}"/></g>`).join("")}
       <!-- noms des villes par-dessus les points, pour rester lisibles -->
       ${villes.map(([n, la, lo]) => { const [x, y] = proj(la, lo); return `<g class="glbf-ville${n === "Gap" ? " gap" : ""}"><text x="${(x + 8 * k).toFixed(1)}" y="${(y + 3.6 * k).toFixed(1)}" font-size="${(10.5 * k).toFixed(1)}" stroke-width="${(3 * k).toFixed(1)}">${n}</text></g>`; }).join("")}
-    </svg>
+    </svg></div>
     <button type="button" class="glbf-retour">‹ ${tr("Revenir au globe")}</button>`;
     boite.appendChild(france); boite.classList.add("glb-vue-france");
     requestAnimationFrame(() => france?.classList.add("visible"));
-    france.querySelector(".glbf-retour").onclick = () => { boite.classList.remove("glb-vue-france"); const f = france; france = null; f.classList.remove("visible"); setTimeout(() => f.remove(), 400); };
+    // Vraie carte (globe MapLibre qui plonge sur la France, déplaçable) ; le dessin SVG ci-dessus reste en secours sans WebGL.
+    const ici = france, zoneCarte = france.querySelector(".glbf-carte");
+    let carte = null;
+    import("./carte-france-accueil.js").then(async m => {
+      const el = document.createElement("div"); el.className = "glbf-gl"; zoneCarte.appendChild(el);
+      carte = await m.carteFranceAccueil(el, { points: liste || [] });
+      if (!carte || france !== ici) { carte?.detruire(); el.remove(); return; }
+      zoneCarte.classList.add("avec-gl");
+    }).catch(() => {});
+    france.querySelector(".glbf-retour").onclick = () => { boite.classList.remove("glb-vue-france"); const f = france; france = null; f.classList.remove("visible");
+      setTimeout(() => { carte?.detruire(); f.remove(); }, 400); };
   };
   const montrer = async id => {
     const om = REGLES.OUTRE_MER.find(t => t.id === id);

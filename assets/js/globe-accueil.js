@@ -266,7 +266,10 @@ export async function globeAccueil(boite, { surChoix } = {}) {
     rendu.render(scene, cam);
     // Étiquettes : suivent les balises, cachées derrière le globe ; Antilles regroupées tant qu'on ne s'en approche pas sur petit écran
     cam.getWorldPosition(cv); const cn = cv.clone().normalize(), ech = Math.min(1, l / 1.3 / 700);
-    const regrouper = ech < .75 && !(cible && ANTILLES.includes(actif));
+    // 18/12/2026 (vidéo de Vincent : « Guadeloupe » passait sous « Saint-Barthélemy ») : le regroupement des Antilles dépendait de
+    // l'élan du globe (cible), qui s'annule dès qu'on touche la souris ; les deux affichages se superposaient en clignotant.
+    // Il ne dépend plus que de la largeur réelle du globe (téléphone) et du territoire choisi.
+    const regrouper = boite.clientWidth < 330 && !ANTILLES.includes(actif);
     // 18/12/2026 (Vincent : « ça chevauche ») : les étiquettes visibles ne se recouvrent plus (on les écarte verticalement,
     // de haut en bas) et restent dans le cadre du globe, sans déborder sur le texte et l'image à gauche.
     const places = [], marge = 4, L = boite.clientWidth, H = boite.clientHeight, ox = (l - L) / 2, oy = (h - H) / 2;
@@ -279,9 +282,9 @@ export async function globeAccueil(boite, { surChoix } = {}) {
     pos.filter(q => q.devant).sort((a, c) => balises[c.i].t.lat - balises[a.i].t.lat || a.i - c.i).forEach(q => {
       q.x = Math.max(ox + q.w / 2 + 2, Math.min(ox + L - q.w / 2 - 2, q.x));
       for (let essai = 0; essai < 12; essai++) {
-        const gene = places.find(r => Math.abs(r.x - q.x) < (r.w + q.w) / 2 + marge && Math.abs(r.y - q.y) < (r.hh + q.hh) / 2 + marge);
+        const gene = places.find(r => Math.abs(r.x - q.x) < (r.w + q.w) / 2 + marge && Math.abs((r.y - .7 * r.hh) - (q.y - .7 * q.hh)) < (r.hh + q.hh) / 2 + marge);
         if (!gene) break;
-        q.y = gene.y + (gene.hh + q.hh) / 2 + marge;
+        q.y = gene.y - .7 * gene.hh + (gene.hh + q.hh) / 2 + marge + .7 * q.hh;
       }
       places.push(q);
     });

@@ -1308,7 +1308,19 @@ body.accueil-globe #lancement { display: none; }
   opacity: 0; transform: scale(.94); transition: opacity .4s, transform .5s cubic-bezier(.2,.8,.2,1); }
 .lt .glb-france.visible { opacity: 1; transform: none; }
 .lt .glb-vue-france > canvas, .lt .glb-vue-france .glb-etiquettes, .lt .glb-vue-france .glb-zoom, .lt .glb-vue-france .glb-legende { opacity: 0; pointer-events: none; transition: opacity .3s; }
-.lt .glb-france svg { flex: 1; min-height: 0; width: 100%; overflow: visible; }
+.lt .glbf-carte { position: relative; flex: 1; min-height: 0; width: 100%; display: flex; }
+.lt .glbf-carte > svg { flex: 1; min-height: 0; width: 100%; overflow: visible; }
+.lt .glbf-carte.avec-gl > svg { display: none; }
+/* Vraie carte : part d'un disque (la Terre) et s'ouvre en carte arrondie pendant la plongée sur la France */
+.lt .glbf-gl { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 45%, #10384A, #04101A 75%);
+  box-shadow: 0 24px 60px -30px rgba(11,47,51,.55), 0 0 0 1px rgba(4,190,229,.25); animation: glbf-ouvre 1.6s .5s cubic-bezier(.2,.8,.2,1) forwards; }
+@keyframes glbf-ouvre { to { border-radius: 22px; } }
+@media (prefers-reduced-motion: reduce) { .lt .glbf-gl { animation: none; border-radius: 22px; } }
+.lt .glbf-gl .maplibregl-ctrl-group { border-radius: 12px; box-shadow: 0 6px 18px -10px rgba(0,0,0,.5); }
+.lt .glbf-vues { position: absolute; top: 10px; left: 10px; z-index: 2; display: flex; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.94);
+  box-shadow: 0 6px 18px -10px rgba(0,0,0,.5); }
+.lt .glbf-vues button { border: 0; background: none; padding: 6px 12px; border-radius: 999px; font: 700 12.5px/1 inherit; color: #3E5A5E; cursor: pointer; }
+.lt .glbf-vues button[aria-pressed="true"] { background: #0B2F33; color: #fff; }
 .lt .glbf-ville circle { fill: #0B2F33; opacity: .5; }
 .lt .glbf-ville text { font-family: var(--lt-police, inherit); font-weight: 600; fill: #2B4A4E; paint-order: stroke; stroke: rgba(255,255,255,.9); }
 .lt .glbf-ville.gap circle { fill: #04BEE5; opacity: 1; } .lt .glbf-ville.gap text { fill: #0A7FA0; }
