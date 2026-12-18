@@ -358,8 +358,11 @@ export function surveillerConnexion() {
   const b = document.createElement("div");
   b.className = "bandeau-hors-ligne"; b.setAttribute("role", "alert");
   b.innerHTML = `${icone("alerte")}<span></span>`;
-  document.body.append(b);
+  // 18/12/2026 : bande pleine largeur dans le flux, juste sous la barre de navigation : elle pousse la page au lieu de la couvrir.
+  const entete = document.querySelector(".entete");
+  if (entete) entete.after(b); else document.body.append(b);
   const maj = () => { const hors = navigator.onLine === false; b.classList.toggle("visible", hors);
+    b.style.top = `${document.querySelector(".entete")?.offsetHeight || 0}px`;
     b.querySelector("span").textContent = tr(hors ? "Connexion perdue. Vérifiez votre réseau avant de continuer." : ""); };
   addEventListener("offline", maj); addEventListener("online", () => { maj(); afficherToast("Connexion rétablie.", "succes", 3000); });
   maj();

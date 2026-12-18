@@ -7976,4 +7976,9 @@ export const T = [
   ["Entrer dans l'espace", "Enter the space", "Entra nello spazio", "Entrar en el espacio"],
   ["Faites glisser pour voir les étapes", "Swipe to see the steps", "Scorri per vedere i passaggi", "Desliza para ver los pasos"],
   ["Vue d'ensemble", "Overview", "Vista d'insieme", "Vista general"],
+  ["Préparez vos prochaines prestations de ménage pour votre logement ou votre location saisonnière.", "Plan your next cleaning services for your home or your holiday rental.", "Prepara le tue prossime pulizie per la tua casa o il tuo affitto stagionale.", "Prepara tus próximos servicios de limpieza para tu vivienda o tu alquiler vacacional."],
+  ["Créer mon espace client", "Create my client account", "Crea il mio spazio cliente", "Crear mi espacio de cliente"],
+  ["Inscriptions ouvertes. Réservations disponibles au lancement.", "Sign-ups are open. Bookings available at launch.", "Iscrizioni aperte. Prenotazioni disponibili al lancio.", "Inscripciones abiertas. Reservas disponibles en el lanzamiento."],
+  ["Choisir un territoire", "Choose a territory", "Scegli un territorio", "Elige un territorio"],
+  ["Voir la page", "See the page", "Vedi la pagina", "Ver la página"],
 ];

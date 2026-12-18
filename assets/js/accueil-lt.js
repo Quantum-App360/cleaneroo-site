@@ -68,22 +68,30 @@ export function pageAccueilLT({ visiteur = true, fermees = false } = {}) {
     <div class="alt-aurore" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="alt-conteneur glb-grille">
       <div class="lt-pile glb-texte" style="gap:16px">
-        ${fermees ? `<span class="lt-pastille" style="align-self:flex-start"><span class="lt-point attente"></span>${tr("Inscriptions ouvertes · réservations au lancement")}</span>` : ""}
         <span class="lt-sur">${tr("Partout en France, outre-mer compris")}</span>
         <h1 class="lt-titre-1 alt-titre glb-titre">${tr("Le ménage,")} <span class="lt-brillant">${tr("100 % digitalisé,")}</span> ${tr("où que vous soyez.")}</h1>
-        <p class="lt-texte alt-sous">${tr("Touchez un territoire sur le globe : services, heure locale et accès client ou Cleaner s'adaptent.")}</p>
-        <div class="glb-fiche lt-carte" data-glb-fiche aria-live="polite"></div>
-        <div class="lt-ligne" style="gap:4px">
+        <p class="lt-texte alt-sous">${tr("Préparez vos prochaines prestations de ménage pour votre logement ou votre location saisonnière.")}</p>
+        <!-- 18/12/2026 (Vincent) : les deux parcours visibles dès le premier écran -->
+        <div class="glb-acces" data-glb-acces>
+          <a class="lt-btn lt-btn-plein glb-acces-client" href="#/compte/creer">${tr("Créer mon espace client")}</a>
+          <a class="lt-btn glb-acces-cleaner" href="#/devenir-cleaneur/inscription">${tr("Devenir Cleaner")}</a>
+        </div>
+        ${fermees ? `<p class="glb-etat"><span class="lt-point attente"></span>${tr("Inscriptions ouvertes. Réservations disponibles au lancement.")}</p>` : ""}
+        <div class="lt-ligne glb-raccourcis" style="gap:4px">
           <button type="button" class="lt-btn lt-btn-fantome lt-voix-bouton" data-lt-voix>${icone("message")}<span>${tr((window.SpeechRecognition || window.webkitSpeechRecognition) ? "Réserver à la voix" : "Réserver en une phrase")}</span></button>
           <button type="button" class="lt-btn lt-btn-fantome" data-assistant-ia>${icone("instantane")}<span>${tr("Décrire mon besoin")}</span></button>
           <button type="button" class="lt-btn lt-btn-fantome" data-rappel>${icone("telephone")}<span>${tr("Être rappelé")}</span></button>
         </div>
       </div>
+      <div class="glb-cote">
+      <p class="glb-consigne">${icone("position")}<span>${tr("Choisir un territoire")}</span></p>
       <div class="glb-boite" data-glb-boite>
         <p class="glb-legende" aria-hidden="true">${tr("Jour et nuit en temps réel")}</p>
         <div class="glb-repli" data-glb-repli>${terr.map(([id, nom]) => `<button type="button" class="lt-btn lt-btn-verre" data-glb-repli-t="${id}">${tr(nom)}</button>`).join("")}</div>
       </div>
+      </div>
     </div>
+    <div class="alt-conteneur glb-fiche-zone"><div class="glb-fiche lt-carte" data-glb-fiche aria-live="polite"></div></div>
     <div class="alt-conteneur alt-preuves">${PREUVES.map(([ic, t, d]) => `<div class="lt-carte alt-preuve">${icone(ic)}<div><b>${tr(t)}</b><span>${tr(d)}</span></div></div>`).join("")}</div>
   </section>
   <nav class="glb-barre" data-glb-barre aria-label="${tr("Accès rapide")}">
@@ -135,7 +143,8 @@ export function brancherAccueilLT(vue) {
 /** Haut de page « globe » (refonte du 17/12/2026) : fiche du territoire avec les deux accès, globe 3D, barre fixe. */
 function brancherGlobe(racine) {
   const fiche = racine.querySelector("[data-glb-fiche]"), boite = racine.querySelector("[data-glb-boite]"), barre = racine.querySelector("[data-glb-barre]");
-  const fermees = !!racine.querySelector(".glb-texte .lt-pastille");
+  // 18/12/2026 : le bandeau « Inscriptions ouvertes » du haut de page répète la mention sous les boutons : masqué sur cette page.
+  document.body.classList.add("accueil-globe"); addEventListener("hashchange", () => document.body.classList.remove("accueil-globe"), { once: true });
   let infos = null;
   const montrer = async id => {
     const om = REGLES.OUTRE_MER.find(t => t.id === id);
@@ -147,21 +156,20 @@ function brancherGlobe(racine) {
     fiche.innerHTML = `<div class="glb-photo" style="background-image:url('${photo}');background-position:${om ? "50% 22%" : "70% 36%"}"></div>
       <div class="glb-corps"><div class="glb-nom"><b>${esc(tr(om?.nom || "Métropole"))}</b>${om?.premium ? `<span class="glb-prem">${tr("PREMIUM")}</span>` : ""}</div>
         <p>${esc(besoins.join(" · "))}</p><small>${tr("Heure locale")} : ${heure}</small>
-        <div class="glb-choix">
-          <a class="glb-client" href="${om ? `#/outre-mer/${id}` : "#/reserver"}"><b>${tr("J'ai besoin d'un ménage")}</b><span>${tr("Espace client")}</span></a>
-          <a class="glb-cleaner" href="#/devenir-cleaneur"><b>${tr("Je suis Cleaner")}</b><span>${tr("Inscription gratuite")}</span></a></div>
-        ${fermees ? `<p class="glb-cadenas">${icone("cadenas")}<span>${tr("Inscriptions ouvertes : le calendrier se débloque à l'ouverture.")}</span></p>` : ""}</div>`;
+        ${om ? `<a class="glb-plus" href="#/outre-mer/${id}">${tr("Voir la page")} ${esc(tr(om.nom))} ›</a>` : ""}</div>`;
   };
   montrer("metropole");
   racine.querySelectorAll("[data-glb-repli-t]").forEach(b => b.onclick = () => montrer(b.dataset.glbRepliT));
   // Barre fixe « Réserver / Devenir Cleaner » : visible dès que la fiche sort de l'écran
-  if (barre) { const io = new IntersectionObserver(([e]) => barre.classList.toggle("visible", !e.isIntersecting), { threshold: 0 }); io.observe(fiche);
+  const acces = racine.querySelector("[data-glb-acces]");
+  if (barre && acces) { const io = new IntersectionObserver(([e]) => barre.classList.toggle("visible", !e.isIntersecting), { threshold: 0 }); io.observe(acces);
     addEventListener("hashchange", () => io.disconnect(), { once: true }); }
   let globe = null;
   import("./globe-accueil.js").then(async m => {
     if (!m.globePossible() || !boite.isConnected) return;
     boite.classList.add("glb-3d");
     globe = await m.globeAccueil(boite, { surChoix: t => montrer(t.id) });
+    globe?.choisir?.("metropole");   // au chargement : le globe tourné vers le territoire affiché (la métropole)
   }).catch(() => boite.classList.remove("glb-3d"));
   addEventListener("hashchange", () => globe?.detruire?.(), { once: true });
 }

@@ -5741,3 +5741,9 @@ h1 .glossaire-i { width: 22px; height: 22px; font-size: 14px; vertical-align: 6p
 .popup-pilotage .maplibregl-popup-content a { color: #0A7FA0; }
 .popup-pilotage .maplibregl-popup-close-button { color: #0B2F33; }
 .popup-pilotage.maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: #fff; }
+/* 18/12/2026 : alerte « Connexion perdue » en bande pleine largeur juste sous la barre de navigation, dans le flux de la page :
+   elle ne recouvre aucun lien ni bouton. */
+.bandeau-hors-ligne { position: sticky; left: auto; transform: none; display: none; justify-content: center; width: 100%; box-sizing: border-box;
+  border-radius: 0; padding: 9px 16px; z-index: 29; box-shadow: none; transition: none; }
+.bandeau-hors-ligne.visible { display: flex; transform: none; }
+.bandeau-hors-ligne:not(.visible) { display: none; }
