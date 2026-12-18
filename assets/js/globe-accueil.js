@@ -46,6 +46,10 @@ export async function globeAccueil(boite, { surChoix } = {}) {
   boite.appendChild(rendu.domElement);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, l / h, .1, 100);
   const LOIN = 5.7, PRES = 5.15;
+  // Zoom (18/12/2026, demande de Vincent) : boutons + / −, pincement à deux doigts, pincement du pavé tactile (Ctrl + molette)
+  // et double-clic. 0 = globe entier, 1 = au plus près.
+  const ZMIN = 3.2; let zoom = 0;
+  const zLibre = () => LOIN - zoom * (LOIN - ZMIN);
   cam.position.set(0, 0, LOIN);
   const incl = new THREE.Group(), tour = new THREE.Group(); incl.add(tour); scene.add(incl);
   const temps = { value: 0 }, pr = { value: rendu.getPixelRatio() };
@@ -179,19 +183,44 @@ export async function globeAccueil(boite, { surChoix } = {}) {
   });
   groupe.onclick = () => choisir("guadeloupe");
 
+  // Commandes de zoom
+  const cmd = document.createElement("div"); cmd.className = "glb-zoom";
+  cmd.innerHTML = `<button type="button" data-glb-zoom="1" aria-label="${tr("Zoomer")}" title="${tr("Zoomer")}">+</button>`
+    + `<button type="button" data-glb-zoom="-1" aria-label="${tr("Dézoomer")}" title="${tr("Dézoomer")}">−</button>`
+    + `<button type="button" data-glb-zoom="0" class="glb-zoom-ensemble">${tr("Vue d'ensemble")}</button>`;
+  boite.appendChild(cmd);
+  const majZoom = () => { cmd.querySelector('[data-glb-zoom="1"]').disabled = zoom >= 1; cmd.querySelector('[data-glb-zoom="-1"]').disabled = zoom <= 0;
+    cmd.classList.toggle("zoome", zoom > .02);
+    // Zoomé, le globe est vu dans une « loupe » ronde à la taille de son cadre : il ne déborde jamais sur le texte et l'image voisins.
+    rendu.domElement.style.clipPath = zoom > .02 ? "circle(38.4% at 50% 50%)" : ""; };
+  const zoomer = dz => { zoom = Math.max(0, Math.min(1, zoom + dz)); if (cible) cible.z = Math.min(PRES, zLibre()); pause = performance.now() + 4000; majZoom(); };
+  cmd.addEventListener("click", e => { const b = e.target.closest("[data-glb-zoom]"); if (!b) return; const d = +b.dataset.glbZoom;
+    if (d === 0) { zoom = 0; cible = null; auto = true; majZoom(); } else zoomer(d * .25); });
+  boite.addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); zoomer(-e.deltaY * .01); }, { passive: false });   // pincement du pavé tactile
+  boite.addEventListener("dblclick", e => { if (!e.target.closest("button")) zoomer(.35); });
+  const doigts = new Map(); let pince = null;
+  const ecart = () => { const [a, b] = [...doigts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  boite.addEventListener("pointerdown", e => { if (e.pointerType !== "touch") return; doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (doigts.size === 2) { glisse = null; pince = { d: ecart(), z: zoom }; } });
+  boite.addEventListener("pointermove", e => { if (!doigts.has(e.pointerId)) return; doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pince && doigts.size === 2) { zoom = Math.max(0, Math.min(1, pince.z + (ecart() / pince.d - 1) * .9)); pause = performance.now() + 4000; majZoom(); } });
+  const finDoigt = e => { doigts.delete(e.pointerId); if (doigts.size < 2) pince = null; };
+  boite.addEventListener("pointerup", finDoigt); boite.addEventListener("pointercancel", finDoigt);
+  majZoom();
+
   // Rotation : automatique, au doigt / à la souris, ou vers un territoire
   let cible = null, auto = true, glisse = null, pause = 0, actif = null, visible = true, anim = 0, fini = false;
   tour.rotation.y = -Math.PI / 2 - 2.4 * D + .35; incl.rotation.x = 30 * D;
-  const appui = e => { glisse = { x: e.clientX, y: e.clientY, ry: tour.rotation.y, rx: incl.rotation.x }; cible = null; auto = false; };
-  const bouge = e => { if (!glisse) return; tour.rotation.y = glisse.ry + (e.clientX - glisse.x) * .006; incl.rotation.x = Math.max(-1, Math.min(1, glisse.rx + (e.clientY - glisse.y) * .004)); };
-  const lache = e => { if (!glisse) return; const bref = Math.hypot(e.clientX - glisse.x, e.clientY - glisse.y) < 6; glisse = null; pause = performance.now() + 4000;
+  const appui = e => { if (doigts.size > 1) return; glisse = { x: e.clientX, y: e.clientY, ry: tour.rotation.y, rx: incl.rotation.x }; cible = null; auto = false; };
+  const bouge = e => { if (!glisse) return; const f = 1 - zoom * .65; tour.rotation.y = glisse.ry + (e.clientX - glisse.x) * .006 * f; incl.rotation.x = Math.max(-1.3, Math.min(1.3, glisse.rx + (e.clientY - glisse.y) * .004 * f)); };
+  const lache = e => { if (!glisse || pince) { glisse = null; return; } const bref = Math.hypot(e.clientX - glisse.x, e.clientY - glisse.y) < 6; glisse = null; pause = performance.now() + 4000;
     // Un toucher bref (sans glisser) près d'une balise choisit ce territoire, sur téléphone aussi
     if (bref) { const id = proche(e); if (id) choisir(id); } };
   boite.addEventListener("pointerdown", e => { if (!e.target.closest("button")) appui(e); }); addEventListener("pointermove", bouge); addEventListener("pointerup", lache);
   function choisir(id) {
     const t = T(id); if (!t) return; auto = false; actif = id;
     let ry = -Math.PI / 2 - t.lon * D; while (ry - tour.rotation.y > Math.PI) ry -= 2 * Math.PI; while (tour.rotation.y - ry > Math.PI) ry += 2 * Math.PI;
-    cible = { ry, rx: t.lat * D, z: PRES };
+    cible = { ry, rx: t.lat * D, z: Math.min(PRES, zLibre()) };
     boutons.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.glb === id)));
     surChoix?.(t);
   }
@@ -207,7 +236,8 @@ export async function globeAccueil(boite, { surChoix } = {}) {
     if (!visible || document.hidden) return;   // rien n'est calculé hors de l'écran : batterie ménagée
     temps.value = now / 1000;
     if (cible) { tour.rotation.y += (cible.ry - tour.rotation.y) * .06; incl.rotation.x += (cible.rx - incl.rotation.x) * .06; cam.position.z += (cible.z - cam.position.z) * .05; }
-    else if (!glisse && (auto || now > pause)) { tour.rotation.y += dt * .00006; cam.position.z += (LOIN - cam.position.z) * .03; }
+    else if (!glisse && (auto || now > pause)) { tour.rotation.y += dt * .00006 * (1 - zoom * .7); cam.position.z += (zLibre() - cam.position.z) * .05; }
+    else cam.position.z += (zLibre() - cam.position.z) * .08;
     orbites[0].rotation.y += dt * .00008; orbites[1].rotation.y -= dt * .00005;
     const vis = Math.max(0, Math.min(1, (cam.position.z - 5.2) / .4)); orbites.forEach(o => { o.visible = vis > .02; o.material.uniforms.opacite.value = vis; });
     connexions.forEach(c => { let p = (temps.value * c.vit - c.dec) % 1; if (p < 0) p += 1; if (p < c.dernier) balises[c.b].eclat = 1; c.dernier = p; });
@@ -249,7 +279,7 @@ export async function globeAccueil(boite, { surChoix } = {}) {
   const detruire = () => {
     fini = true; cancelAnimationFrame(anim); clearInterval(minuteurSoleil); ro.disconnect(); io.disconnect();
     removeEventListener("pointermove", bouge); removeEventListener("pointerup", lache);
-    jetables.forEach(x => x.dispose?.()); rendu.dispose(); rendu.forceContextLoss?.(); rendu.domElement.remove(); calque.remove();
+    jetables.forEach(x => x.dispose?.()); rendu.dispose(); rendu.forceContextLoss?.(); rendu.domElement.remove(); calque.remove(); cmd.remove();
   };
   return { choisir, detruire };
 }

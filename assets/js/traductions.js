@@ -7975,4 +7975,5 @@ export const T = [
   ["Renfort de Cleaners pour la haute saison", "Extra Cleaners for the high season", "Rinforzo di Cleaner per l'alta stagione", "Refuerzo de Cleaners para la temporada alta"],
   ["Entrer dans l'espace", "Enter the space", "Entra nello spazio", "Entrar en el espacio"],
   ["Faites glisser pour voir les étapes", "Swipe to see the steps", "Scorri per vedere i passaggi", "Desliza para ver los pasos"],
+  ["Vue d'ensemble", "Overview", "Vista d'insieme", "Vista general"],
 ];
