@@ -28,6 +28,15 @@ function ecarter(liste, r0 = .045) {
   }));
 }
 
+/** Centre et zoom qui montrent tout le cadre [[ouest, sud], [est, nord]] dans la boîte (tuiles de 512 px, marges comprises). */
+function cadrage([[o, su], [e, n]], boite) {
+  const w = (boite.clientWidth || 300) * .86, h = (boite.clientHeight || 300) * .8;
+  const y = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / (2 * Math.PI);   // Mercator, en tours de Terre
+  const zoom = Math.log2(Math.min(w / ((e - o) / 360 * 512), h / ((y(n) - y(su)) * 512)));
+  const yc = (y(n) + y(su)) / 2, latc = (2 * Math.atan(Math.exp(yc * 2 * Math.PI)) - Math.PI / 2) * 180 / Math.PI;
+  return { center: [(o + e) / 2, latc], zoom };
+}
+
 /** Ouvre la carte dans [boite] (élément déjà posé à sa place). Renvoie { detruire } ou null sans WebGL. */
 export async function carteFranceAccueil(boite, { points = [], territoire = "metropole" } = {}) {
   const FRANCE = CADRES[territoire] || CADRES.metropole;
@@ -95,17 +104,21 @@ export async function carteFranceAccueil(boite, { points = [], territoire = "met
       anim = requestAnimationFrame(pulse);
     }
     // Plongée de la Terre vers la France
-    const cadre = () => carte.cameraForBounds(FRANCE, { padding: { top: 56, bottom: 40, left: 24, right: 24 } });
+    // Marges proportionnelles à la carte (sur un petit écran, des marges fixes ne laissaient plus de place et le cadrage partait de travers)
+    // Cadrage calculé ici (cameraForBounds se trompe en projection globe tant qu'on part de loin : la carte s'arrêtait sur l'Allemagne)
+    const cadre = () => cadrage(FRANCE, boite);
     const cam = cadre();
     if (cam) carte.setMaxZoom(Math.max(ZOOM_MAX, Math.min(13, cam.zoom + 1.5)));
     if (cam) reduit() ? carte.jumpTo(cam) : carte.flyTo({ ...cam, duration: 2400, curve: 1.6, essential: true });
   });
   // Crédits repliés en « i » (ils s'ouvrent d'un clic) : la carte reste dégagée
-  carte.once("idle", () => boite.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"));
+  // (la pulsation redessine sans cesse : on ne peut pas attendre l'événement « idle », on replie au chargement)
+  const replier = () => boite.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
+  carte.once("load", () => setTimeout(replier, 50));
   carte.on("error", () => {});   // une tuile qui manque ne doit jamais casser l'accueil
 
   return {
     detruire() { fini = true; cancelAnimationFrame(anim); try { carte.remove(); } catch {} choix.remove(); },
-    recadrer() { const cam = carte.cameraForBounds(FRANCE, { padding: 40 }); if (cam) carte.flyTo({ ...cam, duration: 900 }); },
+    recadrer() { carte.flyTo({ ...cadrage(FRANCE, boite), duration: 900 }); },
   };
 }
