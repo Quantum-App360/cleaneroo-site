@@ -155,6 +155,41 @@ function brancherGlobe(racine) {
   const km = (a, b, c, d) => { const r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.hypot(x, y) * 6371; };
   const nbInscrits = async id => { const l = await inscrits; const c = centres[id];
     if (!c) return 0; return l.filter(p => p.lat != null && km(c[0], c[1], +p.lat, +p.lon) <= c[2]).length; };
+  // Carte de France des Cleaners inscrits (18/12/2026, Vincent : le globe vu de près « n'est pas beau, on ne voit rien ») :
+  // un clic sur la France remplace le globe par une carte dessinée de la France (contours officiels simplifiés), un point vert par inscrit.
+  let france = null;
+  const ouvrirFrance = async () => {
+    if (france) return;
+    const [G, liste] = await Promise.all([fetch("/assets/geo/territoires-3d.json").then(r => r.json()).catch(() => null), inscrits]);
+    if (!G?.metropole) return;
+    const M = G.metropole, [lo0, la0] = M.centre, kx = 111.32 * Math.cos(la0 * Math.PI / 180), ky = 110.57;
+    const proj = (lat, lon) => [(lon - lo0) * kx, -(lat - la0) * ky];
+    const xs = M.anneaux.flat().map(p => p[0]), ys = M.anneaux.flat().map(p => -p[1]), m = 40;
+    const vb = [Math.min(...xs) - m, Math.min(...ys) - m, Math.max(...xs) - Math.min(...xs) + 2 * m, Math.max(...ys) - Math.min(...ys) + 2 * m];
+    const chemin = M.anneaux.map(a => "M" + a.map(([x, y]) => `${x.toFixed(1)} ${(-y).toFixed(1)}`).join("L") + "Z").join("");
+    const villes = [["Paris", 48.86, 2.35], ["Lyon", 45.76, 4.84], ["Marseille", 43.3, 5.37], ["Bordeaux", 44.84, -0.58], ["Toulouse", 43.6, 1.44],
+      ["Nantes", 47.22, -1.55], ["Lille", 50.63, 3.06], ["Strasbourg", 48.58, 7.75], ["Nice", 43.7, 7.27], ["Gap", 44.56, 6.08]];
+    // Un point par inscrit ; plusieurs dans la même case : posés en petit cercle autour, pour qu'on les voie tous.
+    const pts = (liste || []).filter(p => p.lat != null && p.lon != null).map(p => proj(+p.lat, +p.lon)).filter(([x, y]) => x > vb[0] && x < vb[0] + vb[2] && y > vb[1] && y < vb[1] + vb[3]);
+    const cases = new Map(); pts.forEach(p => { const c = p.map(v => Math.round(v / 8)).join(","); cases.set(c, [...(cases.get(c) || []), p]); });
+    const places = [...cases.values()].flatMap(g => g.map(([x, y], i) => g.length < 2 ? [x, y] : [x + 22 * Math.cos(i / g.length * 2 * Math.PI), y + 22 * Math.sin(i / g.length * 2 * Math.PI)]));
+    const k = vb[2] / 360;   // tailles en unités du dessin : lisibles quelle que soit la taille de la carte à l'écran
+    france = document.createElement("div"); france.className = "glb-france"; france.style.setProperty("--k", k.toFixed(2));
+    france.innerHTML = `<div class="glbf-tete"><b>${pts.length} ${tr(pts.length > 1 ? "Cleaners déjà inscrits" : "Cleaner déjà inscrit")}</b><span>${tr("Position arrondie à environ 5 km")}</span></div>
+    <svg viewBox="${vb.map(v => v.toFixed(0)).join(" ")}" role="img" aria-label="${tr("Carte de France des Cleaners inscrits")}">
+      <defs><linearGradient id="glbf-sol" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E6FBF6"/><stop offset="1" stop-color="#C9EEF6"/></linearGradient>
+        <filter id="glbf-ombre" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#0B2F33" flood-opacity=".18"/></filter></defs>
+      <path d="${chemin}" fill="url(#glbf-sol)" stroke="#04BEE5" stroke-width="${(1.3 * k).toFixed(1)}" stroke-linejoin="round" filter="url(#glbf-ombre)"/>
+      ${villes.map(([n, la, lo]) => { const [x, y] = proj(la, lo); return `<g class="glbf-ville${n === "Gap" ? " gap" : ""}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(2.2 * k).toFixed(1)}"/></g>`; }).join("")}
+      ${places.map(([x, y], i) => `<g class="glbf-pt" style="--d:${(i % 12) * .18}s"><circle class="onde" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(6.5 * k).toFixed(1)}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(6 * k).toFixed(1)}" stroke-width="${(2 * k).toFixed(1)}"/></g>`).join("")}
+      <!-- noms des villes par-dessus les points, pour rester lisibles -->
+      ${villes.map(([n, la, lo]) => { const [x, y] = proj(la, lo); return `<g class="glbf-ville${n === "Gap" ? " gap" : ""}"><text x="${(x + 8 * k).toFixed(1)}" y="${(y + 3.6 * k).toFixed(1)}" font-size="${(10.5 * k).toFixed(1)}" stroke-width="${(3 * k).toFixed(1)}">${n}</text></g>`; }).join("")}
+    </svg>
+    <button type="button" class="glbf-retour">‹ ${tr("Revenir au globe")}</button>`;
+    boite.appendChild(france); boite.classList.add("glb-vue-france");
+    requestAnimationFrame(() => france?.classList.add("visible"));
+    france.querySelector(".glbf-retour").onclick = () => { boite.classList.remove("glb-vue-france"); const f = france; france = null; f.classList.remove("visible"); setTimeout(() => f.remove(), 400); };
+  };
   const montrer = async id => {
     const om = REGLES.OUTRE_MER.find(t => t.id === id);
     if (om && !infos) infos = await import("./outre-mer.js").catch(() => null);
@@ -170,9 +205,10 @@ function brancherGlobe(racine) {
     const n = await nbInscrits(id), zone = fiche.querySelector("[data-glb-inscrits]");
     if (!zone || !n) return;
     zone.innerHTML = `<span class="glb-inscrits-nb"><span class="lt-point"></span>${n} ${tr(n > 1 ? "Cleaners déjà inscrits" : "Cleaner déjà inscrit")}</span>
-      <button type="button" class="lt-btn glb-voir-cleaners">${tr("Voir les Cleaners sur le globe")}</button>
+      <button type="button" class="lt-btn glb-voir-cleaners">${tr(id === "metropole" ? "Voir les Cleaners sur la carte" : "Voir les Cleaners sur le globe")}</button>
       <a class="glb-plus" href="#/lancement">${tr("Carte détaillée")} ›</a>`;
-    zone.querySelector(".glb-voir-cleaners").onclick = () => { boite.scrollIntoView({ behavior: "smooth", block: "center" }); globe?.choisir?.(id, { clic: true }); };
+    zone.querySelector(".glb-voir-cleaners").onclick = () => { boite.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (id === "metropole") ouvrirFrance(); else globe?.choisir?.(id, { clic: true }); };
   };
   montrer("metropole");
   racine.querySelectorAll("[data-glb-repli-t]").forEach(b => b.onclick = () => montrer(b.dataset.glbRepliT));
@@ -183,7 +219,7 @@ function brancherGlobe(racine) {
   import("./globe-accueil.js").then(async m => {
     if (!m.globePossible() || !boite.isConnected) return;
     boite.classList.add("glb-3d");
-    globe = await m.globeAccueil(boite, { surChoix: t => montrer(t.id) });
+    globe = await m.globeAccueil(boite, { surChoix: (t, o) => { montrer(t.id); if (o?.clic && t.id === "metropole") ouvrirFrance(); } });
     globe?.choisir?.("metropole");   // au chargement : le globe tourné vers le territoire affiché (la métropole)
     inscrits.then(l => globe?.montrerCleaners?.(l));
   }).catch(() => boite.classList.remove("glb-3d"));

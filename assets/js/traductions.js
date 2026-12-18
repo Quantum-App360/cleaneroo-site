@@ -7987,4 +7987,8 @@ export const T = [
   ["Cleaner déjà inscrit", "Cleaner already signed up", "Cleaner già iscritto", "Cleaner ya inscrito"],
   ["Voir les Cleaners sur le globe", "See the Cleaners on the globe", "Vedi i Cleaner sul globo", "Ver los Cleaners en el globo"],
   ["Carte détaillée", "Detailed map", "Mappa dettagliata", "Mapa detallado"],
+  ["Voir les Cleaners sur la carte", "See the Cleaners on the map", "Vedi i Cleaner sulla mappa", "Ver los Cleaners en el mapa"],
+  ["Carte de France des Cleaners inscrits", "Map of France showing registered Cleaners", "Mappa della Francia dei Cleaner iscritti", "Mapa de Francia de los Cleaners inscritos"],
+  ["Position arrondie à environ 5 km", "Position rounded to about 5 km", "Posizione arrotondata a circa 5 km", "Posición redondeada a unos 5 km"],
+  ["Revenir au globe", "Back to the globe", "Torna al globo", "Volver al globo"],
 ];

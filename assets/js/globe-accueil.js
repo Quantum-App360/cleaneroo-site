@@ -232,11 +232,11 @@ export async function globeAccueil(boite, { surChoix } = {}) {
   function choisir(id, { clic = false } = {}) {
     const t = T(id); if (!t) return; auto = false; actif = id;
     // 18/12/2026 (Vincent) : un clic sur « Métropole » rapproche le globe de la France pour voir les Cleaners déjà inscrits.
-    if (clic && id === "metropole" && zoom < 1.25) { zoom = 1.25; majZoom(); }   // au plus près de la France (au-delà du zoom des boutons)
+    // (le clic sur la France ouvre désormais la carte de France de l'accueil, plus lisible que le globe vu de près)   // au plus près de la France (au-delà du zoom des boutons)
     let ry = -Math.PI / 2 - t.lon * D; while (ry - tour.rotation.y > Math.PI) ry -= 2 * Math.PI; while (tour.rotation.y - ry > Math.PI) ry += 2 * Math.PI;
     cible = { ry, rx: t.lat * D, z: Math.min(PRES, zLibre()) };
     boutons.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.glb === id)));
-    surChoix?.(t);
+    surChoix?.(t, { clic });
   }
   const taille = () => { l = boite.clientWidth * 1.3; h = boite.clientHeight * 1.3; rendu.setSize(l, h); cam.aspect = l / h; cam.updateProjectionMatrix(); };
   const ro = new ResizeObserver(taille); ro.observe(boite);
