@@ -209,7 +209,7 @@ export async function globeAccueil(boite, { surChoix } = {}) {
   cmd.addEventListener("click", e => { const b = e.target.closest("[data-glb-zoom]"); if (!b) return; const d = +b.dataset.glbZoom;
     if (d === 0) { zoom = 0; cible = null; auto = true; majZoom(); } else zoomer(d * .25); });
   boite.addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); zoomer(-e.deltaY * .01); }, { passive: false });   // pincement du pavé tactile
-  boite.addEventListener("dblclick", e => { if (!e.target.closest("button")) zoomer(.35); });
+  boite.addEventListener("dblclick", e => { if (!e.target.closest("button, .glb-france") && !boite.classList.contains("glb-vue-france") && !surFrance(e)) zoomer(.35); });   // double-clic sur la France : c'est la carte de France qui s'ouvre, pas le zoom
   const doigts = new Map(); let pince = null;
   const ecart = () => { const [a, b] = [...doigts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
   boite.addEventListener("pointerdown", e => { if (e.pointerType !== "touch") return; doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });

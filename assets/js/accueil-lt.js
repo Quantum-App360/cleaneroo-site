@@ -17,7 +17,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 export function chargerFeuilleLT() {
   if (document.getElementById("feuille-luxury-tech")) return;
   const l = document.createElement("link");
-  l.id = "feuille-luxury-tech"; l.rel = "stylesheet"; l.href = "/assets/luxury-tech.css?v=2026121613";
+  l.id = "feuille-luxury-tech"; l.rel = "stylesheet"; l.href = "/assets/luxury-tech.css?v=" + (new URL(import.meta.url).searchParams.get("v") || Date.now());   // même version que le site (avant : numéro figé, la feuille restait ancienne)
   document.head.appendChild(l);
 }
 

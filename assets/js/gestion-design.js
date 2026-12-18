@@ -11,7 +11,7 @@ const IMG = "/assets/img/";
 function chargerFeuille() {
   if (document.getElementById("feuille-luxury-tech")) return;
   const l = document.createElement("link");
-  l.id = "feuille-luxury-tech"; l.rel = "stylesheet"; l.href = "/assets/luxury-tech.css?v=2026121603";
+  l.id = "feuille-luxury-tech"; l.rel = "stylesheet"; l.href = "/assets/luxury-tech.css?v=" + (new URL(import.meta.url).searchParams.get("v") || Date.now());
   document.head.appendChild(l);
 }
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
