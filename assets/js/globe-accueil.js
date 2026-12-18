@@ -219,10 +219,26 @@ export async function globeAccueil(boite, { surChoix } = {}) {
     // Étiquettes : suivent les balises, cachées derrière le globe ; Antilles regroupées tant qu'on ne s'en approche pas sur petit écran
     cam.getWorldPosition(cv); const cn = cv.clone().normalize(), ech = Math.min(1, l / 1.3 / 700);
     const regrouper = ech < .75 && !(cible && ANTILLES.includes(actif));
+    // 18/12/2026 (Vincent : « ça chevauche ») : les étiquettes visibles ne se recouvrent plus (on les écarte verticalement,
+    // de haut en bas) et restent dans le cadre du globe, sans déborder sur le texte et l'image à gauche.
+    const places = [], marge = 4, L = boite.clientWidth, H = boite.clientHeight, ox = (l - L) / 2, oy = (h - H) / 2;
+    const pos = balises.map((b, i) => { v.copy(b.haut).applyMatrix4(tour.matrixWorld);
+      const devant = v.dot(cv) > 1.25 && !(regrouper && ANTILLES.includes(b.t.id));
+      const p = v.clone().project(cam);
+      return { i, devant, x: (p.x + 1) / 2 * l + b.t.dx * ech, y: (1 - p.y) / 2 * h + b.t.dy * ech, w: boutons[i].offsetWidth || 90, hh: boutons[i].offsetHeight || 30 }; });
+    pos.filter(q => q.devant).sort((a, c) => a.y - c.y).forEach(q => {
+      q.x = Math.max(ox + q.w / 2 + 2, Math.min(ox + L - q.w / 2 - 2, q.x));
+      for (let essai = 0; essai < 12; essai++) {
+        const gene = places.find(r => Math.abs(r.x - q.x) < (r.w + q.w) / 2 + marge && Math.abs(r.y - q.y) < (r.hh + q.hh) / 2 + marge);
+        if (!gene) break;
+        q.y = gene.y + (gene.hh + q.hh) / 2 + marge;
+      }
+      places.push(q);
+    });
     balises.forEach((b, i) => {
       const el = boutons[i]; v.copy(b.haut).applyMatrix4(tour.matrixWorld);
-      const devant = v.dot(cv) > 1.25 && !(regrouper && ANTILLES.includes(b.t.id));
-      const p = v.clone().project(cam), x = (p.x + 1) / 2 * l + b.t.dx * ech, y = (1 - p.y) / 2 * h + b.t.dy * ech;
+      const { devant, x, y } = pos[i];
+      const p = v.clone().project(cam);
       el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -120%)`;
       el.style.opacity = devant ? 1 : 0; el.style.pointerEvents = devant ? "auto" : "none"; el.tabIndex = devant ? 0 : -1;
       if (b.t.id === "guadeloupe") { groupe.style.transform = `translate(${((p.x + 1) / 2 * l).toFixed(1)}px, ${((1 - p.y) / 2 * h).toFixed(1)}px) translate(-50%, -120%)`;
