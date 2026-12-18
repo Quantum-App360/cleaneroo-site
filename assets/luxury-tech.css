@@ -1258,3 +1258,7 @@ body.lt-site.mode-cleaneur footer.pied .liens a { color: #A6B9C3 !important; } b
 .lt .glb-fiche { grid-template-columns: 1fr; }
 .lt .glb-photo { min-height: 0; height: 140px; background-position: 70% 36%; }
 @media (max-width: 860px) { .lt .glb-fiche { grid-template-columns: 1fr; } .lt .glb-photo { height: 108px; } }
+/* 18/12/2026 (Vincent : « le globe prend trop de place ») : globe plus petit, la colonne de texte reprend la place. */
+.lt .glb-grille { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); }
+.lt .glb-boite { max-width: 520px; align-self: start; margin-top: 60px; }
+@media (max-width: 860px) { .lt .glb-grille { grid-template-columns: 1fr; } .lt .glb-boite { max-width: 340px; align-self: center; margin-top: -10px; } }
