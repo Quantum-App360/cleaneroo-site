@@ -185,9 +185,9 @@ export async function globeAccueil(boite, { surChoix } = {}) {
 
   // Commandes de zoom
   const cmd = document.createElement("div"); cmd.className = "glb-zoom";
-  cmd.innerHTML = `<button type="button" data-glb-zoom="1" aria-label="${tr("Zoomer")}" title="${tr("Zoomer")}">+</button>`
-    + `<button type="button" data-glb-zoom="-1" aria-label="${tr("Dézoomer")}" title="${tr("Dézoomer")}">−</button>`
-    + `<button type="button" data-glb-zoom="0" class="glb-zoom-ensemble">${tr("Vue d'ensemble")}</button>`;
+  cmd.innerHTML = `<button type="button" data-glb-zoom="-1" aria-label="${tr("Dézoomer")}" title="${tr("Dézoomer")}">−</button>`
+    + `<button type="button" data-glb-zoom="1" aria-label="${tr("Zoomer")}" title="${tr("Zoomer")}">+</button>`
+    + `<button type="button" data-glb-zoom="0" class="glb-zoom-ensemble" aria-label="${tr("Vue d'ensemble")}" title="${tr("Vue d'ensemble")}"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
   boite.appendChild(cmd);
   const majZoom = () => { cmd.querySelector('[data-glb-zoom="1"]').disabled = zoom >= 1; cmd.querySelector('[data-glb-zoom="-1"]').disabled = zoom <= 0;
     cmd.classList.toggle("zoome", zoom > .02);

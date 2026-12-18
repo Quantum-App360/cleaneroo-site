@@ -1240,16 +1240,19 @@ body.lt-site.mode-cleaneur footer.pied .liens a { color: #A6B9C3 !important; } b
   .lt .rc-progres-mob { position: static; justify-content: center; margin-top: 12px; }
   .lt .rc-glisse-aide { text-align: center; font-size: 13px; opacity: .6; margin: 8px 0 0; }
 }
-/* Zoom du globe (18/12/2026) : + / − et « Vue d'ensemble » une fois zoomé. */
-.lt .glb-zoom { position: absolute; right: 2%; bottom: 8%; z-index: 3; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-.lt .glb-zoom button { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(11,47,51,.14); background: rgba(255,255,255,.94); color: #0B2F33;
-  font: 600 20px/1 var(--lt-police, inherit); cursor: pointer; box-shadow: 0 6px 18px -8px rgba(11,47,51,.45); }
+/* Zoom du globe (18/12/2026, reprise) : petite pastille discrète « − | + » en bas à droite, et un rond « vue d'ensemble » une fois zoomé. */
+.lt .glb-zoom { position: absolute; right: 4%; bottom: 4%; z-index: 3; display: flex; align-items: center; gap: 6px; }
+.lt .glb-zoom button { height: 26px; min-width: 28px; padding: 0 8px; border: 0; background: transparent; color: #0B2F33; font: 600 16px/1 var(--lt-police, inherit); cursor: pointer; }
+.lt .glb-zoom button[data-glb-zoom="-1"] { border-radius: 999px 0 0 999px; background: rgba(255,255,255,.82); box-shadow: inset -1px 0 0 rgba(11,47,51,.12); }
+.lt .glb-zoom button[data-glb-zoom="1"] { border-radius: 0 999px 999px 0; background: rgba(255,255,255,.82); margin-left: -6px; }
+.lt .glb-zoom button[data-glb-zoom="-1"], .lt .glb-zoom button[data-glb-zoom="1"] { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .lt .glb-zoom button:hover:not(:disabled) { background: #fff; }
-.lt .glb-zoom button:disabled { opacity: .45; cursor: default; }
-.lt .glb-zoom .glb-zoom-ensemble { width: auto; height: 32px; padding: 0 12px; border-radius: 999px; font-size: 12px; display: none; white-space: nowrap; }
-.lt .glb-zoom.zoome .glb-zoom-ensemble { display: block; }
+.lt .glb-zoom button:disabled { color: rgba(11,47,51,.3); cursor: default; }
+.lt .glb-zoom .glb-zoom-ensemble { order: -1; width: 26px; min-width: 0; padding: 0; border-radius: 50%; background: rgba(255,255,255,.82); display: none; place-items: center; }
+.lt .glb-zoom.zoome .glb-zoom-ensemble { display: grid; }
+.lt .glb-zoom { filter: drop-shadow(0 4px 10px rgba(11,47,51,.18)); }
 .lt :not(.glb-3d) > .glb-zoom { display: none; }
-@media (max-width: 760px) { .lt .glb-zoom { right: 0; bottom: 12%; } .lt .glb-zoom button { width: 34px; height: 34px; font-size: 18px; } }
+@media (max-width: 760px) { .lt .glb-zoom { right: 2%; bottom: 6%; } }
 /* 18/12/2026 (Vincent) : la photo de la fiche du territoire n'est plus une bande étroite à gauche qui coupait la scène (enfant
    coupé en deux) : elle passe en bandeau sur toute la largeur, au-dessus du texte, cadrée sur la famille. */
 .lt .glb-fiche { grid-template-columns: 1fr; }
