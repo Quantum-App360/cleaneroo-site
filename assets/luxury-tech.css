@@ -283,6 +283,8 @@ body.lt-site .lt.accueil-lt .alt-cleaner .lt-btn-plein { color: #04210A; }
    Côté client : verre clair. Mode Cleaner : son en-tête sombre d'origine (style.css). */
 body.lt-site:not(.mode-cleaneur) .entete { background: rgba(255,255,255,.86); -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
   border-bottom: 1px solid transparent; border-image: linear-gradient(90deg, transparent, rgba(4,190,229,.55), rgba(13,200,141,.55), transparent) 1; }
+/* Menu des téléphones ouvert : pas de flou sur l'en-tête, sinon le panneau fixe se coince dans les 68 px de l'en-tête (19/12/2026). */
+body.lt-site .entete.menu-ouvert, body.lt-site:not(.mode-cleaneur) .entete.menu-ouvert { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 body.lt-site .entete .bouton-entete { background: linear-gradient(110deg,#0596C4,#04BEE5 45%,#0DC88D); color: #03202A; box-shadow: 0 10px 26px -12px rgba(4,190,229,.8); }
 body.lt-site:not(.mode-cleaneur) .barre-espaces .onglets-compte a { background: #fff; border: 1px solid color-mix(in srgb, var(--c, #04BEE5) 40%, transparent); color: #0B2F33;
   box-shadow: 0 6px 16px -12px rgba(11,47,51,.4); transition: background .18s, box-shadow .18s, transform .18s; }
