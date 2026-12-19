@@ -967,6 +967,39 @@
    "niveau": "important",
    "titre": "Emploi TESE : contrat signé",
    "texte": "Le contrat est signé par les deux. Faites la déclaration préalable à l'embauche sur letese.urssaf.fr avant le premier jour de travail."
+  },
+  {
+   "id": "n89",
+   "source": "outils/base-voyage-2.sql",
+   "fonction": "proposer_renfort",
+   "moment": "",
+   "espace": "client",
+   "type": "info",
+   "niveau": "standard",
+   "titre": "Un Cleaner répond à votre renfort de saison",
+   "texte": "Un Cleaner vérifié propose ses services pour « … ». Retrouvez sa réponse dans votre espace."
+  },
+  {
+   "id": "n90",
+   "source": "outils/base-voyage-2.sql",
+   "fonction": "decider_renfort",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "info",
+   "niveau": "important",
+   "titre": "Vous êtes retenu pour un renfort de saison",
+   "texte": ""
+  },
+  {
+   "id": "n91",
+   "source": "outils/base-voyage.sql",
+   "fonction": "confier_pendant_voyage",
+   "moment": "",
+   "espace": "client",
+   "type": "info",
+   "niveau": "standard",
+   "titre": "Un remplaçant pour votre prestation",
+   "texte": "Votre Cleaner est absent à cette date. Votre prestation est proposée à un autre Cleaner vérifié, aux mêmes conditions et sans frais pour vous. Vous serez prévenu dès qu'il l'aura acceptée."
   }
  ],
  "emails": [

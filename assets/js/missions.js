@@ -20,6 +20,7 @@ import { blocCeQuiMeManque } from "./dossier.js";
 import { blocGuideMission, brancherGuidesMissions } from "./guides.js";
 import { boutonBon, brancherBons } from "./demande-actions.js";
 import { blocCreneaux, scoresMissions, distances } from "./creneaux.js";
+import { blocVoyage, bandeauVoyage, mesVoyages, etapeA, filtrerMoments } from "./voyage-cleaneur.js";
 import { icone } from "./icones.js";
 import { remplirChezQui } from "./vitrine.js";
 import { traduire, tr, LOCALE } from "./langue.js";
@@ -712,7 +713,7 @@ export async function brancherMissions(vue, p) {
   const boite = vue.querySelector("#missions-cleaneur");
   if (!boite) return;
   styles();
-  const [miennes, dispo, geo, selfie, avert] = await Promise.all([mesMissions().then(x => x || []).catch(() => []), missionsDisponibles().then(x => x || []).catch(() => []), etatGeoloc(),
+  let [miennes, dispo, geo, selfie, avert] = await Promise.all([mesMissions().then(x => x || []).catch(() => []), missionsDisponibles().then(x => x || []).catch(() => []), etatGeoloc(),
     selfieDuJour().catch(() => "aucun"), p.role === "admin" ? null : mesAvertissements().catch(() => null)]);
   mesPropositions = await supabase.rpc("mes_propositions").then(r => r.data || []).catch(() => []);
   personnelles = new Map((await mesDemandesPersonnelles().catch(() => [])).map(x => [x.reference, x.jusqu]));
@@ -722,8 +723,13 @@ export async function brancherMissions(vue, p) {
   const [penalites, docs, tableau] = await Promise.all([p.role === "admin" ? null : mesPenalites().catch(() => null),
     mesDocuments().catch(() => []), tableauCleaneur().catch(() => null)]);
   if (!document.body.contains(boite)) return;
+  // Mode Voyage (19/12/2026) : pendant une étape, les distances se calculent depuis le lieu de séjour.
+  const voyages = p.employeur_id ? [] : await mesVoyages().catch(() => []);
+  const etape = etapeA(voyages);
+  if (voyages.length) dispo = filtrerMoments(dispo, voyages);
+  const pZone = etape ? { ...p, zone_lat: etape.lat, zone_lon: etape.lon, zone_km: etape.rayon_km } : p;
   // Recommandation : les mieux placées d'abord (distance, enchaînement, créneaux, délai, gain horaire).
-  scores = await scoresMissions(dispo, miennes, p, tableau?.formule).catch(() => new Map());
+  scores = await scoresMissions(dispo, miennes, pZone, tableau?.formule).catch(() => new Map());
   dispo.sort((a, b) => (scores.get(b.reference) || 0) - (scores.get(a.reference) || 0));
   const auj = new Date().toDateString();
   const duJour = miennes.filter(m => m.statut !== "CONFIRMEE" || (m.creneau && new Date(m.creneau).toDateString() === auj));
@@ -805,7 +811,8 @@ export async function brancherMissions(vue, p) {
     <div class="segments segments-missions">${[...(p.employeur_id ? [] : [["disponibles", `${tr("Disponibles")} (${dispo.length})`]]), ["a_venir", `${tr("À venir")} (${plusTard.length})`], ["terminees", tr("Terminées")]]
       .map(([id, nom]) => `<button type="button" data-segment-missions="${id}">${nom}</button>`).join("")}</div>
     <div data-segment="disponibles">
-    ${blocSecteur(p, dispo)}
+    ${p.employeur_id ? "" : `<div id="mode-voyage"></div>`}
+    ${etape ? bandeauVoyage(etape) : blocSecteur(p, dispo)}
 ${p.employeur_id ? "" : `    <h2 class="titre-section" id="missions-disponibles">${icone("position", { tuile: true })}Missions disponibles</h2>
     <p class="petit" style="margin-top:0">Missions en ligne pour les prestations que vous proposez et que votre assurance couvre. Le premier Cleaneur qui la prend l'obtient.</p>
     <p class="petit" style="margin-top:0">${tr("Les plus proches et celles qui comblent vos trous de planning d'abord.")}</p>
@@ -854,6 +861,7 @@ ${p.employeur_id ? "" : `    <h2 class="titre-section" id="missions-disponibles"
   brancherSegments(boite, p, plusTard.length);
   blocComptesRendus(boite.querySelector("#comptes-rendus"), !!p.employeur_id);
   blocInviterClient(boite.querySelector("#inviter-client"));
+  blocVoyage(boite.querySelector("#mode-voyage"), { p, formule: tableau?.formule, miennes, voyages, recharger: () => brancherMissions(vue, p) });
   brancherTableau(boite, miennes, () => brancherMissions(vue, p));
   blocNoterClients(boite.querySelector("#noter-clients")).then(() => blocAvisRecus(boite.querySelector("#avis-recus")));
   if (p.role !== "admin") blocCeQuiMeManque(boite.querySelector("#ce-qui-manque"));

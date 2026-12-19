@@ -277,6 +277,7 @@ function pageTerritoireHtml(t, c) {
         "Rapport photo avant et après à chaque passage", "Conciergeries pré-inscrites prévenues en premier à l'ouverture"].map(x => `<li>${tr(x)}</li>`).join("")}</ul>
       <div class="om-actions"><a class="ss-btn" href="#/compte/hotellerie">${tr("Pré-inscrire ma conciergerie")}</a><a class="om-btn2" href="#/devenir-cleaneur">${tr("Je suis Cleaner Pro")}</a></div></div></section>
     ${yachtsHtml(t)}` : ""}
+    <div data-de-passage></div>
     ${regles(t)}
     <section class="ss-final"><h2>${tr("Soyez les premiers de votre île.")}</h2><p>${tr("Les pré-inscrits de chaque territoire seront prévenus en premier à l'ouverture.")}</p>
       <div class="om-actions" style="justify-content:center"><a class="ss-btn" href="#/compte/creer">${tr("Je cherche un ménage")}</a><a class="om-btn2" href="#/devenir-cleaneur">${tr("Je deviens Cleaner")}</a><a class="om-btn2" href="#/sans-siret">${tr("Sans SIRET (CESU, TESE)")}</a><a class="om-btn2" href="#/compte/hotellerie">${tr("Hôtel, camping, conciergerie")}</a></div>
@@ -303,6 +304,15 @@ export async function pageOutreMer(vue, id = "") {
     vue.innerHTML = `<div class="ss" lang="${esc(langue)}"><div class="ss-in">${pageTerritoireHtml(t, c[t.id] || {})}</div></div>`;
     traduire(vue);
     remplirPrixYachts(vue); brancherYachts(vue);
+    // Mode Voyage (19/12/2026) : Cleaners Pro de passage sur l'île dans les 60 prochains jours (prénom et initiale seulement).
+    import("./cartes.js").then(async ({ coordonnees }) => {
+      const pos = await coordonnees("", t.cp.length === 5 ? t.cp : `${t.cp}00`, tr(t.nom)).catch(() => null); if (!pos) return;
+      const { data, error } = await supabase.rpc("cleaneurs_de_passage", { p_lat: pos.lat, p_lon: pos.lon, p_km: 60 });
+      const z = vue.querySelector("[data-de-passage]"); if (error || !data?.length || !z) return;
+      z.innerHTML = `<section class="ss-sec"><span class="ss-sur">${tr("DE PASSAGE")}</span><h2>${tr("Cleaners Pro de passage sur l'île")}</h2>
+        <p class="ss-lead">${tr("Ils arrivent bientôt et pourront prendre vos demandes pendant leur séjour.")}</p>
+        <div class="om-ycartes">${data.map(c => `<div class="ss-carte"><h3>${esc(c.prenom || "")} ${esc(c.initiale || "")}.</h3><p>${esc(c.ville)} · ${new Date(c.debut + "T12:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" })} → ${new Date(c.fin + "T12:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" })}<br>${c.missions_faites} ${tr(c.missions_faites > 1 ? "missions réalisées" : "mission réalisée")}</p></div>`).join("")}</div></section>`;
+    }).catch(() => null);
     majHorloges(vue); clearInterval(minuteur); minuteur = setInterval(() => majHorloges(vue), 20000);
     document.title = `Cleaneroo ${tr(t.nom)}`;
     // Signature îles (17/12/2026, en aperçu) : lien vers l'espace des villas pour la gestion et les testeurs.

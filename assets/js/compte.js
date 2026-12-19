@@ -168,7 +168,7 @@ export async function pageCompte(vue, param) {
       <p class="petit" style="margin:4px 0 10px">Demandes, inscriptions et dossiers des Cleaneurs (documents, validation).</p>
       <a class="bouton secondaire" href="gestion.html">Ouvrir le tableau de bord</a></div>` : ""}
     ${statuts.length > 1 ? barreOnglets(onglet, statuts) : ""}
-    <div class="contenu-onglet">${onglet === "cleaneur" && cleaneur ? `<div id="mon-activite"></div><div data-factures="cleaneur"></div>` : ""}${contenu}${onglet !== "cleaneur" ? `<div id="equipe"></div>` : ""}${onglet !== "cleaneur" ? `<div data-factures="${onglet === "particulier" ? "personnel" : onglet === "entreprise" ? "pro" : onglet}"></div>` : ""}${blocParrainage(parrain, onglet)}</div>
+    <div class="contenu-onglet">${onglet === "cleaneur" && cleaneur ? `<div id="mon-activite"></div><div data-factures="cleaneur"></div>` : ""}${contenu}${onglet !== "cleaneur" ? `<div id="equipe"></div>` : ""}${["pro", "hotellerie"].includes(onglet) ? `<div id="renfort-saison"></div>` : ""}${onglet !== "cleaneur" ? `<div data-factures="${onglet === "particulier" ? "personnel" : onglet === "entreprise" ? "pro" : onglet}"></div>` : ""}${blocParrainage(parrain, onglet)}</div>
     ${!admin ? blocMesEspaces(p, statuts, { discret: onglet === "cleaneur" }) : ""}
     ${manquants.length && demande ? `<details class="carte ajout-espace" id="ajout-espace" style="margin-top:16px"><summary>Ajouter un espace</summary>
       <p class="petit" style="margin:8px 0 10px">Chaque espace reste séparé : vous passez de l'un à l'autre avec les onglets en haut de votre compte.</p>
@@ -196,6 +196,7 @@ export async function pageCompte(vue, param) {
   if (onglet === "cleaneur" && cleaneur) verrouillerPrestations(vue.querySelector("#form-profil"), p);
   brancherParrainage(vue, parrain, () => pageCompte(vue, onglet));
   afficherFactures(vue.querySelector("[data-factures]"));
+  if (vue.querySelector("#renfort-saison")) import("./renfort-saison.js").then(m => m.blocRenfortSaison(vue.querySelector("#renfort-saison"), p)).catch(() => null);
   blocEquipe(vue.querySelector("#equipe"), onglet === "pro", biens);   // Équipe et propriétaires   // onglet « Factures » de l'espace
   document.body.classList.remove("salarie");
   if (onglet === "cleaneur" && cleaneur) { brancherEspaceSociete(vue, p); brancherActiverSociete(vue, () => pageCompte(vue, "cleaneur")); brancherSalarie(vue, p, () => pageCompte(vue, "cleaneur")); }
