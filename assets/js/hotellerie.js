@@ -664,7 +664,7 @@ export async function brancherHubHotellerie(vue, p) {
           : `<p class="petit">${tr("Rien à signaler : la rotation suit son cours.")}</p>`}</div></div>
       ${ctrl.length ? `<div class="carte"><h3>${tr("À contrôler par la réception")}</h3>${ctrl.map(e => `<div class="ht-ligne"><b>${esc(P[e.unite_id].code)}</b><span>${e.ia_statut === "ok" ? tr("Photo validée par l'IA") : e.ia_statut === "ecart" ? tr("L'IA signale un écart") : ""}</span>
           <button type="button" class="bouton petit" data-ht-ctrl="${e.unite_id}" data-ok="1">${tr("Valider")}</button><button type="button" class="bouton secondaire petit" data-ht-ctrl="${e.unite_id}" data-ok="0">${tr("À refaire")}</button></div>`).join("")}</div>` : ""}
-      <div class="carte"><h3>${tr("En direct")}</h3>${journal.length ? journal.map(j => `<div class="ht-ligne"><b>${new Date(j.le).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" })}</b><span>${esc(j.t)}</span></div>`).join("") : `<p class="petit">${tr("Les changements du jour apparaîtront ici.")}</p>`}</div>`;
+      <div class="carte"><h3>${tr("En direct")}</h3>${journal.length ? journal.map(j => `<div class="ht-ligne"><b>${j.le && !isNaN(new Date(j.le)) ? new Date(j.le).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" }) : "—"}</b><span>${esc(j.t)}</span></div>`).join("") : `<p class="petit">${tr("Les changements du jour apparaîtront ici.")}</p>`}</div>`;
   }
 
   function vuePlan() {

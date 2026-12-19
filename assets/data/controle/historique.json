@@ -287,5 +287,29 @@
    "Leaflet",
    "adresses IGN"
   ]
+ },
+ {
+  "date": "2026-12-19T02:34:10+00:00",
+  "controles": 948,
+  "problemes": 40,
+  "sains": 927,
+  "parType": {
+   "chevauchement": 40
+  },
+  "parEspace": {
+   "pro": 23,
+   "hotellerie": 17
+  },
+  "duree": 373,
+  "complet": true,
+  "corrections": [
+   "Espace Hôtels, bloc « En direct » : l'heure s'affiche au lieu de « Invalid Date » (heure manquante dans les chambres de démonstration)"
+  ],
+  "cartesRemplacees": [
+   "fonds de carte OpenFreeMap",
+   "fonds OpenStreetMap",
+   "Leaflet",
+   "adresses IGN"
+  ]
  }
 ]
