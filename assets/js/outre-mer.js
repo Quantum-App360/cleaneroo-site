@@ -10,6 +10,7 @@ import { stylesSansSiret } from "./sans-siret.js";
 import { territoireDuCodePostal, smicBrutC, tvaFrais } from "./territoires.js";
 import { supabase } from "./donnees.js";
 import { euros } from "./regles.js";
+import { yachtsHtml as yachtsSection, brancherYachts, STYLES_YACHTS } from "./yachts-om.js";
 
 const T = REGLES.OUTRE_MER;
 const IMG = "/assets/img/";   // illustrations de Vincent (espaces/ et rubriques/)
@@ -48,7 +49,7 @@ function styles() {
   stylesSansSiret();
   if (document.getElementById("styles-outre-mer")) return;
   const s = document.createElement("style"); s.id = "styles-outre-mer";
-  s.textContent = `
+  s.textContent = STYLES_YACHTS + `
   .om-liste{margin:14px 0 0;padding-left:20px;color:#CFE3E0;line-height:1.7}
   .om-ycartes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin-top:18px}
   .om-ycartes h3,.om-ytarifs h3,.om-ylimites h3{margin:0 0 6px;font-size:17px;color:#fff}
@@ -235,25 +236,8 @@ function regles(t) {
 const PORTS = { "saint-barthelemy": "Port de Gustavia, rotations entre deux charters : vos bateaux prêts à l'heure, par des Cleaners vérifiés, avec photos avant et après.",
   "saint-martin": "Marina Fort Louis à Marigot, Anse Marcel : vos bateaux prêts entre deux charters, par des Cleaners vérifiés, avec photos avant et après." };
 const LONGUEURS = [12, 18, 24];
-function yachtsHtml(t) {
-  const cartes = [["Préparation entre deux charters", "Rotation complète avant l'arrivée des passagers : cabines, carré, cuisine et sanitaires."],
-    ["Intérieur, cabines et linge", "Lits faits et linge mis en place (linge fourni), réfrigérateur, coffres et toilettes marines."],
-    ["Pont, inox et vitres", "Pont en teck nettoyé sans ponçage, inox et chromes, vitres et hublots, cockpit et flybridge."],
-    ["Fin de saison", "Nettoyage en profondeur avant l'hivernage ou la remise à l'eau."],
-    ["Équipage de ménage sur plusieurs jours", "Plusieurs Cleaners pour une flotte ou un grand yacht : sur devis, par le Support."]];
-  const limites = ["Pas de travaux sous l'eau (coque à flot, hélices) : ils sont réservés aux plongeurs certifiés.",
-    "Pas d'antifouling ni de carénage : travaux réglementés, à faire sur une aire de carénage agréée.",
-    "Produits sans biocide, adaptés au milieu marin, et aucun rejet dans le port.",
-    "Chaque Cleaner fournit une RC Pro ; pour les bateaux, elle doit couvrir les interventions à bord."];
-  return `<section class="ss-sec om-yachts"><span class="ss-sur">${tr("YACHTS ET BATEAUX")}</span><h2>${tr("L'offre Yachts")}</h2>
-    <p class="ss-lead">${tr(PORTS[t.id] || PORTS["saint-barthelemy"])}</p>
-    <div class="om-ycartes">${cartes.map(([h, p]) => `<div class="ss-carte"><h3>${tr(h)}</h3><p>${tr(p)}</p></div>`).join("")}</div>
-    <div class="om-ytarifs" data-yacht-prix="${esc(t.cp)}"><h3>${tr("Préparation entre deux charters : prix selon la longueur")}</h3>
-      <div class="om-ylignes">${LONGUEURS.map(L => `<div><b>${L} m · ${Math.round(L * 3.281)} ${tr("pieds")}</b><span data-yacht-l="${L}">…</span></div>`).join("")}</div>
-      <p class="petit">${tr("Prix réels calculés par Cleaneroo pour un bateau à moteur à quai, frais de service compris. Options (linge, flybridge, annexe, teck) en plus.")}</p></div>
-    <div class="ss-carte om-ylimites"><h3>${tr("Ce que la loi interdit, et que Cleaneroo n'accepte pas")}</h3><ul>${limites.map(x => `<li>${tr(x)}</li>`).join("")}</ul></div>
-    <div class="om-actions"><a class="ss-btn" href="#/reserver/boat">${tr("Estimer mon bateau")}</a><a class="om-btn2" href="#/aide">${tr("Demander un devis équipage")}</a></div></section>`;
-}
+// Refonte du 18/12/2026 : la section est dans yachts-om.js (illustration de nuit, visite à bord animée, textes dynamiques).
+function yachtsHtml(t) { return yachtsSection(t, PORTS); }
 /** Prix affichés : le vrai calcul de Cleaneroo (estimation.js), formule « entre deux charters », au code postal du territoire. */
 async function remplirPrixYachts(vue) {
   const boite = vue.querySelector("[data-yacht-prix]"); if (!boite) return;
@@ -261,7 +245,7 @@ async function remplirPrixYachts(vue) {
     const [{ brouillonExemple }, { calculer, entreeEstimation }] = await Promise.all([import("./reserver.js"), import("./estimation.js")]);
     for (const el of boite.querySelectorAll("[data-yacht-l]")) {
       const b = brouillonExemple("boat", { formuleId: "charter", typeLieuId: "moteur", surface: +el.dataset.yachtL, codePostal: boite.dataset.yachtPrix });
-      el.textContent = euros(calculer(entreeEstimation(b, true, null)).totalAPayerC);   // frais de service compris
+      const c = calculer(entreeEstimation(b, true, null)).totalAPayerC; el.dataset.c = c; el.textContent = euros(c);   // frais de service compris
     }
   } catch { boite.querySelectorAll("[data-yacht-l]").forEach(el => { el.textContent = tr("sur l'estimation"); }); }
 }
@@ -318,7 +302,7 @@ export async function pageOutreMer(vue, id = "") {
   if (t) {
     vue.innerHTML = `<div class="ss" lang="${esc(langue)}"><div class="ss-in">${pageTerritoireHtml(t, c[t.id] || {})}</div></div>`;
     traduire(vue);
-    remplirPrixYachts(vue);
+    remplirPrixYachts(vue); brancherYachts(vue);
     majHorloges(vue); clearInterval(minuteur); minuteur = setInterval(() => majHorloges(vue), 20000);
     document.title = `Cleaneroo ${tr(t.nom)}`;
     // Signature îles (17/12/2026, en aperçu) : lien vers l'espace des villas pour la gestion et les testeurs.
