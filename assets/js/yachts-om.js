@@ -85,7 +85,15 @@ function placerPoints(scene) {
 
 /* ------------------------------------------------------------------ la mer qui bouge (WebGL) */
 const VS = `attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;v.y=1.-v.y;gl_Position=vec4(p,0.,1.);}`;
-const FS = `precision mediump float;varying vec2 v;uniform sampler2D img;uniform float t,zoom,dy,hz;uniform vec4 bx,cad;
+// 20/12/2026 (capture de Vincent : photo striée, étirée en lignes) : sur les Mac et iPhone récents, « mediump » calcule en
+// demi-précision ; les coordonnées d'une photo de 2 574 px et un temps qui grandit sans fin s'y dégradent en bandes.
+// Haute précision quand l'appareil la propose, et temps remis à zéro régulièrement.
+const FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 v;uniform sampler2D img;uniform float t,zoom,dy,hz;uniform vec4 bx,cad;
 float boite(vec2 u,vec4 b,float f){vec2 a=smoothstep(b.xy-f,b.xy+f,u)*(1.-smoothstep(b.zw-f,b.zw+f,u));return a.x*a.y;}
 void main(){
   vec2 u=cad.xy+v*cad.zw; u=(u-(cad.xy+cad.zw*.5))/zoom+(cad.xy+cad.zw*.5); u.y+=dy;
@@ -133,7 +141,7 @@ function animerEau(scene, calme) {
       if (!visible || document.hidden || (leger && now - dernier < 33)) return; dernier = now;
       const r = scene.getBoundingClientRect(), defil = Math.max(-1, Math.min(1, (r.top + r.height / 2 - innerHeight / 2) / innerHeight));
       const e = Math.min(1, (now - t0) / 5000), zoom = calme ? 1 : 1.06 - .06 * (1 - Math.pow(1 - e, 3));   // léger recul à l'arrivée
-      gl.uniform1f(U("t"), calme ? 0 : now / 1000); gl.uniform1f(U("zoom"), zoom); gl.uniform1f(U("dy"), calme ? 0 : defil * .02);
+      gl.uniform1f(U("t"), calme ? 0 : ((now - t0) / 1000) % 600);   // cycle de 10 min : les sinus restent précis gl.uniform1f(U("zoom"), zoom); gl.uniform1f(U("dy"), calme ? 0 : defil * .02);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       if (!photo.classList.contains("gl")) photo.classList.add("gl");
     };
