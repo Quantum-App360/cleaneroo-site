@@ -355,5 +355,27 @@
    "Leaflet",
    "adresses IGN"
   ]
+ },
+ {
+  "date": "2026-12-20T14:25:16+00:00",
+  "controles": 948,
+  "problemes": 38,
+  "sains": 927,
+  "parType": {
+   "chevauchement": 38
+  },
+  "parEspace": {
+   "pro": 21,
+   "hotellerie": 17
+  },
+  "duree": 385,
+  "complet": true,
+  "corrections": [],
+  "cartesRemplacees": [
+   "fonds de carte OpenFreeMap",
+   "fonds OpenStreetMap",
+   "Leaflet",
+   "adresses IGN"
+  ]
  }
 ]
