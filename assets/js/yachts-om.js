@@ -136,16 +136,43 @@ function animerEau(scene, calme) {
     let visible = true, t0 = performance.now(), dernier = 0;
     new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(scene);
     const image = now => {
-      if (!document.body.contains(cv)) return;
+      if (!document.body.contains(cv) || arret) return;
       requestAnimationFrame(image);
       if (!visible || document.hidden || (leger && now - dernier < 33)) return; dernier = now;
       const r = scene.getBoundingClientRect(), defil = Math.max(-1, Math.min(1, (r.top + r.height / 2 - innerHeight / 2) / innerHeight));
       const e = Math.min(1, (now - t0) / 5000), zoom = calme ? 1 : 1.06 - .06 * (1 - Math.pow(1 - e, 3));   // léger recul à l'arrivée
-      gl.uniform1f(U("t"), calme ? 0 : ((now - t0) / 1000) % 600);   // cycle de 10 min : les sinus restent précis gl.uniform1f(U("zoom"), zoom); gl.uniform1f(U("dy"), calme ? 0 : defil * .02);
+      // temps sur un cycle de 10 min : les sinus restent précis
+      gl.uniform1f(U("t"), calme ? 0 : ((now - t0) / 1000) % 600); gl.uniform1f(U("zoom"), zoom); gl.uniform1f(U("dy"), calme ? 0 : defil * .02);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       if (!photo.classList.contains("gl")) photo.classList.add("gl");
     };
     requestAnimationFrame(image);
+    // Garde-fou (20/12/2026, deux rendus cassés vus sur le Mac de Vincent : photo en bandes, puis en quatre aplats) :
+    // on compare régulièrement quelques points de l'image animée à la vraie photo, là où rien ne bouge (collines, yacht).
+    // Si ça ne correspond pas, ou si la carte graphique perd le dessin, l'animation s'arrête et la photo fixe reste.
+    const ref = document.createElement("canvas"); ref.width = 200; ref.height = Math.round(200 / RATIO_PHOTO);
+    const c2 = ref.getContext("2d", { willReadFrequently: true }); c2.drawImage(img, 0, 0, ref.width, ref.height);
+    const TEMOINS = [[.10, .04], [.45, .03], [.15, .08]];   // fractions de la photo : ciel uni, hors de l'eau (le reste bouge ou est trop détaillé)
+    const abandon = () => { arret = true; photo.classList.remove("gl"); cv.style.display = "none"; placerPoints(scene); };
+    let arret = false, rates = 0;
+    cv.addEventListener("webglcontextlost", e => { e.preventDefault(); abandon(); });
+    const verifier = () => { if (arret || !document.body.contains(cv)) return;
+      requestAnimationFrame(() => {   // juste après le dessin de cette image, avant qu'elle soit effacée
+        if (!visible || document.hidden) return;
+        const [x0, y0, w, h] = cadrage(cv.clientWidth / cv.clientHeight), px = new Uint8Array(4); let ecart = 0;
+        for (const [fx, fy] of TEMOINS) {
+          const vx = (fx - x0) / w, vy = (fy - y0) / h; if (vx < .02 || vx > .98 || vy < .02 || vy > .98) continue;
+          gl.readPixels(vx * cv.width | 0, (1 - vy) * cv.height | 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+          const q = c2.getImageData(fx * ref.width | 0, fy * ref.height | 0, 1, 1).data;
+          ecart = Math.max(ecart, Math.abs(px[0] - q[0]) + Math.abs(px[1] - q[1]) + Math.abs(px[2] - q[2]));
+        }
+        // La photo n'a aucun noir pur : plusieurs points noirs sur une grille = dessin perdu
+        let noirs = 0;
+        for (let i = 1; i < 4; i++) for (let j = 1; j < 4; j++) { gl.readPixels(cv.width * i / 4 | 0, cv.height * j / 4 | 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (px[0] + px[1] + px[2] < 6) noirs++; }
+        rates = ecart > 120 || noirs >= 3 ? rates + 1 : 0; window.__yc = [ecart, noirs];
+        if (rates >= 2) abandon();
+      }); };
+    setTimeout(verifier, 5600); setTimeout(verifier, 6400);   // après le léger recul d'arrivée (5 s) const garde = setInterval(() => { if (arret || !document.body.contains(cv)) return clearInterval(garde); verifier(); }, 8000);
   };
 }
 
