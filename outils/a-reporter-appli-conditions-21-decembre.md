@@ -31,3 +31,26 @@ Le dépôt de l'appli n'est pas accessible depuis l'outil du site : ces changeme
 ## Écran « Fiabilité et engagements » (avertissements)
 - « banni » → « désactivé » ; « Vous avez droit à {max} avertissements sur 12 mois : au suivant, votre compte est désactivé. »
 - Le compteur affiche `n / 3` (valeur renvoyée par la base, sinon `AVERTISSEMENTS_MAX`).
+
+# Suite du 21 décembre : toutes les missions ouvertes à tous les Cleaners
+
+## Règle de visibilité des missions (copie de `mission_visible`)
+- Plus de limite « particuliers seulement » en formule Gratuite, plus d'accès aux missions des entreprises et conciergeries réservé au niveau Expert.
+- Un Cleaner voit une mission compatible : tout de suite en Pro, en urgence, pour un client qui l'a en favori ou qui l'a invité ;
+  sinon `PRIORITE_PRO_MIN` (30) min après sa publication, moins l'avance de son niveau (Confirmé 5, Expert 10, Élite 15).
+- Inchangé : compatibilité (prestations, qualifications, RC Pro, zone, planning, périodes fermées), première mission accompagnée
+  (particulier non urgent), exclusivité du favori. Même calcul que `missionVisible()` de `regles.js`.
+
+## FormulesCleaneur.kt
+- Gratuite, avantages : + « Toutes les missions : particuliers, conciergeries et entreprises ».
+- Gratuite, inconvénients : − « Missions des particuliers seulement ».
+- Pro, avantages : « Toutes les missions… » remplacé par « Mode Voyage : des missions là où vous partez ».
+- Confirmation « Passer à la formule Gratuit ? » : « … et nouvelles missions visibles {PRIORITE_PRO_MIN} min après les Cleaners Pro. »
+
+## Regles.kt (niveaux)
+- Confirmé, Expert, Élite : « Nouvelles missions X min avant les autres » ; « Missions des entreprises et conciergeries » supprimé.
+
+## Dossier.kt
+- `CONTRAT_VERSION = "2026-12-g"`. Article « Avis, niveaux et classement » : la phrase sur les missions réservées est remplacée par
+  « Toutes les missions compatibles sont ouvertes à tous les Cleaners, quelles que soient leur formule et leur niveau ; seul le moment où une
+  nouvelle mission apparaît varie, comme décrit ci-dessus. »

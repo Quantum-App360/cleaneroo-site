@@ -86,8 +86,8 @@ export const REGLES = {
   // Immeubles : hall et entrée + chaque palier compte au moins un quart d'heure (le prix suit toujours le nombre d'étages)
   IMMEUBLE_HALL_MIN: 30,
   IMMEUBLE_MIN_PAR_PALIER: 15,
-  // Formules des Cleaneurs (modèle économique du 7 novembre 2026) : Gratuit (0 €, commission 20 %, missions des particuliers,
-  // visibles 30 min après les Pro) ou Pro (19,99 €/mois, commission 12 %, toutes les missions, 30 min d'avance, badge Pro).
+  // Formules des Cleaneurs (modèle économique du 7 novembre 2026) : Gratuit (0 €, commission 20 %, toutes les missions depuis le 21/12/2026,
+  // visibles 30 min après les Pro) ou Pro (19,99 €/mois, commission 12 %, 30 min d'avance, badge Pro, Mode Voyage).
   // Offre de lancement (décision du 7 novembre 2026, pour attirer un maximum de Cleaneurs) : 3 mois de formule Pro offerts à TOUS les
   // Cleaneurs inscrits jusqu'au 28 février 2027 inclus (décision du 22/11/2026, appliquée le 21/12), sans limite de places ; les 3 mois partent de la première mission prise
   // (avant : Pro sans limite de durée) (base : pro_offert_jusqu, posé par prendre_mission).
@@ -300,12 +300,12 @@ export const REGLES = {
   },
   DEVIS_VALIDITE_JOURS: 30,
   // Programme Cleaneur (12 novembre 2026, repris de Vincent ; calcul en base : niveau_de dans base-niveaux.sql, copie dans Regles.kt).
-  // avance : minutes d'avance sur les missions des particuliers. Un niveau de moins si annulations > 5 % ou avertissement en cours.
+  // avance : minutes d'avance sur les nouvelles missions, toutes origines (21/12/2026 : toutes les missions ouvertes à tous les Cleaners). Un niveau de moins si annulations > 5 % ou avertissement en cours.
   NIVEAUX: [
     { id: "base", nom: "Cleaneur", icone: icone("termine"), missions: 0, note: 0, avance: 0, avantages: ["Toutes les missions de vos prestations"] },
-    { id: "confirme", nom: "Confirmé", icone: icone("avis"), missions: 10, note: 4.6, avance: 5, avantages: ["Badge « Confirmé » visible des clients", "Missions des particuliers 5 min avant les autres"] },
-    { id: "expert", nom: "Expert", icone: icone("avis"), missions: 30, note: 4.8, avance: 10, avantages: ["Badge « Expert » visible des clients", "Missions des particuliers 10 min avant les autres", "Missions des entreprises et conciergeries"] },
-    { id: "elite", nom: "Élite", icone: icone("avis"), missions: 60, note: 4.9, avance: 15, avantages: ["Badge « Élite » visible des clients", "Missions des particuliers 15 min avant les autres", "Missions des entreprises et conciergeries", "Assistance prioritaire"] },
+    { id: "confirme", nom: "Confirmé", icone: icone("avis"), missions: 10, note: 4.6, avance: 5, avantages: ["Badge « Confirmé » visible des clients", "Nouvelles missions 5 min avant les autres"] },
+    { id: "expert", nom: "Expert", icone: icone("avis"), missions: 30, note: 4.8, avance: 10, avantages: ["Badge « Expert » visible des clients", "Nouvelles missions 10 min avant les autres"] },
+    { id: "elite", nom: "Élite", icone: icone("avis"), missions: 60, note: 4.9, avance: 15, avantages: ["Badge « Élite » visible des clients", "Nouvelles missions 15 min avant les autres", "Assistance prioritaire"] },
   ],
   ANNULATION_MAX_NIVEAU_PCT: 5,
   // Versements des Cleaneurs (repris de l'appli iPhone) : chaque vendredi, pour les missions validées jusqu'au mercredi minuit.
@@ -641,6 +641,19 @@ export const prixAbonnementProC = (t, n) => t.prixC + (t.parLogementC ? t.parLog
 export const abonnementFactureC = (t, n, volumeMoisC, codePostal = "") => Math.min(prixAbonnementProC(t, n), Math.round((volumeMoisC || 0) * reglesDuLieu(codePostal).FRAIS_SERVICE_PRO_PCT / 100));
 /** Volume de ménages mensuel (centimes) à partir duquel l'abonnement coûte moins que les 8 % de frais (arrondi à l'euro supérieur). */
 export const seuilAbonnementProC = (t, n, codePostal = "") => Math.ceil(prixAbonnementProC(t, n) * 100 / reglesDuLieu(codePostal).FRAIS_SERVICE_PRO_PCT / 100) * 100;
+
+/** Visibilité d'une mission pour un Cleaner (21/12/2026 : toutes les missions ouvertes à tous). Même règle que la base
+ *  (mission_visible et missions_disponibles, outils/base-missions-ouvertes.sql) et que l'appli.
+ *  d : { espace, urgence, cree_le, rubrique_id, client_id, favoriExclusif, cleaneur_favori } ;
+ *  c : { id, formule, avanceMin, prestations, rcCouvre, missionTestReussie, favoriDe: [client_id], invitePar: [client_id] }. */
+export function missionVisible(d, c, maintenant = new Date()) {
+  if (!(c.prestations || []).includes(d.rubrique_id) || c.rcCouvre === false) return false;          // compatibilité
+  if (!c.missionTestReussie && ((d.espace || "personnel") !== "personnel" || d.urgence)) return false; // première mission accompagnée
+  if (d.favoriExclusif) return d.cleaneur_favori === c.id;
+  if (c.formule === "pro" || d.urgence) return true;
+  if ((c.favoriDe || []).includes(d.client_id) || (c.invitePar || []).includes(d.client_id)) return true;
+  return new Date(d.cree_le) <= new Date(maintenant.getTime() - (REGLES.PRIORITE_PRO_MIN - (c.avanceMin || 0)) * 60000);
+}
 
 /** Avertissements (21/12/2026) : seuls ceux des 12 derniers mois comptent ; le compte est désactivé au-delà de
  *  REGLES.AVERTISSEMENTS_MAX. Même règle que la base (outils/base-conditions-21-decembre.sql). `dates` : dates des avertissements. */

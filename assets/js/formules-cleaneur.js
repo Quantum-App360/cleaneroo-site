@@ -18,14 +18,14 @@ export function formulesCleaneur() {
       "Aucun abonnement, aucun engagement",
       "Idéal pour démarrer ou pour quelques missions par mois",
       "Paiement sécurisé et outils identiques à la formule Pro",
+      "Toutes les missions : particuliers, conciergeries et entreprises",
     ], [
       `Commission plus élevée : ${pct(REGLES.COMMISSION_GRATUIT_PB)} sur chaque mission`,
-      "Missions des particuliers seulement",
       `Nouvelles missions visibles ${REGLES.PRIORITE_PRO_MIN} min après les Cleaners Pro`,
     ]],
     ["pro", "Pro", `${euros(REGLES.ABONNEMENT_CLEANEUR_C)} ${tr("par mois")}`, pct(REGLES.COMMISSION_PRO_PB), [
       `${(REGLES.COMMISSION_GRATUIT_PB - REGLES.COMMISSION_PRO_PB) / 100} points de commission en moins : vous gardez ${100 - REGLES.COMMISSION_PRO_PB / 100} % du prix`,
-      "Toutes les missions : particuliers, conciergeries et entreprises",
+      "Mode Voyage : des missions là où vous partez",
       `${REGLES.PRIORITE_PRO_MIN} min d'avance sur chaque nouvelle mission`,
       "Badge Pro visible des clients",
       ["Rentabilisé dès", seuil, "de missions par mois"],
@@ -96,7 +96,7 @@ export function brancherFormulesCleaneur(racine, p = null, recharger = () => {})
   bloc.querySelectorAll("[data-choisir-formule]").forEach(b => b.onclick = async () => {
     const f = b.dataset.choisirFormule;
     if (!confirm(f === "pro" ? `${tr("Passer à la formule Pro ?")} ${tr("Commission de")} ${pct(REGLES.COMMISSION_PRO_PB)} ${tr("et toutes les missions ; l'abonnement sera prélevé à l'ouverture des paiements en ligne.")}`
-      : `${tr("Passer à la formule Gratuit ?")} ${tr("Commission de")} ${pct(REGLES.COMMISSION_GRATUIT_PB)} ${tr("et missions des particuliers seulement.")}`)) return;
+      : `${tr("Passer à la formule Gratuit ?")} ${tr("Commission de")} ${pct(REGLES.COMMISSION_GRATUIT_PB)} ${tr("et nouvelles missions visibles")} ${REGLES.PRIORITE_PRO_MIN} ${tr("min après les Cleaners Pro.")}`)) return;
     b.disabled = true;
     const { data, error } = await supabase.rpc("choisir_formule", { f });
     if (error || data !== "ok") { b.disabled = false; bloc.querySelector("[data-erreur-formule]").textContent = tr("Le service est momentanément indisponible. Réessayez dans quelques minutes."); return; }
