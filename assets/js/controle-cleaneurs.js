@@ -13,21 +13,21 @@ export async function blocAvertissementsAdmin(boite) {
   const liste = (await avertissementsCleaneurs().catch(() => [])) || [];
   if (!boite.isConnected) return;
   boite.innerHTML = `<h2 class="titre-section">${icone("alerte")} ${tr("Avertissements des Cleaneurs")}</h2>
-    <p class="petit" style="margin-top:0">${tr("2 avertissements autorisés : au 3e, le Cleaneur est banni et ne peut plus prendre de missions.")}</p>
+    <p class="petit" style="margin-top:0">${REGLES.AVERTISSEMENTS_MAX} avertissements autorisés sur 12 mois : au suivant, le compte du Cleaner est désactivé et il ne peut plus prendre de missions.</p>
     ${liste.length ? liste.map(c => `<div class="carte ligne-compte" data-avert-admin="${esc(c.id)}"><div class="corps">
-      <b>${esc(`${c.prenom || ""} ${c.nom || ""}`.trim() || "—")}</b> <span class="tampon${c.banni ? "" : c.nombre ? "" : " vert"}">${c.banni ? tr("Banni") : `${c.nombre} / ${REGLES.AVERTISSEMENTS_MAX}`}</span>
+      <b>${esc(`${c.prenom || ""} ${c.nom || ""}`.trim() || "—")}</b> <span class="tampon${c.banni ? "" : c.nombre ? "" : " vert"}">${c.banni ? "Désactivé" : `${c.nombre} / ${REGLES.AVERTISSEMENTS_MAX}`}</span>
       <p class="petit" style="margin:2px 0 0">${esc(c.ville || "")}${c.dernier ? ` · ${esc(c.dernier)}` : ""}</p></div>
-      ${c.banni ? `<button type="button" class="bouton secondaire" data-lever>${tr("Lever le bannissement")}</button>` : `<button type="button" class="bouton secondaire" data-avertir>${tr("Donner un avertissement")}</button>`}</div>`).join("")
+      ${c.banni ? `<button type="button" class="bouton secondaire" data-lever>Réactiver le compte</button>` : `<button type="button" class="bouton secondaire" data-avertir>${tr("Donner un avertissement")}</button>`}</div>`).join("")
       : `<div class="vide-compte"><p class="muet">${tr("Aucun Cleaneur inscrit pour l'instant.")}</p></div>`}`;
   traduire(boite);
   boite.querySelectorAll("[data-avertir]").forEach(b => b.onclick = async () => {
-    const motif = (await demanderMotif({ titre: "Donner un avertissement", texte: "Au 3e avertissement, le Cleaner est banni. Le motif lui est visible.", motifs: ["Retard important", "Absence sans prévenir", "Travail bâclé", "Comportement inapproprié"], bouton: "Donner l'avertissement", aide: "Motif (visible par le Cleaner)" }) || "").trim();
+    const motif = (await demanderMotif({ titre: "Donner un avertissement", texte: `Au-delà de ${REGLES.AVERTISSEMENTS_MAX} avertissements sur 12 mois, le compte du Cleaner est désactivé. Le motif lui est visible.`, motifs: ["Retard important", "Absence sans prévenir", "Travail bâclé", "Comportement inapproprié"], bouton: "Donner l'avertissement", aide: "Motif (visible par le Cleaner)" }) || "").trim();
     if (motif.length < 3) return;
     await avertirCleaneur(b.closest("[data-avert-admin]").dataset.avertAdmin, motif).catch(() => null);
     blocAvertissementsAdmin(boite);
   });
   boite.querySelectorAll("[data-lever]").forEach(b => b.onclick = async () => {
-    if (!await confirmer({ titre: "Lever le bannissement ?", texte: "Ses avertissements sont effacés et il peut de nouveau recevoir des missions.", bouton: "Lever le bannissement" })) return;
+    if (!await confirmer({ titre: "Réactiver le compte ?", texte: "Ses avertissements sont effacés et il peut de nouveau recevoir des missions.", bouton: "Réactiver le compte" })) return;
     await leverBannissement(b.closest("[data-avert-admin]").dataset.avertAdmin).catch(() => null);
     blocAvertissementsAdmin(boite);
   });

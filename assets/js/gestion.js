@@ -11,7 +11,7 @@ import { verifierSiret, MESSAGES_SIRET } from "./siret-officiel.js";
 import { supabase, deconnecter, secteursARecruter, dossiersCleaneurs, documentsDe, deciderDossier, deciderDocument, lienDocument, DOCUMENTS_CLEANEUR } from "./donnees.js";
 import { rubrique } from "./catalogue.js";
 import { icone } from "./icones.js";
-import { euros, duree, heure, dateLongue } from "./regles.js";
+import { REGLES, euros, duree, heure, dateLongue } from "./regles.js";
 import { ecranAccueil, alertesAdmin, rubriqueAlerte } from "./gestion-accueil.js";
 import { chargerPilotage, chiffres, GROUPES_DEMANDES, groupeDemande, manquesDossier, actionDossier, estRemplacee } from "./gestion-pilotage.js";
 import { blocAvisIA } from "./gestion-verification.js";
@@ -207,7 +207,7 @@ const DESCRIPTIONS = {
   dossiers: "Les Cleaners inscrits : vérifier leurs pièces, relancer, valider. Cliquez une ligne pour ouvrir sa fiche.",
   carte: "Où sont les Cleaners et la zone que chacun couvre.",
   secteurs: "Les villes où des clients attendent un Cleaner : où recruter d'abord.",
-  controle: "Les photos du jour à comparer à la pièce d'identité, et les avertissements (au 3e : banni).",
+  controle: `Les photos du jour à comparer à la pièce d'identité, et les avertissements (au-delà de ${REGLES.AVERTISSEMENTS_MAX} sur 12 mois : compte désactivé).`,
   cesu: "Emploi sans SIRET : salariés CESU (chez les particuliers) et TESE (chez les professionnels) : vérifier, valider, régler le service.",
   comptes: "Les comptes clients. Cleaners et salariés CESU se gèrent dans le groupe Cleaners ; « Tous les comptes », en fin de filtres, les montre tous. Cliquez une ligne pour ouvrir la fiche.",
   inscriptions: "Les formulaires remplis sans compte : demandes de rappel, liste d'attente.",
@@ -301,7 +301,7 @@ const NOM_DOC = Object.fromEntries(DOCUMENTS_CLEANEUR.map(d => [d.type, d.nom]))
 nomsAttestations().then(n => Object.assign(NOM_DOC, n));
 /** Contrôle des Cleaneurs (13 novembre 2026, déplacé de l'espace Cleaneur) : selfies du jour à comparer à la pièce d'identité, avertissements. */
 async function listeControle() {
-  vue.innerHTML = `${titreBO()}<p class="muet">Photos de vérification des 7 derniers jours à comparer à la pièce d'identité, et avertissements : au 3e, le Cleaneur est banni.</p>
+  vue.innerHTML = `${titreBO()}<p class="muet">Photos de vérification des 7 derniers jours à comparer à la pièce d'identité, et avertissements : au-delà de ${REGLES.AVERTISSEMENTS_MAX} sur 12 mois, le compte du Cleaner est désactivé.</p>
     <div id="selfies-admin" class="selfies-admin"></div><div id="salaries-admin" class="selfies-admin"></div><div id="avertissements-admin"></div>`;
   brancherOnglets();
   blocSelfiesAdmin(vue.querySelector("#selfies-admin"));

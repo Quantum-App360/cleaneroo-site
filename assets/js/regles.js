@@ -89,10 +89,14 @@ export const REGLES = {
   // Formules des Cleaneurs (modèle économique du 7 novembre 2026) : Gratuit (0 €, commission 20 %, missions des particuliers,
   // visibles 30 min après les Pro) ou Pro (19,99 €/mois, commission 12 %, toutes les missions, 30 min d'avance, badge Pro).
   // Offre de lancement (décision du 7 novembre 2026, pour attirer un maximum de Cleaneurs) : 3 mois de formule Pro offerts à TOUS les
-  // Cleaneurs inscrits jusqu'au 31 janvier 2027 inclus, sans limite de places ; les 3 mois partent de la première mission prise
+  // Cleaneurs inscrits jusqu'au 28 février 2027 inclus (décision du 22/11/2026, appliquée le 21/12), sans limite de places ; les 3 mois partent de la première mission prise
   // (avant : Pro sans limite de durée) (base : pro_offert_jusqu, posé par prendre_mission).
   // Impayé (abonnement Pro) : blocage et redistribution des missions réservées 3 jours après la date de facturation prévue.
   COMMISSION_GRATUIT_PB: 2000, COMMISSION_PRO_PB: 1200, PRIORITE_PRO_MIN: 30,
+  // Client fidèle (23/11/2026, repris dans le contrat le 21/12) : à partir de la 3e mission réalisée pour un même client, commission
+  // de 15 % (Gratuit) ou 9 % (Pro). Même règle en base : emettre_factures et taux_fidelite (commission de base − 5 points en Gratuit,
+  // − 3 points en Pro, d'où 15 % et 9 % hors Saint-Barthélemy ; à Saint-Barthélemy, 20 % et 12 %).
+  FIDELITE_A_PARTIR_DE: 3, COMMISSION_FIDELITE_GRATUIT_PB: 1500, COMMISSION_FIDELITE_PRO_PB: 900,
   // Frais de service côté client (modèle économique) : particulier 5 % ; conciergerie ou entreprise sans abonnement 8 % ; abonnée 0 %.
   // Affichés à part dès le devis, hors crédit d'impôt.
   FRAIS_SERVICE_PARTICULIER_PCT: 5, FRAIS_SERVICE_PRO_PCT: 8,
@@ -123,7 +127,7 @@ export const REGLES = {
   ABONNEMENT_ANNUEL_MOIS_OFFERTS: 2,      // engagement annuel : 2 mois offerts
   ESSAI_GRAND_COMPTE_JOURS: 30, ESSAI_GRAND_COMPTE_LOGEMENTS: 20,   // essai gratuit sur 20 logements avant de tout transférer
   OFFRE_LANCEMENT_MOIS: 3,
-  OFFRE_LANCEMENT_FIN_INSCRIPTION: "2027-01-31",
+  OFFRE_LANCEMENT_FIN_INSCRIPTION: "2027-02-28",   // Cleaners inscrits jusqu'au 28 février 2027 (copie en base : offre_lancement, outils/base-conditions-21-decembre.sql)
   // Parrainage et cagnottes (7 novembre 2026, copie dans outils/base-parrainage.sql)
   PARRAINAGE_FILLEUL_C: 1000,          // remise du filleul sur sa 1re prestation
   PARRAINAGE_MIN_COMMANDE_C: 4000,     // … à partir de 40 €
@@ -352,7 +356,8 @@ export const REGLES = {
   MARGE_TRAJET_MIN: 10,
   SUIVI_INTERVALLE_S: 10,        // suivi en direct : position envoyée et relue toutes les 10 s
   SELFIE_MAX_PX: 600,            // photo de vérification du jour : plus grand côté de la photo envoyée
-  AVERTISSEMENTS_MAX: 2,         // avertissements autorisés ; au suivant, le Cleaneur est banni
+  AVERTISSEMENTS_MAX: 3,         // avertissements autorisés sur 12 mois (décision du 21/12/2026) ; au suivant, le compte est désactivé
+                                 // (procédure de l'article « Suspension et fin du contrat »). Même valeur en base : outils/base-conditions-21-decembre.sql
   // Plan d'urgence (copie des valeurs de la base : remettre_en_urgence, verifier_missions_urgence)
   URGENCE_CONTROLE_AVANT_MIN: 120,   // confirmation demandée 2 h avant le début
   URGENCE_APPEL_APRES_MIN: 15,       // appel automatique 15 min après le rappel sans réponse
@@ -637,7 +642,15 @@ export const abonnementFactureC = (t, n, volumeMoisC, codePostal = "") => Math.m
 /** Volume de ménages mensuel (centimes) à partir duquel l'abonnement coûte moins que les 8 % de frais (arrondi à l'euro supérieur). */
 export const seuilAbonnementProC = (t, n, codePostal = "") => Math.ceil(prixAbonnementProC(t, n) * 100 / reglesDuLieu(codePostal).FRAIS_SERVICE_PRO_PCT / 100) * 100;
 
-/** Dernier jour d'inscription pour l'offre de lancement (31 janvier 2027 inclus). */
+/** Avertissements (21/12/2026) : seuls ceux des 12 derniers mois comptent ; le compte est désactivé au-delà de
+ *  REGLES.AVERTISSEMENTS_MAX. Même règle que la base (outils/base-conditions-21-decembre.sql). `dates` : dates des avertissements. */
+export const avertissementsComptes = (dates, maintenant = new Date()) => {
+  const debut = new Date(maintenant); debut.setFullYear(debut.getFullYear() - 1);
+  return (dates || []).filter(d => { const x = new Date(d); return x > debut && x <= maintenant; }).length;
+};
+export const compteDesactive = (dates, maintenant = new Date()) => avertissementsComptes(dates, maintenant) > REGLES.AVERTISSEMENTS_MAX;
+
+/** Dernier jour d'inscription pour l'offre de lancement (28 février 2027 inclus). */
 export const finOffreLancement = () => { const [a, m, j] = REGLES.OFFRE_LANCEMENT_FIN_INSCRIPTION.split("-").map(Number); return new Date(a, m - 1, j, 23, 59, 59); };
 /** Jours restants pour s'inscrire et profiter de l'offre (0 = terminée). */
 export const joursOffreLancement = (maintenant = new Date()) => Math.max(0, Math.ceil((finOffreLancement() - maintenant) / 86400000));

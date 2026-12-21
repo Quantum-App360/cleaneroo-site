@@ -1,4 +1,4 @@
-// Missions du Cleaneur (onglet Cleaneur de « Mon compte ») : missions disponibles, « Prendre la mission » (rattachement
+// Missions du Cleaner (onglet Cleaner de « Mon compte ») : missions disponibles, « Prendre la mission » (rattachement
 // automatique), étapes Je pars › Je suis arrivé › Je commence › J'ai terminé, et partage de la position pendant le trajet.
 // Mêmes écrans que l'application (EspacesCompte.kt / ServiceTrajet.kt).
 import { blocBriefIA } from "./equipements.js";
@@ -42,7 +42,7 @@ const ETAPE = {
   A_VALIDER: ["Je quitte le logement", "DEPART", "À valider par le client"],
 };
 
-/* ------------------------------------------------------------------ Frise de la mission (curseur qui suit le Cleaneur)
+/* ------------------------------------------------------------------ Frise de la mission (curseur qui suit le Cleaner)
    En route › Arrivé sur place › Début du ménage › Fin du ménage › Départ du logement, avec l'heure de chaque étape. */
 const ETAPES_FRISE = [["en_route", "En route"], ["sur_place", "Arrivé sur place"], ["debut", "Début du ménage"], ["fin", "Fin du ménage"], ["depart", "Départ du logement"]];
 export function friseMission(m) {
@@ -127,7 +127,7 @@ export function styles() {
   document.head.appendChild(st);
 }
 
-/* ------------------------------------------------------------------ Tableau de bord du Cleaneur (comme l'appli iOS)
+/* ------------------------------------------------------------------ Tableau de bord du Cleaner (comme l'appli iOS)
    Date, niveau et commission, « Complétez votre profil n/10 », offre Pro, « Disponible pour une urgence ? », « Rechercher une mission »,
    compteurs, « Ma journée » en Jour / Semaine / Mois. */
 const niveauDe = n => REGLES.NIVEAUX_CLEANEUR.filter(([, min]) => n >= min).pop()[0];
@@ -216,7 +216,7 @@ export function tableauDeBord(p, docs, miennes, dispo, t, vue = "aujourdhui", re
   const auj = vue === "aujourdhui", gains = vue === "gains";
   return `<div class="tableau-cleaneur">
     ${gains ? `<span class="badge-niveau">★ ${tr("Niveau")} ${tr(niveauDe(t?.missions_terminees || 0))} · ${tr("commission")} ${commission} %</span>
-    <p class="petit" style="margin:4px 0 8px">${icone("equipe")} ${tr("Client fidèle : dès le 3e ménage avec un même client, votre commission passe à")} <b>${t?.formule === "pro" ? 9 : 15} %</b>.</p>
+    <p class="petit" style="margin:4px 0 8px">${icone("equipe")} ${tr("Client fidèle : dès le 3e ménage avec un même client, votre commission passe à")} <b>${(t?.formule === "pro" ? REGLES.COMMISSION_FIDELITE_PRO_PB : REGLES.COMMISSION_FIDELITE_GRATUIT_PB) / 100} %</b>.</p>
     ${t?.nb_avis ? `<p class="petit" style="margin:0">${icone("avis")} ${String(t.note_moyenne).replace(".", ",")} / 5 · ${t.nb_avis} ${tr(t.nb_avis > 1 ? "avis" : "avis")}${t.pourboires_c ? ` · ${tr("pourboires :")} ${euros(t.pourboires_c)}` : ""}</p>` : ""}
     ` : ""}
     ${gains ? `<a class="carte ligne-compte gratuit-tdb" href="#ma-formule" data-aller="ma-formule">${icone("valide")}
@@ -233,7 +233,7 @@ export function tableauDeBord(p, docs, miennes, dispo, t, vue = "aujourdhui", re
 ` : ""}</div>`;
 }
 function brancherTableau(boite, miennes, recharger) {
-  // Performance → onglet « Gains » (sous-onglets de l'espace Cleaneur).
+  // Performance → onglet « Gains » (sous-onglets de l'espace Cleaner).
   boite.querySelectorAll("[data-sous-aller]").forEach(a => a.onclick = e => {
     e.preventDefault();
     document.querySelector(`.sous-onglets [data-sous-onglet="${a.dataset.sousAller}"]`)?.click();
@@ -329,7 +329,7 @@ async function indispoRapide(z, miennes, recharger) {
   });
 }
 
-/* ------------------------------------------------------------------ Avertissements (2 autorisés, banni au suivant) */
+/* ------------------------------------------------------------------ Avertissements (REGLES.AVERTISSEMENTS_MAX sur 12 mois, désactivé au suivant) */
 export function blocAvertissements(a) {
   if (!a) return "";
   const max = a.maximum ?? REGLES.AVERTISSEMENTS_MAX, n = a.nombre || 0;
@@ -338,9 +338,9 @@ export function blocAvertissements(a) {
   const pastilles = Array.from({ length: max + 1 }, (_, i) => `<i class="${i < n ? "pris" : ""}${i === max ? " dernier" : ""}"></i>`).join("");
   return `<div class="carte avertissements${n ? " alerte" : ""}"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
       <b>${n ? icone("alerte") : icone("garantie")} Avertissements : ${n} / ${max}</b><span class="jauge-avert" aria-hidden="true">${pastilles}</span></div>
-    <p class="petit" style="margin:4px 0 0">${n === 0 ? `Aucun avertissement. Vous avez droit à ${max} avertissements : au suivant, votre compte est banni.`
-      : n < max ? `Encore ${max - n} avertissement possible : au-delà de ${max}, votre compte est banni.`
-      : `Dernier avertissement : au prochain manquement, votre compte sera banni.`}</p>
+    <p class="petit" style="margin:4px 0 0">${n === 0 ? `Aucun avertissement. Vous avez droit à ${max} avertissements sur 12 mois : au suivant, votre compte est désactivé.`
+      : n < max ? `Encore ${max - n} avertissement possible : au-delà de ${max} sur 12 mois, votre compte est désactivé.`
+      : `Dernier avertissement : au prochain manquement, votre compte sera désactivé.`}</p>
     ${(a.liste || []).map(x => `<p class="petit" style="margin:4px 0 0">• ${esc(dateLongue(new Date(x.le)))} : ${esc(x.motif)}</p>`).join("")}</div>`;
 }
 
@@ -407,7 +407,7 @@ export function arreterPartage() { if (partage) navigator.geolocation.clearWatch
 const quand = m => m.creneau ? `${dateLongue(new Date(m.creneau))} · ${heure(new Date(m.creneau).getHours(), new Date(m.creneau).getMinutes())}` : tr("Date à fixer");
 
 /* Matériel à prévoir (prompt 4, lot 6, validé le 25/11) : liste indicative selon la prestation, à adapter à son organisation
-   (le Cleaneur, indépendant, choisit et apporte son matériel). */
+   (le Cleaner, indépendant, choisit et apporte son matériel). */
 const MATERIEL_BASE = ["Aspirateur", "Seau et serpillière ou balai plat", "Microfibres (cuisine, salle de bain, vitres : couleurs séparées)", "Produits multi-surfaces, dégraissant, anticalcaire", "Gants et sacs-poubelle"];
 const MATERIEL = {
   home: MATERIEL_BASE, rental: [...MATERIEL_BASE, "Kit d'accueil si prévu (consommables)", "Sac pour le linge sale"],
@@ -440,7 +440,7 @@ function blocSecurite(m) {
 /* Après une mission (lot 6, validé le 25/11) :
    - prestations récurrentes (REGLES.RUBRIQUES_PASSAGE) : proposer au client une date et une heure, qu'il réserve en un geste
      (proposer_prochain_passage, base-cleaneur-idees.sql) ;
-   - les autres (location saisonnière, hôtellerie, déménagement…) suivent leur propre calendrier : le Cleaneur invite plutôt le client
+   - les autres (location saisonnière, hôtellerie, déménagement…) suivent leur propre calendrier : le Cleaner invite plutôt le client
      à le mettre en favori, une seule fois par client (inviter_favori, base-favori-invitation.sql). */
 const ETAT_PASSAGE = { PROPOSEE: "en attente de la réponse du client", ACCEPTEE: "accepté par le client", REFUSEE: "décliné par le client" };
 function blocProchainsPassages(miennes, propositions, invitations = []) {
@@ -460,7 +460,7 @@ function blocProchainsPassages(miennes, propositions, invitations = []) {
   const zoneInvitation = m => { const i = invitations.find(x => x.client_reference === m.reference);
     return i ? `<span class="petit">${i.statut === "ACCEPTEE" ? `${icone("coeur")} ${tr("Vous êtes dans ses favoris")}` : tr("Invitation envoyée : le client choisit de vous ajouter ou non")}</span>`
       : `<button type="button" class="lien-bouton" data-inviter-favori="${esc(m.reference)}">${icone("coeur")} ${tr("Inviter le client à me mettre en favori")}</button><p class="petit erreur" data-erreur-invitation></p>`; };
-  const titre = recentes.some(recurrente) ? (recentes.every(recurrente) ? "Proposer un prochain passage" : "Proposer un prochain passage ou rester son Cleaneur") : "Rester le Cleaneur de vos clients";
+  const titre = recentes.some(recurrente) ? (recentes.every(recurrente) ? "Proposer un prochain passage" : "Proposer un prochain passage ou rester son Cleaner") : "Rester le Cleaner de vos clients";
   return `<div class="carte prochains-passages"><b>${icone("repeter")} ${tr(titre)}</b>
     <p class="petit muet" style="margin:2px 0 8px">${tr(recentes.some(recurrente) ? "Le client reçoit votre proposition et réserve en un geste ; la demande vous est proposée en premier." : "En favori, vous voyez les prochaines demandes de ce client en premier. Une seule invitation par client.")}</p>
     ${recentes.map(m => `<div class="ligne-passage" data-passage="${esc(m.reference)}"><div><b>${esc(rubrique(m.rubrique_id)?.nom || "")}</b>
@@ -576,7 +576,7 @@ function blocAccesVehicule(m) {
       ${cles}${preuve}</div></div>`;
 }
 
-/** Plage horaire : le client accepte une arrivée entre deux heures ; le Cleaneur choisit la sienne (toutes les 30 minutes). */
+/** Plage horaire : le client accepte une arrivée entre deux heures ; le Cleaner choisit la sienne (toutes les 30 minutes). */
 function blocPlage(m) {
   const fin = plages.get(m.reference);
   if (!fin || !m.creneau) return "";
@@ -591,7 +591,7 @@ function carteDisponible(m) {
   return `<div class="carte ligne-compte" data-dispo="${esc(m.reference)}">${icone(r.icone, { tuile: true })}
     <div class="corps"><div class="haut"><h3>${m.urgence ? `<span class="tampon urgence">${icone("alerte")} Urgence</span> ` : ""}${r.nom}</h3><b>${m.sur_devis ? tr("Sur devis") : euros(m.estimation_c)}</b></div>
       ${m.urgence ? `<p class="petit" style="margin:2px 0 0;color:var(--succes);font-weight:700">${tr("Renfort : 0 % de commission")} · ${tr("vous touchez")} ${euros(m.estimation_c)}</p>` : ""}
-      <p class="muet" style="margin:2px 0 0">${quand(m)} · ${duree(m.duree_min)}${m.nombre_cleaneurs === 2 ? " · 2 Cleaneurs" : ""}</p>
+      <p class="muet" style="margin:2px 0 0">${quand(m)} · ${duree(m.duree_min)}${m.nombre_cleaneurs === 2 ? " · 2 Cleaners" : ""}</p>
       ${blocPlage(m)}
       <div data-chez-qui="${esc(m.reference)}"></div>
       <p class="petit" style="margin:2px 0 0">${esc(m.code_postal)} ${esc(m.ville)}${scores.has(m.reference) ? ` · <b style="color:var(--primaire)">${tr("Compatibilité")} ${Math.min(100, scores.get(m.reference))}/100</b>` : ""}</p><p class="petit" data-note-client="${esc(m.reference)}" style="margin:2px 0 0"></p><p class="erreur" data-erreur-prendre style="margin:4px 0 0"></p></div>
@@ -604,7 +604,7 @@ function carteDisponible(m) {
 let mesPropositions = [];
 /** Demandes où le client m'a demandé personnellement (référence → fin de l'exclusivité). */
 let personnelles = new Map();
-let plages = new Map();   // référence → fin de la plage horaire (le Cleaneur choisit son heure d'arrivée)
+let plages = new Map();   // référence → fin de la plage horaire (le Cleaner choisit son heure d'arrivée)
 let scores = new Map();
 
 const vide = (t, plus = "") => `<div class="vide-compte"><p class="muet">${t}</p>${plus ? `<p class="petit">${plus}</p>` : ""}</div>`;
@@ -625,7 +625,7 @@ function blocSecteur(p, dispo) {
     <button type="button" class="bouton petit" data-agrandir-secteur="${c.conseilKm}">${tr("Passer à")} ${c.conseilKm} km</button></div>`;
 }
 
-/** Remplit l'onglet Cleaneur : géolocalisation, aujourd'hui, prochaines missions, missions disponibles. */
+/** Remplit l'onglet Cleaner : géolocalisation, aujourd'hui, prochaines missions, missions disponibles. */
 /* ------------------------------------------------------------------ Onglet Missions : Disponibles · À venir · Terminées (22/11/2026) */
 const CLE_SEGMENT = "cleaneroo-segment-missions";
 export function choisirSegment(boite, id) {
@@ -644,8 +644,8 @@ function brancherSegments(boite, p, nbAVenir) {
 }
 
 /* ------------------------------------------------------------------ « Inviter mon client » (plan de démarchage, 22/11/2026)
-   Le Cleaneur fait venir ses propres clients : 0 % de commission Cleaneroo pendant 12 mois sur leurs prestations avec lui, puis la moitié.
-   Seul un nouveau compte client est rattaché (lien ou code du Cleaneur saisi à l'inscription). Même écran dans l'appli (InviterClient.kt). */
+   Le Cleaner fait venir ses propres clients : 0 % de commission Cleaneroo pendant 12 mois sur leurs prestations avec lui, puis la moitié.
+   Seul un nouveau compte client est rattaché (lien ou code du Cleaner saisi à l'inscription). Même écran dans l'appli (InviterClient.kt). */
 async function blocInviterClient(z) {
   if (!z) return;
   const [d, r] = await Promise.all([monParrainage().catch(() => null), supabase.rpc("mes_clients_apportes")]);
@@ -763,7 +763,7 @@ export async function brancherMissions(vue, p) {
       <div class="corps"><b>${tr("Conflit horaire")}</b><p class="petit" style="margin:2px 0 0">${esc(rubrique(m.rubrique_id)?.nom || "")} · ${esc(dateCourte(new Date(m.creneau)))} ${heure(new Date(m.creneau).getHours(), new Date(m.creneau).getMinutes())} · ${tr("commence avant la fin de la mission précédente")}</p></div><span aria-hidden="true">›</span></a>`);
   }
   if (p.role !== "admin" && !p.employeur_id && p.dossier !== "VALIDE" && !avantLancement) urgent.push(`<a class="carte ligne-compte urgent-ligne" href="#dossier" data-aller="dossier">${icone("garantie", { tuile: true })}
-      <div class="corps"><b>${tr("Complétez votre dossier Cleaneur")}</b><p class="petit" style="margin:2px 0 0">${tr("Pièce d'identité, SIRET, assurance et URSSAF.")}</p></div><span aria-hidden="true">›</span></a>`);
+      <div class="corps"><b>${tr("Complétez votre dossier Cleaner")}</b><p class="petit" style="margin:2px 0 0">${tr("Pièce d'identité, SIRET, assurance et URSSAF.")}</p></div><span aria-hidden="true">›</span></a>`);
   // Refonte du 22/11/2026 : quatre parties rangées dans les onglets Aujourd'hui · Missions (Disponibles, À venir, Terminées) · Gains · Profil.
   // Plein écran en cours : la carte posée sur la page est remplacée par la nouvelle (rouverte en plein écran après l'affichage).
   const pleinEcran = document.querySelector("body > .mission-plein-ecran")?.dataset.mission || "";
@@ -814,7 +814,7 @@ export async function brancherMissions(vue, p) {
     ${p.employeur_id ? "" : `<div id="mode-voyage"></div>`}
     ${etape ? bandeauVoyage(etape) : blocSecteur(p, dispo)}
 ${p.employeur_id ? "" : `    <h2 class="titre-section" id="missions-disponibles">${icone("position", { tuile: true })}Missions disponibles</h2>
-    <p class="petit" style="margin-top:0">Missions en ligne pour les prestations que vous proposez et que votre assurance couvre. Le premier Cleaneur qui la prend l'obtient.</p>
+    <p class="petit" style="margin-top:0">Missions en ligne pour les prestations que vous proposez et que votre assurance couvre. Le premier Cleaner qui la prend l'obtient.</p>
     <p class="petit" style="margin-top:0">${tr("Les plus proches et celles qui comblent vos trous de planning d'abord.")}</p>
     ${blocListeCarte(dispo.length)}
     ${dispo.length ? dispo.map(carteDisponible).join("") : vide("Aucune mission disponible pour l'instant.", p.dossier === "VALIDE" || p.role === "admin" ? "" : "Votre dossier doit être validé pour voir et prendre des missions.")}
@@ -852,7 +852,7 @@ ${p.employeur_id ? "" : `    <h2 class="titre-section" id="missions-disponibles"
     <div id="formations-cleaneur"></div>
     ${p.employeur_id ? "" : `<div id="materiel-cleaneur"></div>`}
     <div class="carte preferences-cleaneur">${choixGuidage()}</div>
-    <a class="carte ligne-compte aide-whatsapp" href="${lienWhatsAppSupport("Bonjour Cleaneroo, je suis Cleaneur et j'ai une question : ")}" target="_blank" rel="noopener">${icone("message")}
+    <a class="carte ligne-compte aide-whatsapp" href="${lienWhatsAppSupport("Bonjour Cleaneroo, je suis Cleaner et j'ai une question : ")}" target="_blank" rel="noopener">${icone("message")}
       <div class="corps"><b>${tr("Une question ? Écrivez-nous sur WhatsApp")}</b><p class="petit" style="margin:2px 0 0">${tr("Le support Cleaneroo vous répond directement.")}</p></div><span aria-hidden="true">›</span></a>
   </div>
 `;
@@ -907,7 +907,7 @@ ${p.employeur_id ? "" : `    <h2 class="titre-section" id="missions-disponibles"
   boite.querySelector("#selfie-jour [data-selfie]")?.addEventListener("change", async e => {
     if (await envoyerSelfie(e.target, boite.querySelector("[data-erreur-selfie]"))) recharger();
   });
-  // Photo de la boîte à clés : lien temporaire, seulement pour le Cleaneur de la mission.
+  // Photo de la boîte à clés : lien temporaire, seulement pour le Cleaner de la mission.
   boite.querySelectorAll("[data-photo-boite]").forEach(async img => {
     try { img.src = await lienPhotoDemande(img.dataset.photoBoite); } catch { img.remove(); }
   });
@@ -925,9 +925,9 @@ ${p.employeur_id ? "" : `    <h2 class="titre-section" id="missions-disponibles"
   // Trajet en cours (page rouverte) : la position repart toute seule.
   const enRoute = miennes.find(m => m.statut === "EN_ROUTE");
   if (enRoute && geo === "granted") partagerPosition(enRoute.reference); else if (!enRoute) arreterPartage();
-  // Demandé personnellement mais pas disponible : la demande s'ouvre tout de suite aux autres Cleaneurs, le client est prévenu.
+  // Demandé personnellement mais pas disponible : la demande s'ouvre tout de suite aux autres Cleaners, le client est prévenu.
   boite.querySelectorAll("[data-pas-dispo]").forEach(b => b.onclick = async () => {
-    if (!confirm(tr("Vous n'êtes pas disponible ? La demande sera proposée tout de suite aux autres Cleaneurs, et le client sera prévenu."))) return;
+    if (!confirm(tr("Vous n'êtes pas disponible ? La demande sera proposée tout de suite aux autres Cleaners, et le client sera prévenu."))) return;
     b.disabled = true;
     try { await libererFavori(b.dataset.pasDispo); recharger(); } catch { b.disabled = false; }
   });
@@ -938,8 +938,8 @@ ${p.employeur_id ? "" : `    <h2 class="titre-section" id="missions-disponibles"
     if (r === "ok") return recharger();
     b.disabled = false;
     b.closest(".carte").querySelector("[data-erreur-prendre]").textContent = tr({
-      deja_prise: "Un autre Cleaneur a pris cette mission juste avant vous.", ouverture: "Les missions commencent dès l'ouverture des réservations.",
-      dossier: "Votre dossier doit être validé pour prendre des missions.", formule: "Cette mission est réservée aux Cleaneurs Pro pendant ses 30 premières minutes.",
+      deja_prise: "Un autre Cleaner a pris cette mission juste avant vous.", ouverture: "Les missions commencent dès l'ouverture des réservations.",
+      dossier: "Votre dossier doit être validé pour prendre des missions.", formule: "Cette mission est réservée aux Cleaners Pro pendant ses 30 premières minutes.",
       qualification: "Cette prestation exige une formation imposée par la loi (Certibiocide). Voir « Formations » pour savoir comment l'obtenir.",
       fermee: "Cette mission tombe pendant une de vos périodes fermées.",
       candidature: "Le client choisit parmi les propositions : proposez vos conditions.",
@@ -1043,7 +1043,7 @@ ${p.employeur_id ? "" : `    <h2 class="titre-section" id="missions-disponibles"
   boite.querySelectorAll("[data-annuler-mission]").forEach(b => b.onclick = async () => {
     const ref = b.dataset.annulerMission, err = b.closest(".carte").querySelector("[data-erreur-mission]");
     const c = await coutAnnulation(ref).catch(() => null);
-    const texte = !c || !c.penalite_c ? tr("Annuler cette mission ? Elle sera proposée à un autre Cleaneur.")
+    const texte = !c || !c.penalite_c ? tr("Annuler cette mission ? Elle sera proposée à un autre Cleaner.")
       : tr("Annuler à moins de 24 h entraîne une pénalité de {montant} et un avertissement. Annuler quand même ?").replace("{montant}", euros(c.penalite_c));
     if (!confirm(texte)) return;
     b.disabled = true;

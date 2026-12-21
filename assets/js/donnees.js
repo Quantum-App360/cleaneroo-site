@@ -160,7 +160,7 @@ export async function lienSelfie(chemin) {
   if (error) throw new Error(error.message);
   return data.signedUrl;
 }
-/* Avertissements des Cleaneurs : 2 autorisés, banni au suivant. */
+/* Avertissements des Cleaners : REGLES.AVERTISSEMENTS_MAX autorisés sur 12 mois, compte désactivé au suivant. */
 export const mesAvertissements = () => rpc("mes_avertissements");
 export const avertissementsCleaneurs = () => rpc("avertissements_cleaneurs");
 export const avertirCleaneur = (id, motif) => rpc("avertir_cleaneur", { p_cleaneur: id, p_motif: motif });

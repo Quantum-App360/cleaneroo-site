@@ -32,7 +32,7 @@ export function pointsConformite(c, s) {
     ["Droits collectifs", OK, `Le contrat prévoit qu'un refus concerté de travailler pour défendre des revendications professionnelles n'entraîne ni rupture, ni pénalité (sauf abus), et que le Cleaner peut adhérer à un syndicat.`],
     ["Assurance responsabilité civile professionnelle", (as.rc_pro_expirees || 0) === 0 ? OK : AV, `Obligatoire pour exercer sur Cleaneroo. ${pl(as.rc_pro_valides || 0, "attestation valide", "attestations valides")} pour ${pl(cl.valides || 0, "Cleaner validé", "Cleaners validés")} ;
       ${pl(as.rc_pro_expirees || 0, "attestation expirée", "attestations expirées")}.`],
-    ["Contrôles d'identité", INFO, `Les avertissements portent sur l'identité et la sécurité (photo du jour, comportement), jamais sur un refus de mission. ${pl(cl.bannis || 0, "compte banni", "comptes bannis")}.
+    ["Contrôles d'identité", INFO, `Les avertissements portent sur l'identité et la sécurité (photo du jour, comportement), jamais sur un refus de mission. ${pl(cl.bannis || 0, "compte désactivé", "comptes désactivés")}.
       ${(c.avertissements || []).map(a => `<br>· ${esc(a.motif)} : ${a.n}`).join("")}`],
     ["Emploi CESU", (c.cesu_passages_sans_contrat || 0) === 0 ? OK : AV, `${pl(ce.contrats || 0, "contrat")} de travail, ${pl(ce.signes_deux || 0, "signé", "signés")} par l'employeur et le salarié ; ${pl(ce.employeurs || 0, "particulier employeur", "particuliers employeurs")}.
       Contrat écrit pour toute relation, quelle que soit la durée (la loi l'impose au-delà de 3 h par semaine en moyenne sur 4 semaines) : la base refuse tout passage sans contrat signé par les deux (${pl(c.cesu_passages_sans_contrat || 0, "passage")} sans contrat).

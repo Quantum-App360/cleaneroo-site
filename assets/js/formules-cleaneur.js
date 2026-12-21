@@ -1,5 +1,5 @@
-// Formules des Cleaneurs (modèle économique du 7 novembre 2026) : Gratuit ou Pro, avantages et inconvénients,
-// calcul « combien je touche », offre de lancement (3 mois de Pro offerts aux inscrits jusqu'au 31 janvier 2027). Même écran dans l'appli (FormulesCleaneur.kt).
+// Formules des Cleaners (modèle économique du 7 novembre 2026) : Gratuit ou Pro, avantages et inconvénients,
+// calcul « combien je touche », offre de lancement (3 mois de Pro offerts aux inscrits jusqu'au 28 février 2027, REGLES.OFFRE_LANCEMENT_FIN_INSCRIPTION). Même écran dans l'appli (FormulesCleaneur.kt).
 import { REGLES, euros, dateLongue, revenuCleaneurC, seuilRentabiliteProC, finOffreLancement, joursOffreLancement } from "./regles.js";
 import { traduire, tr, LOCALE } from "./langue.js";
 import { supabase } from "./donnees.js";
@@ -21,7 +21,7 @@ export function formulesCleaneur() {
     ], [
       `Commission plus élevée : ${pct(REGLES.COMMISSION_GRATUIT_PB)} sur chaque mission`,
       "Missions des particuliers seulement",
-      `Nouvelles missions visibles ${REGLES.PRIORITE_PRO_MIN} min après les Cleaneurs Pro`,
+      `Nouvelles missions visibles ${REGLES.PRIORITE_PRO_MIN} min après les Cleaners Pro`,
     ]],
     ["pro", "Pro", `${euros(REGLES.ABONNEMENT_CLEANEUR_C)} ${tr("par mois")}`, pct(REGLES.COMMISSION_PRO_PB), [
       `${(REGLES.COMMISSION_GRATUIT_PB - REGLES.COMMISSION_PRO_PB) / 100} points de commission en moins : vous gardez ${100 - REGLES.COMMISSION_PRO_PB / 100} % du prix`,
@@ -36,17 +36,17 @@ export function formulesCleaneur() {
   ];
 }
 
-/** Offre de lancement pour ce compte : inscrit jusqu'au 31 janvier 2027 et 3 mois pas encore écoulés depuis la première mission. */
+/** Offre de lancement pour ce compte : inscrit jusqu'au 28 février 2027 (REGLES) et 3 mois pas encore écoulés depuis la première mission. */
 export const proOffert = p => !!p && !!p.cree_le && new Date(p.cree_le) <= finOffreLancement()
   && (!p.pro_offert_jusqu || new Date(p.pro_offert_jusqu) > new Date());
 
-/** Bloc complet : offre de lancement, deux cartes, calcul. p : profil du Cleaneur connecté (null = visiteur). */
+/** Bloc complet : offre de lancement, deux cartes, calcul. p : profil du Cleaner connecté (null = visiteur). */
 export function blocFormulesCleaneur(p = null) {
   const offert = proOffert(p);
   const actuelle = p ? (p.role === "admin" || offert || p.formule_cleaneur === "pro" ? "pro" : "gratuit") : "";
   return `<div class="formules-cleaneur" id="formules-cleaneur">
     ${joursOffreLancement() > 0 || offert ? `<div class="offre-pro"><span class="badge-formule">${tr("Offre de lancement")}</span>
-      <b>${REGLES.OFFRE_LANCEMENT_MOIS} ${tr("mois de formule Pro offerts à tous les Cleaneurs inscrits jusqu'au")} ${finOffreLancement().toLocaleDateString(LOCALE, { day: "numeric", month: "long", year: "numeric" })}</b>
+      <b>${REGLES.OFFRE_LANCEMENT_MOIS} ${tr("mois de formule Pro offerts à tous les Cleaners inscrits jusqu'au")} ${finOffreLancement().toLocaleDateString(LOCALE, { day: "numeric", month: "long", year: "numeric" })}</b>
       <span class="phrase-offre">${offert && p.pro_offert_jusqu ? `${tr("Votre formule Pro est offerte jusqu'au")} ${dateLongue(new Date(p.pro_offert_jusqu))}`
         : p ? tr("Votre formule Pro est offerte : les 3 mois commenceront à votre première mission") : tr("Inscrivez-vous : les 3 mois de Pro commencent à votre première mission")}</span>
       ${joursOffreLancement() > 0 ? `<span class="petit">${tr("Plus que")} ${joursOffreLancement()} ${tr("jours pour s'inscrire · sans limite de places")}</span>` : ""}</div>` : ""}
@@ -79,7 +79,7 @@ export function brancherFormulesCleaneur(racine, p = null, recharger = () => {})
   const calculer = () => {
     const c = Number(ca.value) * 100;
     const g = revenuCleaneurC(c, "gratuit"), pr = revenuCleaneurC(c, "pro", false);
-    // Le Cleaneur déclare à l'URSSAF le prix total des missions : les cotisations se calculent sur le chiffre d'affaires, pas sur le versé.
+    // Le Cleaner déclare à l'URSSAF le prix total des missions : les cotisations se calculent sur le chiffre d'affaires, pas sur le versé.
     const cot = Math.round(c * REGLES.URSSAF_SERVICES_PCT / 100);
     const apres = v => `<span class="ligne-apres petit">${tr("après cotisations URSSAF :")} <b>${euros(v - cot)}</b></span>`;
     // 07/12/2026 (Vincent) : au-delà de la franchise de TVA des services (rapportée au mois), les montants ci-dessous ne valent plus tels quels.
