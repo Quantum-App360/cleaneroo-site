@@ -52,7 +52,7 @@ export function yachtsHtml(t, ports) {
         <h2 class="yc-titre">${titre.split(" ").map((m, i) => `<span class="yc-mot" style="--i:${i}">${esc(m)}</span>`).join(" ")}</h2>
         <p class="yc-rotatif"><span>${tr("Pendant l'escale, vos Cleaners préparent")}</span> <span class="yc-roue" data-roue>${mots.map((m, i) => `<b class="${i ? "" : "actif"}">${esc(tr(m))}</b>`).join("")}</span></p>
         <p class="yc-lead">${tr(ports[t.id] || ports["saint-barthelemy"])}</p>
-        <div class="om-actions"><a class="ss-btn" href="#/reserver/boat">${tr("Estimer mon bateau")}</a><a class="om-btn2 yc-btn2" href="#/aide">${tr("Demander un devis équipage")}</a></div>
+        <div class="om-actions"><a class="ss-btn" href="#/reserver/boat">${tr("Estimer mon bateau")}</a><button type="button" class="om-btn2 yc-btn2" data-yc-devis="${esc(t.id)}">${tr("Demander un devis équipage")}</button></div>
       </div>
     </div>
 
@@ -176,11 +176,72 @@ function animerEau(scene, calme) {
   };
 }
 
+/* ------------------------------------------------------------------ devis équipage */
+// 21/12/2026 (Vincent : le bouton menait à l'assistant général) : petit formulaire dédié, sur place. La demande part au Support
+// par le circuit existant (table demandes_support + e-mail « support »), avec tout ce qu'il faut pour chiffrer : pas d'aller-retour.
+const ILES = { "saint-barthelemy": "Saint-Barthélemy", "saint-martin": "Saint-Martin" };
+const numeroDevis = () => { const d = new Date(); return `SUP-${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`; };
+async function ouvrirDevis(ile) {
+  const [{ supabase, session, monProfil }] = await Promise.all([import("./donnees.js")]);
+  const s = await session().catch(() => null), profil = s ? await monProfil().catch(() => null) : null;
+  const d = document.createElement("dialog"); d.className = "fenetre-rappel yc-devis";
+  const choix = (nom, options) => `<select name="${nom}">${options.map(o => `<option value="${esc(o)}">${esc(tr(o))}</option>`).join("")}</select>`;
+  d.innerHTML = `<form method="dialog" novalidate>
+    <button class="fermer" type="button" data-fermer aria-label="${tr("Fermer")}">×</button>
+    <h2>${tr("Devis équipage")}</h2>
+    <p class="muet">${tr("Quelques informations sur votre bateau : le Support vous répond sous 48 h avec un devis.")}</p>
+    <div class="yc-devis-grille">
+      <label class="champ">${tr("Île")}<select name="ile">${Object.entries(ILES).map(([k, n]) => `<option value="${esc(n)}"${k === ile ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
+      <label class="champ">${tr("Port ou mouillage")}<input name="port" maxlength="80" placeholder="${tr(ile === "saint-martin" ? "ex. : Marina Fort Louis, Anse Marcel" : "ex. : port de Gustavia")}"></label>
+      <label class="champ">${tr("Type de bateau")}${choix("type", ["Yacht à moteur", "Voilier", "Catamaran", "Flotte de plusieurs bateaux"])}</label>
+      <label class="champ">${tr("Longueur (m)")}<input name="longueur" type="number" min="5" max="150" inputmode="numeric" required></label>
+      <label class="champ">${tr("Cabines")}<input name="cabines" type="number" min="0" max="30" inputmode="numeric"></label>
+      <label class="champ">${tr("Cleaners souhaités")}<input name="cleaners" type="number" min="2" max="20" inputmode="numeric" placeholder="${tr("si vous savez")}"></label>
+      <label class="champ">${tr("Rythme")}${choix("rythme", ["Une seule fois", "À chaque rotation", "Toute la saison"])}</label>
+      <label class="champ">${tr("Dates ou période")}<input name="dates" maxlength="80" placeholder="${tr("ex. : du 2 au 6 janvier")}"></label>
+    </div>
+    <label class="champ">${tr("Précisions (facultatif)")}<textarea name="message" rows="3" maxlength="1500"></textarea></label>
+    <div class="yc-devis-grille">
+      ${profil ? "" : `<label class="champ">${tr("Votre e-mail")}<input name="email" type="email" required maxlength="200" autocomplete="email"></label>`}
+      <label class="champ">${tr("Téléphone (facultatif)")}<input name="tel" type="tel" maxlength="30" autocomplete="tel" value="${esc(profil?.telephone || "")}"></label>
+    </div>
+    <p class="erreur" data-erreur></p>
+    <button class="bouton plein" type="submit">${tr("Envoyer la demande de devis")}</button>
+  </form>`;
+  document.body.appendChild(d); d.showModal();
+  const fermer = () => { d.close(); d.remove(); };
+  d.querySelector("[data-fermer]").onclick = fermer; d.addEventListener("cancel", e => { e.preventDefault(); fermer(); });
+  const f = d.querySelector("form");
+  f.onsubmit = async ev => {
+    ev.preventDefault();
+    const err = f.querySelector("[data-erreur]"), email = profil?.email || f.email?.value.trim() || "", L = +f.longueur.value;
+    if (!(L >= 5 && L <= 150)) { err.textContent = tr("Indiquez la longueur du bateau, en mètres."); f.longueur.focus(); return; }
+    if (!/^\S+@\S+\.\S+$/.test(email)) { err.textContent = tr("Indiquez une adresse e-mail valable."); return; }
+    const v = k => (f[k]?.value || "").trim();
+    const resume = [`Devis équipage yacht · ${v("ile")}${v("port") ? " · " + v("port") : ""}`, `Bateau : ${v("type")}, ${L} m${v("cabines") ? `, ${v("cabines")} cabines` : ""}`,
+      `Cleaners souhaités : ${v("cleaners") || "à proposer"} · Rythme : ${v("rythme")}${v("dates") ? " · Dates : " + v("dates") : ""}`,
+      v("tel") ? `Téléphone : ${v("tel")}` : "", v("message") ? `Précisions : ${v("message")}` : ""].filter(Boolean).join("\n");
+    const n = numeroDevis(), btn = f.querySelector("[type=submit]"); btn.disabled = true; err.textContent = "";
+    const ligne = { numero: n, email, prenom: profil?.prenom || null, espace: profil ? (document.body.classList.contains("mode-cleaneur") ? "cleaneur" : "client") : "visiteur",
+      categorie: "Devis équipage yacht", reference: null, resume, conversation: [] };
+    if (profil && s?.user?.id) ligne.auteur = s.user.id;
+    const { error } = await supabase.from("demandes_support").insert(ligne);
+    if (error) { btn.disabled = false; err.textContent = tr("Le service est momentanément indisponible. Réessayez dans quelques minutes."); return; }
+    supabase.functions.invoke("support", { body: { numero: n } }).catch(() => null);   // e-mail au support et accusé de réception
+    f.innerHTML = `<button class="fermer" type="button" data-fermer aria-label="${tr("Fermer")}">×</button>
+      <h2>${tr("Demande envoyée")}</h2><p>${tr("Numéro")} : <b>${n}</b></p>
+      <p class="muet">${tr("Le Support vous répond sous 48 h avec un devis, par e-mail et dans vos notifications.")}</p>
+      <button class="bouton plein" type="button" data-fermer>${tr("Fermer")}</button>`;
+    f.querySelectorAll("[data-fermer]").forEach(b => b.onclick = fermer);
+  };
+}
+
 /* ------------------------------------------------------------------ comportements */
 export function brancherYachts(vue) {
   const s = vue.querySelector("[data-yachts]"); if (!s) return;
   const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const scene = s.querySelector(".yc-scene");
+  s.querySelector("[data-yc-devis]")?.addEventListener("click", e => ouvrirDevis(e.currentTarget.dataset.ycDevis));
   // Téléphone : les prestations passent juste sous la photo, pour voir les points s'allumer en les touchant
   if (innerWidth < 700) scene.insertBefore(s.querySelector(".yc-cartes"), scene.querySelector(".yc-txt"));
   placerPoints(scene); addEventListener("resize", () => placerPoints(scene));
