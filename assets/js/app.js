@@ -46,7 +46,7 @@ import { pageTableau, arreterTableau, pageFavoris } from "./tableau.js";
 import { compteRenduPieces } from "./controle-ecran.js";
 import { blocFormulesCleaneur, brancherFormulesCleaneur } from "./formules-cleaneur.js";
 import { blocQuiAttendent } from "./attente.js";
-import { exempleCleaneur, ligneExempleCleaneur, accrocheGain, tableauGain, reglesEnClair, etapesCleaneur, blocLancementCleaneur, pretACommencer, boutonPartagerCleaneur, pageConditionsCleaneurs } from "./devenir-cleaneur.js";
+import { exempleCleaneur, accrocheGain, tableauGain, reglesEnClair, etapesCleaneur, blocLancementCleaneur, pretACommencer, boutonPartagerCleaneur, pageConditionsCleaneurs } from "./devenir-cleaneur.js";
 import { blocEtat, blocEtapes, blocFrise, blocParcours, blocParcoursColonnes, brancherParcours, surveillerConnexion, bandeGaranties, logosPaiement, blocJustePrix, blocAvantApres, brancherAvantApres, sectionAvisPublics, remplirAvisPublics, installerRappel, encartAideRappel, bandeauLancement, pageChargement, decorTableau, surveillerFormulaire, envoiRobot, CONTIENT_LIEN, afficherToast } from "./commun.js";
 import "./fond-anime.js";
 import "./oeil.js";
@@ -561,7 +561,8 @@ function pageDevenir() {
     <div class="conteneur"><span class="pastille-lancement sombre"><i></i>${tr("Inscriptions ouvertes · gratuites, sans engagement")}</span>
       <p class="surtitre-cleaner">${tr("Devenir Cleaner")}</p>
       <h1>${tr("Des missions de ménage près de chez vous, à votre rythme.")}</h1><div class="trait-corail"></div>
-      ${ligneExempleCleaneur(ex)}
+      <!-- 21/12/2026 (Vincent) : pas de montant en haut de page ; le calcul reste dans « Combien je gagne ? » -->
+      <p class="ligne-exemple ligne-sans-montant">${tr("Choisissez vos jours et votre secteur : les missions viennent à vous.")}</p>
       <div class="etiquettes"><span class="etiquette">${tr("Vous choisissez vos missions")}</span><span class="etiquette">${tr("Payé chaque vendredi")}</span><span class="etiquette">${tr("Compte créé en 3 minutes")}</span></div>
       <div class="cta-cleaner"><a class="bouton" href="#/devenir-cleaneur/inscription">${tr("Je deviens Cleaner")} ›</a>
         <button type="button" class="lien-bouton" data-defiler-gain>${tr("Combien je gagne ?")}</button>

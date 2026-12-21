@@ -8143,4 +8143,5 @@ export const T = [
   ["ex. : port de Gustavia", "e.g. Gustavia harbour", "es.: porto di Gustavia", "ej.: puerto de Gustavia"],
   ["Distribué", "Delivered", "Consegnato", "Entregado"],
   ["Lu à", "Read at", "Letto alle", "Leído a las"],
+  ["Choisissez vos jours et votre secteur : les missions viennent à vous.", "Choose your days and your area: the jobs come to you.", "Scegli i tuoi giorni e la tua zona: le missioni arrivano a te.", "Elija sus días y su zona: las misiones llegan a usted."],
 ];
