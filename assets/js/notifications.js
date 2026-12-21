@@ -39,6 +39,7 @@ let minuterie = null, dernierNombre = null;
 export async function majCloche() {
   styles();
   if (!minuterie) minuterie = setInterval(majCloche, 60000);
+  import("./etat-message.js").then(m => m.marquerDistribues(), () => null);   // mes messages reçus : « distribués »
   const pastille = document.querySelectorAll(".pastille-cloche-notifs");
   if (!pastille.length) return;
   const { data } = await supabase.rpc("notifications_non_lues");

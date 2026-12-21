@@ -8,6 +8,7 @@ import { tr, traduire, LOCALE, langue } from "./langue.js";
 import { esc } from "./commun.js";
 import { majCloche, groupeJour } from "./notifications.js";
 import { dateLongue, heure as heureFr } from "./regles.js";
+import { etatsMessages, coches, ligneEtat } from "./etat-message.js";
 
 // Lot 7 du prompt 4 (25/11/2026) : en-tête de la conversation (prestation, date, statut, lien), séparateurs de jour,
 // « Lu » sous mon dernier message (infos_fil, outils/base-lot7.sql), messages rapides selon l'étape de la prestation
@@ -114,14 +115,15 @@ async function pageFil(vue, fil) {
       ${m.role === "support" && !m.de_moi ? `<small>${tr("Cleaneroo · Support")}</small>` : ""}
       ${m.photo ? `<img alt="${tr("Photo envoyée")}" loading="lazy" data-photo-chemin="${esc(m.photo)}">` : ""}${texte ? `<p>${esc(texte).replace(/\n/g, "<br>")}</p>` : ""}
       ${traductions[m.id] ? `<p class="traduction"><span class="petit">${tr("Traduction")} :</span> ${esc(traductions[m.id])}</p>` : ""}
-      <small>${heureSeule(m.cree_le)}${traduisible && !traductions[m.id] ? ` · <button type="button" class="lien-traduire" data-traduire="${esc(m.id)}">${tr("Traduire")}</button>` : ""}</small></div>`;
+      <small>${heureSeule(m.cree_le)}${m.de_moi ? " " + coches(etats?.[m.id], tr) : ""}${traduisible && !traductions[m.id] ? ` · <button type="button" class="lien-traduire" data-traduire="${esc(m.id)}">${tr("Traduire")}</button>` : ""}</small></div>`;
   };
-  let derniers = [], connus = null;
+  let derniers = [], connus = null, etats = null;
   const charger = async (forcer = false) => {
     if (!bulles.isConnected) return clearInterval(minuterie);
-    const { data } = await supabase.rpc("messages_du_fil", { p_fil: fil });
+    const [{ data }, e] = await Promise.all([supabase.rpc("messages_du_fil", { p_fil: fil }), etatsMessages(fil)]);
+    etats = e;
     if (!data) { if (!derniers.length) bulles.innerHTML = `<p class="erreur">${tr("La conversation n'a pas pu être chargée. Réessayez dans quelques minutes.")}</p>`; return; }
-    const sig = data.map(m => m.id).join() + Object.keys(traductions).join();
+    const sig = data.map(m => m.id + ":" + (etats?.[m.id] ? (etats[m.id].lu ? "l" : etats[m.id].distribue ? "d" : "e") : "")).join() + Object.keys(traductions).join();
     if (sig === signature && !forcer) return;
     signature = sig; derniers = data;
     const bas = bulles.scrollHeight - bulles.scrollTop - bulles.clientHeight < 60;
@@ -145,8 +147,12 @@ async function pageFil(vue, fil) {
     if (bas || forcer) bulles.scrollTop = bulles.scrollHeight;
     // « Lu » sous mon dernier message, s'il est le dernier de la conversation
     const zl = vue.querySelector("[data-lu]"), dernier = data[data.length - 1];
-    const lu = dernier?.de_moi && !fil.startsWith("support:") && (await supabase.rpc("infos_fil", { p_fil: fil }).then(r => r.data?.dernier_lu).catch(() => false));
-    zl.hidden = !lu; zl.innerHTML = lu ? `${icone("valide")} ${tr("Lu")}` : "";
+    // Envoyé / distribué / lu sous mon dernier message (si la base ne donne pas encore ces états : ancien « Lu » seul)
+    if (etats) { const et = dernier?.de_moi ? etats[dernier.id] : null; zl.hidden = !et; zl.innerHTML = et ? ligneEtat(et, tr, LOCALE) : ""; }
+    else {
+      const lu = dernier?.de_moi && !fil.startsWith("support:") && (await supabase.rpc("infos_fil", { p_fil: fil }).then(r => r.data?.dernier_lu).catch(() => false));
+      zl.hidden = !lu; zl.innerHTML = lu ? `${icone("valide")} ${tr("Lu")}` : "";
+    }
     majCloche().catch(() => null);
   };
   // Traduction automatique (Signature îles, 17/12/2026 ; en aperçu) : les messages reçus s'affichent déjà traduits,

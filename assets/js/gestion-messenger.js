@@ -5,6 +5,7 @@
 // Aucune nouvelle fonction de la base : fils_support, messages_du_fil (marque comme lus), envoyer_message (notification + e-mail).
 import { supabase } from "./donnees.js";
 import { icone } from "./icones.js";
+import { etatsMessages, coches, ligneEtat } from "./etat-message.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const nomComplet = f => [f.prenom, f.nom].filter(Boolean).join(" ").trim();
@@ -34,7 +35,7 @@ const ICONE_ENVOI = `<svg viewBox="0 0 24 24" width="20" height="20" fill="curre
  * côté gauche : la personne. Messages groupés (même côté, moins de 5 minutes d'écart), séparateur à chaque jour, heure sous le
  * dernier message d'un groupe.
  */
-export function htmlBulles(messages, { nom = "", cle = "" } = {}, maintenant = new Date()) {
+export function htmlBulles(messages, { nom = "", cle = "" } = {}, maintenant = new Date(), etats = null) {
   if (!messages?.length) return `<div class="msgr-vide-fil">${avatar(nom, cle, "grand")}<b>${esc(nom || "Conversation")}</b><p>Aucun message pour l'instant. Écrivez le premier : la personne reçoit une notification et un e-mail.</p></div>`;
   const cote = m => m.role === "support" ? "moi" : "autre";
   let html = "", jour = "";
@@ -48,8 +49,11 @@ export function htmlBulles(messages, { nom = "", cle = "" } = {}, maintenant = n
       ${cote(m) === "autre" ? (fin ? avatar(nom, cle, "petit") : `<span class="msgr-avatar-vide"></span>`) : ""}
       <div class="msgr-bloc">${debut && equipe ? `<small class="msgr-auteur">Équipe Cleaneroo</small>` : ""}
         <div class="msgr-bulle">${m.photo ? `<img alt="Photo envoyée" loading="lazy" data-photo-chemin="${esc(m.photo)}">` : ""}${m.texte ? `<p>${esc(m.texte)}</p>` : ""}</div>
-        ${fin ? `<small class="msgr-heure">${new Date(m.cree_le).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</small>` : ""}</div></div>`;
+        ${fin ? `<small class="msgr-heure">${new Date(m.cree_le).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}${cote(m) === "moi" ? " " + coches(etats?.[m.id]) : ""}</small>` : ""}</div></div>`;
   });
+  // Sous le dernier message de l'équipe, s'il termine la conversation : envoyé, distribué ou lu (21/12/2026)
+  const der = messages[messages.length - 1];
+  if (der && cote(der) === "moi" && etats?.[der.id]) html += `<p class="msgr-etat">${ligneEtat(etats[der.id])}</p>`;
   return html;
 }
 
@@ -93,14 +97,14 @@ export function filConversation(boite, fil, personne, { apresLecture = () => {} 
   let signature = "", minuterie = null;
   const charger = async (forcer = false) => {
     if (!boite.isConnected) { clearInterval(minuterie); return null; }
-    const { data, error } = await supabase.rpc("messages_du_fil", { p_fil: fil });
+    const [{ data, error }, etats] = await Promise.all([supabase.rpc("messages_du_fil", { p_fil: fil }), etatsMessages(fil)]);
     if (error) { if (!signature) boite.innerHTML = `<p class="erreur">${esc(error.message)}</p>`; return null; }
-    const sig = (data || []).map(m => m.id).join();
+    const sig = (data || []).map(m => m.id + ":" + (etats?.[m.id] ? (etats[m.id].lu ? "l" : etats[m.id].distribue ? "d" : "e") : "")).join();
     if (sig === signature && !forcer) return data;
     const bas = !signature || boite.scrollHeight - boite.scrollTop - boite.clientHeight < 80;
-    const connus = new Set(signature.split(","));
+    const connus = new Set(signature.split(",").map(x => x.split(":")[0]));
     signature = sig;
-    boite.innerHTML = htmlBulles(data || [], personne);
+    boite.innerHTML = htmlBulles(data || [], personne, new Date(), etats);
     if (connus.size > 1) boite.querySelectorAll(".msgr-ligne[data-id]").forEach(x => { if (!connus.has(x.dataset.id)) x.classList.add("arrivee"); });
     afficherPhotos(boite);
     if (bas || forcer) boite.scrollTop = boite.scrollHeight;

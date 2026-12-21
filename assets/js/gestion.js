@@ -1285,6 +1285,7 @@ async function ecranMonCompte() {
 
 /** Pastille de la cloche : alertes non lues des administrateurs. */
 async function majClocheBO(n) {
+  import("./etat-message.js").then(m => m.marquerDistribues(), () => null);   // messages des clients au Support : « distribués »
   if (n == null) n = (await alertesAdmin().catch(() => [])).filter(x => !x.lu).length;
   const b = document.getElementById("bo-cloche-nb");
   if (b) { b.textContent = n > 99 ? "99+" : String(n); b.hidden = !n; }

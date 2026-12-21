@@ -8141,4 +8141,6 @@ export const T = [
   ["Le Support vous répond sous 48 h avec un devis, par e-mail et dans vos notifications.", "Support replies within 48 hours with a quote, by email and in your notifications.", "Il Supporto vi risponde entro 48 ore con un preventivo, via e-mail e nelle notifiche.", "El Soporte le responde en 48 horas con un presupuesto, por correo y en sus notificaciones."],
   ["ex. : Marina Fort Louis, Anse Marcel", "e.g. Marina Fort Louis, Anse Marcel", "es.: Marina Fort Louis, Anse Marcel", "ej.: Marina Fort Louis, Anse Marcel"],
   ["ex. : port de Gustavia", "e.g. Gustavia harbour", "es.: porto di Gustavia", "ej.: puerto de Gustavia"],
+  ["Distribué", "Delivered", "Consegnato", "Entregado"],
+  ["Lu à", "Read at", "Letto alle", "Leído a las"],
 ];
