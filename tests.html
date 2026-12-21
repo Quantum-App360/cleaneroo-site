@@ -754,6 +754,18 @@ import("./assets/js/catalogue.js").then(() => {});
     egal("conditions et contrat : « Cleaner », plus « Cleaneur »", /Cleaneu/.test(cg + ct), false);
     egal("contrat : version 2026-12-f", CONTRAT_VERSION, "2026-12-f");
   }
+  // Lot 2 (branche conditions-avocat) : la société nommée dans le contrat dès que REGLES.SOCIETE est rempli
+  {
+    const { CONTRAT: C2, texteContrat: tc, ANNULATIONS_VARIANTE_B } = await import("./assets/js/dossier.js");
+    const parties = C2.find(([t]) => t === "Parties et objet")[1], avant = { ...REGLES.SOCIETE };
+    egal("contrat : sans société immatriculée, « Cleaneroo »", tc(parties).startsWith("Ce contrat est conclu entre Cleaneroo, qui exploite"), true);
+    Object.assign(REGLES.SOCIETE, { nom: "MAGILYAS SAS", adresse: "1 rue Exemple, 05000 Gap", siret: "12345678900011", directeur: "Prénom Nom" });
+    egal("contrat : société immatriculée nommée (nom, SIRET, représentant)", ["MAGILYAS SAS", "SIRET 12345678900011", "représentée par Prénom Nom"].every(x => tc(parties).includes(x)), true);
+    Object.assign(REGLES.SOCIETE, avant);
+    egal("contrat : non-démarchage limité à 12 mois", C2.some(([, x]) => x.includes("Pendant 12 mois après sa dernière mission avec un client")), true);
+    egal("contrat : frais du médiateur à la charge de Cleaneroo sauf faute établie", C2.some(([, x]) => x.includes("sont pris en charge par Cleaneroo, sauf faute du Cleaner établie")), true);
+    egal("contrat : variante B des indemnités préparée", ANNULATIONS_VARIANTE_B.includes("reversées en totalité au Cleaner qui réalise la mission de renfort"), true);
+  }
   // Accueil vivant : prochaine prestation et « À faire » (mêmes règles que l'appli, AccueilVivant.kt)
   const { prochaine, aFaire, compteARebours } = await import("./assets/js/tableau.js");
   const dem = [
