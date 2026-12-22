@@ -22,8 +22,8 @@ export const REGLES = {
   MINIMUM_COMMANDE_TEXTILES_C: 5900,
   MINIMUM_COMMANDE_HEBERGEMENT_C: 5900,
   MINIMUM_COMMANDE_BATEAU_C: 4900,        // Bateaux : minimum par intervention (16 novembre 2026)
-  // Toitures et panneaux sur toiture : masqués tant que outils/base-toitures-2212.sql n'est pas appliqué (sinon la base ne filtre pas les Cleaners).
-  ACCES_TOIT_OUVERT: false,
+  // Toitures et panneaux sur toiture : ouverts le 22/12/2026, la règle est en base (outils/base-toitures-2212.sql) : habilitation + RC Pro.
+  ACCES_TOIT_OUVERT: true,
   MINIMUM_COMMANDE_EXTERIEURS_C: 4000,    // Espaces extérieurs et piscine : minimum par intervention (22 décembre 2026), comme les véhicules
   MINIMUM_COMMANDE_LOISIRS_C: 7900,       // Vans, camping-cars et caravanes : minimum par intervention   // Hôtels et campings (16 novembre 2026) : minimum par intervention
   JOURS_MAX_MEME_SITE: 4,
@@ -43,6 +43,8 @@ export const REGLES = {
     ["Couettes", 4], ["Oreillers", 4], ["Chaises de jardin", 4], ["Parasol", 1]],
   // Alertes météo (MET Norway) : pluie du jour (mm), rafales (km/h), chaleur et gel (°C).
   METEO_PLUIE_MM: 5, METEO_VENT_KMH: 50, METEO_CHALEUR_C: 32, METEO_GEL_C: 0,
+  // Alerte météo des missions extérieures (22/12/2026) : mêmes seuils en base (outils/base-alerte-meteo-2212.sql). Accès au toit : plus strict.
+  METEO_EXT_FROID_C: 2, METEO_TOIT_PLUIE_MM: 1, METEO_TOIT_VENT_KMH: 35,
   // Outils avancés (03/12/2026) : seuils modifiables, jamais de prix.
   PANNE_RECURRENTE_FOIS: 3,       // même problème signalé 3 fois…
   PANNE_RECURRENTE_JOURS: 60,     // … dans le même logement en 60 jours → maintenance à prévoir

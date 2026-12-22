@@ -405,7 +405,7 @@ export function entreeEstimation(b, espacePersonnel, debut) {
     rubriqueId: b.rubriqueId, surfaceM2: surface, m2ParHeure: m2h, minimumMin: minimumLieu,
     prixImposeC: b.rubriqueId === "special" ? prixSpecialC(b.typeLieuId, b.surface, b.formuleId === "urgente") : 0,
     coefTemps: ["car", "construction", "kitchen", "special", "rental"].includes(b.rubriqueId) ? 1.0 : f.coef * coefLieu,
-    tauxC: f.tauxC || 0,
+    tauxC: lieu?.tauxC || f.tauxC || 0,   // façades et panneaux solaires : taux propre au type de lieu
     coefPrix: 1.0, // déjà appliqué aux tâches chiffrées
     dureeBaseImposeeMin: dureeImposee,
     niveauxSupplementaires: ["home", "moving"].includes(b.rubriqueId) ? Math.max(0, b.niveaux - 1) : 0,

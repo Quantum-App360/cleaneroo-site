@@ -76,6 +76,7 @@ export const ETAPES_LOCATION = [
   { id: "mobilier", nom: "Ranger et essuyer le mobilier extérieur", piece: "exterieur", minutes: 10 },
   { id: "barbecue", nom: "Nettoyer le barbecue / la plancha", piece: "exterieur", minutes: 20 },
   { id: "piscine", nom: "Vérifier la piscine et les transats", piece: "exterieur", minutes: 15 },
+  { id: "piscine_nettoyage", nom: "Nettoyer la piscine : surface, ligne d'eau et paniers", piece: "exterieur", minutes: 40 },
   { id: "plantes", nom: "Arroser les plantes", piece: "exterieur", minutes: 5 },
   { id: "linge", nom: "Lancer et étendre le linge", piece: "entree", minutes: 15 },
   { id: "oublis", nom: "Vérifier les objets oubliés", piece: "entree", minutes: 0 },
@@ -84,6 +85,10 @@ export const ETAPES_LOCATION = [
   { id: "photo_entree", nom: "Photo d'ensemble de l'entrée", piece: "entree", minutes: 0 },
   { id: "cles", nom: "Déposer les clés / refermer la boîte à clés", piece: "entree", minutes: 0 },
 ];
+/** Pack Villa (22/12/2026) : ménage entre deux séjours, terrasse et piscine en UNE réservation, avec le même Cleaner. Ce sont des étapes
+ *  de la location saisonnière, au prix du temps passé. Premium comprend déjà la terrasse et son mobilier : ils ne sont pas facturés deux fois.
+ *  Piscine : nettoyage simple, sans produit ; le traitement de l'eau reste la prestation « Piscine ». */
+export const packVilla = formuleId => [...(formuleId === "premium" ? [] : ["terrasse", "mobilier"]), "barbecue", "piscine_nettoyage"];
 export const PACK_ETAPES_CONSEILLE = ["lit_draps", "serviettes_sdb", "wc", "plan_travail", "poubelles", "ranger_sejour", "photo_entree"];
 /** Sélection de départ (7 novembre 2026, demande de l'utilisateur) : toutes les étapes incluses (sans supplément) sont cochées d'office. */
 export const ETAPES_DEPART = () => [...new Set([...ETAPES_LOCATION.filter(e => !e.minutes).map(e => e.id), ...PACK_ETAPES_CONSEILLE])];
@@ -431,7 +436,7 @@ export const RUBRIQUES = [
     occasions: [{ id: "beaux_jours", nom: "Retour des beaux jours", packId: "confort" }, { id: "vente", nom: "Avant une vente ou une location", packId: "prestige" }, { id: "evenement", nom: "Avant un événement", packId: "confort" }, { id: "autre", nom: "Autre", packId: "" }],
     naturesSalissure: ["Peinture", "Plâtre", "Ciment", "Étiquettes et films", "Silicone"],
     noteTaches: "Au-delà de 6 m ou sans accès sécurisé (nacelle, cordiste) : intervention sur devis." },
-  { id: "outdoor", nom: "Espaces extérieurs", sousTitre: "Terrasses, façades, murets et panneaux solaires", icone: "exterieurs", tauxHoraireC: 3200, salissureSurTemps: false,
+  { id: "outdoor", nom: "Espaces extérieurs", sousTitre: "Terrasses, façades, toitures et panneaux solaires", icone: "exterieurs", tauxHoraireC: 3200, salissureSurTemps: false,
     titreTypes: "Espace à nettoyer",
     formules: [F("ponctuel", "Ponctuel", "Un nettoyage complet, une seule fois.", 40, 60, 1.0, "PONCTUEL", false, false),
       F("demoussage", "Remise en état", "Espace resté longtemps sans entretien : plus de temps sur place. Le démoussage se coche en option.", 40, 60, 1.5, "AUTRE", false, true),
@@ -462,7 +467,8 @@ export const RUBRIQUES = [
     ],
     surfaceReferenceM2: 30,
     frequences: [["saison", "Chaque saison (4 fois par an)"], ["semestre", "Deux fois par an"]],
-    occasions: [{ id: "ete", nom: "Avant l'été", packId: "confort" }, { id: "evenement", nom: "Avant un événement", packId: "confort" }, { id: "vente", nom: "Avant une vente ou une location", packId: "prestige" }, { id: "autre", nom: "Autre", packId: "" }],
+    occasions: [{ id: "ete", nom: "Prêt pour l'été", packId: "confort" }, { id: "hiver", nom: "Avant l'hiver", packId: "", tachesEnPlus: ["feuilles", "gouttieres", "demoussage", "mobilier"] },
+      { id: "evenement", nom: "Avant un événement", packId: "confort" }, { id: "vente", nom: "Avant une vente ou une location", packId: "prestige" }, { id: "autre", nom: "Autre", packId: "" }],
     naturesSalissure: ["Mousses et lichens", "Traces noires", "Taches d'huile", "Feuilles et débris"],
     noteTaches: "Prévoyez un point d'eau et une prise électrique à l'extérieur. Le Cleaner travaille depuis le sol ; seul un Cleaner habilité au travail en hauteur et assuré pour cela peut monter sur un toit." },
   // Piscine (20 novembre 2026) : entretien régulier, mise en hivernage, remise en route et rattrapage d'eau verte, au forfait selon
@@ -803,7 +809,7 @@ export const TYPES_LOGEMENT = [
 ];
 
 /** Type de lieu : coefficient de temps (prix pour les véhicules) et texte « Inclus » propre au type (vide = celui de la rubrique). */
-// o.m2ParHeure et o.minimumMin (22/12/2026) : cadence et durée minimum propres au type de lieu, à la place de celles de la formule.
+// o.m2ParHeure, o.minimumMin et o.tauxC (22/12/2026) : cadence, durée minimum et prix de l'heure propres au type de lieu, à la place de celles de la formule.
 const L = (id, nom, coef, inclus = "", o = {}) => ({ id, nom, coef, inclus, ...o });
 /** Accès au toit : affichés seulement quand REGLES.ACCES_TOIT_OUVERT est vrai. */
 export const TYPES_TOIT = [
@@ -821,8 +827,8 @@ export const TYPES_LIEU = {
   pool: [L("hors_sol", "Piscine hors-sol", 0.7), L("petite", "Petit bassin (jusqu'à 25 m² d'eau)", 0.8), L("moyenne", "Bassin moyen (25 à 50 m², ex. 8 × 4 m)", 1.0),
     L("grande", "Grand bassin (50 à 80 m²)", 1.3), L("tres_grande", "Très grand bassin (plus de 80 m²)", 1.6), L("spa", "Spa ou jacuzzi", 0.5)],
   outdoor: [L("terrasse", "Terrasse / balcon", 1.0, "Balayage et lavage des sols"), L("jardin", "Jardin, allées et cour", 1.0), L("garage", "Garage, cave ou abri", 0.9), L("piscine", "Abords de piscine", 1.1, "Plages et margelles"), L("cour_immeuble", "Cour d'immeuble / parking extérieur", 0.9),
-    L("facade", "Façade, muret ou clôture (jusqu'à 3 m)", 1.0, "Lavage à la pression adaptée au support, depuis le sol, avec un essai sur une petite zone", { m2ParHeure: 12, minimumMin: 90 }),
-    L("panneaux", "Panneaux solaires (depuis le sol, perche jusqu'à 6 m)", 1.0, "Lavage à l'eau claire et à la brosse douce, sans haute pression ni produit abrasif", { m2ParHeure: 12, minimumMin: 120 }),
+    L("facade", "Façade, muret ou clôture (jusqu'à 3 m)", 1.0, "Lavage à la pression adaptée au support, depuis le sol, avec un essai sur une petite zone", { m2ParHeure: 9, minimumMin: 90, tauxC: 4500 }),
+    L("panneaux", "Panneaux solaires (depuis le sol, perche jusqu'à 6 m)", 1.0, "Lavage à l'eau claire et à la brosse douce, sans haute pression ni produit abrasif", { m2ParHeure: 12, minimumMin: 120, tauxC: 4500 }),
     ...(REGLES.ACCES_TOIT_OUVERT ? TYPES_TOIT : [])],
   event: [L("mariage", "Mariage / réception", 1.1, "Salle, sols, tables, sanitaires"), L("fete", "Fête privée à domicile", 1.0, "Pièces de réception, cuisine, sanitaires"), L("seminaire", "Séminaire / événement d'entreprise", 1.0), L("salon", "Salon / exposition", 1.1), L("anniversaire", "Anniversaire / fête en salle", 1.0)],
   special: [L("cafards", "Cafards et blattes (désinsectisation)", 1.0, "Diagnostic, traitement gel et pulvérisation ciblée, passage de contrôle"),

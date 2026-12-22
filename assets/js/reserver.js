@@ -1,9 +1,11 @@
 import { fuseauDuCodePostal, versFuseau } from "./territoires.js";
+import { appliquerForfait, forfaitsTries, prixForfaitC, packVillaActif, avecPackVilla, prixPackVillaC } from "./forfaits-exterieurs.js";
+import { sensibleMeteo, risqueMeteo, PHRASES_METEO } from "./meteo-exterieur.js";
 import { classePhoto, varPhoto, bandeauRubrique } from "./photos-rubriques.js";
 // Parcours de réservation en 5 étapes : copie de Reservation.kt (application Android).
 // 1 prestation · 2 questionnaire · 3 photos · 4 adresse, accès et créneau · 5 estimation, coordonnées et envoi.
 import { PARTIES, partie, partiePour, PARTIE_DE_L_ESPACE, rubriquesProposees, lieuxDuSecteur, inclusLocation, SEJOURS_LOCATION, categorieBien, categorieDeRubrique, categoriesDeRubrique, bienCompatible, typesDeCategorie, CATEGORIES_BIEN, TARIFS_SPECIAUX, RUBRIQUES, rubrique, formulesPour, TYPES_LIEU, TYPES_LOGEMENT, BESOINS_SPECIAUX, ACCUEIL, accueilAutonomeInterdit, photosObligatoires,
-  ELEMENTS_TEXTILES, TAILLES_CANAPE, prixLigne, minutesLigne, libelleLigne, pastille,
+  ELEMENTS_TEXTILES, TAILLES_CANAPE, prixLigne, minutesLigne, libelleLigne, pastille, eurosRond,
   FREQUENCES, JOURS_SEMAINE, DERNIERS_NETTOYAGES, packsPour, remisePack,
   TACHES_A_TRAITER, TYPES_CHANTIER, photosPlusTardPossibles, equipementsPour, DELAIS_URGENCE, TYPES_IMMEUBLE, surfaceEffective, SELECTION_CONSEILLEE_VEHICULE, LIEUX_VEHICULE, FREQUENCES_VEHICULE, RUBRIQUES_LOGEMENT, vuesPhotos, vuesCompletes, PIECES_LOCATION, ETAPES_LOCATION, PACK_ETAPES_CONSEILLE, ETAPES_DEPART, prixEtapeLocationC, repetitionsEtape, CONSOMMABLES_LOCATION, PACK_CONSOMMABLES_CONSEILLE, PRIX_FORMULES, FORMULE_STANDARD_VEHICULE } from "./catalogue.js";
 import { calculer, entreeEstimation, SALISSURE, disponibilite, meilleurPack, tachesChiffrees, formuleDe, niveauLocation, passagesPlanifies, datesPassages,
@@ -515,6 +517,41 @@ function brancherCentre() {
   });
 }
 
+/* ------------------------------------------------------------------ Forfaits de saison et pack Villa (22/12/2026) */
+function blocForfaits(proposees) {
+  const conciergerie = partieCourante() === "conciergerie";
+  const saison = proposees.includes("outdoor") && proposees.includes("pool") ? forfaitsTries() : [];
+  const cartes = [...(conciergerie && proposees.includes("rental") ? [{ id: "villa", rubriqueId: "rental", titre: "Pack Villa", nom: "Ménage, terrasse et piscine", detail: "Une seule réservation, un seul Cleaner", prix: `+ ${eurosRond(prixPackVillaC("standard"))}` }] : []),
+    ...saison.map(f => ({ ...f, prix: `${tr("dès")} ${eurosRond(prixForfaitC(brouillonExemple(f.rubriqueId), f.id))}` }))];
+  if (!cartes.length) return "";
+  return `<div class="famille-prestations" data-famille><h4 class="titre-famille">${tr("Forfaits prêts à réserver")}</h4><div class="grille-forfaits">${cartes.map(f => `<button type="button" class="carte carte-forfait" data-forfait="${f.id}" data-forfait-rubrique="${f.rubriqueId}"
+      data-mots="${esc(sansAccents([f.titre, tr(f.titre), f.nom, tr(f.nom), f.detail, tr(f.detail), MOTS_CLES[f.rubriqueId] || ""].join(" ")))}">${icone(rubrique(f.rubriqueId).icone, { tuile: true })}
+      <span class="corps-forfait"><span class="surtitre-forfait">${tr(f.titre)}</span><b>${tr(f.nom)}</b><span class="petit muet">${tr(f.detail)}</span></span><span class="tampon">${f.prix}</span></button>`).join("")}</div></div>`;
+}
+/** Pack Villa dans une réservation de location : terrasse, barbecue et piscine ajoutés ou retirés d'un geste. */
+function blocPackVilla() {
+  const f = niveauLocation(b).formuleId, actif = packVillaActif(etapesChoisiesDe(b), f);
+  return `<div class="carte pack-villa${actif ? " choisi" : ""}" style="margin-top:14px"><div class="pack-villa-tete">${icone("exterieurs", { tuile: true })}<div><b>${tr("Pack Villa")}</b>
+      <p class="petit" style="margin:2px 0 0">${tr(f === "premium" ? "Barbecue et piscine en plus : la terrasse est déjà comprise dans Premium." : "Terrasse, mobilier, barbecue et piscine, avec le même Cleaner.")}</p></div><b class="prix-pack-villa">+ ${eurosRond(prixPackVillaC(f))}</b></div>
+    <p class="petit muet" style="margin:8px 0">${tr("Piscine : surface, ligne d'eau et paniers nettoyés, sans produit. Pour le traitement de l'eau, réservez la prestation « Piscine ».")}</p>
+    <button type="button" class="bouton secondaire petit" data-pack-villa="${actif ? "0" : "1"}">${tr(actif ? "Retirer le pack" : "Ajouter le pack")}</button></div>`;
+}
+/** Conseil météo sous le créneau (étape 4) : prestations extérieures, prévisions à 8 jours, affiché seulement en cas de risque. */
+let meteoLieu = { cle: "", jours: null };
+async function afficherMeteo() {
+  const z = racine.querySelector("#meteo-creneau");
+  if (!z || !b.jour || !Number.isFinite(b.lat) || !Number.isFinite(b.lon) || !sensibleMeteo(b.rubriqueId, b)) return;
+  const cle = `${b.lat.toFixed(2)},${b.lon.toFixed(2)}`, jour = b.jour;
+  if (meteoLieu.cle !== cle) {
+    const { data } = await supabase.functions.invoke("meteo", { body: { lat: b.lat, lon: b.lon } }).catch(() => ({ data: null }));
+    if (!data?.jours) return;
+    meteoLieu = { cle, jours: data.jours };
+  }
+  if (!z.isConnected || b.jour !== jour) return;
+  const r = risqueMeteo(b.rubriqueId, b, meteoLieu.jours.find(x => x.jour === jour));
+  z.innerHTML = r ? `<div class="note alerte" style="margin-top:10px">${icone("meteo")} <span>${tr(PHRASES_METEO[r])} <small class="muet">${tr("Données")} MET Norway · CC BY 4.0</small></span></div>` : "";
+}
+
 /* ------------------------------------------------------------------ Centre de réservation (étape 1) */
 let texteCentre = "", photosCentre = [], accordCentre = false;
 /** Titre d'une partie du centre (sans numéro : ce ne sont pas des étapes à suivre dans l'ordre). */
@@ -585,7 +622,7 @@ const MOTS_CLES = { textiles: "canape sofa fauteuil matelas tapis moquette ridea
   car: "voiture auto siege interieur car voiture vehicule coche auto macchina", windows: "fenetre vitre baie vitrine window finestra ventana",
   home: "menage maison appartement logement house cleaning casa pulizia limpieza", rental: "airbnb booking location saisonniere voyageurs gite",
   moving: "demenagement etat des lieux depart moving trasloco mudanza", kitchen: "cuisine four hotte frigo kitchen cucina cocina",
-  outdoor: "gouttiere terrasse jardin allee garage balcon terrace facade mur muret cloture portail panneau solaire photovoltaique tag graffiti karcher haute pression mousse solar panel pannelli solari paneles solares", pool: "piscine pool piscina", boat: "bateau voilier pont boat barca barco",
+  outdoor: "toit toiture tuile tuiles gouttiere roof tetto tejado terrasse jardin allee garage balcon terrace facade mur muret cloture portail panneau solaire photovoltaique tag graffiti karcher haute pression mousse solar panel pannelli solari paneles solares", pool: "piscine pool piscina", boat: "bateau voilier pont boat barca barco",
   leisure: "camping car van caravane camper", office: "bureau cabinet agence office ufficio oficina", commerce: "magasin boutique entrepot shop",
   communal: "immeuble copropriete escalier hall", construction: "chantier travaux renovation poussiere", event: "fete mariage soiree evenement party",
   special: "desinfection nuisibles punaises deces sinistre", hospitality: "hotel camping mobil-home chalet" };
@@ -603,6 +640,7 @@ function catalogueCentre(proposees, centre) {
   if (rangees.length) familles.push(["Autres prestations", rangees]);
   return `<label class="recherche-prestation">${icone("recherche")}<input type="search" data-recherche-prestation placeholder="${esc(tr("Rechercher : canapé, vitres, voiture, Airbnb…"))}" aria-label="${esc(tr("Rechercher une prestation"))}"></label>
     <p class="petit muet" data-aucune-prestation hidden>${tr("Aucune prestation ne correspond. Décrivez votre besoin à l'assistant ci-dessus : il trouvera la bonne prestation.")}</p>
+    ${blocForfaits(proposees)}
     ${familles.map(([nom, l]) => `<div class="famille-prestations" data-famille><h4 class="titre-famille">${tr(nom)}</h4><div class="grille-centre">${l.map(carteRubrique).join("")}</div></div>`).join("")}`;
 }
 
@@ -721,7 +759,9 @@ function questionnaire(enTete = true) {
   }
   if (b.rubriqueId === "construction") h += questionsChantier();
   if (b.rubriqueId === "kitchen") h += equipementsCuisine();
-  const chiffrees = tachesChiffrees(b), packs = packsPour(r, b.typeLieuId);
+  // Lieu sur devis (accès au toit, 22/12/2026) : pas de niveaux ni de prix, seulement les tâches souhaitées.
+  const lieuDevis = !!(TYPES_LIEU[b.rubriqueId] || []).find(x => x.id === b.typeLieuId)?.surDevis;
+  const chiffrees = tachesChiffrees(b), packs = lieuDevis ? [] : packsPour(r, b.typeLieuId);
   if (chiffrees.length) {
     // Trois formules (Standard · Confort · Premium) : prix total de chaque formule, ce qu'elle ajoute, puis les options en plus.
     const confort = packs.find(p => p.id === "confort"), premium = packs.find(p => p.id === "prestige");
@@ -757,7 +797,7 @@ function questionnaire(enTete = true) {
     // L'essentiel d'abord (18 novembre 2026) : les tâches déjà comprises dans la formule ne sont plus listées ; on montre au plus
     // 6 options utiles (celles des formules Confort et Premium, ou déjà cochées), le reste est rangé dans « Autres options ».
     const ligneOption = t => `<label class="case"><input type="checkbox" data-tache="${t.id}" ${b.taches.includes(t.id) ? "checked" : ""}>
-      <span>${t.nom}</span><span class="info"><b>+${euros(t.prixC)}</b><small>${duree(t.minutes)}</small></span></label>`;
+      <span>${t.nom}</span><span class="info">${lieuDevis ? `<small>${tr("Sur devis")}</small>` : `<b>+${euros(t.prixC)}</b><small>${duree(t.minutes)}</small>`}</span></label>`;
     const libres = chiffrees.filter(t => !incluses.has(t.id));
     const utiles = libres.filter(t => b.taches.includes(t.id) || dansPacks.has(t.id));
     const essentielles = (utiles.length ? utiles : libres).slice(0, Math.max(6, libres.filter(t => b.taches.includes(t.id)).length));
@@ -766,7 +806,7 @@ function questionnaire(enTete = true) {
       + (autres.length ? `<details class="autres-options"><summary class="petit">${tr("Autres options")} (${autres.length})</summary><div class="carte">${autres.map(ligneOption).join("")}</div></details>` : "");
     if (formules.length) options += `<p class="petit">${tr("Les tâches de la formule bénéficient de sa remise ; les options en plus sont au prix indiqué.")}</p>`;
     if (r.noteTaches) options += `<div class="note alerte" style="margin-top:10px">${esc(r.noteTaches)}</div>`;
-    if (r.surfaceReferenceM2 > 0 && chiffrees.some(t => t.parSurface)) options += `<p class="petit">Tâches marquées à la surface : prix pour ${r.surfaceReferenceM2} ${["leisure", "boat"].includes(b.rubriqueId) ? "m de longueur" : "m²"}, au prorata au-delà.</p>`;
+    if (!lieuDevis && r.surfaceReferenceM2 > 0 && chiffrees.some(t => t.parSurface)) options += `<p class="petit">Tâches marquées à la surface : prix pour ${r.surfaceReferenceM2} ${["leisure", "boat"].includes(b.rubriqueId) ? "m de longueur" : "m²"}, au prorata au-delà.</p>`;
     const enPlus = b.taches.filter(id => !incluses.has(id)).length;
     h += repli("options", vehicule ? (actif === "sur-mesure" ? "Choisir mes tâches" : "Ajouter une option") : formules.length ? "Ajouter des options (facultatif)" : "Tâches complémentaires (facultatif)",
       enPlus ? `${enPlus} ${tr(enPlus > 1 ? "options ajoutées" : "option ajoutée")}` : tr(formules.length ? "La formule suffit dans la plupart des cas" : "Aucune pour l'instant"), options);
@@ -1035,6 +1075,7 @@ function etapesLocation() {
             + compteur(`${tr("Lits king size")}${laverie ? ` · ${euros(p.king)}` : ""}`, "litsKing", t.king, { min: 0, max: REGLES.LITS_MAX })
             : "")
           + `<p class="petit">${tr(laverie ? "Sans sèche-linge, le Cleaneur porte le linge à la laverie : trajet et machines compris." : "Le Cleaneur lance les machines, refait les lits et remet serviettes et tapis.")}</p>`; })() : ""}</div>`
+    + blocPackVilla()
     + repli("etapes-location", "Étapes photo et consommables", `${tr("Pack conseillé appliqué")} · ${etapes.length + perso.length} ${tr("étapes")}`,
         detail + `<div class="carte" style="margin-top:10px">${caseCocher("Mémoriser ces étapes pour ce logement", "memoriserEtapes", b.memoriserEtapes !== false)}</div>`);
 }
@@ -1245,6 +1286,7 @@ function etape4() {
         <div class="creneaux" style="margin-top:12px">${creneaux}</div>
         <div class="legende-creneaux petit"><span class="dispo">Disponible</span><span class="malin">Créneau malin −10 %</span><span class="forte">Forte demande</span><span class="peu">Peu de Cleaneurs</span>${dispoVal?.zone ? `<span class="tournee">${tr("Tournée : un Cleaneur est déjà dans votre quartier")}</span>` : ""}</div>
         ${dispoVal?.zone ? `<p class="petit muet" style="margin:4px 0 0">${tr("Nombre de Cleaneurs libres à cette heure, d'après leurs disponibilités et leurs missions déjà prises.")}</p>` : ""}` : `<p class="petit">Choisissez un jour.</p>`}
+      <div id="meteo-creneau"></div>
       ${jourDate && b.heure >= 0 ? `<div class="note" style="margin-top:10px">Arrivée entre ${heureDec(b.heure)} et ${heureDec(plageActive() && b.heureFin > b.heure ? b.heureFin : b.heure + fenetreArriveeH(b))} · ${dateLongue(jourDate)}</div>`
         + (disponibilite(maintenant, new Date(jourDate.getFullYear(), jourDate.getMonth(), jourDate.getDate(), Math.floor(b.heure), Math.round((b.heure % 1) * 60))) === "PEU" ? `<div class="note alerte" style="margin-top:8px">Peu de Cleaneurs sur ce créneau : prévoyez une solution de repli.</div>` : "") : ""}
       <p class="petit">Réservation au moins 24 h à l'avance. Pour une urgence, la nuit ou un événement : horaire particulier (bientôt).</p>`}`}
@@ -1609,6 +1651,7 @@ function rendreSansReentree() {
   traduire(racine);
   rangerEnCartes(racine.querySelector(".resa-etape"));
   if (etape === 1) brancherCentre();
+  if (etape === 4) afficherMeteo().catch(() => null);
   // Aperçus des photos
   racine.querySelectorAll("#vignettes img").forEach(img => { img.src = URL.createObjectURL(photos[+img.dataset.i]); });
   racine.querySelectorAll("[data-apercu-boite]").forEach(img => { if (photoBoite) img.src = URL.createObjectURL(photoBoite); });
@@ -1673,6 +1716,13 @@ document.addEventListener("click", async e => {
   if (ds.exempleCentre) { texteCentre = ds.exempleCentre; const z = racine.querySelector("[data-texte-centre]"); if (z) { z.value = texteCentre; z.focus(); } return; }
   if (ds.retirerCentre !== undefined) { photosCentre.splice(+ds.retirerCentre, 1); return rendre(); }
   if (ds.analyserCentre !== undefined) return analyserCentre();
+  if (ds.forfait) {
+    const rub = ds.forfaitRubrique, espace = partiePour(rub, partieCourante());
+    if (!location.hash.startsWith(`#/reserver/${rub}`)) history.replaceState(history.state, "", `#/reserver/${rub}`);
+    b = { ...appliquerForfait(nouveauBrouillon(rub, espace), ds.forfait), etape: 2 };
+    sauver(); noterEtape(); rendre(); return window.scrollTo(0, 0);
+  }
+  if (ds.packVilla) return maj({ etapesChoisies: avecPackVilla(etapesChoisiesDe(b), niveauLocation(b).formuleId, ds.packVilla === "1") });
   if (ds.rubrique) {
     const dep = ds.pourBien || logementDepart();
     const garde = brouillons()[ds.rubrique];
@@ -1696,6 +1746,10 @@ document.addEventListener("click", async e => {
     if (ds.champ === "occasion") return maj({ occasion: v, taches: tachesPourOccasion(b, v) });
     // Le dernier nettoyage présélectionne l'état de saleté.
     if (ds.champ === "dernierNettoyage") return maj({ dernierNettoyage: v, salissure: DERNIERS_NETTOYAGES.find(d => d.id === v).salissure });
+    // Pack Villa gardé en changeant de formule : Premium comprend déjà la terrasse, elle n'est pas facturée deux fois.
+    if (ds.champ === "formuleId" && b.rubriqueId === "rental" && packVillaActif(etapesChoisiesDe(b), niveauLocation(b).formuleId)) {
+      return maj({ formuleId: v, etapesChoisies: avecPackVilla(avecPackVilla(etapesChoisiesDe(b), niveauLocation(b).formuleId, false), v, true) });
+    }
     return maj({ [ds.champ]: v });
   }
   if (ds.moins) return maj({ [ds.moins]: Math.max(+ds.min, (b[ds.moins] ?? 1) - +ds.pas) });

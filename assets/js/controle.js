@@ -38,6 +38,29 @@ const ZONES = {
   special: [["zone", "Zone traitée", [["traitement", "Traitement réalisé selon le protocole"], ["securite", "Zone laissée propre et sécurisée"]]]],
   kitchen: [["cuisine", "Cuisine", [["plans", "Plans de travail et crédence"], ["equipements", "Équipements dégraissés"], ["sol", "Sol lavé"]]]],
 };
+// Vans, camping-cars et bateaux (22/12/2026) : zones selon la formule (extérieur, cellule ou les deux ; rinçage ou complet).
+const DEPART_VEHICULE = ["depart", "Avant de partir", [["ouvertures", "Portes, fenêtres et lanterneaux fermés"], ["reseaux", "Eau, gaz et électricité laissés comme à l'arrivée"]]];
+const ZONES_LEISURE = {
+  exterieur: ["exterieur", "Extérieur du véhicule", [["carrosserie", "Carrosserie lavée à la main et rincée"], ["jantes", "Jantes, vitres et marchepied propres"]]],
+  cellule: ["cellule", "Cellule intérieure", [["cuisine", "Cuisine et rangements nettoyés"], ["sanitaires", "Sanitaires désinfectés"], ["couchages", "Couchages aspirés"], ["sol", "Sols aspirés et lavés"]]],
+};
+const ZONES_BATEAU = {
+  pont: ["pont", "Pont et cockpit", [["rincage", "Pont, cockpit et coque rincés à l'eau douce"], ["inox", "Inox rincé et séché"], ["rejets", "Aucun produit rejeté dans le port"]]],
+  interieur: ["interieur", "Intérieur du bateau", [["cabines", "Cabines et carré nettoyés"], ["cuisine", "Cuisine nettoyée"], ["sanitaires", "Sanitaires désinfectés"], ["sol", "Sols aspirés et lavés"]]],
+};
+const DEPART_BATEAU = ["depart", "Avant de partir", [["ouvertures", "Capots, hublots et descente fermés"], ["materiel", "Coussins et matériel remis en place"]]];
+/** Zones d'un van, d'un camping-car, d'une caravane ou d'un bateau, avec les options choisies rangées dans la bonne zone. */
+function zonesMobiles(rubriqueId, formuleId, choisies, perso) {
+  const van = rubriqueId === "leisure", Z = van ? ZONES_LEISURE : ZONES_BATEAU, dedans = van ? "Cellule" : "Intérieur";
+  const [dehors, interieur] = van ? [Z.exterieur, Z.cellule] : [Z.pont, Z.interieur];
+  const seulDehors = van ? formuleId === "exterieur" : formuleId === "rincage", seulDedans = van && formuleId === "interieur";
+  const creer = ([id, nom, base], complet = true) => ({ id, nom, taches: complet ? base.map(([tid, tnom]) => ({ id: tid, nom: tnom })) : [] });
+  const zD = creer(dehors, !seulDedans), zI = creer(interieur, !seulDehors);
+  choisies.forEach(t => (t.groupe === dedans ? zI : zD).taches.push({ id: t.id, nom: t.nom }));
+  const zones = [zD, zI].filter(z => z.taches.length);   // une option hors formule ouvre sa zone, avec cette seule tâche
+  zones[0].taches.push(...perso);
+  return [...zones, creer(van ? DEPART_VEHICULE : DEPART_BATEAU)];
+}
 /** Tâches de base de l'espace extérieur, selon le type de lieu réservé. */
 const SOL_EXTERIEUR = [["balayage", "Sol balayé, coins et bordures compris"], ["lavage", "Sol lavé et rincé"]];
 const ZONE_EXTERIEURE = {
@@ -74,6 +97,7 @@ export function piecesDe(rubriqueId, details = {}) {
     liste[0].taches.push(...perso);
     return liste;
   }
+  if (rubriqueId === "leisure" || rubriqueId === "boat") return zonesMobiles(rubriqueId, details.formuleId, choisies, perso);
   if (ZONES[rubriqueId]) {
     const zones = ZONES[rubriqueId].map(([id, nom, base]) => ({ id, nom, taches: base.map(([tid, tnom]) => ({ id: tid, nom: tnom })) }));
     if (rubriqueId === "car") {

@@ -1,6 +1,6 @@
 -- Accès au toit (22/12/2026, règle de Michael) : toitures et panneaux solaires sur toiture réservés aux Cleaners qui ont
 -- 1) l'attestation « Travail en hauteur » acceptée par Cleaneroo ET 2) une RC Pro dont l'activité « toiture » est cochée par la gestion.
--- PRÉPARÉ, NON APPLIQUÉ (à valider par Michael). Une fois appliqué : REGLES.ACCES_TOIT_OUVERT = true (regles.js), nouvelle VERSION, tests, envoi.
+-- APPLIQUÉ le 22/12/2026 au soir, avec l'accord de Michael ; REGLES.ACCES_TOIT_OUVERT = true.
 -- Tous les autres types de lieu gardent exactement le même comportement. Même règle sur le site : regles.js (LIEUX_SUR_TOIT).
 create or replace function public.acces_toit(p_rubrique text, p_type_lieu text) returns boolean language sql immutable set search_path to '' as $$
   select coalesce(p_rubrique, '') = 'outdoor' and coalesce(p_type_lieu, '') in ('toiture', 'panneaux_toit');

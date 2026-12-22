@@ -5773,3 +5773,15 @@ h1 .glossaire-i { width: 22px; height: 22px; font-size: 14px; vertical-align: 6p
 .bulle-msg.moi .coches { color: rgba(255,255,255,.62); }
 .bulle-msg.moi .coches.lu { color: #8FF0FF; }
 .heros-cleaner .ligne-sans-montant { font-size: clamp(16px, 1.5vw, 18px); line-height: 1.45; color: #DCEBEE; }
+
+/* Forfaits de saison et pack Villa (22/12/2026) */
+.grille-forfaits { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.carte-forfait { display: flex; align-items: center; gap: 14px; text-align: left; font: inherit; color: inherit; cursor: pointer; width: 100%; margin: 0; }
+.carte-forfait:hover { border-color: color-mix(in srgb, var(--primaire) 45%, transparent); }
+.carte-forfait .corps-forfait { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.carte-forfait .surtitre-forfait { font-size: 13px; font-weight: 700; color: var(--primaire); }
+.carte-forfait .tampon { margin: 0; flex: none; }
+.pack-villa.choisi { border: 1.5px solid var(--primaire); }
+.pack-villa-tete { display: flex; align-items: center; gap: 12px; }
+.pack-villa-tete > div { flex: 1; min-width: 0; }
+.prix-pack-villa { color: var(--primaire); white-space: nowrap; }
