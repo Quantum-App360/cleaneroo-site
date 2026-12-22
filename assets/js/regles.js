@@ -426,7 +426,7 @@ export const REGLES = {
   CESU_FRAIS_ELIGIBLES_CREDIT: false,
   // TESE (Titre emploi service entreprise, Urssaf) : un professionnel (hôtel, camping, conciergerie) emploie le Cleaner
   // sans SIRET. Frais payés par l'entreprise, hors taxes (décision de Michael, 11/12/2026). Le Cleaner ne paie jamais.
-  TESE_OUVERT: true,                     // ouvert le 22/12/2026 par Michael (back-office) ; les pages lisent tese_ouvert() sur le serveur
+  TESE_OUVERT: false,                    // 22/12/2026 : embauche par les pros fermée jusqu'à l'ouverture de Cleaneroo (Michael) ; côté salarié, le choix TESE reste ouvert
   TESE_FRAIS_MER_HT_C: 7900,             // mise en relation, une fois par Cleaner recruté
   TESE_FRAIS_SERVICE_HEURE_HT_C: 300,    // par heure confirmée
   TESE_URL: "https://www.letese.urssaf.fr",
