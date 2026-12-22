@@ -6469,6 +6469,8 @@ export const T = [
   ["Et si je crée ma micro-entreprise plus tard ?", "What if I set up my micro-business later?", "E se apro la mia micro-impresa più avanti?", "¿Y si creo mi microempresa más adelante?"],
   ["C'est possible à tout moment. Vous pourrez aussi travailler pour des conciergeries, des hôtels et des entreprises, avec des clients différents de vos employeurs CESU.", "It is possible at any time. You can then also work for concierge services, hotels and businesses, with clients other than your CESU employers.", "È possibile in qualsiasi momento. Potrai lavorare anche per concierge, hotel e aziende, con clienti diversi dai tuoi datori di lavoro CESU.", "Es posible en cualquier momento. También podrá trabajar para conserjerías, hoteles y empresas, con clientes distintos de sus empleadores CESU."],
   ["Sans SIRET", "No SIRET", "Senza SIRET", "Sin SIRET"],
+  ["Avec SIRET", "With a SIRET", "Con SIRET", "Con SIRET"],
+  ["Sans SIRET (CESU, TESE)", "No SIRET (CESU, TESE)", "Senza SIRET (CESU, TESE)", "Sin SIRET (CESU, TESE)"],
   ["Bulletin de salaire chaque mois", "A payslip every month", "Busta paga ogni mese", "Nómina cada mes"],
   ["Congés payés compris", "Paid leave included", "Ferie pagate incluse", "Vacaciones pagadas incluidas"],
   ["Retraite et assurance maladie", "Pension and health insurance", "Pensione e assicurazione sanitaria", "Jubilación y seguro de salud"],

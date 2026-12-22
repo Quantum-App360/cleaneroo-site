@@ -1317,6 +1317,19 @@ body.accueil-globe #lancement { display: none; }
 .lt .glbf-carte.avec-gl > svg { display: none; }
 .lt .glbf-gl { position: absolute; inset: 0; border-radius: 22px; overflow: hidden; background: transparent; transition: box-shadow .8s; }
 .lt .glb-france.posee .glbf-gl { box-shadow: 0 24px 60px -30px rgba(11,47,51,.55), 0 0 0 1px rgba(4,190,229,.25); }
+/* Plongée orbitale (22/12/2026) : viseur qui se resserre sur la zone pendant la descente (--v : 1 au départ, 0 à l'arrivée) */
+.lt .glbf-visee { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 2; pointer-events: none; opacity: 0; --v: 1; }
+.lt .glbf-visee:not(.active) { display: none; }
+.lt .glbf-visee i { position: absolute; left: 0; top: 0; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
+  border: 1.5px solid rgba(4,190,229,.85); box-shadow: 0 0 18px rgba(4,190,229,.55), inset 0 0 14px rgba(4,190,229,.3);
+  transform: scale(calc(.55 + var(--v) * 2.6)) rotate(calc(var(--v) * 220deg)); }
+.lt .glbf-visee i:nth-child(1) { border-style: dashed; border-color: rgba(255,255,255,.8); }
+.lt .glbf-visee i:nth-child(2) { width: 180px; height: 180px; margin: -90px 0 0 -90px; border-color: rgba(139,108,255,.7); border-left-color: transparent; border-right-color: transparent;
+  transform: scale(calc(.6 + var(--v) * 1.9)) rotate(calc(var(--v) * -300deg)); }
+.lt .glbf-visee i:nth-child(3) { width: 260px; height: 260px; margin: -130px 0 0 -130px; border-width: 1px; border-color: rgba(25,227,161,.5); border-top-color: transparent;
+  transform: scale(calc(.65 + var(--v) * 1.4)) rotate(calc(var(--v) * 160deg)); }
+.lt .glbf-visee b { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 0 4px rgba(4,190,229,.45), 0 0 22px 6px rgba(4,190,229,.8); }
 /* Titre, retour et choix de vue : arrivent en douceur une fois la carte posée */
 .lt .glbf-tete, .lt .glbf-retour, .lt .glbf-vues, .lt .glbf-gl .maplibregl-ctrl { opacity: 0; transform: translateY(-6px); transition: opacity .5s ease, transform .5s cubic-bezier(.2,.8,.2,1); }
 .lt .glb-france.posee .glbf-tete, .lt .glb-france.posee .glbf-retour, .lt .glb-france.posee .glbf-vues, .lt .glb-france.posee .glbf-gl .maplibregl-ctrl { opacity: 1; transform: none; }
@@ -1326,6 +1339,7 @@ body.accueil-globe #lancement { display: none; }
 .lt .glbf-ville.gap circle { fill: #04BEE5; opacity: 1; } .lt .glbf-ville.gap text { fill: #0A7FA0; }
 .lt .glbf-pt circle { fill: #12A234; stroke: #fff; }
 .lt .glbf-pt .onde { fill: rgba(25,227,161,.4); stroke: none; transform-box: fill-box; transform-origin: center; animation: glbf-onde 2.4s var(--d) ease-out infinite; }
+.lt .glbf-pt.sans circle { fill: #7B5CF0; } .lt .glbf-pt.sans .onde { fill: rgba(185,166,255,.45); }
 @keyframes glbf-onde { from { transform: scale(1); opacity: .9; } to { transform: scale(2.8); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .lt .glbf-pt .onde { animation: none; opacity: 0; } .lt .glb-boite > canvas { transition: none; } }
 .lt .glbf-tete { position: absolute; z-index: 3; top: 10px; left: 50%; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 12px;
@@ -1339,6 +1353,14 @@ body.accueil-globe #lancement { display: none; }
   box-shadow: 0 6px 18px -10px rgba(0,0,0,.5); }
 .lt .glbf-vues button { border: 0; background: none; padding: 6px 12px; border-radius: 999px; font: 700 12.5px/1 inherit; color: #3E5A5E; cursor: pointer; }
 .lt .glbf-vues button[aria-pressed="true"] { background: #0B2F33; color: #fff; }
+/* Légende des points (22/12/2026) : vert = avec SIRET, violet = sans SIRET (CESU, TESE) */
+.lt .glbf-legende { position: absolute; z-index: 3; bottom: 52px; left: 10px; display: flex; flex-direction: column; gap: 4px; padding: 7px 11px; border-radius: 12px;
+  background: rgba(255,255,255,.94); box-shadow: 0 6px 18px -10px rgba(0,0,0,.45); font: 600 11.5px/1.25 var(--lt-police, inherit); color: #2B4A4E;
+  opacity: 0; transform: translateY(6px); transition: opacity .5s ease .25s, transform .5s cubic-bezier(.2,.8,.2,1) .25s; pointer-events: none; }
+.lt .glb-france.posee .glbf-legende { opacity: 1; transform: none; }
+.lt .glbf-legende span { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.lt .glbf-legende i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); border: 2px solid #fff; box-shadow: 0 0 0 3px color-mix(in srgb, var(--h) 45%, transparent); flex: none; }
+.lt .glbf-legende b { margin-left: auto; padding-left: 8px; color: #0B2F33; font-variant-numeric: tabular-nums; }
 @media (hover: none) { .lt .glbf-gl .maplibregl-ctrl-top-right { display: none; } .lt .glbf-tete { max-width: calc(100% - 100px); left: auto; right: 10px; translate: none; white-space: normal; text-align: center; }
   .lt .glbf-tete b { white-space: normal; line-height: 1.2; } }
 .lt .glbf-ville circle { fill: #0B2F33; opacity: .5; }
