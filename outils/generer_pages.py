@@ -8,7 +8,7 @@
 #   - les traductions des textes locaux des villes dans assets/js/traductions.js (bloc <villes-textes>).
 import io, json, os, re, html
 
-VERSION = "2026121910"
+VERSION = "2026121911"
 DATE_PLAN = "2026-11-06"        # date des pages dans sitemap.xml
 SITE = "https://cleaneroo.fr"
 
@@ -30,7 +30,7 @@ def slug(t):
     t = unicodedata.normalize("NFD", t).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]+", "-", t).strip("-")
 def texte_general(n):
-    return [f"Cleaneroo intervient à {n} et alentours avec des Cleaneurs vérifiés : ménage du logement, location saisonnière, bureaux et commerces. Le prix s'affiche tout de suite, vous suivez l'intervention en direct et vous recevez un compte rendu photo.",
+    return [f"Cleaneroo intervient à {n} et alentours avec des Cleaners vérifiés : ménage du logement, location saisonnière, bureaux et commerces. Le prix s'affiche tout de suite, vous suivez l'intervention en direct et vous recevez un compte rendu photo.",
             f"Cleaneroo works in {n} and the surrounding area with verified Cleaners: home cleaning, holiday rentals, offices and shops. The price is shown straight away, you follow the job live and receive a photo report.",
             f"Cleaneroo interviene a {n} e dintorni con Cleaner verificati: pulizia della casa, affitti brevi, uffici e negozi. Il prezzo appare subito, segui l'intervento in diretta e ricevi un report fotografico.",
             f"Cleaneroo trabaja en {n} y alrededores con Cleaners verificados: limpieza del hogar, alquiler vacacional, oficinas y comercios. El precio aparece al instante, sigues el servicio en directo y recibes un informe con fotos."]
@@ -63,8 +63,8 @@ A_VERIFIER = "à vérifier"
 CRITERES = [
     ["Prestations proposées", None],  # liste des prestations remplie par le catalogue (page.js)
     ["Public", "Particuliers, professionnels et conciergeries"],
-    ["Paiement", "Paiement sécurisé à la réservation, versé au Cleaneur après votre validation"],
-    ["Crédit d'impôt", "Selon éligibilité : possible pour les prestations à domicile réalisées par un Cleaneur déclaré « services à la personne »"],
+    ["Paiement", "Paiement sécurisé à la réservation, versé au Cleaner après votre validation"],
+    ["Crédit d'impôt", "Selon éligibilité : possible pour les prestations à domicile réalisées par un Cleaner déclaré « services à la personne »"],
     ["Preuves photo avant / après", "Oui, dans le compte rendu de chaque intervention"],
     ["Suivi en direct", "Oui : en route, arrivée confirmée par géolocalisation"],
     ["Vérification des intervenants", "Identité, SIRET, attestation URSSAF et assurance RC Pro, puis une première mission accompagnée"],
@@ -140,7 +140,7 @@ def gabarit(chemin, titre, description, corps, attrs="", indexer=True, og_type="
         <a href="/#/carte">Près de chez vous</a>
         <a href="/#/comment-ca-marche">Comment ça marche</a>
         <a href="/#/qui-sommes-nous">Qui sommes-nous ?</a>
-        <a href="/#/devenir-cleaneur">Devenir Cleaneur</a>
+        <a href="/#/devenir-cleaneur">Devenir Cleaner</a>
         <a href="/#/creer-micro-entreprise">Créer sa micro-entreprise</a>
         <a href="/#/sans-siret">Travailler sans SIRET</a>
         <a href="/#/outre-mer">Cleaneroo en outre-mer</a>
@@ -174,7 +174,7 @@ def gabarit(chemin, titre, description, corps, attrs="", indexer=True, og_type="
         <a href="/#/comment-ca-marche">Comment ça marche</a>
         <a href="/#/qui-sommes-nous">Qui sommes-nous ?</a>
         <a href="/#/carte">Cleaneroo près de chez vous</a>
-        <a href="/#/devenir-cleaneur">Devenir Cleaneur</a>
+        <a href="/#/devenir-cleaneur">Devenir Cleaner</a>
         <a href="/#/creer-micro-entreprise">Créer sa micro-entreprise</a>
         <a href="/#/sans-siret">Travailler sans SIRET</a>
         <a href="/#/outre-mer">Cleaneroo en outre-mer</a>
@@ -206,7 +206,7 @@ for v in VILLES:
     <div class="conteneur">
       <span class="surtitre-heros"><i></i>{e(v["departement"]) + " · " if v["departement"] else ""}{n} et alentours</span>
       <h1>Ménage et location saisonnière à {n}</h1>
-      <p class="sous">Réservez un Cleaneur vérifié en 2 minutes : le prix s'affiche tout de suite. Paiement sécurisé à la réservation, versé au Cleaneur après votre validation.</p>
+      <p class="sous">Réservez un Cleaner vérifié en 2 minutes : le prix s'affiche tout de suite. Paiement sécurisé à la réservation, versé au Cleaner après votre validation.</p>
       {boutons(v)}
     </div>
   </section>
@@ -230,9 +230,9 @@ for v in VILLES:
     <div class="centre" style="margin-top:26px">{boutons(v)}</div>
   </div></section>"""
     chemin = f"/menage/{v['slug']}/"
-    titre = f"Ménage à {v['nom']} · Cleaneur vérifié · Cleaneroo"
+    titre = f"Ménage à {v['nom']} · Cleaner vérifié · Cleaneroo"
     desc = (f"Ménage à domicile et location saisonnière à {v['nom']}{' (' + v['departement'] + ')' if v['departement'] else ''} et alentours : prix affiché tout de suite, "
-            f"Cleaneurs vérifiés, compte rendu photo, paiement sécurisé à la réservation.")
+            f"Cleaners vérifiés, compte rendu photo, paiement sécurisé à la réservation.")
     ecrire(chemin.strip("/") + "/index.html", gabarit(chemin, titre, desc, corps, f' data-ville="{v["slug"]}"'))
     plan.append(chemin)
 
@@ -253,15 +253,15 @@ corps = """  <section class="fond-cleaneroo heros-page">
 ecrire("calculateur/index.html", gabarit("/calculateur/", "Combien coûte votre ménage ? Calculateur de prix · Cleaneroo",
     "Calculez le prix de votre ménage, de votre location saisonnière, de vos vitres ou de votre canapé : prix immédiat, crédit d'impôt selon éligibilité, paiement sécurisé à la réservation.", corps))
 
-# ------------------------------------------------------------------ Page Cleaneur /cleaneur/ (recrutement, 26/11/2026)
-# Le lien partagé sur WhatsApp ou par SMS doit montrer l'aperçu des Cleaneurs, pas celui des clients. La page est une copie de index.html
+# ------------------------------------------------------------------ Page Cleaner /cleaneur/ (recrutement, 26/11/2026)
+# Le lien partagé sur WhatsApp ou par SMS doit montrer l'aperçu des Cleaners, pas celui des clients. La page est une copie de index.html
 # avec ses propres balises (title, description, og:*) ; à l'ouverture, elle devient « /#/devenir-cleaneur » : même module, aucun texte en double.
 # Les chiffres de l'aperçu viennent de regles.js et du moteur de prix (node outils/chiffres_cleaneur.mjs), jamais écrits à la main.
 import subprocess as _sp
 try:
     ch = json.loads(_sp.run(["node", "outils/chiffres_cleaneur.mjs"], check=True, capture_output=True, text=True).stdout)
 except Exception as x:
-    raise SystemExit(f"Chiffres de la page Cleaneur non calculés : {x}")
+    raise SystemExit(f"Chiffres de la page Cleaner non calculés : {x}")
 titre_c = "Cleaneroo recrute · Des missions de ménage près de chez vous"   # 14/12/2026 (Vincent) : plus de « jusqu'à … de l'heure » dans l'aperçu du lien
 # 14/12/2026 (Vincent) : aucune mention d'abonnement ni d'offre Pro dans l'aperçu des liens de prospection.
 desc_c = ("Des missions de ménage près de chez vous, en auto-entrepreneur ou avec votre société. Libre d'accepter, "

@@ -16,10 +16,10 @@ export const VILLES = /* <villes> */ [
     "nom": "Saint-Raphaël", "slug": "saint-raphael", "codePostal": "83700", "departement": "Var",
     "voisines": ["Fréjus", "Agay", "Boulouris", "Puget-sur-Argens"],
     "texte": [
-      "Du centre-ville au bord de mer jusqu'aux calanques d'Agay et de Boulouris, Saint-Raphaël compte de nombreuses résidences secondaires et villas fermées une partie de l'année. Avant votre arrivée ou après le départ de vos locataires, un Cleaneur vérifié remet le logement en état et vous envoie les photos.",
-      "From the town centre by the sea to the coves of Agay and Boulouris, Saint-Raphaël has many second homes and villas closed part of the year. Before you arrive or after your tenants leave, a verified Cleaneur gets the home ready and sends you the photos.",
-      "Dal centro sul mare fino alle calanche di Agay e Boulouris, Saint-Raphaël conta molte seconde case e ville chiuse per parte dell'anno. Prima del tuo arrivo o dopo la partenza degli inquilini, un Cleaneur verificato rimette in ordine l'alloggio e ti invia le foto.",
-      "Del centro junto al mar hasta las calas de Agay y Boulouris, Saint-Raphaël cuenta con muchas segundas residencias y villas cerradas parte del año. Antes de tu llegada o tras la salida de tus inquilinos, un Cleaneur verificado deja la vivienda lista y te envía las fotos."
+      "Du centre-ville au bord de mer jusqu'aux calanques d'Agay et de Boulouris, Saint-Raphaël compte de nombreuses résidences secondaires et villas fermées une partie de l'année. Avant votre arrivée ou après le départ de vos locataires, un Cleaner vérifié remet le logement en état et vous envoie les photos.",
+      "From the town centre by the sea to the coves of Agay and Boulouris, Saint-Raphaël has many second homes and villas closed part of the year. Before you arrive or after your tenants leave, a verified Cleaner gets the home ready and sends you the photos.",
+      "Dal centro sul mare fino alle calanche di Agay e Boulouris, Saint-Raphaël conta molte seconde case e ville chiuse per parte dell'anno. Prima del tuo arrivo o dopo la partenza degli inquilini, un Cleaner verificato rimette in ordine l'alloggio e ti invia le foto.",
+      "Del centro junto al mar hasta las calas de Agay y Boulouris, Saint-Raphaël cuenta con muchas segundas residencias y villas cerradas parte del año. Antes de tu llegada o tras la salida de tus inquilinos, un Cleaner verificado deja la vivienda lista y te envía las fotos."
     ]
   },
   {
@@ -36,10 +36,10 @@ export const VILLES = /* <villes> */ [
     "nom": "Cannes", "slug": "cannes", "codePostal": "06400", "departement": "Alpes-Maritimes",
     "voisines": ["Le Cannet", "Mandelieu-la-Napoule", "Mougins", "Vallauris"],
     "texte": [
-      "À Cannes, les congrès et les festivals remplissent les appartements loués à la nuit plusieurs fois par an, en plus de la saison d'été. Quand les arrivées s'enchaînent, la réservation directe permet de confier le ménage au premier Cleaneur disponible au prix affiché, et le suivi en direct vous dit quand le logement est prêt.",
-      "In Cannes, conferences and festivals fill flats rented by the night several times a year, on top of the summer season. When arrivals follow one another, direct booking hands the cleaning to the first available Cleaneur at the price shown, and live tracking tells you when the home is ready.",
-      "A Cannes, congressi e festival riempiono più volte l'anno gli appartamenti affittati a notte, oltre alla stagione estiva. Quando gli arrivi si susseguono, la prenotazione diretta affida la pulizia al primo Cleaneur disponibile al prezzo indicato, e il monitoraggio in diretta ti dice quando l'alloggio è pronto.",
-      "En Cannes, los congresos y festivales llenan varias veces al año los apartamentos alquilados por noches, además de la temporada de verano. Cuando las llegadas se encadenan, la reserva directa confía la limpieza al primer Cleaneur disponible al precio indicado, y el seguimiento en directo te avisa cuando la vivienda está lista."
+      "À Cannes, les congrès et les festivals remplissent les appartements loués à la nuit plusieurs fois par an, en plus de la saison d'été. Quand les arrivées s'enchaînent, la réservation directe permet de confier le ménage au premier Cleaner disponible au prix affiché, et le suivi en direct vous dit quand le logement est prêt.",
+      "In Cannes, conferences and festivals fill flats rented by the night several times a year, on top of the summer season. When arrivals follow one another, direct booking hands the cleaning to the first available Cleaner at the price shown, and live tracking tells you when the home is ready.",
+      "A Cannes, congressi e festival riempiono più volte l'anno gli appartamenti affittati a notte, oltre alla stagione estiva. Quando gli arrivi si susseguono, la prenotazione diretta affida la pulizia al primo Cleaner disponibile al prezzo indicato, e il monitoraggio in diretta ti dice quando l'alloggio è pronto.",
+      "En Cannes, los congresos y festivales llenan varias veces al año los apartamentos alquilados por noches, además de la temporada de verano. Cuando las llegadas se encadenan, la reserva directa confía la limpieza al primer Cleaner disponible al precio indicado, y el seguimiento en directo te avisa cuando la vivienda está lista."
     ]
   },
   {
@@ -56,20 +56,20 @@ export const VILLES = /* <villes> */ [
     "nom": "Nice", "slug": "nice", "codePostal": "06000", "departement": "Alpes-Maritimes",
     "voisines": ["Saint-Laurent-du-Var", "Villefranche-sur-Mer", "Cagnes-sur-Mer", "Saint-André-de-la-Roche"],
     "texte": [
-      "À Nice, beaucoup d'appartements anciens sans ascenseur côtoient les locations meublées du Vieux-Nice et de la Promenade, louées toute l'année. Pour un ménage régulier comme pour un grand nettoyage après un départ, vous décrivez le logement, le prix s'affiche, vous réglez en réservant par paiement sécurisé, et le Cleaneur n'est payé qu'après votre validation du compte rendu.",
-      "In Nice, many older flats without a lift sit alongside furnished rentals in the Old Town and on the Promenade, let all year round. For regular cleaning or a full clean after someone moves out, you describe the home, the price appears, you pay securely when you book, and the Cleaneur is only paid once you have approved the report.",
-      "A Nizza, molti appartamenti d'epoca senza ascensore convivono con gli affitti arredati della città vecchia e della Promenade, affittati tutto l'anno. Per una pulizia regolare o una pulizia a fondo dopo una partenza, descrivi l'alloggio, il prezzo appare, paghi in modo sicuro alla prenotazione e il Cleaneur viene pagato solo dopo che hai convalidato il resoconto.",
-      "En Niza, muchos pisos antiguos sin ascensor conviven con los alquileres amueblados del casco antiguo y de la Promenade, alquilados todo el año. Para una limpieza regular o una limpieza a fondo tras una salida, describes la vivienda, aparece el precio, pagas de forma segura al reservar y el Cleaneur solo cobra después de que hayas validado el informe."
+      "À Nice, beaucoup d'appartements anciens sans ascenseur côtoient les locations meublées du Vieux-Nice et de la Promenade, louées toute l'année. Pour un ménage régulier comme pour un grand nettoyage après un départ, vous décrivez le logement, le prix s'affiche, vous réglez en réservant par paiement sécurisé, et le Cleaner n'est payé qu'après votre validation du compte rendu.",
+      "In Nice, many older flats without a lift sit alongside furnished rentals in the Old Town and on the Promenade, let all year round. For regular cleaning or a full clean after someone moves out, you describe the home, the price appears, you pay securely when you book, and the Cleaner is only paid once you have approved the report.",
+      "A Nizza, molti appartamenti d'epoca senza ascensore convivono con gli affitti arredati della città vecchia e della Promenade, affittati tutto l'anno. Per una pulizia regolare o una pulizia a fondo dopo una partenza, descrivi l'alloggio, il prezzo appare, paghi in modo sicuro alla prenotazione e il Cleaner viene pagato solo dopo che hai convalidato il resoconto.",
+      "En Niza, muchos pisos antiguos sin ascensor conviven con los alquileres amueblados del casco antiguo y de la Promenade, alquilados todo el año. Para una limpieza regular o una limpieza a fondo tras una salida, describes la vivienda, aparece el precio, pagas de forma segura al reservar y el Cleaner solo cobra después de que hayas validado el informe."
     ]
   },
   {
     "nom": "Draguignan", "slug": "draguignan", "codePostal": "83300", "departement": "Var",
     "voisines": ["Trans-en-Provence", "Les Arcs", "Flayosc", "Lorgues"],
     "texte": [
-      "Dans la Dracénie, les maisons individuelles avec jardin sont nombreuses, tout comme les gîtes et mas loués aux vacanciers de l'arrière-pays. Cleaneroo propose le ménage de la maison, le nettoyage des extérieurs et le nettoyage avant ou après un déménagement, réalisés par des Cleaneurs vérifiés du secteur.",
-      "Around Draguignan, there are many detached houses with gardens, as well as gîtes and farmhouses rented to holidaymakers in the hinterland. Cleaneroo offers house cleaning, outdoor cleaning and a full clean before or after a move, carried out by verified local Cleaneurs.",
-      "Nella zona di Draguignan sono numerose le case indipendenti con giardino, così come gli agriturismi e i casali affittati ai villeggianti dell'entroterra. Cleaneroo offre la pulizia della casa, degli spazi esterni e la pulizia prima o dopo un trasloco, eseguiti da Cleaneur verificati della zona.",
-      "En la zona de Draguignan abundan las casas con jardín, así como las casas rurales y masías alquiladas a los veraneantes del interior. Cleaneroo ofrece la limpieza de la casa, de los exteriores y la limpieza antes o después de una mudanza, realizadas por Cleaneurs verificados de la zona."
+      "Dans la Dracénie, les maisons individuelles avec jardin sont nombreuses, tout comme les gîtes et mas loués aux vacanciers de l'arrière-pays. Cleaneroo propose le ménage de la maison, le nettoyage des extérieurs et le nettoyage avant ou après un déménagement, réalisés par des Cleaners vérifiés du secteur.",
+      "Around Draguignan, there are many detached houses with gardens, as well as gîtes and farmhouses rented to holidaymakers in the hinterland. Cleaneroo offers house cleaning, outdoor cleaning and a full clean before or after a move, carried out by verified local Cleaners.",
+      "Nella zona di Draguignan sono numerose le case indipendenti con giardino, così come gli agriturismi e i casali affittati ai villeggianti dell'entroterra. Cleaneroo offre la pulizia della casa, degli spazi esterni e la pulizia prima o dopo un trasloco, eseguiti da Cleaner verificati della zona.",
+      "En la zona de Draguignan abundan las casas con jardín, así como las casas rurales y masías alquiladas a los veraneantes del interior. Cleaneroo ofrece la limpieza de la casa, de los exteriores y la limpieza antes o después de una mudanza, realizadas por Cleaners verificados de la zona."
     ]
   },
   {
