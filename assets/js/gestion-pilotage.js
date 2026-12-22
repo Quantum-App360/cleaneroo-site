@@ -45,7 +45,7 @@ export function actionDossier(d, m) {
 /** Toutes les données du pilotage, en une fois. Chaque morceau qui échoue vaut null (affiché « – »), jamais un faux zéro. */
 export async function chargerPilotage() {
   const ok = p => p.then(r => (r && "error" in r ? (r.error ? null : r.data) : r), () => null);
-  const [tableau, demandes, dossiers, docs, inscriptions, litiges, ouvertes, manques, aFaire, objectifs] = await Promise.all([
+  const [tableau, demandes, dossiers, docs, inscriptions, litiges, ouvertes, manques, aFaire, objectifs, cesu] = await Promise.all([
     ok(supabase.rpc("tableau_prelancement")),
     ok(supabase.from("demandes").select("id, statut, creneau, client_id, cleaneur_id, cree_le").order("cree_le", { ascending: false }).limit(2000)),
     dossiersCleaneurs().catch(() => null),
@@ -56,12 +56,14 @@ export async function chargerPilotage() {
     ok(supabase.rpc("manques_ouverture")),
     ok(supabase.rpc("a_faire_admin")),   // 09/12/2026 : CESU à valider, support, Cleaneroo AI, Cleaners sans secteur (base-admin-chiffres-justes.sql)
     ok(supabase.rpc("objectifs_lancement")),   // 22/12/2026 : carte « Objectifs de lancement » (outils/base-objectifs-lancement.sql)
+    ok(supabase.rpc("cesu_gestion")),   // 22/12/2026 : salariés CESU dont une pièce attend l'équipe (a_faire_admin ne voit que EN_VERIFICATION)
   ]);
   // Comptes de test (09/12/2026) : retirés de tout ce que le site compte lui-même (dossiers, pièces, demandes).
   const test = new Set([...(aFaire?.comptes_test || []), ...(tableau?.comptes_test || [])]);
   const horsTest = l => Array.isArray(l) && test.size ? l.filter(x => !test.has(x.id) && !test.has(x.cleaneur_id) && !test.has(x.client_id)) : l;
   return { tableau, demandes: horsTest(demandes), dossiers: horsTest(dossiers), docs: horsTest(docs) || [], inscriptions, litiges, ouvertes: ouvertes === true,
-    manques: Array.isArray(manques) ? manques : null, aFaire, comptesTest: test, objectifs: Array.isArray(objectifs) ? objectifs : null };
+    manques: Array.isArray(manques) ? manques : null, aFaire, comptesTest: test, objectifs: Array.isArray(objectifs) ? objectifs : null,
+    cesuProfils: Array.isArray(cesu?.profils) ? cesu.profils.filter(x => !test.has(x.id)) : null };
 }
 
 /* Objectifs de lancement (22/12/2026, Vincent) : cibles, échéances, zones et libellés sont rangés EN BASE (table objectifs_lancement,
@@ -106,8 +108,12 @@ export function chiffres(p) {
     secteursARecruter: secteurs.filter(s => s.attente > 0 && !(s.valides > 0)),
     rappels: p.inscriptions ? p.inscriptions.filter(i => i.type === "rappel").length : null,
     salariesCesu: p.tableau ? tot.salarie_cesu || 0 : null,
-    cesuAValider: nb(af.cesu_a_valider), iaAReprendre: nb(af.ia_a_reprendre),
+    // 22/12/2026 : même règle que l'écran Emploi sans SIRET (gestion-cesu.js, attendEquipe) : dossier envoyé OU pièce envoyée à vérifier.
+    cesuAValider: p.cesuProfils ? p.cesuProfils.filter(x => x.statut === "EN_VERIFICATION" || x.identite?.statut === "A_VERIFIER" || x.autorisation?.statut === "A_VERIFIER").length : nb(af.cesu_a_valider),
+    iaAReprendre: nb(af.ia_a_reprendre),
     supportAValider: nb(af.support_a_valider), supportEcheance: af.support_a_valider?.echeance || null, supportRetard: af.support_a_valider?.en_retard || 0,
+    // 22/12/2026 : la phrase « chacun a reçu un message de bienvenue » n'est dite que si c'est vrai.
+    sansBienvenue: dos ? dos.filter(d => (d.dossier || "BROUILLON") === "BROUILLON" && !d.bienvenue_le).length : 0,
     sansSecteur: nb(af.valides_sans_secteur), sansSecteurNoms: af.valides_sans_secteur?.noms || [],
   };
 }
@@ -125,14 +131,14 @@ export function actionsPrioritaires(p, c = chiffres(p)) {
   ajout(c.supportAValider, c.supportRetard ? "urgent" : "important", `${c.supportAValider} demande${c.supportAValider > 1 ? "s" : ""} de support à valider`,
     c.supportRetard ? `${c.supportRetard} en retard : l'échéance de réponse est dépassée` : `Réponse à donner avant le ${echeance}`, "support");
   ajout(c.aVerifierDossiers, "urgent", `${c.aVerifierDossiers} dossier${c.aVerifierDossiers > 1 ? "s" : ""} Cleaner à vérifier`, "Pièces envoyées : vérifier une à une, puis décider", "verifier");   // ouvre la vérification pas à pas (07/12/2026)
-  ajout(c.cesuAValider, "important", `${c.cesuAValider} salarié${c.cesuAValider > 1 ? "s" : ""} CESU à valider`, "Dossier complet : accepter la pièce d'identité, puis valider", "cesu");
+  ajout(c.cesuAValider, "important", `${c.cesuAValider} salarié${c.cesuAValider > 1 ? "s" : ""} CESU à vérifier`, "Pièce ou dossier envoyé : à accepter ou refuser", "cesu");
   ajout(c.iaAReprendre, "important", `${c.iaAReprendre} analyse${c.iaAReprendre > 1 ? "s" : ""} Cleaneroo AI à reprendre`, "Envoyées en validation humaine : répondre au client, puis marquer traité", "ia");
   ajout(c.sansSecteur, "important", `${c.sansSecteur} Cleaner${c.sansSecteur > 1 ? "s" : ""} validé${c.sansSecteur > 1 ? "s" : ""} sans secteur`,
     `${c.sansSecteurNoms.slice(0, 3).join(", ")} : ville d'intervention à renseigner, sinon aucune ville ne peut ouvrir grâce à ${c.sansSecteur > 1 ? "eux" : "lui"}`, "dossiers", "VALIDE");
   ajout(c.demandesAValider, "important", `${c.demandesAValider} prestation${c.demandesAValider > 1 ? "s" : ""} à valider par le client`, "Relancer le client si besoin", "demandes", "A_VALIDER", "Voir");
   ajout(c.aCorriger, "important", `${c.aCorriger} dossier${c.aCorriger > 1 ? "s" : ""} à corriger`, "Pièces refusées, le Cleaner doit les renvoyer", "dossiers", "REFUSE");
   // 09/12/2026 (message de bienvenue) : simple information jusqu'au mois qui précède le démarrage, plus une action « Relancer ».
-  ajout(c.aCompleter, "info", `${c.aCompleter} dossier${c.aCompleter > 1 ? "s" : ""} Cleaner à compléter`, "Chacun a reçu un message de bienvenue avec ce qui lui manque : pas de relance avant le mois qui précède le démarrage", "dossiers", "BROUILLON", "Voir");
+  ajout(c.aCompleter, "info", `${c.aCompleter} dossier${c.aCompleter > 1 ? "s" : ""} Cleaner à compléter`, (c.sansBienvenue ? `${c.aCompleter - c.sansBienvenue} ont reçu le message de bienvenue avec ce qui leur manque ; ${c.sansBienvenue} pas encore (le message part après la confirmation de leur e-mail)` : "Chacun a reçu un message de bienvenue avec ce qui lui manque") + " : pas de relance avant le mois qui précède le démarrage", "dossiers", "BROUILLON", "Voir");
   if (c.secteursARecruter.length) ajout(c.secteursARecruter.length, "important",
     `${c.secteursARecruter.length} secteur${c.secteursARecruter.length > 1 ? "s" : ""} sans Cleaner validé`,
     `${c.secteursARecruter.slice(0, 3).map(s => s.ville).filter(Boolean).join(", ")} : des clients attendent`, "prelancement");

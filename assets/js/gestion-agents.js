@@ -37,7 +37,7 @@ function propositions(p, c, comptes, villes, an = null) {
   // Compta : validation client
   const aValider = dem.filter(d => d.statut === "A_VALIDER" && jours(d.cree_le) > 2);
   if (aValider.length) ajout("compta", "important", "a-valider", `${pl(aValider.length, "prestation")} à valider par le client`, "Le ménage est fini : sans validation du client, le Cleaner n'est pas encore payé. Une relance après 48 h est prévue par la règle.", "demandes", "A_VALIDER", "Relancer");
-  if (c.cesuAValider) ajout("compta", "important", "cesu", `${pl(c.cesuAValider, "salarié")} CESU à valider`, "Le dossier est complet : accepter la pièce d'identité puis valider rend le profil visible des particuliers.", "cesu", null, "Vérifier");
+  if (c.cesuAValider) ajout("compta", "important", "cesu", `${pl(c.cesuAValider, "salarié")} CESU à vérifier`, "Une pièce ou un dossier envoyé attend votre décision. Une fois le dossier validé, le profil devient visible des particuliers.", "cesu", null, "Vérifier");
   // Recrutement
   if (c.aVerifierDossiers) ajout("recrutement", "urgent", "dossiers", `${pl(c.aVerifierDossiers, "dossier")} Cleaner à vérifier`, "Les pièces sont arrivées. Chaque dossier validé, c'est un Cleaner de plus pour servir les demandes.", "verifier", null, "Vérifier");
   if (c.sansSecteur) ajout("recrutement", "important", "secteur", `${pl(c.sansSecteur, "Cleaner validé", "Cleaners validés")} sans ville d'intervention`, `${c.sansSecteurNoms.slice(0, 3).join(", ")} : sans ville renseignée, aucune ville ne peut ouvrir grâce à ${c.sansSecteur > 1 ? "eux" : "lui"}.`, "dossiers", "VALIDE");

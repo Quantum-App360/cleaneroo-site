@@ -74,6 +74,10 @@ export async function ecranAccueil(vue, { aller, actif = () => true, ouvrirAlert
     supabase.rpc("interrupteurs_ouverture").then(r => r.data).catch(() => null)]);
   if (!actif()) return null;
   const c = chiffres(p), actions = actionsPrioritaires(p, c);
+  if (inter && c.cesuAValider !== null) inter.cesu_a_verifier = c.cesuAValider;   // 22/12/2026 : pièces CESU envoyées comprises
+  // 22/12/2026 : mêmes totaux que la liste « Dossiers Cleaners » (indépendants + salariés CESU, comptes de test exclus).
+  const cesuCl = p.cesuProfils ? p.cesuProfils.length : 0, cesuVal = p.cesuProfils ? p.cesuProfils.filter(x => x.statut === "VALIDE").length : 0;
+  const tousCl = c.cleaners === null ? null : c.cleaners + cesuCl, tousVal = c.valides === null ? null : c.valides + cesuVal;
   const nonLues = alertes.filter(n => !n.lu);
   const v = x => x ?? "–";
   const date = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, x => x.toUpperCase());
@@ -99,8 +103,8 @@ export async function ecranAccueil(vue, { aller, actif = () => true, ouvrirAlert
         ${chercher ? `<button type="button" class="bo-verre bo-accueil-recherche" data-chercher>${icone("recherche")}<span>Rechercher un Cleaner, un client ou une demande</span><kbd>/</kbd></button>` : ""}
         <div class="bo-chiffres">
           ${chiffre(c.clients, `client${c.clients > 1 ? "s" : ""} inscrit${c.clients > 1 ? "s" : ""}`, "comptes", "client")}
-          ${chiffre(c.cleaners, `Cleaner${c.cleaners > 1 ? "s" : ""} inscrit${c.cleaners > 1 ? "s" : ""}`, "dossiers", "TOUS")}
-          ${chiffre(c.valides, `Cleaner${c.valides > 1 ? "s" : ""} validé${c.valides > 1 ? "s" : ""}`, "dossiers", "VALIDE", "vert")}
+          ${chiffre(tousCl, `Cleaner${tousCl > 1 ? "s" : ""} inscrit${tousCl > 1 ? "s" : ""}${cesuCl ? ` (dont ${cesuCl} CESU)` : ""}`, "dossiers", "TOUS")}
+          ${chiffre(tousVal, `Cleaner${tousVal > 1 ? "s" : ""} validé${tousVal > 1 ? "s" : ""}${cesuVal ? ` (dont ${cesuVal} CESU)` : ""}`, "dossiers", "VALIDE", "vert")}
           ${chiffre(c.secteursPrets, `secteur${c.secteursPrets > 1 ? "s" : ""} prêt${c.secteursPrets > 1 ? "s" : ""} à ouvrir`, "prelancement", "", c.secteursPrets ? "vert" : "corail")}
         </div>
         <details class="bo-verre bo-lancement"${manques.length ? "" : ""}>

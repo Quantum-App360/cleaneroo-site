@@ -16,6 +16,7 @@ import { ecranAccueil, alertesAdmin, rubriqueAlerte } from "./gestion-accueil.js
 import { chargerPilotage, chiffres, GROUPES_DEMANDES, groupeDemande, manquesDossier, actionDossier, estRemplacee } from "./gestion-pilotage.js";
 import { blocAvisIA } from "./gestion-verification.js";
 import { poserBandeau } from "./gestion-bandeau.js";   // bandeau agent en tête des rubriques (09/12/2026)
+import { attendEquipe } from "./gestion-cesu.js";   // 22/12/2026 : une pièce CESU envoyée attend l'équipe
 import { annoncer, confirmer, demanderMotif, confirmerEnTapant } from "./gestion-dialogue.js";
 import { ecranMessenger, filConversation, brancherSaisie, envoyerSupport, ouvrirAuRetour } from "./gestion-messenger.js";
 import { ouvrirRecherche, brancherRaccourciRecherche, sourcesRecherche, chercher, oublierRecherche } from "./gestion-recherche.js";
@@ -320,7 +321,7 @@ async function salariesCesu() {
   const fiches = await Promise.all(profils.map(p => supabase.rpc("cesu_fiche_salarie", { p_id: p.id }).then(r => r.data, () => null)));
   return profils.map((p, i) => { const f = fiches[i] || {};
     return { id: p.id, cesu: true, prenom: p.prenom || "", nom: p.nom || "", email: f.email || "", telephone: f.telephone || "", ville: p.ville || "", code_postal: p.code_postal || "",
-      zone_km: f.rayon_km, siret: "", dossier: ETAT_CESU_DOSSIER[p.statut] || "BROUILLON", cree_le: p.cree_le, dossier_soumis_le: null, manques: f.manques || [] }; });
+      zone_km: f.rayon_km, siret: "", dossier: attendEquipe(p) && p.statut !== "VALIDE" ? "A_VERIFIER" : ETAT_CESU_DOSSIER[p.statut] || "BROUILLON",   // 22/12/2026 : pièce envoyée = à vérifier cree_le: p.cree_le, dossier_soumis_le: null, manques: f.manques || [] }; });
 }
 const ORDRE_DOSSIER = { A_VERIFIER: 0, REFUSE: 1, BROUILLON: 2, VALIDE: 3 };
 /** Relance préremplie (l'administrateur la relit et l'envoie lui-même). */

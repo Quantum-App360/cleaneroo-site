@@ -17,9 +17,9 @@ const AGENTS = {
   } },
   dossiers: { nom: "Recrutement", couleur: "#F2C27B", calcul: c => {
     if (!ok(c.cleaners, c.valides, c.aVerifierDossiers, c.aCompleter)) return null;
-    return { taux: pct(c.valides, c.cleaners), tauxLabel: "dossiers validés",
+    return { taux: pct(c.valides, c.cleaners), tauxLabel: "indépendants validés",
       phrase: c.aVerifierDossiers ? `${pluriel(c.aVerifierDossiers, "dossier")} à vérifier : les pièces sont arrivées.` : "Aucun dossier n'attend de vérification.",
-      kpi: [[c.valides, "Cleaners validés"], [c.aCompleter, "dossiers à compléter"], [c.aCorriger ?? 0, "à corriger"]] };
+      kpi: [[c.valides, "indépendants validés"], [c.aCompleter, "dossiers indépendants à compléter"], [c.aCorriger ?? 0, "à corriger"]] };   // 22/12/2026 : les salariés CESU ont leur rubrique
   } },
   carte: { nom: "Couverture", couleur: "#7FB4F0", calcul: c => {
     if (!ok(c.secteursPrets, c.secteursARecruter)) return null;
