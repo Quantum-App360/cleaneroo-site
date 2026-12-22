@@ -15,7 +15,7 @@ Mise à jour : 12 décembre 2026, 21 h. Rapport complet : document du projet cla
   Seuil « encore N pré-inscrits et Cleaneroo ouvre ici » : `REGLES.SEUIL_OUVERTURE_LIEU` (null tant que Michael ne l'a pas fixé).
 - Zones libres et saisons : `REGLES.ZONES_LIBRES`, `REGLES.SAISONS`, `pctLieu`, `saisonDe`, `libelleLieu` (regles.js), réglées dans
   back-office › Réglages › Tarifs (publication dans la table tarifs). Vides par défaut : aucun prix ne change sans réglage.
-- Fonction de paiement épinglée sur 8cd01b4 : **à redéployer** (`supabase functions deploy paiement`) avant tout usage des zones et saisons.
+- Fonction de paiement redéployée le 22/12/2026 (version 16, commit 7060baf). À refaire après chaque changement des règles de prix.
 
 ## Reste à faire (voir le rapport)
 - Application Android : pas d'accès au dépôt Quantum-App360/Cleanova depuis ce compte, et pas d'outils Android ici. iOS : Mac de Vincent.

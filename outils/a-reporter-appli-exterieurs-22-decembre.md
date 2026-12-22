@@ -13,7 +13,7 @@ Le site fait référence : reprendre les valeurs exactes de `catalogue.js`, `reg
 
 ## Serveur
 - `outils/base-toitures-2212.sql` : appliqué.
-- Fonction `paiement` : à redéployer sur le nouveau commit avant l'ouverture des réservations (sinon le serveur calcule les anciens prix).
+- Fonction `paiement` : redéployée le 22/12/2026 (version 16) sur le commit 7060baf : mêmes prix que le site.
 
 ## Suite du 22 décembre au soir (23 h 45)
 - `ACCES_TOIT_OUVERT = true` : types `toiture` et `panneaux_toit` affichés, sur devis ; règle en base appliquée (`outils/base-toitures-2212.sql`).
