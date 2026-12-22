@@ -1,4 +1,4 @@
--- « Comment avez-vous connu Cleaneroo ? » à l'inscription des Cleaners (22 décembre 2026, demande de Vincent).
+-- « Comment avez-vous connu Cleaneroo ? » à l'inscription des Cleaners et des salariés CESU (22 décembre 2026, demande de Vincent).
 -- Le site envoie connu_par (une des valeurs ci-dessous) et connu_par_precision (si « autre ») avec l'inscription ;
 -- ce déclencheur les recopie dans le profil. Même liste sur le site : REGLES.CONNU_PAR (assets/js/regles.js).
 -- Lisible seulement par les administrateurs (fiche du Cleaner et compteur des réponses). Rejouable sans risque.
@@ -37,11 +37,12 @@ from auth.users u
 where u.id = p.id and p.connu_par is null
   and u.raw_user_meta_data ->> 'connu_par' in ('chatgpt', 'reseaux', 'google', 'proche', 'annonce', 'sms', 'autre');
 
--- 4. Compteur pour le back-office (administrateurs seulement) : nombre de Cleaners par réponse.
+-- 4. Compteur pour le back-office (administrateurs seulement) : nombre de Cleaners et de salariés CESU par réponse.
 create or replace function public.stats_connu_par() returns table (connu_par text, cleaners integer)
 language sql stable security definer set search_path = '' as $$
   select coalesce(p.connu_par, 'sans_reponse'), count(*)::int
-  from public.profils p where public.est_admin() and p.role = 'cleaneur' group by 1 order by 2 desc;
+  from public.profils p where public.est_admin()
+    and not p.compte_test and ('cleaneur' = any (coalesce(p.statuts, '{}')) or exists (select 1 from public.cesu_profils s where s.id = p.id)) group by 1 order by 2 desc;
 $$;
 revoke all on function public.stats_connu_par() from public, anon;
 grant execute on function public.stats_connu_par() to authenticated;

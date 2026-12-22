@@ -3,7 +3,7 @@
 // comptes testeurs de l'aperçu, profils de salariés à valider (décision humaine ; refus et retrait motivés), signalements.
 // Aucune sanction automatique sur un salarié. Fonctions serveur : outils/base-cesu.sql.
 import { supabase, lienDocument, deciderDocument } from "./donnees.js";
-import { euros, REGLES } from "./regles.js";
+import { euros, REGLES, libelleConnuPar } from "./regles.js";
 import { CESU_AVANT_ACTIVER, ecartsReglages } from "./cesu.js";
 import { confirmer, demanderMotif, annoncer } from "./gestion-dialogue.js";   // fenêtres maison du back-office (07/12/2026)
 
@@ -138,7 +138,8 @@ export async function ficheSalarie(boite, id) {
         <p class="petit" style="margin:0">${esc(STATUTS[f.statut] || f.statut)} · inscrit(e) le ${date(f.cree_le)} · ${esc(f.code_postal)} ${esc(f.ville)}, rayon ${f.rayon_km} km${f.derniere_connexion ? ` · dernière connexion le ${date(f.derniere_connexion)}` : ""}</p></div>
       <button type="button" class="lien-bouton" data-fermer-fiche>Fermer</button></div>
     <p style="margin:12px 0 6px"><b>Coordonnées</b><br>
-      ${tel ? `<a href="tel:${esc(tel)}">${esc(f.telephone)}</a>` : "Téléphone non renseigné"} · <a href="mailto:${esc(f.email)}">${esc(f.email)}</a>${f.email_confirme ? "" : " (e-mail non confirmé)"}</p>
+      ${tel ? `<a href="tel:${esc(tel)}">${esc(f.telephone)}</a>` : "Téléphone non renseigné"} · <a href="mailto:${esc(f.email)}">${esc(f.email)}</a>${f.email_confirme ? "" : " (e-mail non confirmé)"}
+      <br><span class="petit">Nous a connus par : <span data-connu-par>–</span></span></p>
     <p style="margin:8px 0 6px"><b>Dossier</b><br>
       ${(f.manques || []).length ? `Il manque : ${f.manques.map(esc).join(", ")}.` : "Rien ne manque : profil à vérifier."}
       <br><span class="petit">Expérience : ${f.experience_ans} an(s)${(f.taches || []).length ? ` · tâches : ${f.taches.map(esc).join(", ")}` : ""}${creneaux ? ` · disponibilités : ${esc(creneaux)}` : ""}${f.salaire_souhaite_c ? ` · salaire souhaité : ${euros(f.salaire_souhaite_c)} net/h` : ""}</span>
@@ -146,6 +147,11 @@ export async function ficheSalarie(boite, id) {
     <div data-messagerie-cesu></div>
     <p class="petit" style="margin:10px 0 0">Autres moyens : ${tel ? `<a href="#" data-autre-envoi="sms">SMS</a> · <a href="tel:${esc(tel)}">appeler</a> · ` : ""}<a href="#" data-autre-envoi="mail">e-mail</a> (avec le même message).</p></div>`;
   boite.querySelector("[data-fermer-fiche]").onclick = () => { boite.innerHTML = ""; };
+  // « Comment avez-vous connu Cleaneroo ? » (22/12/2026, outils/base-connu-par.sql)
+  supabase.from("profils").select("connu_par, connu_par_precision").eq("id", id).maybeSingle().then(({ data: c }) => {
+    const x = boite.querySelector("[data-connu-par]"); if (!x || !c?.connu_par) return;
+    x.textContent = `${libelleConnuPar(c.connu_par)}${c.connu_par_precision ? ` : ${c.connu_par_precision}` : ""}`;
+  }, () => {});
   // Messagerie Cleaneroo (03/12/2026, Vincent) : la conversation « Cleaneroo · Support » du compte, message de relance pré-rempli.
   const { blocMessagerieCleaneur } = await import("./gestion.js");
   const zoneMsg = boite.querySelector("[data-messagerie-cesu]");

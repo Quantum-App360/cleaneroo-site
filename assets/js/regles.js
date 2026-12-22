@@ -825,3 +825,6 @@ export const LOGOS_PAIEMENT_OFFICIELS = true;   // 02/12/2026 : logos fournis pa
 
 /** Photos avant obligatoires pour cette rubrique (au moins une photo avant et une photo après par pièce ou par zone contrôlée). */
 export const photosAvantObligatoires = rubriqueId => !!rubriqueId && !REGLES.PHOTOS_AVANT_SAUF.includes(rubriqueId);
+
+/** Libellé d'une réponse « Comment avez-vous connu Cleaneroo ? » (back-office). */
+export const libelleConnuPar = v => REGLES.CONNU_PAR.find(([k]) => k === v)?.[1] || (v === "sans_reponse" ? "Sans réponse (inscrits avant le 22/12)" : v || "");

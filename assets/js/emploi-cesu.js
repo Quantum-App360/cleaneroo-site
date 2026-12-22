@@ -498,6 +498,9 @@ function formulairePreinscription(vue) {
         <p class="petit">${tr("autour de chez moi.")}</p></fieldset>
       ${choixAge("", "")}
       <label class="case"><input type="checkbox" name="tese"${teseDemande() ? " checked" : ""}> <span>${tr("J'accepte aussi d'être employé par des professionnels (hôtels, campings, conciergeries) avec le TESE, dès son ouverture.")} <a href="#/emploi-tese">${tr("En savoir plus")}</a></span></label>
+      <label class="champ"><span>${tr("Comment avez-vous connu Cleaneroo ?")}</span><select name="connuPar" required>
+        <option value="">${tr("Choisissez une réponse")}</option>${REGLES.CONNU_PAR.map(([v, t]) => `<option value="${v}">${tr(t)}</option>`).join("")}</select></label>
+      <label class="champ" data-connu-precision hidden><span>${tr("Précisez")}</span><input name="connuPrecision" maxlength="${REGLES.CONNU_PAR_PRECISION_MAX}" autocomplete="off"></label>
       <label class="case"><input type="checkbox" name="charte" required> <span>${tr("J'accepte la charte du salarié CESU :")}</span></label>
       <ol class="cesu-charte-courte">${CESU_CHARTE.map(l => `<li>${tr(l)}</li>`).join("")}</ol>
       <p class="erreur" data-erreur hidden></p>
@@ -510,6 +513,7 @@ function formulairePreinscription(vue) {
   const f = vue.querySelector("[data-preinscription]"), err = vue.querySelector("[data-erreur]");
   f.cp.oninput = () => { f.cp.value = f.cp.value.replace(/\D/g, "").slice(0, 5); };
   brancherAge(f);
+  f.connuPar.onchange = () => { const l = vue.querySelector("[data-connu-precision]"); l.hidden = f.connuPar.value !== "autre"; if (!l.hidden) f.connuPrecision.focus(); };
   const dire = t => { err.hidden = false; err.textContent = tr(t); err.scrollIntoView({ block: "center", behavior: "smooth" }); };
   f.onsubmit = async e => {
     e.preventDefault(); err.hidden = true;
@@ -524,6 +528,8 @@ function formulairePreinscription(vue) {
     const age = f.age.value, rep = (f.representant?.value || "").trim();
     if (!age) return dire("Indiquez votre âge : 18 ans ou plus, ou 16-17 ans.");
     if (age === "16" && rep.length < 3) return dire("Indiquez le nom de votre parent ou tuteur.");
+    if (!REGLES.CONNU_PAR.some(([k]) => k === f.connuPar.value)) return dire("Dites-nous comment vous avez connu Cleaneroo.");
+    if (f.connuPar.value === "autre" && v("connuPrecision").length < 2) return dire("Précisez comment vous avez connu Cleaneroo.");
     if (!f.charte.checked) return dire("Acceptez la charte du salarié CESU pour continuer.");
     const b = f.querySelector("button[type=submit]"); b.disabled = true;
     const pos = await chercherAdresse(`${v("cp")} ${v("ville")}`, v("cp")).catch(() => null);
@@ -531,6 +537,7 @@ function formulairePreinscription(vue) {
     try {
       const r = await creerCompte({ email: v("email"), mdp: f.mdp.value, statuts: ["particulier"], prenom: v("prenom"), nom: v("nom"), telephone: tel,
         codePostal: v("cp"), ville: pos?.ville || v("ville"), redirection: "emploi-cesu",
+        connuPar: f.connuPar.value, connuPrecision: f.connuPar.value === "autre" ? v("connuPrecision").slice(0, REGLES.CONNU_PAR_PRECISION_MAX) : "",
         cesu: { code_postal: v("cp"), ville: pos?.ville || v("ville"), lat: pos?.lat ?? null, lon: pos?.lon ?? null, rayon_km: rayon, majeur: age === "18", mineur: age === "16", representant_legal: age === "16" ? rep : "", charte: REGLES.CESU_VERSION_CHARTE, tese: age === "18" && !!f.tese.checked } });
       const { ecranConfirmerEmail } = await import("./compte.js");
       if (r === "connecte") { location.hash = "#/emploi-cesu"; return; }

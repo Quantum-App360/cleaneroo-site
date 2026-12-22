@@ -59,3 +59,4 @@ Le dépôt de l'appli n'est pas accessible depuis l'outil du site : ces changeme
 - Étape « Votre compte » : liste obligatoire avec les valeurs de REGLES.CONNU_PAR (chatgpt, reseaux, google, proche, annonce, sms, autre) ;
   « autre » ouvre un champ « Précisez » (80 caractères). Envoyer `connu_par` et `connu_par_precision` dans les données de l'inscription (signUp).
 - Base : outils/base-connu-par.sql (colonnes profils.connu_par, connu_par_precision ; déclencheur apres_inscription_zconnu).
+- Même question dans l'inscription Emploi CESU (salariés) ; le compteur du back-office compte Cleaners et salariés CESU, hors comptes de test.

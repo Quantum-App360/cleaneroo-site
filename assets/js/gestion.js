@@ -11,7 +11,7 @@ import { verifierSiret, MESSAGES_SIRET } from "./siret-officiel.js";
 import { supabase, deconnecter, secteursARecruter, dossiersCleaneurs, documentsDe, deciderDossier, deciderDocument, lienDocument, DOCUMENTS_CLEANEUR } from "./donnees.js";
 import { rubrique } from "./catalogue.js";
 import { icone } from "./icones.js";
-import { REGLES, euros, duree, heure, dateLongue } from "./regles.js";
+import { REGLES, euros, duree, heure, dateLongue, libelleConnuPar } from "./regles.js";
 import { ecranAccueil, alertesAdmin, rubriqueAlerte } from "./gestion-accueil.js";
 import { chargerPilotage, chiffres, GROUPES_DEMANDES, groupeDemande, manquesDossier, actionDossier, estRemplacee } from "./gestion-pilotage.js";
 import { blocAvisIA } from "./gestion-verification.js";
@@ -341,7 +341,6 @@ function parcoursDossiers(data, n, actif) {
       <span class="bo-parcours-jauge"><i style="width:${total ? Math.round(k / total * 100) : 0}%"></i></span></button>`; }).join('<span class="bo-parcours-fleche" aria-hidden="true">›</span>')}</div>`;
 }
 /* « Comment avez-vous connu Cleaneroo ? » (22/12/2026) : réponses des Cleaners, liste de REGLES.CONNU_PAR (outils/base-connu-par.sql). */
-const libelleConnuPar = v => REGLES.CONNU_PAR.find(([k]) => k === v)?.[1] || (v === "sans_reponse" ? "Sans réponse (inscrits avant le 22/12)" : v);
 async function blocConnuPar(boite) {
   if (!boite) return;
   const { data } = await supabase.rpc("stats_connu_par").then(r => r, () => ({ data: null }));
@@ -408,7 +407,7 @@ async function listeDossiers() {
       : `<div class="bo-vide-bloc"><p><b>${q ? `Aucun Cleaner ne correspond à « ${esc(rechercheDossiers)} »` : `Aucun dossier dans « ${FILTRES.find(f => f[0] === filtreDossiers)[1]} »`}.</b></p>
         <p>${data.length ? `${data.length} dossier${data.length > 1 ? "s" : ""} Cleaner en tout.` : "Aucun Cleaner inscrit pour l'instant."}</p>${data.length && (filtreDossiers !== "TOUS" || q) ? `<button type="button" class="bo-plus" id="voir-tous-dossiers">Voir tous les dossiers</button>` : ""}</div>`}
     <details class="bo-replie" id="stats-supplements" hidden><summary>Suppléments pour imprévu (90 jours)</summary><div></div></details>
-    <details class="bo-replie" id="stats-connu-par" hidden><summary>Comment les Cleaners nous ont connus</summary><div></div></details>`;
+    <details class="bo-replie" id="stats-connu-par" hidden><summary>Comment les Cleaners et salariés CESU nous ont connus</summary><div></div></details>`;
   brancherOnglets();
   blocConnuPar(vue.querySelector("#stats-connu-par"));
   vue.querySelectorAll("[data-filtre-dossier]").forEach(b => b.onclick = () => { filtreDossiers = b.dataset.filtreDossier; affichesDossiers = 50; listeDossiers(); });
