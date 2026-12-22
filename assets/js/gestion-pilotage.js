@@ -45,7 +45,7 @@ export function actionDossier(d, m) {
 /** Toutes les données du pilotage, en une fois. Chaque morceau qui échoue vaut null (affiché « – »), jamais un faux zéro. */
 export async function chargerPilotage() {
   const ok = p => p.then(r => (r && "error" in r ? (r.error ? null : r.data) : r), () => null);
-  const [tableau, demandes, dossiers, docs, inscriptions, litiges, ouvertes, manques, aFaire, objectifs, cesu] = await Promise.all([
+  const [tableau, demandes, dossiers, docs, inscriptions, litiges, ouvertes, manques, aFaire, objectifs, cesu, admins] = await Promise.all([
     ok(supabase.rpc("tableau_prelancement")),
     ok(supabase.from("demandes").select("id, statut, creneau, client_id, cleaneur_id, cree_le").order("cree_le", { ascending: false }).limit(2000)),
     dossiersCleaneurs().catch(() => null),
@@ -56,10 +56,11 @@ export async function chargerPilotage() {
     ok(supabase.rpc("manques_ouverture")),
     ok(supabase.rpc("a_faire_admin")),   // 09/12/2026 : CESU à valider, support, Cleaneroo AI, Cleaners sans secteur (base-admin-chiffres-justes.sql)
     ok(supabase.rpc("objectifs_lancement")),   // 22/12/2026 : carte « Objectifs de lancement » (outils/base-objectifs-lancement.sql)
-    ok(supabase.rpc("cesu_gestion")),   // 22/12/2026 : salariés CESU dont une pièce attend l'équipe (a_faire_admin ne voit que EN_VERIFICATION)
+    ok(supabase.rpc("cesu_gestion")),
+    ok(supabase.from("profils").select("id").eq("role", "admin")),   // 22/12/2026 : essais de l'équipe retirés des chiffres   // 22/12/2026 : salariés CESU dont une pièce attend l'équipe (a_faire_admin ne voit que EN_VERIFICATION)
   ]);
   // Comptes de test (09/12/2026) : retirés de tout ce que le site compte lui-même (dossiers, pièces, demandes).
-  const test = new Set([...(aFaire?.comptes_test || []), ...(tableau?.comptes_test || [])]);
+  const test = new Set([...(aFaire?.comptes_test || []), ...(tableau?.comptes_test || []), ...(admins || []).map(x => x.id)]);
   const horsTest = l => Array.isArray(l) && test.size ? l.filter(x => !test.has(x.id) && !test.has(x.cleaneur_id) && !test.has(x.client_id)) : l;
   return { tableau, demandes: horsTest(demandes), dossiers: horsTest(dossiers), docs: horsTest(docs) || [], inscriptions, litiges, ouvertes: ouvertes === true,
     manques: Array.isArray(manques) ? manques : null, aFaire, comptesTest: test, objectifs: Array.isArray(objectifs) ? objectifs : null,

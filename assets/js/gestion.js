@@ -1030,9 +1030,16 @@ const ACTION_DEMANDE = d => {
 };
 async function listeDemandes() {
   vue.innerHTML = `${titreBO()}<p class="bo-pied">Chargement des demandes…</p>`;
-  const [{ data, error, count }, cleaners] = await Promise.all([
+  const [{ data: brutes, error, count }, cleaners, admins, ouvertes] = await Promise.all([
     supabase.from("demandes").select("*", { count: "exact" }).order("cree_le", { ascending: false }).limit(1000),
-    dossiersCleaneurs().catch(() => [])]);
+    dossiersCleaneurs().catch(() => []),
+    supabase.from("profils").select("id").eq("role", "admin").then(r => (r.data || []).map(x => x.id), () => []),
+    supabase.rpc("reservations_ouvertes").then(r => r.data === true, () => null)]);
+  // 22/12/2026 : les essais de l'équipe (client ou Cleaner administrateur) ne comptent pas comme de l'activité réelle.
+  const adm = new Set(admins);
+  const data = (brutes || []).filter(d => !adm.has(d.client_id) && !adm.has(d.cleaneur_id));
+  const essais = (brutes || []).length - data.length;
+  const avertissementEssais = ouvertes === false ? `<p class="bo-description">Réservations clients fermées pour l'instant${essais ? ` : ${essais} demande${essais > 1 ? "s" : ""} d'essai de l'équipe masquée${essais > 1 ? "s" : ""}` : ""}.</p>` : essais ? `<p class="bo-description">${essais} demande${essais > 1 ? "s" : ""} d'essai de l'équipe masquée${essais > 1 ? "s" : ""}.</p>` : "";
   if (onglet !== "demandes") return;   // l'administrateur a changé de rubrique pendant le chargement
   if (error) { vue.innerHTML = `${titreBO()}<p class="erreur">${esc(messageErreur(error))}</p><button type="button" class="bo-plus" id="reessayer">Réessayer</button>`; brancherOnglets(); vue.querySelector("#reessayer").onclick = listeDemandes; return; }
   const noms = Object.fromEntries(cleaners.map(c => [c.id, `${c.prenom || ""} ${c.nom || ""}`.trim() || c.email]));
@@ -1076,13 +1083,13 @@ async function listeDemandes() {
   const bascule = `<div class="bo-bascule-vue" role="group" aria-label="Affichage des demandes">
       <button type="button" data-vue="colonnes" class="${vueDemandes === "colonnes" ? "choisi" : ""}" aria-pressed="${vueDemandes === "colonnes"}">Colonnes</button>
       <button type="button" data-vue="liste" class="${vueDemandes === "liste" ? "choisi" : ""}" aria-pressed="${vueDemandes === "liste"}">Liste</button></div>`;
-  vue.innerHTML = `${titreBO()}
+  vue.innerHTML = `${titreBO()}${avertissementEssais}
     <div class="bo-barre">${bascule}
       <div class="bo-filtres"${vueDemandes === "colonnes" ? " hidden" : ""}>${GROUPES_DEMANDES.map(([id, nom]) => `<button type="button" data-filtre="${id}" class="${filtre === id ? "choisi" : ""}">${nom}<b>${parGroupe(id)}</b></button>`).join("")}
         <button type="button" data-filtre="TOUTES" class="${filtre === "TOUTES" ? "choisi" : ""}">Toutes<b>${data.length}</b></button></div>
       <label class="bo-recherche">${icone("recherche")}<input type="search" id="recherche-demandes" placeholder="Référence, client, ville, Cleaner" value="${esc(rechercheDemandes)}" aria-label="Rechercher une demande"></label>
     </div>
-    ${count > data.length ? `<p class="bo-pied">Les ${data.length} demandes les plus récentes sur ${count} sont chargées.</p>` : ""}
+    ${count > (brutes || []).length ? `<p class="bo-pied">Les ${(brutes || []).length} demandes les plus récentes sur ${count} sont chargées.</p>` : ""}
     ${vueDemandes === "colonnes" ? colonnesHtml() : liste.length ? `<div class="bo-tableau-boite"><table class="bo-tableau bo-tableau-demandes">
       <thead><tr><th>Statut</th><th>Prestation le</th><th>Service</th><th>Ville</th><th>Client</th><th>Cleaner</th><th>Prochaine action</th><th></th></tr></thead>
       <tbody>${liste.slice(0, affichesDemandes).map(ligne).join("")}</tbody></table></div>

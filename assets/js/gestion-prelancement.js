@@ -35,7 +35,7 @@ export async function ecranPrelancement(vue, titre, brancherOnglets) {
     <div class="carte" style="margin:0 0 12px" data-bo-outre-mer><h2 style="margin:0 0 8px;font-size:17px">Outre-mer : pré-inscriptions par territoire</h2><p class="petit muet">Chargement…</p></div>
     <div class="grille-2">
       <div class="carte"><h2 style="margin:0 0 8px;font-size:17px">Clients par type</h2>
-        ${["particulier", "entreprise", "pro", "hotellerie"].map(k => `<p class="petit" style="margin:4px 0">${NOMS[k]} : <b>${totaux[k] || 0}</b></p>`).join("")}</div>
+        ${["particulier", "entreprise", "pro", "hotellerie"].map(k => `<p class="petit" style="margin:4px 0">${NOMS[k]} : <b>${k === "hotellerie" ? ((t.hotellerie || {}).hotel || 0) + ((t.hotellerie || {}).camping || 0) : totaux[k] || 0}</b></p>`).join("")}</div>
       ${(() => { const c = t.conciergeries || {};   // Inscriptions conciergeries et SCI (03/12/2026)
         return `<div class="carte"><h2 style="margin:0 0 8px;font-size:17px">Conciergeries et SCI inscrites</h2>
           <p class="petit" style="margin:4px 0">Conciergeries : <b>${c.conciergerie || 0}</b> · ${c.conciergerie_biens || 0} biens</p>

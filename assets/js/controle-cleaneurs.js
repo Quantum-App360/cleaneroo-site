@@ -3,7 +3,7 @@
 import { icone } from "./icones.js";
 import { REGLES, dateLongue } from "./regles.js";
 import { tr, traduire } from "./langue.js";
-import { confirmer, demanderMotif } from "./gestion-dialogue.js";   // fenêtres maison du back-office (07/12/2026)
+import { confirmer, demanderMotif, annoncer } from "./gestion-dialogue.js";   // fenêtres maison du back-office (07/12/2026)
 import { avertissementsCleaneurs, avertirCleaneur, leverBannissement, selfiesAVerifier, lienSelfie, lienDocument, deciderSelfie } from "./donnees.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -23,12 +23,12 @@ export async function blocAvertissementsAdmin(boite) {
   boite.querySelectorAll("[data-avertir]").forEach(b => b.onclick = async () => {
     const motif = (await demanderMotif({ titre: "Donner un avertissement", texte: `Au-delà de ${REGLES.AVERTISSEMENTS_MAX} avertissements sur 12 mois, le compte du Cleaner est désactivé. Le motif lui est visible.`, motifs: ["Retard important", "Absence sans prévenir", "Travail bâclé", "Comportement inapproprié"], bouton: "Donner l'avertissement", aide: "Motif (visible par le Cleaner)" }) || "").trim();
     if (motif.length < 3) return;
-    await avertirCleaneur(b.closest("[data-avert-admin]").dataset.avertAdmin, motif).catch(() => null);
+    await avertirCleaneur(b.closest("[data-avert-admin]").dataset.avertAdmin, motif).catch(e => { annoncer("L'action n'a pas été enregistrée : " + (e?.message || "réessayez"), { erreur: true }); return null; });
     blocAvertissementsAdmin(boite);
   });
   boite.querySelectorAll("[data-lever]").forEach(b => b.onclick = async () => {
     if (!await confirmer({ titre: "Réactiver le compte ?", texte: "Ses avertissements sont effacés et il peut de nouveau recevoir des missions.", bouton: "Réactiver le compte" })) return;
-    await leverBannissement(b.closest("[data-avert-admin]").dataset.avertAdmin).catch(() => null);
+    await leverBannissement(b.closest("[data-avert-admin]").dataset.avertAdmin).catch(e => { annoncer("L'action n'a pas été enregistrée : " + (e?.message || "réessayez"), { erreur: true }); return null; });
     blocAvertissementsAdmin(boite);
   });
 }
@@ -51,7 +51,7 @@ export async function blocSelfiesAdmin(boite) {
     const id = b.closest("[data-selfie-admin]").dataset.selfieAdmin, ok = b.dataset.decider === "1";
     const motif = ok ? "" : await demanderMotif({ titre: "Refuser la photo du jour", texte: "Le motif est visible par le Cleaner.", motifs: ["Pas la même personne que sur la pièce d'identité", "Visage pas visible", "Photo floue"], bouton: "Refuser", aide: "Motif (visible par le Cleaner)" });
     if (motif === null) return;
-    await deciderSelfie(id, ok, motif).catch(() => null);
+    await deciderSelfie(id, ok, motif).catch(e => { annoncer("L'action n'a pas été enregistrée : " + (e?.message || "réessayez"), { erreur: true }); return null; });
     blocSelfiesAdmin(boite);
   });
 }
@@ -76,7 +76,7 @@ export async function blocSalariesAdmin(boite) {
     const id = b.closest("[data-salarie-admin]").dataset.salarieAdmin, ok = b.dataset.deciderSalarie === "1";
     const motif = ok ? "" : await demanderMotif({ titre: "Refuser l'identité du salarié", texte: "Le motif est visible par le salarié et son employeur.", motifs: ["Pièce d'identité illisible", "Pièce d'identité périmée", "Pas la même personne"], bouton: "Refuser", aide: "Motif" });
     if (motif === null) return;
-    await supabase.rpc("decider_salarie", { p_id: id, p_valide: ok, p_motif: motif }).then(() => null, () => null);
+    await supabase.rpc("decider_salarie", { p_id: id, p_valide: ok, p_motif: motif }).then(r => { if (r.error) annoncer("L'action n'a pas été enregistrée : " + r.error.message, { erreur: true }); }, e => { annoncer("L'action n'a pas été enregistrée : " + (e?.message || "réessayez"), { erreur: true }); return null; });
     blocSalariesAdmin(boite);
   });
 }
