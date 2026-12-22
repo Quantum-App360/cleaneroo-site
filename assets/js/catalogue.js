@@ -141,11 +141,15 @@ const NON_INCLUS = {
   commerce: "Vitres en hauteur sans accès sécurisé, évacuation de déchets volumineux.",
   communal: "Encombrants, traitement des nuisibles, entretien des espaces verts (tonte, taille).",
   windows: "Vitres au-delà de 6 m ou sans accès sécurisé (sur devis), réparation de joints.",
-  outdoor: "Tonte, taille, élagage, nettoyage de toitures.",
+  // 22/12/2026 : accès au toit réservé aux Cleaners habilités et assurés (LIEUX_SUR_TOIT, regles.js) ; pas d'anti-mousse biocide (TP2 réservé aux pros : Certibiocide « désinfectants » obligatoire depuis le 01/01/2026).
+  outdoor: !REGLES.ACCES_TOIT_OUVERT ? "Accès au toit, nacelle, produits anti-mousse biocides, réparation, peinture, branchement électrique, tonte, taille et élagage."
+    : "Nacelle, toitures pouvant contenir de l'amiante, produits anti-mousse biocides, réparation, peinture, branchement électrique, tonte, taille et élagage.",
   pool: "Réparation de pompe, d'électrolyseur, de liner ou de volet ; vidange complète ; produits non cochés (ceux du client sont utilisés).",
   event: "Location de vaisselle, service en salle, évacuation de déchets en benne.",
   special: "Travaux de réparation après sinistre, débarras de mobilier volumineux sans visite préalable.",
 };
+/** Type de lieu avec accès au toit : ajouté seulement quand REGLES.ACCES_TOIT_OUVERT est vrai. */
+const toit = id => (REGLES.ACCES_TOIT_OUVERT ? [id] : []);
 export const RUBRIQUES = [
   { id: "home", nom: "Ménage du logement", sousTitre: "Ménage ponctuel ou régulier", icone: "logement", tauxHoraireC: 2690, salissureSurTemps: true,
     inclus: "Dépoussiérage des surfaces accessibles, aspiration et lavage des sols, cuisine, salle de bain et WC, poubelles, lits faits.",
@@ -427,12 +431,14 @@ export const RUBRIQUES = [
     occasions: [{ id: "beaux_jours", nom: "Retour des beaux jours", packId: "confort" }, { id: "vente", nom: "Avant une vente ou une location", packId: "prestige" }, { id: "evenement", nom: "Avant un événement", packId: "confort" }, { id: "autre", nom: "Autre", packId: "" }],
     naturesSalissure: ["Peinture", "Plâtre", "Ciment", "Étiquettes et films", "Silicone"],
     noteTaches: "Au-delà de 6 m ou sans accès sécurisé (nacelle, cordiste) : intervention sur devis." },
-  { id: "outdoor", nom: "Espaces extérieurs", sousTitre: "Terrasses, balcons et garages", icone: "exterieurs", tauxHoraireC: 3200, salissureSurTemps: false,
+  { id: "outdoor", nom: "Espaces extérieurs", sousTitre: "Terrasses, façades, murets et panneaux solaires", icone: "exterieurs", tauxHoraireC: 3200, salissureSurTemps: false,
     titreTypes: "Espace à nettoyer",
-    formules: [F("ponctuel", "Ponctuel", "", 40, 60, 1.0, "PONCTUEL", false, false), F("demoussage", "Remise en état et démoussage", "", 40, 60, 1.5, "AUTRE", false, true), F("saisonnier", "Entretien saisonnier", "", 40, 60, 0.9, "REGULIER", false, false)],
+    formules: [F("ponctuel", "Ponctuel", "Un nettoyage complet, une seule fois.", 40, 60, 1.0, "PONCTUEL", false, false),
+      F("demoussage", "Remise en état", "Espace resté longtemps sans entretien : plus de temps sur place. Le démoussage se coche en option.", 40, 60, 1.5, "AUTRE", false, true),
+      F("saisonnier", "Entretien saisonnier", "Deux ou quatre passages par an, à prix réduit.", 40, 60, 0.9, "REGULIER", false, false)],
     taches: [
       T("haute_pression", "Nettoyage haute pression des sols", 4000, 45, { groupe: "Sols", parSurface: true, types: ["terrasse", "jardin", "piscine", "cour_immeuble"] }),
-      T("demoussage", "Démoussage et traitement anti-mousse", 3500, 40, { groupe: "Sols", parSurface: true, types: ["terrasse", "jardin", "piscine", "cour_immeuble"] }),
+      T("demoussage", "Démoussage par brossage et lavage (sans biocide)", 3500, 40, { groupe: "Sols", parSurface: true, types: ["terrasse", "jardin", "piscine", "cour_immeuble", "facade", ...toit("toiture")] }),
       T("joints", "Joints de dallage", 3000, 40, { groupe: "Sols", parSurface: true, types: ["terrasse", "piscine"] }),
       T("huile", "Taches d'huile et de rouille", 2500, 25, { groupe: "Sols", types: ["garage", "cour_immeuble"] }),
       T("mobilier", "Mobilier de jardin", 2000, 25, { groupe: "Équipements", types: ["terrasse", "jardin", "piscine"] }),
@@ -441,19 +447,24 @@ export const RUBRIQUES = [
       T("gouttieres", "Gouttières basses (accessibles depuis le sol)", 3000, 30, { groupe: "Équipements", types: ["terrasse", "jardin"] }),
       T("recoins", "Toiles d'araignées et recoins", 1500, 15, { groupe: "Équipements", types: ["garage", "terrasse"] }),
       T("rangement", "Rangement et tri du garage", 4000, 60, { groupe: "Équipements", types: ["garage"] }),
+      T("portail", "Portail et portillon", 2500, 25, { groupe: "Équipements", types: ["facade"] }),
+      T("graffiti", "Tag ou graffiti (jusqu'à 2 m²)", 4500, 45, { groupe: "Équipements", types: ["facade", "cour_immeuble"] }),
+      T("fientes", "Fientes et dépôts tenaces", 2000, 25, { groupe: "Équipements", types: ["panneaux", ...toit("panneaux_toit")] }),
+      T("etat_panneaux", "État visible des panneaux, en photos", 1000, 10, { groupe: "Équipements", types: ["panneaux", ...toit("panneaux_toit")] }),
+      ...(REGLES.ACCES_TOIT_OUVERT ? [T("cheneaux", "Gouttières et chéneaux", 4000, 45, { groupe: "Équipements", types: ["toiture"] })] : []),
       T("feuilles", "Ramassage des feuilles", 2000, 25, { groupe: "Évacuation", types: ["terrasse", "jardin", "piscine", "cour_immeuble"] }),
       T("dechets_verts", "Évacuation des déchets verts (sacs)", 2000, 20, { groupe: "Évacuation", types: ["jardin", "cour_immeuble"] }),
       T("encombrants", "Évacuation des encombrants légers (sacs)", 2000, 20, { groupe: "Évacuation", types: ["garage"] }),
     ],
     packs: [
-      { id: "confort", nom: "Confort", remisePct: 10, tacheIds: ["feuilles", "mobilier", "recoins", "huile", "haute_pression", "barbecue", "garde_corps", "dechets_verts", "encombrants"] },
-      { id: "prestige", nom: "Premium", remisePct: 15, tacheIds: ["feuilles", "mobilier", "recoins", "huile", "haute_pression", "barbecue", "garde_corps", "dechets_verts", "encombrants", "demoussage", "joints", "gouttieres", "rangement"] },
+      { id: "confort", nom: "Confort", remisePct: 10, tacheIds: ["feuilles", "mobilier", "recoins", "huile", "haute_pression", "barbecue", "garde_corps", "dechets_verts", "encombrants", "portail", "fientes"] },
+      { id: "prestige", nom: "Premium", remisePct: 15, tacheIds: ["feuilles", "mobilier", "recoins", "huile", "haute_pression", "barbecue", "garde_corps", "dechets_verts", "encombrants", "demoussage", "joints", "gouttieres", "rangement", "portail", "fientes", "etat_panneaux"] },
     ],
     surfaceReferenceM2: 30,
     frequences: [["saison", "Chaque saison (4 fois par an)"], ["semestre", "Deux fois par an"]],
     occasions: [{ id: "ete", nom: "Avant l'été", packId: "confort" }, { id: "evenement", nom: "Avant un événement", packId: "confort" }, { id: "vente", nom: "Avant une vente ou une location", packId: "prestige" }, { id: "autre", nom: "Autre", packId: "" }],
     naturesSalissure: ["Mousses et lichens", "Traces noires", "Taches d'huile", "Feuilles et débris"],
-    noteTaches: "Hors prestation : tonte, taille, élagage et nettoyage de toitures." },
+    noteTaches: "Prévoyez un point d'eau et une prise électrique à l'extérieur. Le Cleaner travaille depuis le sol ; seul un Cleaner habilité au travail en hauteur et assuré pour cela peut monter sur un toit." },
   // Piscine (20 novembre 2026) : entretien régulier, mise en hivernage, remise en route et rattrapage d'eau verte, au forfait selon
   // la taille du bassin. Produits (chlore, brome ou sel) : ceux du client sur place, ou fournis en option. Prix pensés pour être
   // nettement sous les piscinistes (60 à 90 €/h, remise en route souvent 150 à 400 €), sans contrat annuel imposé.
@@ -792,7 +803,12 @@ export const TYPES_LOGEMENT = [
 ];
 
 /** Type de lieu : coefficient de temps (prix pour les véhicules) et texte « Inclus » propre au type (vide = celui de la rubrique). */
-const L = (id, nom, coef, inclus = "") => ({ id, nom, coef, inclus });
+// o.m2ParHeure et o.minimumMin (22/12/2026) : cadence et durée minimum propres au type de lieu, à la place de celles de la formule.
+const L = (id, nom, coef, inclus = "", o = {}) => ({ id, nom, coef, inclus, ...o });
+/** Accès au toit : affichés seulement quand REGLES.ACCES_TOIT_OUVERT est vrai. */
+export const TYPES_TOIT = [
+    L("panneaux_toit", "Panneaux solaires sur toiture (accès au toit)", 1.0, "Lavage à l'eau claire et à la brosse douce, par un Cleaner habilité et assuré pour le travail en hauteur", { m2ParHeure: 12, minimumMin: 120, surDevis: true }),
+    L("toiture", "Toiture (accès au toit)", 1.0, "Nettoyage adapté à la couverture, par un Cleaner habilité et assuré pour le travail en hauteur", { m2ParHeure: 12, minimumMin: 180, surDevis: true })];
 export const TYPES_LIEU = {
   kitchen: [L("particulier", "Particulier", 1.0), L("restaurant", "Restaurant", 1.1), L("hotel", "Hôtel", 1.1),
     L("collectivite", "Collectivité / cantine", 1.1), L("boulangerie", "Boulangerie, traiteur, labo", 1.15), L("foodtruck", "Food truck", 1.0)],
@@ -804,7 +820,10 @@ export const TYPES_LIEU = {
   boat: [L("voilier", "Voilier", 1.0), L("moteur", "Bateau à moteur", 1.0), L("semi_rigide", "Semi-rigide", 0.7), L("vedette", "Vedette ou yacht (flybridge)", 1.2), L("catamaran", "Catamaran", 1.5)],
   pool: [L("hors_sol", "Piscine hors-sol", 0.7), L("petite", "Petit bassin (jusqu'à 25 m² d'eau)", 0.8), L("moyenne", "Bassin moyen (25 à 50 m², ex. 8 × 4 m)", 1.0),
     L("grande", "Grand bassin (50 à 80 m²)", 1.3), L("tres_grande", "Très grand bassin (plus de 80 m²)", 1.6), L("spa", "Spa ou jacuzzi", 0.5)],
-  outdoor: [L("terrasse", "Terrasse / balcon", 1.0, "Balayage et lavage des sols"), L("jardin", "Jardin, allées et cour", 1.0), L("garage", "Garage, cave ou abri", 0.9), L("piscine", "Abords de piscine", 1.1, "Plages et margelles"), L("cour_immeuble", "Cour d'immeuble / parking extérieur", 0.9)],
+  outdoor: [L("terrasse", "Terrasse / balcon", 1.0, "Balayage et lavage des sols"), L("jardin", "Jardin, allées et cour", 1.0), L("garage", "Garage, cave ou abri", 0.9), L("piscine", "Abords de piscine", 1.1, "Plages et margelles"), L("cour_immeuble", "Cour d'immeuble / parking extérieur", 0.9),
+    L("facade", "Façade, muret ou clôture (jusqu'à 3 m)", 1.0, "Lavage à la pression adaptée au support, depuis le sol, avec un essai sur une petite zone", { m2ParHeure: 12, minimumMin: 90 }),
+    L("panneaux", "Panneaux solaires (depuis le sol, perche jusqu'à 6 m)", 1.0, "Lavage à l'eau claire et à la brosse douce, sans haute pression ni produit abrasif", { m2ParHeure: 12, minimumMin: 120 }),
+    ...(REGLES.ACCES_TOIT_OUVERT ? TYPES_TOIT : [])],
   event: [L("mariage", "Mariage / réception", 1.1, "Salle, sols, tables, sanitaires"), L("fete", "Fête privée à domicile", 1.0, "Pièces de réception, cuisine, sanitaires"), L("seminaire", "Séminaire / événement d'entreprise", 1.0), L("salon", "Salon / exposition", 1.1), L("anniversaire", "Anniversaire / fête en salle", 1.0)],
   special: [L("cafards", "Cafards et blattes (désinsectisation)", 1.0, "Diagnostic, traitement gel et pulvérisation ciblée, passage de contrôle"),
     L("punaises", "Punaises de lit", 1.0, "Traitement en 2 passages à 15 jours d'intervalle, conseils de préparation du logement"),
@@ -872,6 +891,7 @@ export function vuesPhotos(b) {
     case "moving": return ["Séjour", "Cuisine", ...n(b.chambres, i => `Chambre ${i}`), ...n(b.sdb, i => `Salle de bain ${i}`), "WC", "Sols et plinthes", "Fenêtres"];
     case "construction": return [...n(b.pieces ?? 3, i => `Pièce ${i} · vue d'ensemble`), "Sols (gros plan)", "Vitres et menuiseries", "Poussières et résidus (gros plan)"];
     case "kitchen": return ["Angle 1 (vue depuis l'entrée)", "Angle 2 (face à l'entrée)", "Angle 3 (côté gauche)", "Angle 4 (côté droit)"];
+    case "outdoor": return ["Vue d'ensemble", "Zone la plus encrassée", "Accès et point d'eau"];
     case "office": case "commerce": return ["Vue d'ensemble côté entrée", "Vue d'ensemble côté opposé", "Zone la plus encrassée", "Sols (gros plan)"];
     default: return [];
   }

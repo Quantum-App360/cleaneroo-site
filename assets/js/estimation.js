@@ -179,7 +179,7 @@ export function calculer(entree) {
   const dureeVehicule = dureeBase + tachesMin + persoMin;
   const dureeTotale = vehicule ? Math.max(REGLES.DUREE_MIN_VEHICULE_MIN, entretienPct ? Math.round(dureeVehicule * (100 - entretienPct) / 100 / 5) * 5 : dureeVehicule) : dureeBase + tachesMin + persoMin + drapsMin;
   const deux = dureeTotale > REGLES.SEUIL_DEUX_CLEANEURS_MIN;
-  const devis = r.toujoursSurDevis || e.surfaceM2 > REGLES.SEUIL_DEVIS_SURFACE_M2;
+  const devis = r.toujoursSurDevis || e.surDevis || e.surfaceM2 > REGLES.SEUIL_DEVIS_SURFACE_M2;
   const totalPrestation = total;
   // Option « Suivi par SMS » : hors crédit d'impôt (ce n'est pas un service à la personne).
   if (e.suiviSms) { lignes.push({ libelle: "Suivi par SMS", montantC: REGLES.OPTION_SMS_C }); total += REGLES.OPTION_SMS_C; }
@@ -291,7 +291,7 @@ export function datesPassages(premier, frequence, jours, nombre) {
 }
 
 /** Minimum facturé par rubrique (centimes), null s'il n'y en a pas. */
-export const minimumC = id => ({ car: REGLES.MINIMUM_COMMANDE_VEHICULE_C, textiles: REGLES.MINIMUM_COMMANDE_TEXTILES_C, hospitality: REGLES.MINIMUM_COMMANDE_HEBERGEMENT_C, boat: REGLES.MINIMUM_COMMANDE_BATEAU_C, leisure: REGLES.MINIMUM_COMMANDE_LOISIRS_C, rental: REGLES.MINIMUM_MENAGE_LOCATION_C })[id] ?? null;
+export const minimumC = id => ({ car: REGLES.MINIMUM_COMMANDE_VEHICULE_C, textiles: REGLES.MINIMUM_COMMANDE_TEXTILES_C, hospitality: REGLES.MINIMUM_COMMANDE_HEBERGEMENT_C, boat: REGLES.MINIMUM_COMMANDE_BATEAU_C, leisure: REGLES.MINIMUM_COMMANDE_LOISIRS_C, outdoor: REGLES.MINIMUM_COMMANDE_EXTERIEURS_C, pool: REGLES.MINIMUM_COMMANDE_EXTERIEURS_C, rental: REGLES.MINIMUM_MENAGE_LOCATION_C })[id] ?? null;
 /** Ligne « Complément minimum » : ce qu'il manque pour atteindre le minimum (0 si atteint). */
 export const complementMinimum = (totalC, minC) => Math.max(0, minC - totalC);
 
@@ -382,7 +382,9 @@ export function entreeEstimation(b, espacePersonnel, debut) {
   const n = b.rubriqueId === "car" ? Math.min(REGLES.VEHICULES_MAX, Math.max(REGLES.VEHICULES_MIN, b.nombreVehicules || 1)) : 1;
   const tachesChoisies = chiffrees.filter(t => b.taches.includes(t.id)).map(t => (n === 1 ? t : { ...t, nom: `${t.nom} × ${n}`, prixC: t.prixC * n, minutes: t.minutes * n }));
   const pack = meilleurPack(packsPour(r, b.typeLieuId), b.taches, chiffrees);
-  let dureeImposee = 0, m2h = f.m2ParHeure, surface = surfaceEffective(b);
+  // Type de lieu avec sa propre cadence (façades, panneaux solaires, 22/12/2026) : elle remplace celle de la formule, le minimum aussi.
+  const minimumLieu = lieu?.minimumMin || f.minimumMin;
+  let dureeImposee = 0, m2h = lieu?.m2ParHeure || f.m2ParHeure, surface = surfaceEffective(b);
   // Temps de rotation exact (sans arrondi intermédiaire) : × formule, × salissure, + étapes, + consommables, puis quart d'heure.
   if (b.rubriqueId === "rental") {
     // Niveau (×1 / ×1,4 / ×2,1) puis durée du séjour : +20 % ou +35 % du temps Standard (20/11/2026).
@@ -400,7 +402,7 @@ export function entreeEstimation(b, espacePersonnel, debut) {
   if (b.rubriqueId === "kitchen") { dureeImposee = Math.max(f.minimumMin, (b.surface * 60 / f.m2ParHeure + minutesEquipements(b)) * coefLieu * f.coef); m2h = 0; }
   const dispo = debut ? disponibilite(new Date(), debut) : null;
   return {
-    rubriqueId: b.rubriqueId, surfaceM2: surface, m2ParHeure: m2h, minimumMin: f.minimumMin,
+    rubriqueId: b.rubriqueId, surfaceM2: surface, m2ParHeure: m2h, minimumMin: minimumLieu,
     prixImposeC: b.rubriqueId === "special" ? prixSpecialC(b.typeLieuId, b.surface, b.formuleId === "urgente") : 0,
     coefTemps: ["car", "construction", "kitchen", "special", "rental"].includes(b.rubriqueId) ? 1.0 : f.coef * coefLieu,
     tauxC: f.tauxC || 0,
@@ -411,6 +413,7 @@ export function entreeEstimation(b, espacePersonnel, debut) {
     optionsLocationC: b.rubriqueId === "rental" ? prixOptionsLocationC(etapesPayantes(b), (b.etapesPerso || []).length, b.chambres, b.sdb) : 0,
     consommablesAControler: b.rubriqueId === "rental" && consommablesDe(b).length > 0,
     salissure: b.salissure, taches: tachesChoisies, remisePackPct: pack ? pack.remisePct : 0, remisePackC: pack ? remisePack(pack, chiffrees) * n : null,
+    surDevis: !!lieu?.surDevis,   // accès au toit : pente, hauteur et matériau changent tout, le prix est sur devis
     formuleId: pack && ["confort", "prestige"].includes(pack.id) ? pack.id : "", tachesFormule: pack ? pack.tacheIds : [],
     // Parrainage sans trésorerie (26/11/2026) : frais de service offerts (avantage de parrainage ou Ambassadeur), décidés par la base.
     fraisServicePct: b.fraisOfferts ? 0 : fraisServicePct(espacePersonnel, !!b.abonnePro, b.codePostal),

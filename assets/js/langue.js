@@ -192,7 +192,7 @@ const C = {
     commerce: [["Shops and warehouses", "Boutiques, stores, workshops and warehouses"], ["Negozi e magazzini", "Boutique, negozi, laboratori e magazzini"], ["Comercios y almacenes", "Tiendas, comercios, talleres y almacenes"]],
     communal: [["Buildings and common areas", "Floors, hall and annexes: priced by number of floors"], ["Edifici e parti comuni", "Piani, atrio e locali annessi: prezzo secondo il numero di piani"], ["Edificios y zonas comunes", "Plantas, vestíbulo y anexos: precio según el número de plantas"]],
     windows: [["Windows and shopfronts", "Windows, shopfronts and conservatories"], ["Vetri e vetrine", "Finestre, vetrine e verande"], ["Cristales y escaparates", "Ventanas, escaparates y porches"]],
-    outdoor: [["Outdoor areas", "Terraces, balconies and garages"], ["Spazi esterni", "Terrazze, balconi e garage"], ["Espacios exteriores", "Terrazas, balcones y garajes"]],
+    outdoor: [["Outdoor areas", "Terraces, facades, low walls and solar panels"], ["Spazi esterni", "Terrazze, facciate, muretti e pannelli solari"], ["Espacios exteriores", "Terrazas, fachadas, muretes y paneles solares"]],
     event: [["Before and after events", "Enjoy your event to the full"], ["Prima e dopo l'evento", "Goditi appieno il tuo evento"], ["Antes y después de eventos", "Disfruta plenamente de tu evento"]],
     special: [["Specialist services", "Pests, disasters and disinfection"], ["Servizi specializzati", "Infestanti, sinistri e disinfezione"], ["Servicios especializados", "Plagas, siniestros y desinfección"]],
   },

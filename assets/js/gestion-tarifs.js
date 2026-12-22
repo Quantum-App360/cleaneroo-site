@@ -13,7 +13,7 @@ const eur = c => (Math.round(c) / 100).toFixed(2).replace(/\.00$/, "");
 const NOMS_LOC = { standard: "Standard", confort: "Confort", premium: "Premium" };
 const MINIMUMS = [["MINIMUM_MENAGE_LOCATION_C", "Location : prix minimum d'un ménage"], ["MINIMUM_COMMANDE_VEHICULE_C", "Véhicules : minimum de commande"],
   ["MINIMUM_COMMANDE_TEXTILES_C", "Canapés et textiles : minimum de commande"], ["MINIMUM_COMMANDE_HEBERGEMENT_C", "Hôtels et campings : minimum"],
-  ["MINIMUM_COMMANDE_BATEAU_C", "Bateaux : minimum"], ["MINIMUM_COMMANDE_LOISIRS_C", "Vans, camping-cars : minimum"]];
+  ["MINIMUM_COMMANDE_BATEAU_C", "Bateaux : minimum"], ["MINIMUM_COMMANDE_LOISIRS_C", "Vans, camping-cars : minimum"], ["MINIMUM_COMMANDE_EXTERIEURS_C", "Extérieurs et piscine : minimum"]];
 const LINGE = [["DRAPS_SUR_PLACE_PAR_LIT_C", "Draps lavés sur place, par lit"], ["LAVERIE_TRAJET_C", "Trajet laverie, par passage"], ["LINGE_SUR_PLACE_FORFAIT_C", "Serviettes et torchons sur place (forfait)"],
   ["LINGE_LAVERIE_PAR_SDB_C", "Serviettes en laverie, par salle de bain"], ["TORCHONS_LAVERIE_C", "Torchons en laverie"], ["OPTION_TAUX_HORAIRE_C", "Étapes en plus : prix de l'heure"], ["OPTION_MIN_C", "Étapes en plus : minimum"]];
 const POURCENTS = [["FRAIS_SERVICE_PARTICULIER_PCT", "Frais de service particulier (%)"], ["FRAIS_SERVICE_PRO_PCT", "Frais de service pro sans abonnement (%)"],

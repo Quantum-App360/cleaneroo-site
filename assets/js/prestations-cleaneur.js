@@ -7,13 +7,13 @@
 import { icone } from "./icones.js";
 import { supabase } from "./donnees.js";
 import { chargerFormations, textes, ouvrirFormation, RESSOURCES } from "./formations.js";
-import { qualificationsRequises, MODULES_EXIGES_PAR_LA_LOI } from "./regles.js";
+import { qualificationsRequises, MODULES_EXIGES_PAR_LA_LOI, accesToit } from "./regles.js";
 import { ACTIVITES_RC_PRO } from "./dossier.js";
 import { tr, traduire } from "./langue.js";
 import { esc } from "./commun.js";
 
 /** Activité d'assurance d'une prestation (copie de activite_rc_pro en base, type de lieu par défaut). */
-export const activiteRcPro = r => ({ home: "domicile", rental: "domicile", moving: "domicile", kitchen: "domicile", office: "locaux", commerce: "locaux",
+export const activiteRcPro = (r, typeLieuId = "") => accesToit(r, typeLieuId) ? "toiture" : ({ home: "domicile", rental: "domicile", moving: "domicile", kitchen: "domicile", office: "locaux", commerce: "locaux",
   communal: "locaux", windows: "vitres", construction: "chantier", car: "vehicules", textiles: "textiles", outdoor: "exterieurs", pool: "exterieurs", event: "evenementiel",
   special: "specialise", leisure: "vehicules", boat: "nautique" })[r] || "domicile";
 

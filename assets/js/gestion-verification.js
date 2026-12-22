@@ -203,7 +203,7 @@ export async function ecranVerification(vue, d, { restants = 0, retour = () => {
       siret: chiffres(d.siret).length === 14 ? `<p class="bo-aide"><a href="https://annuaire-entreprises.data.gouv.fr/etablissement/${esc(chiffres(d.siret))}" target="_blank" rel="noopener">Voir l'entreprise dans l'annuaire officiel</a></p>` : "",
       rc_pro: `<fieldset class="bo-activites"><legend>Activités couvertes par l'attestation</legend>${ACTIVITES_RC_PRO.map(([v, t]) =>
         `<label><input type="checkbox" value="${v}" data-activite ${activites.has(v) ? "checked" : ""}> ${esc(t)}</label>`).join("")}
-        <p class="bo-sous">Rien de coché : missions non restreintes. Enregistré avec « Conforme ».</p></fieldset>`,
+        <p class="bo-sous">Rien de coché : missions non restreintes, sauf les toitures (accès au toit), toujours à cocher. Enregistré avec « Conforme ».</p></fieldset>`,
     }[e.type] || "";
     const comparer = [["Nom du compte", esc(nomDe(d))], ["Adresse e-mail", esc(d.email || "–")],
       ...(e.type === "siret" || e.type === "urssaf" ? [["SIRET du dossier", esc(chiffres(d.siret) || "non renseigné")], ["Registre officiel", regTexte]] : []),

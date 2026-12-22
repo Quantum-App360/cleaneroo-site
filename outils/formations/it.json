@@ -46,7 +46,7 @@
 {"id":"hauteur","titre":"Lavoro in quota","resume":"Ogni intervento che non si svolge a livello del pavimento (vetri alti, vetrate, altezze oltre la scaletta) richiede una formazione certificata, non un semplice quiz.",
 "gestes":["Preferire l’asta da terra alla scala.","Scaletta: 3 punti d’appoggio, mai sull’ultimo gradino.","Delimitare la zona a terra se passano delle persone."],
 "produits":["Asta ad acqua pura e spazzola adatta; nessun prodotto in quota (colature, scivolamenti)."],
-"securite":["Piattaforma aerea: CACES R486 valido (5 anni) e autorizzazione alla conduzione.","Lavoro su funi: CQP Cordiste; non proposto da Cleaneroo.","Tetti: fuori dalle prestazioni Cleaneroo."],
+"securite":["Piattaforma aerea: CACES R486 valido (5 anni) e autorizzazione alla conduzione.","Lavoro su funi: CQP Cordiste; non proposto da Cleaneroo.","Tetti: solo con questo attestato verificato e una RC professionale che copra i tetti."],
 "documents":["Attestato di formazione «Lavoro in quota e uso dell’imbracatura» rilasciato da un ente di formazione","CACES R486 valido se usi una piattaforma aerea","Certificato di idoneità medica al lavoro in quota"],
 "quiz":[]},
 {"id":"remise-etat","titre":"Ripristino e pulizia di fine cantiere","resume":"Polveri fini, residui di cemento, tracce di vernice e di gesso: metodo, prodotti e limiti.",

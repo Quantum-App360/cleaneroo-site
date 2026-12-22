@@ -9,7 +9,7 @@ import { PARTIES, partie, partiePour, PARTIE_DE_L_ESPACE, rubriquesProposees, li
 import { calculer, entreeEstimation, SALISSURE, disponibilite, meilleurPack, tachesChiffrees, formuleDe, niveauLocation, passagesPlanifies, datesPassages,
   etapesDe, etapesChoisiesDe, etapesIncluses, consommablesDe, menageTientEntreVoyageurs, frequenceDe, minutesEquipements, prixIndicatifEquipement, heuresEvenement, litsDe, litsTailles, prixDrapsC, prixLingeC, heuresProposees, fenetreArriveeH,
   tachesPourOccasion, niveauOccasion } from "./estimation.js";
-import { REGLES, euros, duree, heure, dateCourte, dateLongue, dateHeure, reservationsFermees, MESSAGE_LANCEMENT, photosAvantObligatoires, delaiFavoriH, palierPass } from "./regles.js";
+import { REGLES, euros, duree, heure, dateCourte, dateLongue, dateHeure, reservationsFermees, MESSAGE_LANCEMENT, photosAvantObligatoires, delaiFavoriH, palierPass, accesToit } from "./regles.js";
 import { envoyerDemande, secteurCouvert, rejoindreAttente, enregistrerBien, synchroniserBiens, marquerDonneesInvite } from "./donnees.js";
 import { etapesPhotoDe, etapesPersoDe } from "./etapes-bien.js";
 import { maPosition, adresseDe, chercherAdresse, afficherCarte } from "./cartes.js";
@@ -585,7 +585,7 @@ const MOTS_CLES = { textiles: "canape sofa fauteuil matelas tapis moquette ridea
   car: "voiture auto siege interieur car voiture vehicule coche auto macchina", windows: "fenetre vitre baie vitrine window finestra ventana",
   home: "menage maison appartement logement house cleaning casa pulizia limpieza", rental: "airbnb booking location saisonniere voyageurs gite",
   moving: "demenagement etat des lieux depart moving trasloco mudanza", kitchen: "cuisine four hotte frigo kitchen cucina cocina",
-  outdoor: "terrasse jardin allee garage balcon terrace", pool: "piscine pool piscina", boat: "bateau voilier pont boat barca barco",
+  outdoor: "gouttiere terrasse jardin allee garage balcon terrace facade mur muret cloture portail panneau solaire photovoltaique tag graffiti karcher haute pression mousse solar panel pannelli solari paneles solares", pool: "piscine pool piscina", boat: "bateau voilier pont boat barca barco",
   leisure: "camping car van caravane camper", office: "bureau cabinet agence office ufficio oficina", commerce: "magasin boutique entrepot shop",
   communal: "immeuble copropriete escalier hall", construction: "chantier travaux renovation poussiere", event: "fete mariage soiree evenement party",
   special: "desinfection nuisibles punaises deces sinistre", hospitality: "hotel camping mobil-home chalet" };
@@ -645,6 +645,7 @@ function questionnaire(enTete = true) {
   // Logement choisi à l'étape 1 : rappelé ici (on peut en changer en revenant à l'étape 1).
   const logChoisi = enTete && b.logementId && logements().find(l => l.id === b.logementId && bienCompatible(b.rubriqueId, l));
   if (enTete) h += choixDuBien();
+  if (accesToit(b.rubriqueId, b.typeLieuId)) h += `<div class="note" style="margin-top:14px">${icone("garantie")} <span>${tr("Accès au toit : demande proposée uniquement aux Cleaners qui ont fourni une attestation de travail en hauteur et une assurance RC Pro couvrant ces travaux.")}</span></div>`;
   if (b.rubriqueId === "special") {
     h += `<div class="note" style="margin-top:14px">Prix fixé à l'avance selon le type d'intervention et la surface : forfait, puis prix au m² au-delà.</div>`
       + (TARIFS_SPECIAUX[b.typeLieuId]?.certibiocide ? `<div class="note" style="margin-top:8px">Intervention réalisée par un Cleaneur titulaire du Certibiocide « nuisibles », vérifié avant activation.</div>` : "");

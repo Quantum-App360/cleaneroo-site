@@ -28,12 +28,26 @@ const ZONES = {
              ["sanitaires", "Sanitaires", [["wc", "WC et lavabos désinfectés"], ["sol", "Sol lavé"]]]],
   communal: [["hall", "Hall et entrée", [["sol", "Sol lavé"], ["vitres", "Portes vitrées et boîtes aux lettres"]]],
              ["paliers", "Paliers et escaliers", [["sol", "Marches et paliers balayés et lavés"], ["rampes", "Rampes et interrupteurs"]]]],
-  outdoor: [["exterieur", "Espaces extérieurs", [["balayage", "Balayage et nettoyage"], ["mobilier", "Mobilier extérieur"]]]],
+  // Extérieurs et piscine (22/12/2026) : une zone à nettoyer, puis la fin de chantier. La zone de travail dépend du type de lieu (ZONE_EXTERIEURE).
+  outdoor: [["exterieur", "Espaces extérieurs", []],
+            ["depart", "Avant de partir", [["dechets", "Déchets ramassés et mis en sac"], ["ecoulement", "Écoulements et grilles dégagés"], ["remise", "Objets déplacés remis en place"], ["eau", "Eau et électricité coupées"]]]],
+  pool: [["bassin", "Bassin", [["surface", "Surface et fond nettoyés"], ["skimmers", "Skimmers et paniers vidés"], ["eau", "Eau contrôlée, mesures notées"]]],
+         ["depart", "Avant de partir", [["securite", "Barrière, alarme ou couverture de sécurité remise en service"], ["filtration", "Filtration remise en marche ou réglée selon la saison"], ["produits", "Produits rangés hors de portée des enfants"]]]],
   event: [["salle", "Salle", [["sol", "Sol nettoyé"], ["tables", "Tables et surfaces"], ["dechets", "Déchets évacués"]]],
           ["office", "Cuisine ou office", [["plans", "Plans et éviers"], ["sol", "Sol lavé"]]]],
   special: [["zone", "Zone traitée", [["traitement", "Traitement réalisé selon le protocole"], ["securite", "Zone laissée propre et sécurisée"]]]],
   kitchen: [["cuisine", "Cuisine", [["plans", "Plans de travail et crédence"], ["equipements", "Équipements dégraissés"], ["sol", "Sol lavé"]]]],
 };
+/** Tâches de base de l'espace extérieur, selon le type de lieu réservé. */
+const SOL_EXTERIEUR = [["balayage", "Sol balayé, coins et bordures compris"], ["lavage", "Sol lavé et rincé"]];
+const ZONE_EXTERIEURE = {
+  jardin: [["balayage", "Allées et cour balayées"], ["lavage", "Sol lavé et rincé"]],
+  facade: [["essai", "Essai fait sur une petite zone"], ["lavage", "Surface lavée et rincée, sans trace"], ["abords", "Fenêtres, prises et plantes protégées"]],
+  panneaux: [["sol", "Travail fait depuis le sol, sans monter sur le toit"], ["lavage", "Panneaux lavés à l'eau claire, sans haute pression"], ["traces", "Aucune trace ni rayure visible"]],
+};
+const SECURITE_TOIT = [["securite", "Protection contre les chutes en place avant de monter"], ["zone", "Zone au sol balisée"]];
+ZONE_EXTERIEURE.panneaux_toit = [...SECURITE_TOIT, ...ZONE_EXTERIEURE.panneaux.slice(1)];
+ZONE_EXTERIEURE.toiture = [...SECURITE_TOIT, ["lavage", "Toiture nettoyée"], ["couverture", "Couverture photographiée avant et après"]];
 /** Groupe d'une tâche du catalogue → type de pièce. */
 const PIECE_DU_GROUPE = g => /cuisine/i.test(g) ? "cuisine" : /bain|sanitaire/i.test(g) ? "sdb" : /linge/i.test(g) ? "chambre" : /ext[ée]rieur/i.test(g) ? "exterieur" : "sejour";
 const NOMS = { cuisine: "Cuisine", sejour: "Séjour", chambre: "Chambre", sdb: "Salle de bain", entree: "Entrée", exterieur: "Extérieur" };
@@ -69,6 +83,7 @@ export function piecesDe(rubriqueId, details = {}) {
       zones[0].taches.push(...perso);
       return zones;
     }
+    if (rubriqueId === "outdoor") zones[0].taches = (ZONE_EXTERIEURE[details.typeLieuId] || SOL_EXTERIEUR).map(([id, nom]) => ({ id, nom }));
     const sanitaires = zones.find(z => z.id === "sanitaires");
     choisies.forEach(t => (sanitaires && /sanitaire|wc|toilette/i.test(t.nom + t.groupe) ? sanitaires : zones[0]).taches.push({ id: t.id, nom: t.nom }));
     zones[0].taches.push(...perso);

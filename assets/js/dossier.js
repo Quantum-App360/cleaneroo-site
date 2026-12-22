@@ -139,7 +139,8 @@ export async function blocCeQuiMeManque(boite) {
 /** Activités qu'une RC Pro peut couvrir (copie de activite_rc_pro en base). */
 export const ACTIVITES_RC_PRO = [["domicile", "Ménage à domicile"], ["locaux", "Locaux professionnels et parties communes"], ["vitres", "Vitres"],
   ["chantier", "Fin de chantier"], ["cuisines_pro", "Cuisines professionnelles"], ["medical", "Bionettoyage médical"], ["vehicules", "Véhicules"],
-  ["textiles", "Textiles"], ["exterieurs", "Extérieurs et haute pression"], ["evenementiel", "Événementiel"], ["specialise", "Interventions spécialisées"], ["nautique", "Nautisme (bateaux)"]];
+  ["textiles", "Textiles"], ["exterieurs", "Extérieurs et haute pression"], ["evenementiel", "Événementiel"], ["specialise", "Interventions spécialisées"], ["nautique", "Nautisme (bateaux)"],
+  ["toiture", "Toitures et travail en hauteur"]];
 
 /** Gestion : mission test, activités RC Pro et contrat d'un Cleaner. */
 export async function blocDossierAdmin(boite, idCleaneur, recharger, { demanderMotif = null } = {}) {
@@ -150,7 +151,7 @@ export async function blocDossierAdmin(boite, idCleaneur, recharger, { demanderM
     <div class="carte"><p><b>Contrat :</b> ${i.contrat_signe_le ? `signé le ${new Date(i.contrat_signe_le).toLocaleDateString("fr-FR")} (version ${esc(i.contrat_version || "")})` : "pas encore signé"}</p>
       <p><b>Première mission accompagnée (0 % de commission, payée par le client) :</b> ${{ A_PLANIFIER: "à planifier", REUSSIE: "réussie", A_REFAIRE: "à refaire" }[i.mission_test]}${i.mission_test_motif ? ` · ${esc(i.mission_test_motif)}` : ""}</p>
       <div class="boutons"><button class="bouton" data-test="1">Première mission réussie</button><button class="bouton danger" data-test="0">À refaire</button></div>
-      <p style="margin-top:14px"><b>Activités couvertes par la RC Pro</b> <span class="petit">(rien de coché = pas encore restreint)</span></p>
+      <p style="margin-top:14px"><b>Activités couvertes par la RC Pro</b> <span class="petit">(rien de coché = pas encore restreint, sauf les toitures : toujours à cocher)</span></p>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px">${ACTIVITES_RC_PRO.map(([v, t]) =>
         `<label class="petit"><input type="checkbox" value="${v}" data-activite ${act?.includes(v) ? "checked" : ""}> ${t}</label>`).join("")}</div>
       <button class="bouton secondaire" data-enregistrer-activites style="margin-top:8px">Enregistrer les activités</button></div>`;

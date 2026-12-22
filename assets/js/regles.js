@@ -22,6 +22,9 @@ export const REGLES = {
   MINIMUM_COMMANDE_TEXTILES_C: 5900,
   MINIMUM_COMMANDE_HEBERGEMENT_C: 5900,
   MINIMUM_COMMANDE_BATEAU_C: 4900,        // Bateaux : minimum par intervention (16 novembre 2026)
+  // Toitures et panneaux sur toiture : masqués tant que outils/base-toitures-2212.sql n'est pas appliqué (sinon la base ne filtre pas les Cleaners).
+  ACCES_TOIT_OUVERT: false,
+  MINIMUM_COMMANDE_EXTERIEURS_C: 4000,    // Espaces extérieurs et piscine : minimum par intervention (22 décembre 2026), comme les véhicules
   MINIMUM_COMMANDE_LOISIRS_C: 7900,       // Vans, camping-cars et caravanes : minimum par intervention   // Hôtels et campings (16 novembre 2026) : minimum par intervention
   JOURS_MAX_MEME_SITE: 4,
   FENETRE_ROTATION_MIN: 360,              // rotation d'un camping ou d'un hôtel : à finir en 6 h (10 h – 16 h) → nombre de Cleaneurs                 // un même Cleaneur au plus 4 jours sur 7 chez un même hôtel ou camping (pas d'emploi déguisé)
@@ -691,8 +694,13 @@ export const MODULES_EXIGES_PAR_LA_LOI = ["nuisibles"];
 /** Interventions spécialisées hors nuisibles (désinfection, après décès, sinistre, insalubrité) : produits biocides professionnels,
  *  Certibiocide « désinfectants » obligatoire depuis le 1er janvier 2026 (20/11/2026, audit). Même règle en base (formations_exigees). */
 export const SPECIAUX_NUISIBLES = ["cafards", "punaises", "rats", "guepes"];
+/** Accès au toit (22/12/2026, règle de Michael) : réservé aux Cleaners dont l'attestation « Travail en hauteur » est vérifiée ET dont
+ *  la RC Pro couvre l'activité « toiture ». Même règle en base : outils/base-toitures-2212.sql (acces_toit). */
+export const LIEUX_SUR_TOIT = ["toiture", "panneaux_toit"];
+export const accesToit = (rubriqueId, typeLieuId = "") => rubriqueId === "outdoor" && LIEUX_SUR_TOIT.includes(typeLieuId || "");
 export const formationsExigees = (rubriqueId, typeLieuId = "", taches = []) => [...new Set([...qualificationsRequises(rubriqueId, typeLieuId, taches).filter(m => MODULES_EXIGES_PAR_LA_LOI.includes(m)),
-  ...(rubriqueId === "special" && !SPECIAUX_NUISIBLES.includes(typeLieuId || "") ? ["biocides"] : [])])];
+  ...(rubriqueId === "special" && !SPECIAUX_NUISIBLES.includes(typeLieuId || "") ? ["biocides"] : []),
+  ...(accesToit(rubriqueId, typeLieuId) ? ["hauteur"] : [])])];
 export const formationsConseillees = (rubriqueId, typeLieuId = "", taches = []) => qualificationsRequises(rubriqueId, typeLieuId, taches).filter(m => !formationsExigees(rubriqueId, typeLieuId, taches).includes(m));
 
 export function qualificationsRequises(rubriqueId, typeLieuId = "", taches = []) {
