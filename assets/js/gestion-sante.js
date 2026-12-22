@@ -38,7 +38,8 @@ export function etatTache(t, maintenant = Date.now()) {
   if (!t.active) return ["coupee", "Coupée"];
   if (t.statut === "failed" || t.echecs_24h > 0) return ["echec", t.echecs_24h > 1 ? `${t.echecs_24h} échecs en 24 h` : "Dernier passage en échec"];
   const f = frequence(t.frequence);
-  if (!t.dernier) return f.minutes && f.minutes >= 1440 ? ["attente", "Pas encore son tour"] : ["retard", "Jamais lancée"];
+  // Jamais passée : tâche récente ou à fréquence longue (la veille signale une tâche fréquente qui ne passe pas en 2 h).
+  if (!t.dernier) return f.minutes && f.minutes >= 1440 ? ["attente", "Pas encore son tour"] : ["attente", "Nouvelle : premier passage à venir"];
   const retard = f.minutes ? (maintenant - new Date(t.dernier)) / 6e4 > f.minutes * 2 + 10 : false;
   return retard ? ["retard", "En retard"] : ["ok", "Fonctionne"];
 }
