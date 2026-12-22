@@ -23,7 +23,7 @@ const MDP_MIN = 10;
 /** Ce qui a été saisi, gardé 1 h sur l'appareil (jamais le mot de passe). */
 let etat = null;
 const nouvelEtat = type => ({ type, etape: type ? 1 : 0, enCreation: false, siret: "", raisonSociale: "", rue: "", cpEntreprise: "", communeEntreprise: "",
-  adresseRegistre: "", qualite: "", civilite: "", prenom: "", nom: "", telephone: "", cp: "", ville: "", email: "", zoneKm: REGLES.ZONE_KM_DEFAUT, le: Date.now() });
+  adresseRegistre: "", qualite: "", civilite: "", prenom: "", nom: "", telephone: "", cp: "", ville: "", email: "", connuPar: "", connuPrecision: "", zoneKm: REGLES.ZONE_KM_DEFAUT, le: Date.now() });
 function charger(type) {
   try { const x = JSON.parse(localStorage.getItem(CLE) || "null"); if (x && Date.now() - x.le < 3600e3) return { ...nouvelEtat(type), ...x, type: type || x.type, etape: type && x.type !== type ? 1 : x.etape }; } catch { /* rien */ }
   return nouvelEtat(type);
@@ -149,6 +149,10 @@ function etapeCompte() {
       <span class="ic-mdp"><input type="password" name="mdp" minlength="${MDP_MIN}" autocomplete="new-password" required>
       <button type="button" class="lien-bouton" data-voir-mdp>${tr("Afficher")}</button></span></label>
     <div class="ic-jauge" aria-hidden="true"><span data-jauge></span></div><p class="petit muet" data-jauge-texte></p>
+    <label class="champ">${tr("Comment avez-vous connu Cleaneroo ?")}<select name="connuPar" required>
+      <option value="">${tr("Choisissez une réponse")}</option>
+      ${REGLES.CONNU_PAR.map(([v, t]) => `<option value="${v}" ${etat.connuPar === v ? "selected" : ""}>${tr(t)}</option>`).join("")}</select></label>
+    <label class="champ" data-connu-precision ${etat.connuPar === "autre" ? "" : "hidden"}>${tr("Précisez")}<input name="connuPrecision" maxlength="${REGLES.CONNU_PAR_PRECISION_MAX}" autocomplete="off" value="${esc(etat.connuPrecision)}"></label>
     <details class="ic-parrain"><summary>${tr("J'ai un code de parrainage")}</summary>${champCodeParrain()}</details>
     ${soc ? `<label class="case"><input type="checkbox" name="engagement"> <span>${tr("En tant qu'employeur, je forme mes salariés (hygiène, sécurité, gestes et produits, équipements de protection) et je réponds de leur formation. Une prestation réglementée n'est confiée qu'à un salarié qui a l'attestation exigée par la loi.")}</span></label>` : ""}
     <label class="case"><input type="checkbox" name="cgu"> <span>${tr("J'ai lu le")} <a href="#/conditions-cleaneurs" target="_blank" rel="noopener">${tr("contrat de prestataire")}</a>, ${tr("les")} <a href="#/conditions" target="_blank" rel="noopener">${tr("conditions d'utilisation")}</a> ${tr("et la")} <a href="#/confidentialite" target="_blank" rel="noopener">${tr("politique de confidentialité")}</a>.</span></label>
@@ -220,6 +224,7 @@ function brancher(vue) {
       jauge.style.width = `${Math.min(100, score * 20)}%`; jauge.dataset.niveau = score <= 1 ? "faible" : score <= 3 ? "moyen" : "fort";
       texte.textContent = v ? tr(v.length < MDP_MIN ? "Trop court" : score <= 2 ? "Correct" : score <= 3 ? "Bon" : "Très solide") : "";
     });
+    f.connuPar.addEventListener("change", () => { const l = vue.querySelector("[data-connu-precision]"); l.hidden = f.connuPar.value !== "autre"; if (!l.hidden) f.connuPrecision.focus(); });
     vue.querySelector("[data-voir-mdp]").onclick = e => { const v = f.mdp.type === "password"; f.mdp.type = v ? "text" : "password"; e.currentTarget.textContent = tr(v ? "Masquer" : "Afficher"); };
   }
 
@@ -265,6 +270,8 @@ function brancher(vue) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return erreur("Indiquez une adresse e-mail valable.", "email");
     if (emailJetable(email)) return erreur("Les adresses e-mail temporaires ne sont pas acceptées : utilisez votre adresse habituelle.", "email");
     if (f.mdp.value.length < MDP_MIN) return erreur("Le mot de passe doit contenir au moins 10 caractères.", "mdp");
+    if (!REGLES.CONNU_PAR.some(([v]) => v === f.connuPar.value)) return erreur("Dites-nous comment vous avez connu Cleaneroo.", "connuPar");
+    if (f.connuPar.value === "autre" && f.connuPrecision.value.trim().length < 2) return erreur("Précisez comment vous avez connu Cleaneroo.", "connuPrecision");
     if (etat.type === "societe" && !f.engagement.checked) return erreur("Cochez l'engagement de formation de vos salariés pour continuer.");
     if (!f.cgu.checked) return erreur("Cochez la case : vous avez lu le contrat de prestataire, les conditions d'utilisation et la politique de confidentialité.");
     bouton.disabled = true; bouton.textContent = tr("Création de votre compte…");
@@ -281,7 +288,7 @@ function erreurSur(vue, message, champ) {
 }
 
 function garderChamps(f) {
-  for (const k of ["siret", "raisonSociale", "rue", "cpEntreprise", "communeEntreprise", "qualite", "prenom", "nom", "telephone", "cp", "ville", "email"])
+  for (const k of ["siret", "raisonSociale", "rue", "cpEntreprise", "communeEntreprise", "qualite", "prenom", "nom", "telephone", "cp", "ville", "email", "connuPar", "connuPrecision"])
     if (f[k] && typeof f[k].value === "string") etat[k] = k === "siret" ? chiffres(f[k].value) : f[k].value.trim();
   const c = f.querySelector("[name=civilite]:checked"); if (c) etat.civilite = c.value;
   if (f.zoneKm) etat.zoneKm = Number(f.zoneKm.value) || etat.zoneKm;
@@ -297,6 +304,7 @@ async function creer(vue, f, email) {
     nom: fiche?.nom || "", cree_le: fiche?.creeLe || "", naf: fiche?.naf || "", le: new Date().toISOString(), source: "inscription" };
   const r = await creerCompte({ email, mdp: f.mdp.value, statuts: ["cleaneur"], prenom: etat.prenom, nom: etat.nom,
     societe: soc ? etat.raisonSociale : "", siretSociete: soc ? etat.siret : "", codeParrain: f.code_parrain?.value || "",
+    connuPar: f.connuPar.value, connuPrecision: f.connuPar.value === "autre" ? f.connuPrecision.value.trim().slice(0, REGLES.CONNU_PAR_PRECISION_MAX) : "",
     civilite: etat.civilite, telephone: chiffres(etat.telephone).length ? etat.telephone.replace(/[^0-9+]/g, "") : "", qualite: soc ? etat.qualite : "",
     typeCleaneur: etat.type, engagement: soc && f.engagement.checked, codePostal: etat.cp, ville: etat.ville, zoneLat: etat.lat ?? null, zoneLon: etat.lon ?? null,
     siret: etat.enCreation ? "" : etat.siret, raisonSociale: etat.raisonSociale, adresse, adresseRegistre: fiche?.adresse || "",

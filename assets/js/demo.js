@@ -357,6 +357,8 @@ export function clientDemo() {
       valides_sans_secteur: { n: 1, noms: ["Marc D"] }, comptes_test: lireBase().comptes_test || ["demo-test"] } : null,
     admin_marquer_test: a => { if (DEMO !== "admin") return false; const T = lireBase(); const l = new Set(T.comptes_test || ["demo-test"]);
       a?.p_test ? l.add(a.p_id) : l.delete(a?.p_id); T.comptes_test = [...l]; sauver(T, "comptes_test"); return true; },
+    // Réponses fictives « Comment avez-vous connu Cleaneroo ? » (22/12/2026).
+    stats_connu_par: () => DEMO === "admin" ? [{ connu_par: "reseaux", cleaners: 4 }, { connu_par: "sms", cleaners: 3 }, { connu_par: "chatgpt", cleaners: 2 }, { connu_par: "sans_reponse", cleaners: 6 }] : null,
     // 22/12/2026 : carte « Objectifs de lancement » (valeurs fictives ; les vraies zones et cibles sont en base, jamais ici)
     objectifs_lancement: () => { if (DEMO !== "admin") return null; const T = lireBase(), cases = T.objectifs_cases || {};
       const c = (cle, libelle) => ({ cle, libelle, coche: !!cases[cle], coche_le: cases[cle] || null });

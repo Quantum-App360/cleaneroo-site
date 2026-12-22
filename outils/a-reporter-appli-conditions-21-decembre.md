@@ -54,3 +54,8 @@ Le dépôt de l'appli n'est pas accessible depuis l'outil du site : ces changeme
 - `CONTRAT_VERSION = "2026-12-g"`. Article « Avis, niveaux et classement » : la phrase sur les missions réservées est remplacée par
   « Toutes les missions compatibles sont ouvertes à tous les Cleaners, quelles que soient leur formule et leur niveau ; seul le moment où une
   nouvelle mission apparaît varie, comme décrit ci-dessus. »
+
+## 22/12/2026 — « Comment avez-vous connu Cleaneroo ? » (inscription Cleaner)
+- Étape « Votre compte » : liste obligatoire avec les valeurs de REGLES.CONNU_PAR (chatgpt, reseaux, google, proche, annonce, sms, autre) ;
+  « autre » ouvre un champ « Précisez » (80 caractères). Envoyer `connu_par` et `connu_par_precision` dans les données de l'inscription (signUp).
+- Base : outils/base-connu-par.sql (colonnes profils.connu_par, connu_par_precision ; déclencheur apres_inscription_zconnu).

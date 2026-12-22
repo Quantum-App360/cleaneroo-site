@@ -340,6 +340,17 @@ function parcoursDossiers(data, n, actif) {
       <span class="bo-parcours-num">0${i + 1}</span><b>${k}</b><span class="bo-parcours-nom">${nom}</span><span class="bo-parcours-aide">${aide}</span>
       <span class="bo-parcours-jauge"><i style="width:${total ? Math.round(k / total * 100) : 0}%"></i></span></button>`; }).join('<span class="bo-parcours-fleche" aria-hidden="true">›</span>')}</div>`;
 }
+/* « Comment avez-vous connu Cleaneroo ? » (22/12/2026) : réponses des Cleaners, liste de REGLES.CONNU_PAR (outils/base-connu-par.sql). */
+const libelleConnuPar = v => REGLES.CONNU_PAR.find(([k]) => k === v)?.[1] || (v === "sans_reponse" ? "Sans réponse (inscrits avant le 22/12)" : v);
+async function blocConnuPar(boite) {
+  if (!boite) return;
+  const { data } = await supabase.rpc("stats_connu_par").then(r => r, () => ({ data: null }));
+  if (!data?.length || !boite.isConnected) return;
+  const total = data.reduce((t, x) => t + x.cleaners, 0);
+  boite.querySelector("div").innerHTML = `<div class="carte">${data.map(x => `<p style="margin:4px 0">${esc(libelleConnuPar(x.connu_par))} : <b>${x.cleaners}</b>
+    <span class="bo-sous">${Math.round(x.cleaners / total * 100)} %</span></p>`).join("")}</div>`;
+  boite.hidden = false;
+}
 async function listeDossiers() {
   let data;
   try { data = await dossiersCleaneurs(); } catch (e) { vue.innerHTML = `${titreBO()}<p class="erreur">${esc(e.message)}</p>`; brancherOnglets(); return; }
@@ -396,8 +407,10 @@ async function listeDossiers() {
       ${liste.length > affichesDossiers ? `<button type="button" class="bo-plus" id="plus-dossiers">Afficher ${Math.min(50, liste.length - affichesDossiers)} de plus · ${liste.length} au total</button>` : `<p class="bo-pied">${liste.length} ${liste.length > 1 ? "dossiers" : "dossier"}</p>`}`
       : `<div class="bo-vide-bloc"><p><b>${q ? `Aucun Cleaner ne correspond à « ${esc(rechercheDossiers)} »` : `Aucun dossier dans « ${FILTRES.find(f => f[0] === filtreDossiers)[1]} »`}.</b></p>
         <p>${data.length ? `${data.length} dossier${data.length > 1 ? "s" : ""} Cleaner en tout.` : "Aucun Cleaner inscrit pour l'instant."}</p>${data.length && (filtreDossiers !== "TOUS" || q) ? `<button type="button" class="bo-plus" id="voir-tous-dossiers">Voir tous les dossiers</button>` : ""}</div>`}
-    <details class="bo-replie" id="stats-supplements" hidden><summary>Suppléments pour imprévu (90 jours)</summary><div></div></details>`;
+    <details class="bo-replie" id="stats-supplements" hidden><summary>Suppléments pour imprévu (90 jours)</summary><div></div></details>
+    <details class="bo-replie" id="stats-connu-par" hidden><summary>Comment les Cleaners nous ont connus</summary><div></div></details>`;
   brancherOnglets();
+  blocConnuPar(vue.querySelector("#stats-connu-par"));
   vue.querySelectorAll("[data-filtre-dossier]").forEach(b => b.onclick = () => { filtreDossiers = b.dataset.filtreDossier; affichesDossiers = 50; listeDossiers(); });
   const champ = vue.querySelector("#recherche-dossiers");
   let attente = null;
@@ -607,6 +620,7 @@ async function detailDossier(d, { messagerie = false, pieces = false, brouillon 
         <dt>Secteur</dt><dd>${d.code_postal || d.ville ? `${esc(d.code_postal)} ${esc(d.ville)} · ${d.zone_km || "?"} km` : "non renseigné"}</dd>
         <dt>SIRET</dt><dd>${d.siret ? `${esc(d.siret)} · <a href="https://annuaire-entreprises.data.gouv.fr/etablissement/${esc(d.siret)}" target="_blank" rel="noopener">voir dans l'annuaire des entreprises</a>` : "non renseigné"}</dd>
         <dt>Registre officiel</dt><dd id="controle-siret">${d.siret ? "Vérification sur le registre officiel…" : "Aucun SIRET renseigné."}</dd>
+        ${d.cesu ? "" : `<dt>Nous a connus par</dt><dd id="connu-par">–</dd>`}
         <dt>Prestations</dt><dd>${(d.prestations || []).map(id => esc(rubrique(id)?.nom || id)).join(", ") || "aucune"}</dd>
       </dl></div>
       <div id="dossier-admin"></div>
@@ -636,6 +650,10 @@ async function detailDossier(d, { messagerie = false, pieces = false, brouillon 
     const icones = { verifie: icone("valide"), non_diffusible: icone("alerte"), indisponible: icone("horloge") };
     c.innerHTML = `${icones[v.etat] || icone("alerte")} ${esc(MESSAGES_SIRET[v.etat] || v.etat)}${v.nomOfficiel ? ` · <b>${esc(v.nomOfficiel)}</b>` : ""}`;
   });
+  if (!d.cesu) supabase.from("profils").select("connu_par, connu_par_precision").eq("id", d.id).maybeSingle().then(({ data: c }) => {
+    const x = vue.querySelector("#connu-par"); if (!x || !c?.connu_par) return;
+    x.textContent = `${libelleConnuPar(c.connu_par)}${c.connu_par_precision ? ` : ${c.connu_par_precision}` : ""}`;
+  }, () => {});
   blocDossierAdmin(document.getElementById("dossier-admin"), d.id, () => recharger("profil"), { demanderMotif });
   blocMessagerieCleaneur(vue.querySelector("#messagerie-cleaneur"), d, ouvert === "messages", brouillon);
   vue.querySelectorAll("tr[data-mission]").forEach(tr => { const x = missions.find(y => y.id === tr.dataset.mission);

@@ -356,6 +356,11 @@ export const REGLES = {
   MARGE_TRAJET_MIN: 10,
   SUIVI_INTERVALLE_S: 10,        // suivi en direct : position envoyée et relue toutes les 10 s
   SELFIE_MAX_PX: 600,            // photo de vérification du jour : plus grand côté de la photo envoyée
+  // « Comment avez-vous connu Cleaneroo ? » (inscription Cleaner, 22/12/2026, Vincent). Même liste en base : outils/base-connu-par.sql.
+  // « autre » demande une précision (CONNU_PAR_PRECISION_MAX caractères).
+  CONNU_PAR: [["chatgpt", "ChatGPT ou une autre IA"], ["reseaux", "Réseaux sociaux (Facebook, Instagram, TikTok…)"], ["google", "Recherche Google"],
+    ["proche", "Un proche ou un autre Cleaner"], ["annonce", "Une annonce (Leboncoin, Indeed…)"], ["sms", "Un SMS ou un appel de Cleaneroo"], ["autre", "Autre"]],
+  CONNU_PAR_PRECISION_MAX: 80,
   AVERTISSEMENTS_MAX: 3,         // avertissements autorisés sur 12 mois (décision du 21/12/2026) ; au suivant, le compte est désactivé
                                  // (procédure de l'article « Suspension et fin du contrat »). Même valeur en base : outils/base-conditions-21-decembre.sql
   // Plan d'urgence (copie des valeurs de la base : remettre_en_urgence, verifier_missions_urgence)
