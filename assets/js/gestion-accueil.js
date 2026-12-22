@@ -2,7 +2,7 @@
 // Photo de fond (poste de pilotage au crépuscule), « Bonjour », chiffres sur verre fumé, lancement, notifications en cartes en bas.
 // Aucune zone blanche. Les chiffres viennent de la base ; les notifications sont les alertes envoyées aux administrateurs.
 import { supabase, monProfil } from "./donnees.js";
-import { chargerPilotage, chiffres, actionsPrioritaires, POINTS_OUVERTURE } from "./gestion-pilotage.js";
+import { chargerPilotage, chiffres, actionsPrioritaires, POINTS_OUVERTURE, etatObjectif } from "./gestion-pilotage.js";
 import { icone } from "./icones.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -45,6 +45,27 @@ function blocInterrupteurs(i) {
     ${carte("Emploi TESE (professionnels)", i.tese_ouvert, i.tese_ouvert ? "Embauche ouverte" : "Inscriptions ouvertes · embauche pas encore ouverte",
       `${i.tese_salaries} salarié(s) d'accord · ${i.tese_pros} pro(s) intéressé(s)`, i.tese_ouvert ? "Régler" : "Voir")}
   </section>`;
+}
+
+/* Objectifs de lancement (22/12/2026) : carte de lecture ; seuls les objectifs manuels se cochent. Aucun nom, que des nombres.
+ * Lignes automatiques : un clic ouvre la liste existante (sans filtre de zone : la zone pilote n'est jamais affichée). */
+const LISTE_OBJECTIF = { cleaners_valides: ["dossiers", "VALIDE"], clients: ["comptes", "client"], pros_hebergement: ["prelancement", ""] };
+function blocObjectifs(liste) {
+  if (!liste) return "";
+  const date = d => new Date(`${d}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  const ligne = o => { const e = etatObjectif(o), aller = LISTE_OBJECTIF[o.mode];
+    const reste = e.atteint ? "Atteint" : e.depasse ? `Échéance passée de ${-e.jours} j` : e.jours === 0 ? "Dernier jour" : `${e.jours} j restant${e.jours > 1 ? "s" : ""}`;
+    const tete = `<span class="bo-obj-titre">${esc(o.libelle)}</span><span class="bo-obj-chiffre"><b>${e.valeur ?? "–"}</b> / ${o.cible}</span>`;
+    const barre = `<span class="bo-jauge bo-obj-jauge"><span style="width:${e.pct}%"></span></span>
+      <span class="bo-obj-pied"><span>Échéance : ${date(o.echeance)}</span><span class="bo-obj-reste">${reste}</span></span>
+      ${o.sans_cp ? `<span class="bo-obj-note">${o.sans_cp} compte${o.sans_cp > 1 ? "s" : ""} sans code postal, non compté${o.sans_cp > 1 ? "s" : ""}</span>` : ""}`;
+    const cls = `bo-obj${e.alerte ? " alerte" : ""}${e.atteint ? " atteint" : ""}`;
+    if (o.mode === "cases") return `<li class="${cls}"><div class="bo-obj-haut">${tete}</div>${barre}
+      <ul class="bo-obj-cases">${(o.cases || []).map(c => `<li><label><input type="checkbox" data-case-objectif="${esc(c.cle)}"${c.coche ? " checked" : ""}>
+        <span>${esc(c.libelle)}</span>${c.coche && c.coche_le ? `<small>le ${new Date(c.coche_le).toLocaleDateString("fr-FR")}</small>` : ""}</label></li>`).join("")}</ul></li>`;
+    return `<li class="${cls}"><button type="button" class="bo-obj-haut bo-obj-lien" data-aller="${aller[0]}" data-filtre="${aller[1]}">${tete}<span class="bo-chiffre-voir" aria-hidden="true">Voir ›</span></button>${barre}</li>`; };
+  return `<section class="bo-verre bo-objectifs" aria-labelledby="titre-objectifs"><h2 id="titre-objectifs">Objectifs de lancement</h2>
+    <ul class="bo-obj-liste">${liste.slice().sort((a, b) => a.ordre - b.ordre).map(ligne).join("")}</ul></section>`;
 }
 
 export async function ecranAccueil(vue, { aller, actif = () => true, ouvrirAlerte = null, libelleAlerte = () => "", chercher = null }) {
@@ -90,6 +111,7 @@ export async function ecranAccueil(vue, { aller, actif = () => true, ouvrirAlert
             <li class="${c.secteursPrets ? "fait" : "manque"}"><span class="bo-point-ico">${c.secteursPrets ? "✓" : "!"}</span><span>Au moins un secteur prêt (Cleaner validé et client qui attend)</span>${c.secteursPrets ? "" : `<button type="button" class="bo-lien" data-aller="prelancement">Voir ›</button>`}</li></ul>
           <button type="button" class="bo-lien" data-aller="ouverture">Ouvrir la page « Ouverture des réservations » ›</button>
         </details>
+        ${blocObjectifs(p.objectifs)}
         ${blocInterrupteurs(inter)}
       </div>
       <section class="bo-verre bo-afaire" aria-labelledby="titre-afaire">
@@ -107,6 +129,13 @@ export async function ecranAccueil(vue, { aller, actif = () => true, ouvrirAlert
   </div>`;
   vue.querySelectorAll("[data-aller]").forEach(b => b.onclick = e => { e.preventDefault(); aller(b.dataset.aller, b.dataset.filtre || null); });
   vue.querySelector("[data-chercher]")?.addEventListener("click", () => chercher());
+  // Objectifs manuels : la case est enregistrée en base (date et compte qui a coché), puis la carte est relue.
+  vue.querySelectorAll("[data-case-objectif]").forEach(b => b.onchange = async () => {
+    b.disabled = true;
+    const { error } = await supabase.rpc("cocher_objectif", { p_cle: b.dataset.caseObjectif, p_coche: b.checked }).then(r => r, () => ({ error: true }));
+    if (error) { b.checked = !b.checked; b.disabled = false; return; }
+    ecranAccueil(vue, { aller, actif, ouvrirAlerte, libelleAlerte, chercher });
+  });
   vue.querySelectorAll("[data-action]").forEach(b => b.onclick = () => { const a = actions[Number(b.dataset.action)]; aller(a.onglet, a.filtre || null); });
   vue.querySelectorAll("[data-notif]").forEach(a => a.onclick = async e => {
     e.preventDefault();

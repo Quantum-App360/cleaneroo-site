@@ -357,6 +357,17 @@ export function clientDemo() {
       valides_sans_secteur: { n: 1, noms: ["Marc D"] }, comptes_test: lireBase().comptes_test || ["demo-test"] } : null,
     admin_marquer_test: a => { if (DEMO !== "admin") return false; const T = lireBase(); const l = new Set(T.comptes_test || ["demo-test"]);
       a?.p_test ? l.add(a.p_id) : l.delete(a?.p_id); T.comptes_test = [...l]; sauver(T, "comptes_test"); return true; },
+    // 22/12/2026 : carte « Objectifs de lancement » (valeurs fictives ; les vraies zones et cibles sont en base, jamais ici)
+    objectifs_lancement: () => { if (DEMO !== "admin") return null; const T = lireBase(), cases = T.objectifs_cases || {};
+      const c = (cle, libelle) => ({ cle, libelle, coche: !!cases[cle], coche_le: cases[cle] || null });
+      const jc = c => c.filter(x => x.coche).length, jur = [c("societe", "Société immatriculée"), c("marque", "Marque sécurisée"), c("statut_avocate", "Statut des Cleaners validé par l'avocate")],
+        ess = [c("paiement_reel", "Paiement réel testé de bout en bout"), c("sauvegarde", "Sauvegarde restaurée une fois")];
+      return [{ cle: "cleaners_valides", ordre: 1, libelle: "Cleaners au dossier validé · zone pilote", mode: "cleaners_valides", cible: 10, echeance: "2027-03-15", valeur: 4, sans_cp: 0 },
+        { cle: "clients", ordre: 2, libelle: "Clients inscrits · zone pilote", mode: "clients", cible: 30, echeance: "2027-03-31", valeur: 12, sans_cp: 2 },
+        { cle: "pros_hebergement", ordre: 3, libelle: "Conciergeries et hébergeurs inscrits · zone pilote", mode: "pros_hebergement", cible: 3, echeance: "2027-03-31", valeur: 1, sans_cp: 0 },
+        { cle: "juridique", ordre: 4, libelle: "Société, marque et statut des Cleaners", mode: "cases", cible: 3, echeance: "2027-01-31", valeur: jc(jur), cases: jur },
+        { cle: "essais", ordre: 5, libelle: "Paiement réel et sauvegarde", mode: "cases", cible: 2, echeance: "2027-03-15", valeur: jc(ess), cases: ess }]; },
+    cocher_objectif: a => { if (DEMO !== "admin") return false; const T = lireBase(); T.objectifs_cases = { ...(T.objectifs_cases || {}), [a.p_cle]: a.p_coche ? new Date().toISOString() : null }; sauver(T, "objectifs_cases"); return true; },
     tableau_prelancement: () => DEMO === "admin" ? { totaux: { particulier: 2, entreprise: 1, cleaneur: 5, salarie_cesu: 1 }, comptes_test: lireBase().comptes_test || ["demo-test"], dossiers: {},
       jours: Array.from({ length: 30 }, (_, i) => ({ jour: jour(i - 29).slice(0, 10), clients: i % 9 === 3 ? 1 : 0, cleaneurs: i % 7 === 2 ? 1 : 0 })),
       secteurs: [{ ville: "Briançon", clients: 1, attente: 1, valides: 0, en_cours: 0 }, { ville: "Gap", clients: 1, attente: 0, valides: 1, en_cours: 0 }], incidents: [], sentinelle: { le: jour(0, 6), ok: true } } : null,

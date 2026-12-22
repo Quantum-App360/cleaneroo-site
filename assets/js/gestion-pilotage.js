@@ -45,7 +45,7 @@ export function actionDossier(d, m) {
 /** Toutes les données du pilotage, en une fois. Chaque morceau qui échoue vaut null (affiché « – »), jamais un faux zéro. */
 export async function chargerPilotage() {
   const ok = p => p.then(r => (r && "error" in r ? (r.error ? null : r.data) : r), () => null);
-  const [tableau, demandes, dossiers, docs, inscriptions, litiges, ouvertes, manques, aFaire] = await Promise.all([
+  const [tableau, demandes, dossiers, docs, inscriptions, litiges, ouvertes, manques, aFaire, objectifs] = await Promise.all([
     ok(supabase.rpc("tableau_prelancement")),
     ok(supabase.from("demandes").select("id, statut, creneau, client_id, cleaneur_id, cree_le").order("cree_le", { ascending: false }).limit(2000)),
     dossiersCleaneurs().catch(() => null),
@@ -55,12 +55,36 @@ export async function chargerPilotage() {
     ok(supabase.rpc("reservations_ouvertes")),
     ok(supabase.rpc("manques_ouverture")),
     ok(supabase.rpc("a_faire_admin")),   // 09/12/2026 : CESU à valider, support, Cleaneroo AI, Cleaners sans secteur (base-admin-chiffres-justes.sql)
+    ok(supabase.rpc("objectifs_lancement")),   // 22/12/2026 : carte « Objectifs de lancement » (outils/base-objectifs-lancement.sql)
   ]);
   // Comptes de test (09/12/2026) : retirés de tout ce que le site compte lui-même (dossiers, pièces, demandes).
   const test = new Set([...(aFaire?.comptes_test || []), ...(tableau?.comptes_test || [])]);
   const horsTest = l => Array.isArray(l) && test.size ? l.filter(x => !test.has(x.id) && !test.has(x.cleaneur_id) && !test.has(x.client_id)) : l;
   return { tableau, demandes: horsTest(demandes), dossiers: horsTest(dossiers), docs: horsTest(docs) || [], inscriptions, litiges, ouvertes: ouvertes === true,
-    manques: Array.isArray(manques) ? manques : null, aFaire, comptesTest: test };
+    manques: Array.isArray(manques) ? manques : null, aFaire, comptesTest: test, objectifs: Array.isArray(objectifs) ? objectifs : null };
+}
+
+/* Objectifs de lancement (22/12/2026, Vincent) : cibles, échéances, zones et libellés sont rangés EN BASE (table objectifs_lancement,
+ * outils/base-objectifs-lancement.sql), jamais dans ce fichier public. La base compte (objectifs_lancement()) ; le site n'affiche
+ * que des nombres. compterObjectif reprend la même règle, pour les tests et la démo. */
+/** Nombre de comptes qui remplissent un objectif automatique. comptes : { role, statuts, compte_test, salarie_cesu, code_postal, dossier, banni_le, pro_type }. */
+export function compterObjectif(o, comptes) {
+  const zone = o.zone || [], cp2 = c => String(c.code_postal || "").trim().slice(0, 2);
+  const reels = (comptes || []).filter(c => c.role !== "admin" && !c.compte_test);
+  const cleaner = c => c.role === "cleaneur" || (c.statuts || []).includes("cleaneur");
+  const client = c => !cleaner(c) && !c.salarie_cesu;
+  const vise = { cleaners_valides: c => cleaner(c) && c.dossier === "VALIDE" && !c.banni_le, clients: client,
+    pros_hebergement: c => client(c) && (c.pro_type === "conciergerie" || (c.statuts || []).includes("hotellerie")) }[o.mode];
+  if (!vise) return null;
+  const concernes = reels.filter(vise);
+  return { valeur: concernes.filter(c => zone.includes(cp2(c))).length, sans_cp: concernes.filter(c => !String(c.code_postal || "").trim()).length };
+}
+/** Ce qu'affiche une ligne : progression, jours restants, alerte seulement si l'échéance est passée sans la cible atteinte. */
+export function etatObjectif(o, maintenant = new Date()) {
+  const valeur = o.valeur ?? null, atteint = valeur !== null && valeur >= o.cible;
+  const fin = new Date(`${o.echeance}T23:59:59`), depasse = maintenant > fin;   // l'échéance compte jusqu'au soir du jour dit
+  const jours = depasse ? -Math.ceil((maintenant - fin) / 864e5) : Math.floor((fin - maintenant) / 864e5);
+  return { valeur, atteint, pct: valeur === null ? 0 : Math.min(100, Math.round(valeur / o.cible * 100)), jours, depasse, alerte: depasse && !atteint };
 }
 
 /** Chiffres clés (mêmes règles partout). */
