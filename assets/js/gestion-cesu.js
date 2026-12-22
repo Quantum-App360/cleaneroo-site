@@ -5,7 +5,8 @@
 import { supabase, lienDocument, deciderDocument } from "./donnees.js";
 import { euros, REGLES, libelleConnuPar } from "./regles.js";
 import { CESU_AVANT_ACTIVER, ecartsReglages } from "./cesu.js";
-import { confirmer, demanderMotif, annoncer } from "./gestion-dialogue.js";   // fenêtres maison du back-office (07/12/2026)
+import { confirmer, demanderMotif, annoncer } from "./gestion-dialogue.js";
+import { bandeauAgent } from "./gestion-bandeau.js";   // fenêtres maison du back-office (07/12/2026)
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const date = d => (d ? new Date(d).toLocaleDateString("fr-FR") : "");
@@ -16,13 +17,21 @@ const STATUTS = { INCOMPLET: "Incomplet", EN_VERIFICATION: "À vérifier", VALID
 const SIGNALEMENTS = { salaire_non_recu: "Salaire non reçu", desaccord_heures: "Désaccord sur les heures", declaration_retard: "Déclaration en retard", autre: "Autre" };
 
 /* Circuit des salariés CESU (étape 3 de la maquette, 10/12/2026) : où en sont les profils, et l'activité qui en découle. Vraies données. */
+// 22/12/2026 : un profil « attend l'équipe » dès qu'une pièce envoyée est à vérifier (identité, autorisation parentale), même si le
+// profil est encore « incomplet » : avant, la pièce de Safia A. attendait sans être comptée nulle part.
+export const attendEquipe = x => x.statut === "EN_VERIFICATION" || x.identite?.statut === "A_VERIFIER" || x.autorisation?.statut === "A_VERIFIER";
+export function chiffresCesu(g) {
+  const p = g.profils || [];
+  const aVerifier = p.filter(attendEquipe).length, valides = p.filter(x => x.statut === "VALIDE").length;
+  return { total: p.length, aVerifier, valides, incomplets: p.filter(x => x.statut === "INCOMPLET" && !attendEquipe(x)).length };
+}
 function circuitCesu(g) {
-  const p = g.profils || [], n = st => p.filter(x => x.statut === st).length, c = g.compteurs || {};
-  const E = [["Profil incomplet", n("INCOMPLET"), "Pièces ou informations à envoyer", "#7FB4F0"], ["À vérifier", n("EN_VERIFICATION"), "Décision humaine de l'équipe", "#F08A68"],
-    ["Validés", n("VALIDE"), "Visibles des particuliers", "#2BC4B4"], ["Contrats en cours", c.contrats ?? 0, `${c.offres ?? 0} offre${(c.offres ?? 0) > 1 ? "s" : ""} publiée${(c.offres ?? 0) > 1 ? "s" : ""}`, "#B9A6F0"],
+  const c = g.compteurs || {}, k = chiffresCesu(g);
+  const E = [["Profil incomplet", k.incomplets, "Pièces ou informations à envoyer", "#7FB4F0"], ["À vérifier", k.aVerifier, "Pièce ou dossier envoyé : décision de l'équipe", "#F08A68"],
+    ["Validés", k.valides, "Visibles des particuliers", "#2BC4B4"], ["Contrats en cours", c.contrats ?? 0, `${c.offres ?? 0} offre${(c.offres ?? 0) > 1 ? "s" : ""} publiée${(c.offres ?? 0) > 1 ? "s" : ""}`, "#B9A6F0"],
     ["Déclarations en retard", c.retards ?? 0, (c.retards ?? 0) ? "À relancer auprès du particulier" : "Aucun retard", (c.retards ?? 0) ? "#E5603A" : "#9FD9D2"]];
   const total = Math.max(1, ...E.map(e => e[1]));
-  return `<div class="bo-parcours" role="group" aria-label="Circuit des salariés CESU">${E.map(([nom, k, aide, col], i) => `<div class="bo-parcours-etape" style="--c:${col};cursor:default">
+  return `<div class="bo-parcours plie" role="group" aria-label="Circuit des salariés CESU">${E.map(([nom, k, aide, col], i) => `<div class="bo-parcours-etape" style="--c:${col};cursor:default">
     <span class="bo-parcours-num">0${i + 1}</span><b>${k}</b><span class="bo-parcours-nom">${nom}</span><span class="bo-parcours-aide">${esc(aide)}</span>
     <span class="bo-parcours-jauge"><i style="width:${Math.round(k / total * 100)}%"></i></span></div>`).join('<span class="bo-parcours-fleche" aria-hidden="true">›</span>')}</div>`;
 }
@@ -35,13 +44,15 @@ export async function ecranCesu(vue, titre, rebrancher = () => {}) {
   }
   const r = g.reglages || {}, aa = r.avant_activer || {}, manques = g.manques || [];
   const ecarts = ecartsReglages(r);
+  const k = chiffresCesu(g);
   vue.innerHTML = `${titre}
+    ${bandeauAgent("cesu", { cesuTotal: k.total, cesuAVerifier: k.aVerifier, cesuValides: k.valides, cesuIncomplets: k.incomplets })}
     <p class="muet">Le particulier est l'employeur ; Cleaneroo met en relation et ne verse aucun salaire. Gratuit pour le salarié.</p>
     ${circuitCesu(g)}
     <h2 class="titre-section" style="margin-top:6px">Salariés inscrits (${(g.profils || []).length})</h2>
     <p class="petit">Cliquez sur une personne pour voir ses coordonnées, ce qui manque à son dossier, et la relancer.</p>
     <div data-fiche></div>
-    ${(g.profils || []).length ? `<table class="tableau-simple"><tr><th>Inscrit le</th><th>Nom</th><th>Secteur</th><th>Expérience</th><th>Salaire souhaité</th><th>Âge</th><th>Pièce d'identité</th><th>Statut</th><th></th></tr>
+    ${(g.profils || []).length ? `<div class="bo-defile"><table class="tableau-simple"><tr><th>Inscrit le</th><th>Nom</th><th>Secteur</th><th>Expérience</th><th>Salaire souhaité</th><th>Âge</th><th>Pièce d'identité</th><th>Statut</th><th></th></tr>
       ${g.profils.map(p => `<tr class="ligne-cesu" data-fiche-id="${p.id}" tabindex="0" style="cursor:pointer"><td>${date(p.cree_le)}</td><td><b>${esc(p.prenom)} ${esc(p.nom)}</b></td><td>${esc(p.code_postal)} ${esc(p.ville)}</td><td>${p.experience_ans} an(s)</td>
         <td>${p.salaire_souhaite_c ? euros(p.salaire_souhaite_c) + " net/h" : ""}</td><td>${p.mineur ? `<b>16-17 ans</b><br><small>${esc(p.representant_legal || "représentant non indiqué")}</small><br>autorisation : ${p.autorisation
           ? `${esc({ ACCEPTE: "acceptée", A_VERIFIER: "à vérifier", REFUSE: "refusée" }[p.autorisation.statut] || p.autorisation.statut)} <button type="button" class="lien-bouton" data-voir="${esc(p.autorisation.chemin)}">Voir</button>${p.autorisation.statut === "A_VERIFIER" ? ` <button type="button" class="lien-bouton" data-accepter-piece="${p.autorisation.id}">Accepter</button>` : ""}`
@@ -50,7 +61,7 @@ export async function ecranCesu(vue, titre, rebrancher = () => {}) {
           <button type="button" class="lien-bouton" data-voir="${esc(p.identite.chemin)}">Voir</button>
           ${p.identite.statut === "A_VERIFIER" ? `<button type="button" class="lien-bouton" data-accepter-piece="${p.identite.id}">Accepter</button>` : ""}` : "non envoyée"}</td><td>${esc(STATUTS[p.statut] || p.statut)}</td>
         <td>${p.statut === "EN_VERIFICATION" ? `<button type="button" class="bouton petit-bouton" data-valider="${p.id}">Valider</button> <button type="button" class="lien-bouton" data-refuser="${p.id}">Refuser</button>`
-          : p.statut === "VALIDE" ? `<button type="button" class="lien-bouton" data-refuser="${p.id}">Retirer</button>` : `<button type="button" class="lien-bouton" data-fiche-ouvrir="${p.id}">Fiche et relance ›</button>`}</td></tr>`).join("")}</table>`
+          : p.statut === "VALIDE" ? `<button type="button" class="lien-bouton" data-refuser="${p.id}">Retirer</button>` : `<button type="button" class="lien-bouton" data-fiche-ouvrir="${p.id}">Fiche et relance ›</button>`}</td></tr>`).join("")}</table></div>`
       : `<p class="petit">Aucun profil pour l'instant.</p>`}
     <div class="carte" style="margin:12px 0"><h3 style="margin:0 0 6px">État du service</h3>
       <p style="margin:0 0 10px"><b>${esc(ETATS[g.etat] || g.etat)}</b></p>
@@ -174,7 +185,7 @@ export async function blocTeseGestion(vue) {
   const sal = t.salaries || [], pros = t.pros || [];
   const ouvert = await supabase.rpc("tese_ouvert").then(r => r.data === true, () => false);
   boite.innerHTML = `<h2 class="titre-section">TESE (employeurs professionnels)</h2>
-    <p class="muet">Parcours pas encore ouvert : on recueille les intérêts. Frais payés par l'entreprise : ${euros(REGLES.TESE_FRAIS_MER_HT_C)} HT une fois par Cleaner recruté + ${euros(REGLES.TESE_FRAIS_SERVICE_HEURE_HT_C)} HT par heure confirmée. Gratuit pour le salarié. 18 ans minimum. Page publique : <a href="#/emploi-tese">#/emploi-tese</a>.</p>
+    <p class="muet">${ouvert ? "Parcours ouvert : les professionnels connectés publient leurs offres (#/emploi-cesu/employeur)." : "Parcours pas encore ouvert : on recueille les intérêts."} Frais payés par l'entreprise : ${euros(REGLES.TESE_FRAIS_MER_HT_C)} HT une fois par Cleaner recruté + ${euros(REGLES.TESE_FRAIS_SERVICE_HEURE_HT_C)} HT par heure confirmée. Gratuit pour le salarié. 18 ans minimum. Page publique : <a href="#/emploi-tese">#/emploi-tese</a>.</p>
     <div class="carte" style="margin:10px 0"><h3 style="margin:0 0 6px">Ouverture du TESE</h3>
       ${ouvert ? `<p><b>Ouvert.</b> Les salariés sans SIRET ont été prévenus.</p>` : `<p class="petit">À utiliser seulement quand le parcours employeur professionnel est prêt. Le bouton ouvre le TESE et prévient automatiquement, une seule fois, chaque salarié sans SIRET par un message dans sa messagerie Support (avec une notification) : ceux qui ont accepté le TESE apprennent que des professionnels peuvent les employer, les autres sont invités à l'activer.</p>
       <button type="button" class="bouton petit-bouton" data-tese-ouvrir>Ouvrir le TESE et prévenir les salariés</button> <span class="petit" data-tese-retour></span>`}</div>

@@ -341,7 +341,7 @@ function questions() {
 }
 
 function comparatif() {
-  const A = ["Aucun SIRET, aucune démarche d'entreprise", "Salaire, congés payés et protection sociale de salarié", "Chez des particuliers (CESU), et bientôt chez des professionnels (TESE)", "Votre employeur vous déclare : rien à calculer", "Idéal pour un complément de revenu"];
+  const A = ["Aucun SIRET, aucune démarche d'entreprise", "Salaire, congés payés et protection sociale de salarié", REGLES.TESE_OUVERT ? "Chez des particuliers (CESU) et chez des professionnels (TESE)" : "Chez des particuliers (CESU), et bientôt chez des professionnels (TESE)", "Votre employeur vous déclare : rien à calculer", "Idéal pour un complément de revenu"];
   const B = ["Tous les clients : conciergeries, hôtels, entreprises", "Vous facturez au prix affiché, payé chaque vendredi", "Crédit d'impôt pour vos clients si vous êtes déclaré « services à la personne »", "Vous déclarez votre chiffre d'affaires et payez vos cotisations", "Idéal pour en faire une vraie activité"];
   return `<section class="ss-sec"><h2>${tr("Salarié CESU ou micro-entreprise : lequel me convient ?")}</h2>
     <div class="ss-g2"><div class="ss-carte ss-comp" style="border-color:rgba(124,227,193,.5)"><span class="ss-sur">${tr("POUR COMMENCER")}</span><h3 style="font-size:28px">${tr("Salarié CESU")}</h3><ul>${A.map(x => `<li>${tr(x)}</li>`).join("")}</ul></div>
@@ -358,7 +358,7 @@ function employeur() {
 
 function pros() {
   const mer = euros(REGLES.TESE_FRAIS_MER_HT_C), h = euros(REGLES.TESE_FRAIS_SERVICE_HEURE_HT_C);
-  return `<section class="ss-sec" id="ss-tese"><span class="ss-sur">${tr("BIENTÔT : ET POUR LES PROFESSIONNELS")}</span><h2>${tr("Hôtels, campings, conciergeries : le TESE")}</h2>
+  return `<section class="ss-sec" id="ss-tese"><span class="ss-sur">${tr(REGLES.TESE_OUVERT ? "ET POUR LES PROFESSIONNELS" : "BIENTÔT : ET POUR LES PROFESSIONNELS")}</span><h2>${tr("Hôtels, campings, conciergeries : le TESE")}</h2>
     <div class="ss-g2"><div class="ss-carte"><p class="ss-lead" style="margin:0">${tr("Le TESE (Titre emploi service entreprise) est le service gratuit de l'Urssaf qui permet à une entreprise d'employer un salarié sans gérer la paie : l'Urssaf établit le bulletin de salaire et calcule les cotisations. Depuis 2026, une entreprise peut l'utiliser pour certains salariés seulement, par exemple un saisonnier.")}</p></div>
       <div class="ss-carte"><ul>
         <li>${tr("C'est l'entreprise qui vous emploie, avec un contrat de travail écrit adapté à son activité (CDD d'extra en hôtellerie-restauration, CDD saisonnier ou CDI).")}</li>

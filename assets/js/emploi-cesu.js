@@ -497,7 +497,7 @@ function formulairePreinscription(vue) {
         <div class="pastilles-km">${RAYONS_CESU.map(k => `<label><input type="radio" name="rayon" value="${k}"${k === 15 ? " checked" : ""}><span>${k} km</span></label>`).join("")}</div>
         <p class="petit">${tr("autour de chez moi.")}</p></fieldset>
       ${choixAge("", "")}
-      <label class="case"><input type="checkbox" name="tese"${teseDemande() ? " checked" : ""}> <span>${tr("J'accepte aussi d'être employé par des professionnels (hôtels, campings, conciergeries) avec le TESE, dès son ouverture.")} <a href="#/emploi-tese">${tr("En savoir plus")}</a></span></label>
+      <label class="case"><input type="checkbox" name="tese"${teseDemande() ? " checked" : ""}> <span>${tr(REGLES.TESE_OUVERT ? "J'accepte aussi d'être employé par des professionnels (hôtels, campings, conciergeries) avec le TESE." : "J'accepte aussi d'être employé par des professionnels (hôtels, campings, conciergeries) avec le TESE, dès son ouverture.")} <a href="#/emploi-tese">${tr("En savoir plus")}</a></span></label>
       <label class="champ"><span>${tr("Comment avez-vous connu Cleaneroo ?")}</span><select name="connuPar" required>
         <option value="">${tr("Choisissez une réponse")}</option>${REGLES.CONNU_PAR.map(([v, t]) => `<option value="${v}">${tr(t)}</option>`).join("")}</select></label>
       <label class="champ" data-connu-precision hidden><span>${tr("Précisez")}</span><input name="connuPrecision" maxlength="${REGLES.CONNU_PAR_PRECISION_MAX}" autocomplete="off"></label>

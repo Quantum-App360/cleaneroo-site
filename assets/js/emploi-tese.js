@@ -12,6 +12,9 @@ import { stylesSansSiret } from "./sans-siret.js";
 
 const R = REGLES;
 const S = { h: 10, semaines: 8 };
+// 22/12/2026 (Michael) : le TESE est ouvert depuis le back-office ; la page le lit sur le serveur (tese_ouvert) au lieu de REGLES.TESE_OUVERT.
+let OUVERT = false;
+const lireOuvert = async () => { OUVERT = await supabase.rpc("tese_ouvert").then(r => r.data === true, () => false); return OUVERT; };
 const rpc = async (nom, args = {}) => { const { data, error } = await supabase.rpc(nom, args); if (error) throw new Error(error.message); return data; };
 
 function styles() {
@@ -81,7 +84,7 @@ const COMPARE = [
   ["Contrat", "Contrat de travail écrit au-delà de 3 heures par semaine", "Contrat de travail écrit, adapté à l'activité de l'entreprise"],
   ["Frais Cleaneroo", "Payés par le particulier", "Payés par l'entreprise, hors taxes"],
   ["Pour le salarié", "Rien à payer", "Rien à payer"],
-  ["Âge minimum", "18 ans", "18 ans"],
+  ["Âge minimum", "16 ans, avec l'autorisation d'un parent", "18 ans"],
 ];
 const FAQ = [
   ["Le TESE est-il déjà ouvert sur Cleaneroo ?", "Pas encore : il ouvrira après l'emploi chez les particuliers. Dites-nous dès maintenant si vous êtes intéressé, nous vous préviendrons à l'ouverture."],
@@ -105,7 +108,7 @@ const titreSec = (sur, titre, id = "") => `<span class="ss-sur"${id ? ` id="${id
 
 function heros() {
   return `<section class="ss-heros"><div class="ss-aurore" aria-hidden="true"></div>
-    <div><span class="te-badge">${tr("BIENTÔT SUR CLEANEROO")}</span>
+    <div><span class="te-badge">${tr(OUVERT ? "OUVERT SUR CLEANEROO" : "BIENTÔT SUR CLEANEROO")}</span>
       <h1 class="ss-titre">${tr("Sans SIRET,")}<br><span style="background:linear-gradient(120deg,#7CE3C1,#F5C451);-webkit-background-clip:text;background-clip:text;color:transparent">${tr("chez les pros aussi.")}</span></h1>
       <p class="ss-lead">${tr("Avec le TESE, le service gratuit de l'Urssaf, un hôtel, un camping ou une conciergerie peut vous employer comme salarié, sans que vous ayez d'entreprise. Même promesse que le CESU : seul l'employeur change.")}</p>
       <div class="te-boutons"><button type="button" class="ss-btn" data-aller="te-cleaner">${tr("Je suis Cleaner")}</button>
@@ -158,12 +161,12 @@ function comparatif() {
 function faq() {
   const mer = euros(R.TESE_FRAIS_MER_HT_C), h = euros(R.TESE_FRAIS_SERVICE_HEURE_HT_C);
   return `<section class="ss-sec te-faq">${titreSec("QUESTIONS", "Vos questions, nos réponses")}
-    ${FAQ.map(([q, r]) => `<details><summary>${tr(q)}</summary><p>${tr(r).replace("%MER%", mer).replace("%H%", h)}</p></details>`).join("")}</section>`;
+    ${FAQ.map(([q, r], i) => [q, i === 0 && OUVERT ? "Oui. Les hôtels, campings et conciergeries publient leurs offres depuis le compte de leur établissement, et les Cleaners sans SIRET qui acceptent les employeurs professionnels les voient dans leur espace Emploi." : r]).map(([q, r]) => `<details><summary>${tr(q)}</summary><p>${tr(r).replace("%MER%", mer).replace("%H%", h)}</p></details>`).join("")}</section>`;
 }
 
 function final() {
-  return `<section class="ss-final"><h2>${tr("Soyez prêt pour l'ouverture.")}</h2>
-    <p>${tr("Cleaner ou professionnel, dites-nous dès maintenant que le TESE vous intéresse : vous serez prévenu en premier.")}</p>
+  return `<section class="ss-final"><h2>${tr(OUVERT ? "Le TESE est ouvert." : "Soyez prêt pour l'ouverture.")}</h2>
+    <p>${tr(OUVERT ? "Cleaner : acceptez les employeurs professionnels dans votre espace. Professionnel : publiez votre première offre depuis le compte de votre établissement." : "Cleaner ou professionnel, dites-nous dès maintenant que le TESE vous intéresse : vous serez prévenu en premier.")}</p>
     <div class="te-boutons" style="justify-content:center"><button type="button" class="ss-btn" data-aller="te-cleaner">${tr("Je suis Cleaner")}</button>
       <button type="button" class="te-btn2" data-aller="te-pro">${tr("Je suis un professionnel")}</button></div>
     <p class="ss-mention">${tr("Le TESE (Titre emploi service entreprise) est un service de l'Urssaf. L'employeur est toujours l'entreprise qui signe le contrat de travail ; Cleaneroo est un service de mise en relation et n'est jamais employeur. Réservé aux personnes de 18 ans et plus, autorisées à travailler en France. Règles générales en vigueur en décembre 2026 ; pour votre situation, consultez letese.urssaf.fr et service-public.fr.")}</p></section>`;
@@ -190,12 +193,18 @@ function htmlChoix(mode, c, sombre) {
   const titre = t => sombre ? `<h3>${tr(t)}</h3>` : `<h2 class="titre-section">${tr(t)}</h2>`;
   if (mode === "salarie") {
     if (c.connecte && c.a_profil_cesu) return `${titre("Employeurs professionnels (TESE)")}
-      <p>${tr("Acceptez-vous d'être employé aussi par des hôtels, campings ou conciergeries, dès l'ouverture du TESE sur Cleaneroo ?")}</p>
+      <p>${tr(OUVERT ? "Acceptez-vous d'être employé aussi par des hôtels, campings ou conciergeries ?" : "Acceptez-vous d'être employé aussi par des hôtels, campings ou conciergeries, dès l'ouverture du TESE sur Cleaneroo ?")}</p>
       <label class="te-inter"><input type="checkbox" data-te-inter="salarie"${c.salarie ? " checked" : ""}> <span>${tr("Oui, je suis intéressé")}</span></label><p class="te-ok" data-te-ok hidden></p>`;
     return `${titre("Intéressé ? Inscrivez-vous gratuitement")}
       <p>${tr("L'inscription Emploi sans SIRET est la même pour les particuliers et les professionnels : cochez simplement la case TESE.")}</p>
       <p style="margin-top:16px"><a class="ss-btn" href="#/emploi-cesu/preinscription" data-te-cleaner>${tr("Je m'inscris gratuitement")}</a></p>`;
   }
+  if (OUVERT && c.connecte && c.a_profil_cesu === false) return `${titre("Vous voulez employer un Cleaner sans SIRET ?")}
+      <p>${tr("Publiez votre offre : les Cleaners sans SIRET proches de votre établissement, qui acceptent les employeurs professionnels, la voient et peuvent y répondre.")}</p>
+      <p style="margin-top:16px"><a class="ss-btn" href="#/emploi-cesu/employeur">${tr("Publier une offre")}</a></p>`;
+  if (OUVERT && !c.connecte) return `${titre("Vous voulez employer un Cleaner sans SIRET ?")}
+      <p>${tr("Créez gratuitement le compte de votre établissement, puis publiez votre offre.")}</p>
+      <p style="margin-top:16px"><a class="ss-btn" href="#/compte/hotellerie" data-te-pro>${tr("Créer le compte de mon établissement")}</a></p>`;
   if (c.connecte && c.a_profil_cesu === false) return `${titre("Vous voulez employer un Cleaner sans SIRET ?")}
       <label class="te-inter"><input type="checkbox" data-te-inter="pro"${c.pro ? " checked" : ""}> <span>${tr("Oui, mon établissement est intéressé par le TESE")}</span></label><p class="te-ok" data-te-ok hidden></p>`;
   if (c.connecte) return `${titre("Vous voulez employer un Cleaner sans SIRET ?")}<p>${tr("Connectez-vous avec le compte de votre établissement pour indiquer votre intérêt.")}</p>`;
@@ -208,7 +217,7 @@ function htmlChoix(mode, c, sombre) {
 export async function brancherChoixTese(racine) {
   const boites = [...racine.querySelectorAll("[data-tese-choix]")];
   if (!boites.length) return;
-  const c = await lireChoix();
+  const [c] = await Promise.all([lireChoix(), lireOuvert()]);
   for (const b of boites) {
     const sombre = !!b.closest(".ss"), mode = b.dataset.mode || "salarie";
     if (!sombre && !(c.connecte && c.a_profil_cesu)) { b.remove(); continue; }
@@ -223,7 +232,7 @@ export async function brancherChoixTese(racine) {
       inter.disabled = false; ok.hidden = false;
       if (r === "age") { inter.checked = false; ok.textContent = tr("Le TESE est réservé aux 18 ans et plus. Le CESU reste ouvert dès 16 ans."); return; }
       if (r !== "ok") { inter.checked = !inter.checked; ok.textContent = tr("Le service est momentanément indisponible. Réessayez dans quelques minutes."); return; }
-      ok.textContent = tr(inter.checked ? "C'est noté : vous serez prévenu dès l'ouverture." : "C'est noté.");
+      ok.textContent = tr(inter.checked ? (OUVERT ? "C'est noté : les offres des professionnels proches de chez vous apparaîtront dans votre espace." : "C'est noté : vous serez prévenu dès l'ouverture.") : "C'est noté.");
     };
   }
 }
@@ -233,6 +242,7 @@ export async function brancherChoixTese(racine) {
 /** Route #/emploi-tese. */
 export async function pageEmploiTese(vue) {
   styles();
+  await lireOuvert();
   vue.innerHTML = `<div class="ss" lang="${esc(langue)}"><div class="ss-in">${heros()}${cleaner()}${pro()}${declarer()}${comparatif()}${faq()}${final()}</div></div>`;
   traduire(vue);
   vue.querySelectorAll("[data-aller]").forEach(b => b.onclick = () => document.getElementById(b.dataset.aller)?.scrollIntoView({ behavior: "smooth", block: "start" }));

@@ -29,10 +29,13 @@ const AGENTS = {
       kpi: [[c.valides ?? "…", "Cleaners validés"], [aRecruter, "villes à recruter"], [c.sansSecteur ?? 0, "validés sans secteur"]] };
   } },
   cesu: { nom: "Compta", couleur: "#9FD9D2", calcul: c => {
+    // 22/12/2026 : chiffres exacts lus sur l'écran Emploi sans SIRET (avant : « validés » = total moins à valider, donc 100 % à tort).
+    if (ok(c.cesuTotal, c.cesuAVerifier, c.cesuValides, c.cesuIncomplets)) return { taux: pct(c.cesuValides, c.cesuTotal), tauxLabel: "salariés validés",
+      phrase: c.cesuAVerifier ? `${pluriel(c.cesuAVerifier, "salarié")} CESU ${c.cesuAVerifier > 1 ? "attendent" : "attend"} ta décision (pièce ou dossier).`
+        : c.cesuIncomplets ? `Aucun dossier n'attend ta décision ; ${pluriel(c.cesuIncomplets, "profil incomplet", "profils incomplets")} à relancer.` : "Aucun salarié CESU n'attend de validation.",
+      kpi: [[c.cesuTotal, "salariés CESU"], [c.cesuAVerifier, "à vérifier"], [c.cesuValides, "validés"]] };
     if (!ok(c.salariesCesu, c.cesuAValider)) return null;
-    return { taux: pct(c.salariesCesu - c.cesuAValider, c.salariesCesu), tauxLabel: "salariés validés",
-      phrase: c.cesuAValider ? `${pluriel(c.cesuAValider, "salarié")} CESU à valider.` : "Aucun salarié CESU n'attend de validation.",
-      kpi: [[c.salariesCesu, "salariés CESU"], [c.cesuAValider, "à valider"], [c.salariesCesu - c.cesuAValider, "validés"]] };
+    return null;   // sans les chiffres exacts de l'écran, pas de bandeau plutôt qu'un taux faux
   } },
   litiges: { nom: "Qualité", couleur: "#B9A6F0", calcul: c => {
     if (!ok(c.litiges, c.supportAValider)) return null;

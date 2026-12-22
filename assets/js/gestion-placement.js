@@ -60,7 +60,7 @@ export async function blocPlacementPrefet(vue, annee) {
     <p><label>Année : <select data-annee-prefet>${[an - 1, an].map(a => `<option value="${a}"${a === annee ? " selected" : ""}>${a}</option>`).join("")}</select></label></p>
     <p>Chiffre d'affaires du placement en ${r.annee} : <b>${euros(r.ca_ht_c)} HT</b>${r.ca_test_ht_c ? ` <small class="muet">(paiements de test exclus : ${euros(r.ca_test_ht_c)})</small>` : ""}</p>
     ${MESURES.map(([m]) => tableau(r, m)).join("")}
-    ${r.incomplets ? `<p class="petit erreur">${r.incomplets} profil(s) sans sexe ou année de naissance : ils le voient dans « À faire » de leur espace. Les chiffres « non renseigné » baisseront à mesure qu'ils complètent.</p>` : `<p class="petit">Tous les profils sont complets.</p>`}
+    ${r.incomplets ? `<p class="petit erreur">${r.incomplets} profil(s) sans sexe ou année de naissance : ils le voient dans « À faire » de leur espace. Les chiffres « non renseigné » baisseront à mesure qu'ils complètent.</p>` : `<p class="petit">Sexe et année de naissance renseignés pour tous les profils (les données de la déclaration).</p>`}
     <details><summary>Texte prêt à envoyer</summary><pre style="white-space:pre-wrap;font-size:13px">${esc(texteDeclaration(r))}</pre></details>
     <p><button type="button" class="bouton petit-bouton" data-copier-prefet>Copier le texte</button>
       <button type="button" class="bouton petit-bouton secondaire" data-csv-prefet>Télécharger le tableau (CSV)</button> <span class="petit" data-retour-prefet></span></p></div>`;
