@@ -893,6 +893,17 @@
   },
   {
    "id": "n82",
+   "source": "outils/base-sante-site.sql",
+   "fonction": "veille_sante",
+   "moment": "",
+   "espace": "admin",
+   "type": "alerte",
+   "niveau": "urgent",
+   "titre": "Santé du site : un problème technique à regarder",
+   "texte": ""
+  },
+  {
+   "id": "n83",
    "source": "outils/base-societe-equipe.sql",
    "fonction": "rejoindre_equipe",
    "moment": "",
@@ -903,7 +914,7 @@
    "texte": "Sa pièce d'identité est en cours de vérification par Cleaneroo."
   },
   {
-   "id": "n83",
+   "id": "n84",
    "source": "outils/base-societe-equipe.sql",
    "fonction": "attribuer_mission",
    "moment": "",
@@ -914,7 +925,7 @@
    "texte": "Gap · vous êtes chef d'équipe"
   },
   {
-   "id": "n84",
+   "id": "n85",
    "source": "outils/base-societe-equipe.sql",
    "fonction": "attribuer_mission",
    "moment": "",
@@ -925,7 +936,7 @@
    "texte": "Gap · en équipe"
   },
   {
-   "id": "n85",
+   "id": "n86",
    "source": "outils/base-societe-equipe.sql",
    "fonction": "decider_salarie",
    "moment": "",
@@ -936,7 +947,7 @@
    "texte": "Votre employeur peut vous attribuer des missions."
   },
   {
-   "id": "n86",
+   "id": "n87",
    "source": "outils/base-tese-embauche.sql",
    "fonction": "cesu_candidater",
    "moment": "",
@@ -947,7 +958,7 @@
    "texte": "Une personne a répondu à votre offre. Ouvrez votre espace employeur pour voir son profil."
   },
   {
-   "id": "n87",
+   "id": "n88",
    "source": "outils/base-tese-embauche.sql",
    "fonction": "cesu_proposer_contrat",
    "moment": "",
@@ -958,7 +969,7 @@
    "texte": "Un employeur vous propose un contrat de travail. Lisez-le et signez-le dans votre espace Emploi CESU."
   },
   {
-   "id": "n88",
+   "id": "n89",
    "source": "outils/base-tese-embauche.sql",
    "fonction": "cesu_declarer_mois",
    "moment": "",
@@ -969,7 +980,7 @@
    "texte": "Votre employeur indique avoir déclaré le mois de 11/2026…TESE… au TESE. Votre bulletin de salaire est établi par l'Urssaf.… au Cesu. Votre bulletin arrive de l'Urssaf.…"
   },
   {
-   "id": "n89",
+   "id": "n90",
    "source": "outils/base-tese-embauche.sql",
    "fonction": "cesu_frais_mois_resultat",
    "moment": "",
@@ -980,7 +991,7 @@
    "texte": "Le prélèvement des frais de service du mois n'a pas pu se faire. Mettez à jour votre carte dans votre espace employeur."
   },
   {
-   "id": "n90",
+   "id": "n91",
    "source": "outils/base-tese-embauche.sql",
    "fonction": "cesu_signer_contrat",
    "moment": "",
@@ -991,7 +1002,7 @@
    "texte": "Le contrat est signé par les deux. Faites la déclaration préalable à l'embauche sur letese.urssaf.fr avant le premier jour de travail."
   },
   {
-   "id": "n91",
+   "id": "n92",
    "source": "outils/base-voyage-2.sql",
    "fonction": "proposer_renfort",
    "moment": "",
@@ -1002,7 +1013,7 @@
    "texte": "Un Cleaner vérifié propose ses services pour « … ». Retrouvez sa réponse dans votre espace."
   },
   {
-   "id": "n92",
+   "id": "n93",
    "source": "outils/base-voyage-2.sql",
    "fonction": "decider_renfort",
    "moment": "",
@@ -1013,7 +1024,7 @@
    "texte": ""
   },
   {
-   "id": "n93",
+   "id": "n94",
    "source": "outils/base-voyage.sql",
    "fonction": "confier_pendant_voyage",
    "moment": "",
