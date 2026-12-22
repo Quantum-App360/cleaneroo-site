@@ -249,10 +249,10 @@ async function listeInscriptions() {
     a.href = URL.createObjectURL(new Blob(["﻿" + texte], { type: "text/csv;charset=utf-8" }));
     a.download = "inscriptions-cleaneroo.csv"; a.click();
   };
-  const FILTRES_I = [["TOUS", "Tous", data.length], ["rappel", "À rappeler", n("rappel")], ["client", "Clients", n("client")], ["cleaneur", "Cleaners", n("cleaneur")], ["conciergerie", "Conciergeries", n("conciergerie")]];
+  const FILTRES_I = [["TOUS", "Tous", data.length], ["rappel", "À rappeler", data.filter(i => i.type === "rappel" && !i.rappele_le).length], ["client", "Clients", n("client")], ["cleaneur", "Cleaners", n("cleaneur")], ["conciergerie", "Conciergeries", n("conciergerie")]];
   if (!FILTRES_I.some(f => f[0] === filtreInscriptions)) filtreInscriptions = "TOUS";
   const visibles = data.filter(i => filtreInscriptions === "TOUS" || i.type === filtreInscriptions);
-  const etat = i => i.type === "rappel" ? ["A_VERIFIER", `À rappeler${CRENEAUX_RAPPEL[i.creneau] ? ` ${CRENEAUX_RAPPEL[i.creneau]}` : ""}`]
+  const etat = i => i.type === "rappel" ? (i.rappele_le ? ["VALIDE", `Rappelé le ${new Date(i.rappele_le).toLocaleDateString("fr-FR")}`] : ["A_VERIFIER", `À rappeler${CRENEAUX_RAPPEL[i.creneau] ? ` ${CRENEAUX_RAPPEL[i.creneau]}` : ""}`])
     : i.type === "cleaneur" ? (i.valide_le ? ["VALIDE", "Validé (offre de lancement)"] : ["BROUILLON", "À valider"]) : ["BROUILLON", "Liste d'attente"];
   const nomFiltre = FILTRES_I.find(f => f[0] === filtreInscriptions)[1];
   vue.innerHTML = `${titreBO()}
@@ -271,12 +271,19 @@ async function listeInscriptions() {
         <td>${new Date(i.cree_le).toLocaleDateString("fr-FR")}</td>
         <td><span class="bo-etat ${cl}">${lib}</span></td>
         <td class="bo-actions">${i.type === "cleaneur" ? (i.valide_le ? `<button type="button" class="bo-mini" data-valider="${i.id}" data-valeur="non">Annuler la validation</button>` : `<button type="button" class="bo-mini" data-valider="${i.id}" data-valeur="oui">Valider</button>`) : ""}
+          ${i.type === "rappel" ? `<button type="button" class="bo-mini" data-rappele="${i.id}" data-valeur="${i.rappele_le ? "non" : "oui"}">${i.rappele_le ? "Remettre à rappeler" : "Rappelé"}</button>` : ""}
           <button type="button" class="bo-mini danger" data-spam="${i.id}">Supprimer (spam)</button></td></tr>`; }).join("")}</tbody></table></div>
       <p class="bo-pied">${visibles.length} ${visibles.length > 1 ? "formulaires" : "formulaire"} · filtre « ${nomFiltre} »</p>`
       : `<div class="bo-vide-bloc"><p><b>Aucun formulaire dans « ${nomFiltre} ».</b></p><p>${data.length ? `${data.length} en tout dans les autres filtres.` : "Personne n'a encore rempli de formulaire sans compte."}</p>${data.length ? `<button type="button" class="bo-plus" data-filtre-inscr="TOUS">Voir tous les formulaires</button>` : ""}</div>`}`;
   vue.querySelectorAll("[data-filtre-inscr]").forEach(b => b.onclick = () => { filtreInscriptions = b.dataset.filtreInscr; listeInscriptions(); });
   brancherOnglets();
   document.getElementById("export").onclick = csv;
+  vue.querySelectorAll("[data-rappele]").forEach(bt => bt.onclick = async () => {   // 22/12/2026 : rappel fait (fonction marquer_rappele)
+    bt.disabled = true;
+    const { error } = await supabase.rpc("marquer_rappele", { p_id: bt.dataset.rappele, p_rappele: bt.dataset.valeur === "oui" });
+    if (error) { annoncer(`Enregistrement impossible : ${error.message}`, { erreur: true }); bt.disabled = false; return; }
+    listeInscriptions();
+  });
   vue.querySelectorAll("[data-spam]").forEach(bt => bt.onclick = async () => {
     if (!await confirmer({ titre: "Supprimer ce formulaire ?", texte: "Il est effacé définitivement (spam).", bouton: "Supprimer", danger: true })) return;
     bt.disabled = true;
@@ -700,9 +707,24 @@ async function ecranOuverture() {
     <p style="margin-top:0"><b>${ouvertes ? "Réservations ouvertes" : "Réservations fermées"}</b></p>
     <p class="petit">Fermées : les comptes, espaces, logements, agendas, vitrines et dossiers fonctionnent ; réservation, paiement, prise de mission et propositions sont bloqués.</p>
     ${Object.entries(MANQUES).map(([cle, lib]) => `<p class="petit" style="margin:4px 0">${icone(liste.includes(cle) ? "alerte" : "valide")} ${lib}</p>`).join("")}
+    ${liste.some(k => k !== "stripe") ? `<form class="bo-societe" data-societe style="margin:14px 0;display:grid;gap:8px;max-width:520px">
+      <b>Informations de la société</b>
+      <label class="champ"><span>Raison sociale</span><input name="raison" maxlength="120" autocomplete="organization"></label>
+      <label class="champ"><span>SIRET (14 chiffres)</span><input name="siret" inputmode="numeric" maxlength="17"></label>
+      <label class="champ"><span>Adresse du siège</span><input name="adresse" maxlength="200" autocomplete="street-address"></label>
+      <p class="petit muet" style="margin:0">Laissez vide ce qui est déjà renseigné. Ces informations alimentent les mentions légales et les factures.</p>
+      <button type="submit" class="bouton secondaire">Enregistrer</button></form>` : ""}
     <p class="erreur" id="erreur-ouverture"></p>
     ${ouvertes ? `<button type="button" class="bouton secondaire" data-ouvrir="non">Fermer les réservations</button>`
       : `<button type="button" class="bouton plein" data-ouvrir="oui" ${liste.length ? "disabled" : ""}>Ouvrir les réservations</button>`}</div>`;
+  // 22/12/2026 : saisie de la raison sociale, du SIRET et de l'adresse du siège (fonction enregistrer_infos_societe).
+  const fs = vue.querySelector("[data-societe]");
+  if (fs) fs.onsubmit = async e => {
+    e.preventDefault();
+    const { data: r, error: er } = await supabase.rpc("enregistrer_infos_societe", { p_raison_sociale: fs.raison.value, p_siret: fs.siret.value, p_adresse: fs.adresse.value });
+    if (er || r !== "ok") { vue.querySelector("#erreur-ouverture").textContent = r === "siret" ? "Le SIRET doit faire 14 chiffres." : `Échec : ${er?.message || "réessayez"}`; return; }
+    annoncer("Informations de la société enregistrées"); ecranOuverture();
+  };
   vue.querySelector("[data-ouvrir]").onclick = async e => {
     const oui = e.currentTarget.dataset.ouvrir === "oui";
     if (!await confirmer(oui ? { titre: "Ouvrir les réservations ?", texte: "Les réservations et les paiements s'ouvrent à tous les clients.", bouton: "Ouvrir les réservations" }

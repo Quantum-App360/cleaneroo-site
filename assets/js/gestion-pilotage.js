@@ -50,7 +50,7 @@ export async function chargerPilotage() {
     ok(supabase.from("demandes").select("id, statut, creneau, client_id, cleaneur_id, cree_le").order("cree_le", { ascending: false }).limit(2000)),
     dossiersCleaneurs().catch(() => null),
     ok(supabase.from("documents_cleaneur").select("cleaneur_id, type, statut")),
-    ok(supabase.from("inscriptions").select("id, type, valide_le, cree_le").limit(2000)),
+    ok(supabase.from("inscriptions").select("id, type, valide_le, cree_le, rappele_le").limit(2000)),
     supabase.from("litiges").select("id", { count: "exact", head: true }).eq("statut", "OUVERT").then(r => r.error ? null : r.count, () => null),
     ok(supabase.rpc("reservations_ouvertes")),
     ok(supabase.rpc("manques_ouverture")),
@@ -107,7 +107,7 @@ export function chiffres(p) {
     litiges: p.litiges, nouveaux7j: p.tableau ? semaine : null,
     secteursPrets: secteurs.filter(s => s.valides > 0 && s.attente > 0).length,
     secteursARecruter: secteurs.filter(s => s.attente > 0 && !(s.valides > 0)),
-    rappels: p.inscriptions ? p.inscriptions.filter(i => i.type === "rappel").length : null,
+    rappels: p.inscriptions ? p.inscriptions.filter(i => i.type === "rappel" && !i.rappele_le).length : null,   // 22/12/2026 : rappels faits exclus
     salariesCesu: p.tableau ? tot.salarie_cesu || 0 : null,
     // 22/12/2026 : même règle que l'écran Emploi sans SIRET (gestion-cesu.js, attendEquipe) : dossier envoyé OU pièce envoyée à vérifier.
     cesuAValider: p.cesuProfils ? p.cesuProfils.filter(x => x.statut === "EN_VERIFICATION" || x.identite?.statut === "A_VERIFIER" || x.autorisation?.statut === "A_VERIFIER").length : nb(af.cesu_a_valider),
