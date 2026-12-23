@@ -44,6 +44,12 @@ async function demarrer() {
       <p class="muet">Votre compte (${esc(data.session.user.email)}) est bien créé, mais il n'a pas encore les droits d'administration Cleaneroo.</p>`;
     return;
   }
+  // Double authentification obligatoire pour les administrateurs (23/12/2026, audit de sécurité) : code à 6 chiffres
+  // d'une application (Google Authenticator, Microsoft Authenticator…) en plus du mot de passe. Pas encore activée → mise en place guidée.
+  if (!modeDemo() && supabase.auth.mfa?.getAuthenticatorAssuranceLevel) {   // (absent seulement dans les doublures de test)
+    const { data: niv } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (niv?.currentLevel !== "aal2") return ecranDoubleAuth(niv?.nextLevel === "aal2" ? "code" : "activer");
+  }
   document.querySelector(".bo")?.classList.remove("sans-menu");
   // En-tête de l'administrateur : menu, messages, cloche, initiale, déconnexion.
   document.getElementById("deconnexion").classList.remove("masque");
@@ -113,6 +119,48 @@ function ecranConnexion(message = "") {
     e.preventDefault();
     const { error } = await supabase.auth.signInWithPassword({ email: f.email.value.trim(), password: f.mdp.value });
     if (error) return ecranConnexion(error.message.includes("Email not confirmed") ? "Confirmez d'abord votre e-mail (lien reçu par e-mail)." : "E-mail ou mot de passe incorrect.");
+    demarrer();
+  });
+}
+
+/** Double authentification (23/12/2026) : « code » = demander le code du jour ; « activer » = première mise en place (QR code). */
+async function ecranDoubleAuth(mode, message = "") {
+  document.querySelector(".bo")?.classList.add("sans-menu");
+  document.body.classList.add("bo-page-connexion");
+  const quitter = `<button class="bouton" type="button" id="da-quitter">Se déconnecter</button>`;
+  let facteur = null, qr = "", secret = "";
+  try {
+    const { data: f } = await supabase.auth.mfa.listFactors();
+    if (mode === "code") facteur = (f?.totp || []).find(x => x.status === "verified");
+    else {
+      for (const x of (f?.all || []).filter(x => x.factor_type === "totp" && x.status !== "verified")) await supabase.auth.mfa.unenroll({ factorId: x.id });
+      const { data: e, error } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: `Cleaneroo ${new Date().toISOString().slice(0, 10)}` });
+      if (error) throw error;
+      facteur = { id: e.id }; qr = e.totp.qr_code; secret = e.totp.secret;
+    }
+  } catch (e) { message = "La double authentification n'a pas pu démarrer. Réessayez dans quelques minutes."; }
+  vue.innerHTML = `<form class="bo-connexion" id="double-auth">
+      <h1>${mode === "code" ? "Code de sécurité" : "Protégez votre compte"}</h1>
+      ${mode === "code"
+        ? `<p class="muet">Ouvrez votre application d'authentification et saisissez le code à 6 chiffres affiché pour Cleaneroo.</p>`
+        : `<p class="muet">Le back-office donne accès aux pièces d'identité des Cleaners : un mot de passe ne suffit plus. Cette étape ne se fait qu'une fois.</p>
+           <ol class="petit da-etapes"><li>Installez une application d'authentification sur votre téléphone (Google Authenticator, Microsoft Authenticator…).</li>
+           <li>Dans l'application, ajoutez un compte et scannez ce QR code.</li><li>Saisissez le code à 6 chiffres qu'elle affiche.</li></ol>
+           ${qr ? `<img class="da-qr" src="${esc(qr)}" alt="QR code à scanner avec l'application d'authentification" width="200" height="200">` : ""}
+           ${secret ? `<p class="petit muet">Impossible de scanner ? Saisissez cette clé dans l'application : <code class="da-cle">${esc(secret)}</code></p>` : ""}`}
+      <label class="champ">Code à 6 chiffres<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required autofocus></label>
+      ${message ? `<p class="erreur">${esc(message)}</p>` : ""}
+      <button class="bouton plein" type="submit"${facteur ? "" : " disabled"}>${mode === "code" ? "Valider" : "Activer et continuer"}</button>
+      ${quitter}
+      <p class="petit bo-connexion-note">${icone("cle")} Téléphone perdu ? L'autre administrateur peut réinitialiser votre double authentification.</p>
+    </form>`;
+  document.getElementById("da-quitter").onclick = async () => { await supabase.auth.signOut(); ecranConnexion(); };
+  const form = document.getElementById("double-auth");
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const bt = form.querySelector('button[type="submit"]'); bt.disabled = true;
+    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: facteur.id, code: form.code.value.trim() });
+    if (error) { bt.disabled = false; const m = form.querySelector(".erreur") || form.insertBefore(document.createElement("p"), bt); m.className = "erreur"; m.textContent = "Code incorrect ou expiré. Saisissez le nouveau code affiché."; form.code.select(); return; }
     demarrer();
   });
 }
