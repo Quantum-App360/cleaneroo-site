@@ -17,6 +17,8 @@ export const CONDITIONS = [
   ["Droit de rétractation", "Le particulier qui réserve en ligne dispose de 14 jours pour se rétracter, sans motif (article L221-18 du Code de la consommation), en écrivant à contact@cleaneroo.fr. S'il demande expressément que la prestation commence avant la fin de ce délai, il doit le prix de la partie déjà réalisée en cas de rétractation ; une prestation entièrement réalisée avant la fin du délai à sa demande expresse ne peut plus faire l'objet d'une rétractation (article L221-28)."],
   ["Échanges et coordonnées", "Pour la sécurité de tous, le client et le Cleaner échangent par la messagerie de Cleaneroo : les numéros de téléphone, adresses e-mail, liens et réseaux sociaux y sont masqués automatiquement, comme dans les vitrines des professionnels. Proposer de réserver ou de payer en dehors de Cleaneroo une prestation née d'une mise en relation sur la plateforme est interdit : le client perdrait le paiement protégé, le dossier de preuves en cas de dommage, la recherche d'un remplaçant et les factures. Après un avertissement, un manquement répété peut entraîner la suspension du compte. À partir de la {fideliteN}e mission réalisée pour un même client, la commission du Cleaner passe à {commissionFideliteGratuit} % en formule Gratuite et {commissionFidelitePro} % en formule Pro."],
   ["Rôle de Cleaneroo", "Cleaneroo vérifie les Cleaners avant de les activer (identité, SIRET, attestation URSSAF, assurance, contrat, première mission accompagnée) et assure le bon fonctionnement du service. Le Cleaner, professionnel indépendant, est responsable de la prestation qu'il réalise."],
+  ["Comment le Cleaner est choisi", "Votre demande est proposée à tous les Cleaners vérifiés compatibles avec elle (prestations, qualifications, zone, disponibilités, équipement demandé). Certains la voient quelques minutes plus tôt : vos Cleaners favoris, les Cleaners en formule Pro (abonnement payé à Cleaneroo : {prioritePro} min d'avance) et les Cleaners de niveau supérieur (selon le nombre de missions et la note moyenne). Le taux d'annulation et les avertissements en cours peuvent retarder cette visibilité. Aucun autre paiement n'influence l'ordre dans lequel les Cleaners voient votre demande."],
+  ["Signaler un contenu illicite", "Pour signaler un contenu publié sur Cleaneroo que vous jugez illicite (vitrine, photo, message, avis), écrivez à contact@cleaneroo.fr en indiquant le contenu concerné, où il se trouve, pourquoi il vous semble illicite, ainsi que votre nom et votre adresse e-mail. Nous vous confirmons la réception, nous examinons le signalement, puis nous vous informons de notre décision, de ses motifs et des moyens de la contester."],
   ["Cleaners", "Les Cleaners exercent selon le contrat de prestataire qu'ils signent dans leur espace : formule Gratuite (commission de {commissionGratuit} %) ou Pro ({abonnementPro} par mois, commission de {commissionPro} %), {moisOffre} mois de formule Pro offerts aux Cleaners inscrits jusqu'au {finOffre}, à compter de leur première mission ; à la fin, retour automatique en formule Gratuite, sans prélèvement."],
   ["Lancement", "Tant que les réservations ne sont pas ouvertes, aucune réservation ni aucun paiement ne peut être fait : les comptes, les espaces et les dossiers des Cleaners peuvent être créés et préparés. Les pré-réservations déjà enregistrées sont confirmées à l'ouverture."],
   ["Réclamations, médiation et droit applicable", "Toute réclamation peut être adressée à contact@cleaneroo.fr. À défaut d'accord sous 30 jours, le consommateur peut recourir gratuitement au médiateur de la consommation (article L612-1 du Code de la consommation) : {mediateur}. Il peut ensuite saisir le tribunal compétent. Les présentes conditions sont soumises au droit français ; la version applicable est celle acceptée lors de la réservation."],
@@ -35,10 +37,12 @@ export const CONFIDENTIALITE = [
 export const MENTIONS = [
   ["Éditeur", "{societe}"],
   ["Directeur de la publication", "{directeur}"],
-  ["Contact", "contact@cleaneroo.fr"],
-  ["Hébergement du site", "GitHub Pages — GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis."],
-  ["Hébergement des données", "Supabase, Inc. — serveurs situés à Paris (Union européenne)."],
+  ["Contact", "contact@cleaneroo.fr · {telephone}"],
+  ["Hébergement du site", "GitHub Pages — GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis — téléphone : +1 877 448 4820."],
+  ["Hébergement des données", "Supabase Pte. Ltd., 65 Chulia Street #38-02/03, OCBC Centre, Singapour 049513 — contact : legal@supabase.io. Les données sont stockées sur des serveurs situés à Paris (Union européenne)."],
   ["Nom de domaine", "cleaneroo.fr, enregistré chez IONOS."],
+  ["Médiateur de la consommation", "{mediateur}"],
+  ["Point de contact (règlement européen sur les services numériques)", "Pour les autorités comme pour les utilisateurs : contact@cleaneroo.fr, en français ou en anglais."],
 ];
 
 /** Page « Comment nous gérons les avis » (prompt 2, partie 4 ; information due au consommateur sur les avis en ligne). */
@@ -51,7 +55,11 @@ export const GESTION_AVIS = [
 ];
 
 const societe = () => { const s = REGLES.SOCIETE || {};
-  return s.nom ? [s.nom, s.adresse, s.siret ? `SIRET ${s.siret}` : ""].filter(Boolean).join(" — ") : tr("Cleaneroo, société par actions simplifiée (SAS) en cours de création : siège, SIRET et capital publiés ici avant l'ouverture des réservations."); };
+  // Mentions de la loi pour la confiance dans l'économie numérique (art. 6) : dénomination, forme, capital, siège, RCS, SIRET, TVA (23/12/2026).
+  return s.nom ? [s.nom, s.forme, s.capital ? `${tr("capital de")} ${s.capital}` : "", s.adresse, s.rcs ? `RCS ${s.rcs}` : "", s.siret ? `SIRET ${s.siret}` : "", s.tva ? `${tr("TVA intracommunautaire")} ${s.tva}` : ""].filter(Boolean).join(" — ")
+    : tr("Cleaneroo, société par actions simplifiée (SAS) en cours de création : siège, SIRET et capital publiés ici avant l'ouverture des réservations."); };
+const telephone = () => { const n = String((REGLES.SOCIETE || {}).telephone || REGLES.WHATSAPP_SUPPORT || "").replace(/^33/, "0").replace(/\D/g, "");
+  return n.length === 10 ? n.replace(/(\d{2})(?=\d)/g, "$1 ") : n; };
 const mediateur = () => { const m = REGLES.MEDIATEUR || {};
   return m.actif ? `${m.nom}, ${m.adresse} — ${m.site}` : tr("désigné avant l'ouverture des réservations, ses coordonnées seront indiquées ici"); };
 // « 28 février 2027 » dans la langue affichée (la date vient de REGLES.OFFRE_LANCEMENT_FIN_INSCRIPTION)
@@ -64,6 +72,6 @@ const valeurs = () => ({ fraisPart: REGLES.FRAIS_SERVICE_PARTICULIER_PCT, fraisP
   commissionGratuit: REGLES.COMMISSION_GRATUIT_PB / 100, commissionPro: REGLES.COMMISSION_PRO_PB / 100, abonnementPro: euros(REGLES.ABONNEMENT_CLEANEUR_C),
   fideliteN: REGLES.FIDELITE_A_PARTIR_DE, commissionFideliteGratuit: REGLES.COMMISSION_FIDELITE_GRATUIT_PB / 100, commissionFidelitePro: REGLES.COMMISSION_FIDELITE_PRO_PB / 100,
   moisOffre: REGLES.OFFRE_LANCEMENT_MOIS, finOffre: dateAvecAnnee(finOffreLancement()),
-  mediateur: mediateur(), societe: societe(), directeur: (REGLES.SOCIETE || {}).directeur || tr("Nommé à l'immatriculation de la société") });
+  mediateur: mediateur(), societe: societe(), telephone: telephone(), prioritePro: REGLES.PRIORITE_PRO_MIN, directeur: (REGLES.SOCIETE || {}).directeur || tr("Nommé à l'immatriculation de la société") });
 /** Texte traduit puis valeurs remplies. */
 export const texteLegal = x => tr(x).replace(/\{(\w+)\}/g, (m, k) => String(valeurs()[k] ?? m));

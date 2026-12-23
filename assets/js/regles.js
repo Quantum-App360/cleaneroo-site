@@ -322,7 +322,7 @@ export const REGLES = {
   TOLERANCE_RETARD_MIN: 30,
   RAYON_ARRIVEE_KM: 1.0,
   // Société éditrice (mentions légales, documents) : à compléter dès l'immatriculation ; vide = « publiées avant l'ouverture ».
-  SOCIETE: { nom: "", adresse: "", siret: "", directeur: "" },
+  SOCIETE: { nom: "", forme: "", capital: "", adresse: "", rcs: "", siret: "", tva: "", telephone: "", directeur: "" },   // mentions légales complètes (23/12/2026)
   // Médiateur de la consommation choisi (12 novembre 2026) : CM2C, 48 € pour 3 ans puis 36 € par médiation à distance (gratuit pour le
   // client). Passer actif à true une fois l'adhésion faite (après la création de la SAS, avant l'ouverture).
   MEDIATEUR: { actif: false, nom: "CM2C (Centre de la Médiation de la Consommation de Conciliateurs de Justice)", adresse: "49 rue de Ponthieu, 75008 Paris", site: "www.cm2c.net" },
