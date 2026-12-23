@@ -5798,3 +5798,7 @@ h1 .glossaire-i { width: 22px; height: 22px; font-size: 14px; vertical-align: 6p
 .pack-villa-tete { display: flex; align-items: center; gap: 12px; }
 .pack-villa-tete > div { flex: 1; min-width: 0; }
 .prix-pack-villa { color: var(--primaire); white-space: nowrap; }
+
+/* Espace « Salarié à domicile » (23/12/2026) : les rubriques sont dans les onglets de l'espace, plus dans la page */
+body.avec-menu .cz-page-nuit .czo { display: none; }
+.menu-lateral[data-espace="salarie"] { --couleur-espace: #4F6BED; }

@@ -8396,4 +8396,6 @@ export const T = [
   ["Votre client", "Your client", "Il tuo cliente", "Tu cliente"],
   ["Votre Cleaner", "Your Cleaner", "Il tuo Cleaner", "Tu Cleaner"],
   ["Ouverture très bientôt", "Opening very soon", "Apertura a breve", "Apertura muy pronto"],
+  ["Salarié à domicile", "Home employee", "Dipendente a domicilio", "Empleado a domicilio"],
+  ["Salaires", "Wages", "Stipendi", "Salarios"],
 ];

@@ -296,10 +296,13 @@ export function brancherOnglets(vue, cle) {
     vue.querySelectorAll("[data-onglet]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.onglet === id)));
     vue.querySelectorAll("[data-onglet-panneau]").forEach(p => p.hidden = p.dataset.ongletPanneau !== id);
     try { sessionStorage.setItem(cle, id); } catch { /* rien */ }
+    dispatchEvent(new CustomEvent("cleaneroo:sous-onglet", { detail: { id } }));   // les onglets de l'espace suivent (23/12/2026)
   };
   vue.querySelectorAll("[data-onglet]").forEach(b => b.onclick = () => choisir(b.dataset.onglet));
   vue.querySelectorAll("[data-aller-onglet]").forEach(b => b.onclick = () => { choisir(b.dataset.allerOnglet); vue.querySelector(".czo")?.scrollIntoView({ behavior: "smooth", block: "start" }); });
   let memo = null; try { memo = sessionStorage.getItem(cle); } catch { /* rien */ }
+  // Arrivée par un onglet de l'espace Salarié (menu-lateral.js) : cette rubrique d'abord, une seule fois.
+  if (cle === "cleaneroo-cesu-onglet-salarie") try { const v = localStorage.getItem("cleaneroo-sous-onglet-salarie"); if (v) { memo = v; localStorage.removeItem("cleaneroo-sous-onglet-salarie"); } } catch { /* rien */ }
   const premier = vue.querySelector("[data-onglet][aria-pressed=true]")?.dataset.onglet;
   choisir(memo && vue.querySelector(`[data-onglet="${memo}"]`) ? memo : premier);
 }

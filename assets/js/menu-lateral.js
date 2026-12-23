@@ -16,6 +16,8 @@ export const ESPACES_APP = {
   hotellerie: { nom: "Hôtel ou camping", couleur: "#DE8200", icone: "location" },
   cleaneur: { nom: "Indépendant", couleur: "#12A234", icone: "cleaneurs" },
   societe: { nom: "Société de nettoyage", couleur: "#7A5CF0", icone: "equipe" },
+  // Salarié à domicile, sans SIRET (CESU et TESE), 23/12/2026 : Cleaneroo met en relation, n'est jamais l'employeur.
+  salarie: { nom: "Salarié à domicile", couleur: "#4F6BED", icone: "cleaneurs" },
 };
 
 const MESSAGES = ["#/messages", "Messages", "message"];
@@ -34,6 +36,9 @@ export function entreesMenu(type, societe = aUneSociete()) {
     // « Mes effectifs » (09/12/2026, Vincent) : la rubrique « Équipe » de la société, directement depuis le menu de gauche (ordinateur).
     case "cleaneur": return [...(societe ? [["#/compte/cleaneur", "Société", "equipe", "societe"], ["#/compte/cleaneur", "Mes effectifs", "cleaneurs", "societe", "equipe", "ordinateur"]] : []), ["#/compte/cleaneur", "Accueil", "logement", "aujourdhui"],
       ["#/compte/cleaneur", "Agenda", "calendrier", "missions"], MESSAGES, ["#/compte/cleaneur", "Mon compte", "cleaneurs", "compte"]];
+    // Rubriques de la page #/emploi-cesu (emploi-cesu.js, boutons data-onglet) : mêmes noms, mêmes ordres.
+    case "salarie": return [["#/emploi-cesu", "Aujourd'hui", "horloge", "aujourdhui"], ["#/emploi-cesu", "Planning", "calendrier", "planning"],
+      ["#/emploi-cesu", "Offres", "recherche", "offres"], ["#/emploi-cesu", "Salaires", "paiement", "salaires"], ["#/emploi-cesu/compte", "Mon compte", "equipe"]];
     default: return [];
   }
 }
@@ -46,6 +51,7 @@ export function entreesSecondaires(type) {
       ["#/compte/particulier", "Mes factures", "document", "factures"], ...fin];
     case "entreprise": return [["#/favoris", "Mes Cleaneurs favoris", "coeur"], ["#/mes-biens", "Adresses et sites", "cle"], ["#/mes-demandes", "Réservations", "calendrier"], ...fin];
     case "pro": case "hotellerie": return [["#/mes-demandes", "Toutes les prestations", "calendrier"], MESSAGES, ["#/favoris", "Mes Cleaneurs favoris", "coeur"], ...fin];
+    case "salarie": return [MESSAGES, ["#/emploi-cesu/profil", "Mon profil d'emploi", "cleaneurs"], ...fin];
     case "cleaneur": return [...(sansSiret() ? [["#/creer-micro-entreprise", "Créer ma micro-entreprise", "document"]] : []), ["#/comment-ca-marche", "Comment ça marche", "formation"], ...fin];
     default: return [];
   }
@@ -56,6 +62,7 @@ const PAGES_ESPACE = ["tableau", "reserver", "mes-demandes", "mes-biens", "messa
 export function pageAvecMenu(hash, type) {
   const [route, param] = hash.replace(/^#\/?/, "").split("/");
   if (!entreesMenu(type, false).length) return false;
+  if (type === "salarie") return (route === "emploi-cesu" && !["employeur", "preinscription"].includes(param)) || ["messages", "notifications", "aide"].includes(route);
   if (type === "cleaneur") return ["compte", "messages", "notifications", "demande", "aide", "formation", "comment-ca-marche", "creer-micro-entreprise"].includes(route) && (route !== "compte" || !param || param === "cleaneur");
   if (route === "compte") return !param || param === type || param === "particulier";
   return PAGES_ESPACE.includes(route);
@@ -63,6 +70,7 @@ export function pageAvecMenu(hash, type) {
 
 /** Rubrique affichée dans la page d'espace (sous-onglets.js), ou celle mémorisée. */
 function rubriqueCourante(type) {
+  if (type === "salarie") return location.hash.split("?")[0] === "#/emploi-cesu" ? document.querySelector('.czo [data-onglet][aria-pressed="true"]')?.dataset.onglet || "aujourdhui" : null;
   const c = document.querySelector(".contenu-onglet[data-sous-actif]");
   if (c && location.hash.startsWith(`#/compte/${type}`)) return c.dataset.sousActif;
   try { return localStorage.getItem(`cleaneroo-sous-onglet-${type}`); } catch { return null; }
@@ -73,6 +81,9 @@ export function entreeActive(entrees, hash, sous) {
   const ici = hash || "#/";
   const page = ici.split("?")[0];
   const avecSous = entrees.filter(e => e[3] && page.startsWith(e[0]));
+  // Un onglet sans rubrique plus précis l'emporte (ex. #/emploi-cesu/compte : « Mon compte », pas « Aujourd'hui »).
+  const precis = entrees.filter(e => !e[3] && page.startsWith(e[0]) && avecSous.length && e[0].length > avecSous[0][0].length).sort((a, b) => b[0].length - a[0].length)[0];
+  if (precis) return precis;
   if (avecSous.length) {
     const memes = avecSous.filter(e => e[3] === sous);
     return memes.find(e => e[4] && e[4] === rubriqueSocieteMenu) || memes.find(e => !e[4]) || memes[0] || avecSous[0];
@@ -142,7 +153,7 @@ function elements() {
       if (!sous) return;
       try { localStorage.setItem(`cleaneroo-sous-onglet-${typeCourant}`, sous); } catch { /* rien */ }
       if (sous === "societe") dispatchEvent(new CustomEvent("cleaneroo:aller-rubrique-societe", { detail: { id: l.dataset.rubriqueMenu || "tableau" } }));
-      const bouton = document.querySelector(`.sous-onglets [data-sous-onglet="${sous}"]`);
+      const bouton = document.querySelector(`.sous-onglets [data-sous-onglet="${sous}"], .czo [data-onglet="${sous}"]`);
       if (bouton && ici.startsWith(href)) { e.preventDefault(); bouton.click(); window.scrollTo({ top: 0 }); }
     });
   });

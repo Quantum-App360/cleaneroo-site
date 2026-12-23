@@ -135,9 +135,23 @@ export function rendreEntete(p) {
 }
 
 let espaceCourant = "visiteur";
+/** Espace « Salarié à domicile » (CESU et TESE, 23/12/2026) : ouvert dès qu'on est sur #/emploi-cesu côté salarié ; Messages,
+ *  Notifications et Aide gardent cet espace s'ils ont été ouverts depuis lui ; toute autre page d'espace le referme. */
+function espaceSalarie() {
+  if (espaceCourant === "visiteur" || espaceCourant === "admin") return false;
+  const [route, param] = location.hash.replace(/^#\/?/, "").split("?")[0].split("/");
+  let oui = null;
+  if (route === "emploi-cesu") oui = !["employeur", "preinscription"].includes(param);
+  else if (["compte", "tableau", "mes-demandes", "mes-biens", "reserver", "favoris", "emploi-tese"].includes(route) || route === "") oui = false;
+  try {
+    if (oui === null) return sessionStorage.getItem("cleaneroo-espace-salarie") === "1";
+    sessionStorage.setItem("cleaneroo-espace-salarie", oui ? "1" : "0");
+  } catch { /* stockage indisponible */ }
+  return !!oui;
+}
 /** Lien de la page en cours mis en valeur (en-tête et menu latéral). */
 export function marquerActif() {
-  rendreMenuLateral(espaceCourant, NOM_ESPACE[espaceCourant]);
+  rendreMenuLateral(espaceSalarie() ? "salarie" : espaceCourant, NOM_ESPACE[espaceCourant]);
   const ici = location.hash.split("/").slice(0, 3).join("/") || "#/";
   document.querySelectorAll(".entete .nav a").forEach(a => {
     const h = a.getAttribute("href").replace(/^\//, "");
