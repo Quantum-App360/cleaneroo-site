@@ -14,7 +14,7 @@ import { tr } from "./langue.js";
 import { esc } from "./commun.js";
 import { animerPhoto } from "./scene-animee.js";
 
-export const ILES_IMMERSIVES = ["guadeloupe", "martinique", "guyane", "reunion", "mayotte", "saint-martin"];
+export const ILES_IMMERSIVES = ["guadeloupe", "martinique", "guyane", "reunion", "mayotte", "saint-martin", "saint-barthelemy", "metropole"];   // 23/12 : + Saint-Barth et la métropole (Michael)
 const IMG = "/assets/img/";
 const RUBRIQUE = { locations: "rental", hotels: "hospitality", maisons: "home", piscines: "pool", bateaux: "boat", bureaux: "office", chantier: "construction", villas: "home", conciergeries: "rental" };
 
@@ -35,6 +35,13 @@ export const ILES = {
   mayotte: { scene: 4, c1: "#6FD3FF", c2: "#B8F3E2", accroche: "La transparence du lagon, dans chaque intervention.",
     sous: "Maisons, bureaux et fins de chantier : à Mamoudzou, Koungou, Dzaoudzi et Dembéni, des Cleaners vérifiés.",
     transfo: { img: "rubriques/cleaner-home-640.webp", mode: 1, titre: "Une pièce qui se transforme", texte: "Plans de travail, sols, vitres : après le passage du Cleaner, tout retrouve sa lumière." } },
+  "saint-barthelemy": { scene: 7, c1: "#F5C451", c2: "#9FE3F0", accroche: "L'exigence de Saint-Barth, à chaque passage.",
+    sous: "Villas, conciergeries, piscines et yachts : de Gustavia à Grand Cul-de-Sac, des Cleaners Pro vérifiés, au niveau de l'île.",
+    transfo: { img: "rubriques/cleaner-boat-640.webp", mode: 2, titre: "Un pont de yacht qui retrouve son éclat", texte: "Sel, sable, traces de pas : le pont redevient impeccable avant l'arrivée des invités." } },
+  metropole: { scene: 6, c1: "#9FD9FF", c2: "#F5C451", accroche: "Le ménage 100 % digitalisé, partout en France.",
+    sous: "Maisons, locations, bureaux, hôtels : des Cleaners vérifiés près de chez vous, de Paris à Marseille, de Lille à Gap.",
+    illu: "espaces/cleaner-cesu.webp", illuPos: "74% 50%",
+    transfo: { img: "rubriques/cleaner-rental-640.webp", mode: 0, titre: "Une location prête pour les prochains voyageurs", texte: "Traces sur les vitres, poussière, linge à changer : tout est impeccable avant l'arrivée." } },
   "saint-martin": { scene: 5, c1: "#BFE6FF", c2: "#F5C451", accroche: "Des surfaces impeccables, au reflet près.",
     sous: "Villas, conciergeries et bateaux : de Marigot à la Baie Orientale, des Cleaners Pro vérifiés et suivis en ligne.",
     transfo: { img: "rubriques/cleaner-boat-640.webp", mode: 2, titre: "Un pont qui retrouve son éclat", texte: "Sel, sable, traces de pas : entre deux sorties, le pont redevient impeccable." } },
@@ -48,6 +55,8 @@ const ILLU = {
   reunion: { eau: [[.55, .2, 1, .3, .8]], vent: [[0, .3, .24, .62, .7], [.2, .55, .7, .72, .5]] },
   mayotte: { eau: [[.6, .26, .98, .42, 1]], vent: [[.55, .08, 1, .27, .8]] },
   "saint-martin": { eau: [[.45, .43, .96, .5, 1], [.56, .28, 1, .4, .8]], vent: [[.74, .06, 1, .3, .8]] },
+  "saint-barthelemy": { eau: [[.5, .27, 1, .36, 1], [.78, .36, 1, .44, .8]], vent: [[.62, .1, 1, .26, .7]] },
+  metropole: { vent: [[.82, 0, 1, .25, .5]], centreFixe: .74 },
 };
 
 /* ---------------------------------------------------------------- shaders */
@@ -181,33 +190,74 @@ const SCENES = [
    col+=vec3(1.)*pow(max(0.,1.-length(g-vec2(.8,.8))*3.),6.)*.15*(1.-meneau);
    col=mix(col,vec3(.02,.05,.1),smoothstep(.35,1.1,length(uv-.5))*.8);
    gl_FragColor=vec4(col,1.);}`,
+  // 6 · Métropole : lumière du matin à travers une fenêtre, posée sur un parquet ciré ; poussières dans le rayon
+  `void main(){vec2 uv=gl_FragCoord.xy/uR;vec2 p=(gl_FragCoord.xy-.5*uR)/uR.y;vec2 m=uM-.5;float t=uT;
+   float hor=.58;vec3 col;
+   if(uv.y<hor){float d=hor-uv.y;float z=.32/(d+.03);vec2 f=vec2(p.x*z,z+uS*.8);
+     vec2 pl=vec2(f.x/.22,f.y/1.6+floor(f.x/.22)*.37);vec2 id=floor(pl),g=fract(pl);
+     float grain=fbm(vec2(f.x*2.,f.y*28.)+id*7.);vec3 bois=mix(vec3(.42,.27,.15),vec3(.66,.47,.29),grain*.8+h(id)*.25);
+     float joint=max(smoothstep(.03,.0,g.x)+smoothstep(.97,1.,g.x),smoothstep(.006,.0,g.y));bois*=1.-joint*.45;
+     // taches de soleil : la fenêtre projetée sur le sol, qui glisse lentement
+     vec2 s=vec2(f.x*.9-1.1+m.x*.6-sin(t*.05)*.3,f.y*.35-1.15);vec2 sg=fract(s*vec2(2.,1.6));
+     float soleil=step(abs(s.x+.25),.62)*step(abs(s.y),.55)*smoothstep(.06,.12,sg.x)*smoothstep(.06,.12,sg.y)*smoothstep(.94,.88,sg.x)*smoothstep(.94,.88,sg.y);
+     bois=mix(bois,bois*2.1+vec3(.25,.18,.08),soleil*.8);
+     float reflet=pow(max(0.,1.-abs(f.x-.6-m.x)*1.2),6.)*smoothstep(2.5,.5,z);bois+=vec3(1.,.92,.8)*reflet*.25;
+     col=bois*(.55+.45*smoothstep(4.,.6,z));
+   } else {float y=(uv.y-hor)/(1.-hor);col=mix(vec3(.9,.86,.8),vec3(.78,.74,.68),y);
+     // fenêtre à droite, croisillons, lumière douce
+     vec2 w=vec2(uv.x-.78-m.x*.03,y-.45);float dans=step(abs(w.x),.13)*step(abs(w.y),.38);
+     float crois=step(abs(w.x),.006)+step(abs(w.y-.08),.008)+step(abs(w.y+.2),.008);
+     col=mix(col,mix(vec3(1.,.97,.9),vec3(.75,.88,1.),y),dans);col=mix(col,vec3(.95,.93,.9),dans*clamp(crois,0.,1.));
+     col+=vec3(1.,.9,.75)*exp(-length(w*vec2(1.,.6))*4.)*.35;
+     col*=.85+.15*smoothstep(.0,.2,y);}
+   // le rayon de lumière et ses poussières
+   vec2 rd=p-vec2(.95,.55);float rayon=smoothstep(.22,.0,abs(rd.x*.8+rd.y*1.1+.05))*smoothstep(-1.,.2,p.y)*.35;
+   col+=vec3(1.,.9,.72)*rayon;
+   for(int k=0;k<2;k++){float fk=float(k);vec2 g=p*(10.+fk*8.)+vec2(t*.03,-t*(.04+fk*.02))+m*(1.+fk);vec2 id=floor(g),f=fract(g)-.5;
+     float r=h(id+fk*9.);float d=length(f-(vec2(h(id+1.),h(id+2.))-.5)*.6);col+=vec3(1.,.95,.8)*smoothstep(.07,.0,d)*step(.82,r)*rayon*3.;}
+   col*=1.-.35*length(uv-.5);gl_FragColor=vec4(col,1.);}`,
+  // 7 · Saint-Barthélemy : piscine à débordement au coucher du soleil, chemin de lumière sur la mer
+  `void main(){vec2 uv=gl_FragCoord.xy/uR;vec2 p=(gl_FragCoord.xy-.5*uR)/uR.y;vec2 m=uM-.5;float t=uT;
+   float hor=.6+m.y*.02,bord=.36-uS*.08;vec2 sol=vec2(.55+m.x*.15,.7);
+   vec3 col;
+   if(uv.y>hor){float y=(uv.y-hor)/(1.-hor);col=mix(vec3(1.,.62,.38),vec3(.22,.32,.62),smoothstep(.0,1.,y));
+     col+=vec3(1.,.85,.55)*exp(-length((uv-sol)*vec2(uR.x/uR.y,1.))*9.)*1.2;
+     col=mix(col,vec3(.98,.9,.85),smoothstep(.62,.85,fbm(vec2(uv.x*3.+t*.01,y*6.)))*.25*(1.-y));
+   } else if(uv.y>bord){float y=(hor-uv.y)/(hor-bord);float z=1./(y+.05);
+     vec3 mer=mix(vec3(.12,.25,.45),vec3(.02,.1,.22),y);
+     float vag=n2(vec2(uv.x*40.*(.3+y),z*3.-t*.6));float chemin=exp(-abs(uv.x-sol.x)*(5.+y*10.));
+     mer+=vec3(1.,.8,.45)*pow(vag,6.)*chemin*1.6;mer+=vec3(1.,.7,.4)*chemin*.15*(1.-y);col=mer;
+     // voilier au loin
+     vec2 v=vec2(uv.x-.22-sin(t*.02)*.02,uv.y-hor);float voile=step(0.,v.y+.004)*step(v.y,.05)*step(abs(v.x),.012*(1.-v.y/.05))*step(.0,v.x+.012);col=mix(col,vec3(.95,.88,.8),voile*.9);
+   } else {float y=(bord-uv.y)/bord;vec2 q=vec2(p.x*(1.+y),y*3.+t*.05);
+     float c=caus(q*3.,t);vec3 eau=mix(vec3(.05,.45,.55),vec3(.02,.22,.32),y);eau+=vec3(1.,.82,.5)*pow(c,2.5)*.45;eau+=vec3(.6,.95,1.)*smoothstep(.9,1.4,c)*.2;
+     col=eau;col+=vec3(1.,.85,.6)*exp(-abs(uv.y-bord)*90.)*.7;}
+   col*=1.-.3*length(uv-.5);gl_FragColor=vec4(col,1.);}`,
 ];
 
-// Transformation (avant/après) sur une photo : 0 vitre (sel, gouttes, traces), 1 surface terne → brillante, 2 sol poussiéreux.
-const TRANSFO = TETE + `uniform sampler2D uI; uniform vec2 uIs; uniform float uP; uniform float uMode;
+// « Nettoyez vous-même » (23/12/2026, remplace le curseur avant/après jugé raté) : la saleté est un masque peint au doigt ou à la
+// souris (ou par la démonstration automatique) ; 0 vitre (voile, sel, coulures), 1 surface terne, 2 sol poussiéreux.
+const TRANSFO = TETE + `uniform sampler2D uI; uniform sampler2D uK; uniform vec2 uIs; uniform float uMode; uniform vec2 uKt;
+float K(vec2 q){return texture2D(uK,q).r;}
 void main(){vec2 uv=gl_FragCoord.xy/uR;uv.y=1.-uv.y;
   float ar=uR.x/uR.y,ia=uIs.x/uIs.y;vec2 tc=uv;if(ar>ia){tc.y=(uv.y-.5)*ia/ar+.5;}else{tc.x=(uv.x-.5)*ar/ia+.5;}
-  vec3 img=texture2D(uI,tc).rgb;vec2 p=uv*vec2(ar,1.);
-  float bord=uv.x-uP+(fbm(vec2(uv.y*5.,uT*.3))-.5)*.04;float propre=smoothstep(.006,-.006,bord);
-  vec3 sale=img;float gris=dot(img,vec3(.3,.59,.11));
-  if(uMode<.5){ // vitre : voile, taches de sel, coulures
-    float voile=fbm(p*4.)*.6+.3;sale=mix(img,vec3(gris)*.8+vec3(.12,.11,.08),.7*voile);
-    vec2 g=p*14.;vec2 id=floor(g);float tache=smoothstep(.35,.1,length(fract(g)-.5-(vec2(h(id),h(id+1.))-.5)*.5))*step(.55,h(id+2.));
-    sale=mix(sale,vec3(.88,.87,.82),tache*.55);float coul=smoothstep(.97,1.,sin(p.x*60.+fbm(p*3.)*8.))*fbm(vec2(p.x*30.,p.y*2.));sale=mix(sale,vec3(.7),coul*.25);
-  } else if(uMode<1.5){ // surface terne
-    sale=mix(img,vec3(gris)*.62+vec3(.1,.08,.05),.72);sale*=.78+.22*fbm(p*8.);
-  } else { // sol : poussière, empreintes
-    float pou=fbm(p*6.)*.7+.3;sale=mix(img,vec3(.6,.55,.46)*(.75+.3*gris),.72*pou);
-    vec2 e=p*vec2(6.,9.);vec2 id=floor(e);float pas=smoothstep(.3,.15,length((fract(e)-.5)*vec2(1.,.6)))*step(.7,h(id));sale=mix(sale,sale*.7,pas*.6);
-  }
-  vec3 net=img*1.04+.02;
-  float brille=pow(max(0.,sin((uv.x-uv.y)*6.-uT*.9)),24.);net+=vec3(1.)*brille*(uMode<1.5?.22:.12);
-  if(uMode<.5){ // gouttes qui glissent sur la vitre propre
-    for(int i=0;i<6;i++){float fi=float(i);vec2 c=vec2(h1(fi+2.)*ar,fract(uT*(.05+h1(fi+4.)*.05)+h1(fi))*1.1-.05);float r=.012+h1(fi+6.)*.012;
-      vec2 d=p-c;d.y*=.7;float l=length(d);if(l<r){net=texture2D(uI,tc+d*2.).rgb*1.1+.08;}net+=vec3(1.)*smoothstep(r*.6,0.,length(p-c-vec2(-r*.3,r*.3)))*.5;}
-  }
-  vec3 col=mix(sale,net,propre);
-  float raclette=exp(-abs(bord)*220.);col=mix(col,vec3(1.),raclette*.65);col+=vec3(.6,.9,1.)*exp(-abs(bord)*40.)*.08;
+  vec2 p=uv*vec2(ar,1.);
+  float k=K(uv);vec2 e=uKt;float bord=abs(K(uv+vec2(e.x,0.))-K(uv-vec2(e.x,0.)))+abs(K(uv+vec2(0.,e.y))-K(uv-vec2(0.,e.y)));
+  // l'eau du nettoyage déforme un peu l'image le long du bord frais
+  vec2 dec=vec2(K(uv+vec2(e.x,0.))-K(uv-vec2(e.x,0.)),K(uv+vec2(0.,e.y))-K(uv-vec2(0.,e.y)))*.012;
+  vec3 img=texture2D(uI,tc+dec).rgb;float gris=dot(img,vec3(.3,.59,.11));
+  vec3 sale;
+  if(uMode<.5){float voile=fbm(p*4.)*.6+.3;sale=mix(img,vec3(gris)*.8+vec3(.12,.11,.08),.72*voile);
+    vec2 g=p*24.;vec2 id=floor(g);float tache=smoothstep(.3,.05,length(fract(g)-.5-(vec2(h(id),h(id+1.))-.5)*.5))*step(.55,h(id+2.));
+    sale=mix(sale,vec3(.88,.87,.82),tache*.55);float coul=smoothstep(.97,1.,sin(p.x*60.+fbm(p*3.)*8.))*fbm(vec2(p.x*30.,p.y*2.));sale=mix(sale,vec3(.75),coul*.35);
+  } else if(uMode<1.5){sale=mix(img,vec3(gris)*.6+vec3(.1,.08,.05),.74);sale*=.76+.24*fbm(p*8.);
+    float trace=smoothstep(.6,.75,fbm(p*vec2(3.,10.)+3.));sale=mix(sale,sale*.8+.05,trace*.5);
+  } else {float pou=fbm(p*6.)*.7+.3;sale=mix(img,vec3(.6,.55,.46)*(.75+.3*gris),.74*pou);
+    vec2 q=p*vec2(6.,9.);vec2 id=floor(q);float pas=smoothstep(.3,.15,length((fract(q)-.5)*vec2(1.,.6)))*step(.7,h(id));sale=mix(sale,sale*.68,pas*.6);}
+  vec3 net=img*1.05+.02;
+  net+=vec3(1.)*pow(max(0.,sin((uv.x-uv.y)*5.-uT*.8)),28.)*(uMode<1.5?.25:.14);
+  vec3 col=mix(sale,net,smoothstep(.15,.85,k));
+  col+=vec3(.85,1.,1.)*clamp(bord*3.,0.,1.)*.45;   // liseré humide là où l'on vient de passer
   gl_FragColor=vec4(col,1.);}`;
 
 /* ---------------------------------------------------------------- moteur */
@@ -219,7 +269,7 @@ function programme(gl, fs) {
   gl.useProgram(pr);
   const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const a = gl.getAttribLocation(pr, "a"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-  const u = {}; ["uR", "uT", "uM", "uS", "uQ", "uI", "uIs", "uP", "uMode"].forEach(n => { u[n] = gl.getUniformLocation(pr, n); });
+  const u = {}; ["uR", "uT", "uM", "uS", "uQ", "uI", "uK", "uKt", "uIs", "uP", "uMode"].forEach(n => { u[n] = gl.getUniformLocation(pr, n); });
   return u;
 }
 const calme = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -264,7 +314,7 @@ export function heroImmersif(t, info, c) {
     <canvas class="hi-scene" aria-hidden="true"></canvas><div class="hi-voile" aria-hidden="true"></div>
     <div class="hi-contenu">
       <span class="hi-badge">${tr("PRÉ-INSCRIPTIONS OUVERTES")}</span>
-      <h1 class="hi-titre"><span class="hi-marque">Cleaneroo</span><span class="hi-nom" aria-label="${esc(tr(t.nom))}">${lettres(tr(t.nom))}</span></h1>
+      <h1 class="hi-titre"><span class="hi-marque">Cleaneroo</span><span class="hi-nom${tr(t.nom).length > 12 ? " long" : ""}" aria-label="${esc(tr(t.nom))}">${lettres(tr(t.nom))}</span></h1>
       <p class="hi-accroche">${tr(I.accroche)}</p>
       <p class="hi-sous">${tr(I.sous)}</p>
       <form class="hi-recherche" data-hi-recherche role="search" aria-label="${esc(tr("Rechercher une prestation"))}">
@@ -275,11 +325,12 @@ export function heroImmersif(t, info, c) {
         <button class="hi-go" type="submit"><span>${tr("Rechercher")}</span></button>
       </form>
       <div class="hi-resultat" data-hi-resultat aria-live="polite" hidden></div>
-      <p class="hi-mention">${tr("Les réservations ouvriront bientôt sur l'île : les pré-inscrits sont prévenus en premier.")}</p>
+      <p class="hi-mention">${t.metro ? tr("Les réservations ouvriront bientôt : les pré-inscrits sont prévenus en premier.") : tr("Les réservations ouvriront bientôt sur l'île : les pré-inscrits sont prévenus en premier.")}</p>
     </div>
     <figure class="hi-illu" aria-hidden="true">
-      <div class="hi-illu-cadre"><img src="${IMG}outre-mer/en-tete-${esc(t.id)}.webp" srcset="${IMG}outre-mer/en-tete-${esc(t.id)}-480.webp 480w, ${IMG}outre-mer/en-tete-${esc(t.id)}.webp 900w"
-        sizes="(max-width: 760px) 90vw, 520px" width="900" height="1125" alt="" fetchpriority="high"><canvas class="hi-illu-gl"></canvas><i class="hi-reflet"></i></div>
+      <div class="hi-illu-cadre">${I.illu ? `<img src="${IMG}${esc(I.illu)}" style="object-position:${esc(I.illuPos || "50% 50%")}" width="1672" height="941" alt="" fetchpriority="high">`
+        : `<img src="${IMG}outre-mer/en-tete-${esc(t.id)}.webp" srcset="${IMG}outre-mer/en-tete-${esc(t.id)}-480.webp 480w, ${IMG}outre-mer/en-tete-${esc(t.id)}.webp 900w"
+        sizes="(max-width: 760px) 90vw, 520px" width="900" height="1125" alt="" fetchpriority="high">`}<canvas class="hi-illu-gl"></canvas><i class="hi-reflet"></i></div>
       <div class="hi-flottant hi-f1"><b>${tr("Cleaner vérifié")}</b><span>${tr("Identité et statut contrôlés")}</span></div>
       <div class="hi-flottant hi-f2"><b>${tr("Photos avant / après")}</b><span>${tr("À chaque passage")}</span></div>
     </figure>
@@ -291,12 +342,17 @@ const BESOIN_COURT = { locations: "Location saisonnière", hotels: "Hôtel ou r�
 
 export function transformationHtml(t) {
   const X = ILES[t.id].transfo;
-  return `<section class="ss-sec hi-transfo" data-hi-transfo="${esc(t.id)}"><span class="ss-sur">${tr("AVANT, APRÈS")}</span>
+  return `<section class="ss-sec hi-transfo" data-hi-transfo="${esc(t.id)}"><span class="ss-sur">${tr("À VOUS DE JOUER")}</span>
     <h2 class="hi-revele">${tr(X.titre)}</h2><p class="ss-lead">${tr(X.texte)}</p>
-    <div class="hi-cadre"><canvas class="hi-avap" aria-label="${esc(tr("Faites glisser pour nettoyer"))}" role="img"></canvas>
-      <input class="hi-curseur" type="range" min="0" max="100" value="45" aria-label="${esc(tr("Avant ou après"))}">
-      <span class="hi-tag hi-tag-a">${tr("Avant")}</span><span class="hi-tag hi-tag-b">${tr("Après")}</span></div>
-    <p class="ss-mention">${tr("Illustration : la transformation est simulée sur une photo d'exemple.")}</p></section>`;
+    <div class="hi-cadre"><canvas class="hi-avap" role="img" aria-label="${esc(tr("Image à nettoyer : passez la souris ou le doigt dessus"))}"></canvas>
+      <i class="hi-chiffon" aria-hidden="true"></i>
+      <div class="hi-jauge" aria-live="polite"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="hi-jauge-v" cx="22" cy="22" r="19"/></svg>
+        <div><b data-pct>0 %</b><span>${tr("propre")}</span></div></div>
+      <p class="hi-astuce">${tr("Passez la souris ou le doigt sur l'image pour nettoyer.")}</p>
+      <div class="hi-bravo" hidden><b>${tr("Impeccable.")}</b><span>${tr("C'est ce que fait un Cleaner, à chaque passage.")}</span>
+        <button type="button" class="hi-recommencer">${tr("Recommencer")}</button></div>
+    </div>
+    <p class="ss-mention">${tr("Illustration : la saleté est simulée sur une photo d'exemple.")}</p></section>`;
 }
 
 export function metierHtml() {
@@ -318,7 +374,7 @@ export function brancherHeroImmersif(vue, t, BESOINS = {}) {
   sec.addEventListener("pointermove", sur);
   const s = () => { const r = sec.getBoundingClientRect(); return Math.min(1, Math.max(0, -r.top / Math.max(1, r.height))); };
   const contenu = sec.querySelector(".hi-contenu"), illu = sec.querySelector(".hi-illu"), f1 = sec.querySelector(".hi-f1"), f2 = sec.querySelector(".hi-f2");
-  animerPhoto(sec.querySelector(".hi-illu-gl"), `${IMG}outre-mer/en-tete-${t.id}.webp`, ILLU[t.id] || {});
+  animerPhoto(sec.querySelector(".hi-illu-gl"), I.illu ? IMG + I.illu : `${IMG}outre-mer/en-tete-${t.id}.webp`, ILLU[t.id] || {});
   animer(cv, TETE + SCENES[I.scene], () => {
     m = [m[0] + (mc[0] - m[0]) * 0.06, m[1] + (mc[1] - m[1]) * 0.06];
     const k = s();
@@ -339,25 +395,9 @@ export function brancherHeroImmersif(vue, t, BESOINS = {}) {
     res.innerHTML = `${b[2] ? `<img src="${IMG}${esc(b[2])}" alt="" width="120" height="90">` : ""}<div><b>${esc(tr(b[0]))} · ${esc(commune)}</b>
       <p>${esc(tr(b[1]))}</p><p class="hi-res-etat">${tr("Disponible à l'ouverture de Cleaneroo sur l'île. Pré-inscrivez-vous : vous serez prévenu en premier.")}</p>
       <div class="hi-res-actions"><a class="hi-go hi-go-petit" href="#/compte/creer">${tr("Me pré-inscrire")}</a><a class="hi-lien" href="#/devenir-cleaneur">${tr("Je suis Cleaner")}</a></div></div>`; };
-  // transformation
+  // « Nettoyez vous-même » : masque de propreté peint au pointeur, ou par la démonstration tant que personne n'a touché
   const tf = vue.querySelector("[data-hi-transfo]");
-  if (tf) {
-    const cv2 = tf.querySelector(".hi-avap"), cur = tf.querySelector(".hi-curseur"), X = I.transfo;
-    let p = 0.45, touche = false, img = new Image();
-    cur.oninput = () => { touche = true; p = cur.value / 100; };
-    const glisser = e => { if (e.buttons !== 1 && e.pointerType === "mouse") return; const r = cv2.getBoundingClientRect(); touche = true; p = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); cur.value = Math.round(p * 100); };
-    cv2.addEventListener("pointermove", glisser); cv2.addEventListener("pointerdown", glisser);
-    img.onload = () => animer(cv2, TRANSFO, () => {
-      if (!touche) { const r = tf.getBoundingClientRect(); const k = 1 - (r.top + r.height * 0.5) / innerHeight; p = Math.min(0.97, Math.max(0.03, 0.15 + k * 1.1)); cur.value = Math.round(p * 100); }
-      return { m: [0.5, 0.5], s: 0, p, fixe: false };
-    }, (gl, u) => {
-      const tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
-      gl.uniform1i(u.uI, 0); gl.uniform2f(u.uIs, img.naturalWidth, img.naturalHeight); gl.uniform1f(u.uMode, X.mode);
-    });
-    img.src = IMG + X.img;
-  }
+  if (tf) brancherNettoyage(tf, I.transfo);
   // révélations au défilement et cartes réactives (lumière qui suit le pointeur, légère inclinaison)
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("vu"); io.unobserve(e.target); } }), { threshold: 0.2 });
   vue.querySelectorAll(".hi-revele, .hi-carte, .om-besoin").forEach(el => { el.classList.add("hi-a-reveler"); io.observe(el); });
@@ -366,6 +406,63 @@ export function brancherHeroImmersif(vue, t, BESOINS = {}) {
       el.style.setProperty("--lx", `${x * 100}%`); el.style.setProperty("--ly", `${y * 100}%`); el.style.transform = `perspective(800px) rotateX(${(0.5 - y) * 5}deg) rotateY(${(x - 0.5) * 7}deg) translateY(-4px)`; });
     el.addEventListener("pointerleave", () => { el.style.transform = ""; });
   });
+}
+
+function brancherNettoyage(tf, X) {
+  const cv = tf.querySelector(".hi-avap"), cadre = tf.querySelector(".hi-cadre"), chiffon = tf.querySelector(".hi-chiffon");
+  const pct = tf.querySelector("[data-pct]"), jauge = tf.querySelector(".hi-jauge-v"), bravo = tf.querySelector(".hi-bravo"), astuce = tf.querySelector(".hi-astuce");
+  const masque = document.createElement("canvas"), mc = masque.getContext("2d", { willReadFrequently: true });
+  let change = true, interagi = false, dernier = null, propre = 0, fini = false, vu = false, t0 = 0, phase = "demo";
+  const dimension = () => { const r = cv.getBoundingClientRect(); const w = 256, h = Math.max(64, Math.round(256 * r.height / Math.max(1, r.width)));
+    if (masque.width !== w || masque.height !== h) { masque.width = w; masque.height = h; mc.fillStyle = "#000"; mc.fillRect(0, 0, w, h); change = true; } };
+  const frotter = (x, y, force = 1) => {   // x, y en fractions du cadre
+    const w = masque.width, h = masque.height, r = w * 0.085, g = mc.createRadialGradient(x * w, y * h, 0, x * w, y * h, r);
+    g.addColorStop(0, `rgba(255,255,255,${0.55 * force})`); g.addColorStop(0.6, `rgba(255,255,255,${0.3 * force})`); g.addColorStop(1, "rgba(255,255,255,0)");
+    mc.fillStyle = g; mc.beginPath(); mc.arc(x * w, y * h, r, 0, 6.3); mc.fill(); change = true;
+  };
+  const trait = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d / 0.012)); for (let i = 1; i <= n; i++) frotter(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n); };
+  const mesurer = () => { const d = mc.getImageData(0, 0, masque.width, masque.height).data; let s = 0; for (let i = 0; i < d.length; i += 16) s += d[i]; propre = s / (d.length / 16) / 255;
+    const v = Math.min(100, Math.round(propre * 100 / 0.95)); pct.textContent = `${v} %`; jauge.style.strokeDashoffset = String(119.4 * (1 - v / 100));
+    if (v >= 100 && !fini && interagi) { fini = true; bravo.hidden = false; cadre.classList.add("hi-net"); } };
+  const salir = () => { mc.fillStyle = "#000"; mc.fillRect(0, 0, masque.width, masque.height); change = true; fini = false; bravo.hidden = true; cadre.classList.remove("hi-net"); };
+  const place = (x, y) => { chiffon.style.transform = `translate(${x * cv.clientWidth}px,${y * cv.clientHeight}px)`; };
+  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+  cv.addEventListener("pointerdown", e => { interagi = true; phase = "main"; astuce.classList.add("cache"); dernier = pos(e); frotter(...dernier); chiffon.classList.add("actif"); place(...dernier); });
+  cv.addEventListener("pointermove", e => { const q = pos(e); place(...q); chiffon.classList.add("actif");
+    if (e.pointerType === "mouse" || e.buttons) { if (!interagi) { interagi = true; phase = "main"; astuce.classList.add("cache"); } if (dernier) trait(dernier, q); else frotter(...q); dernier = q; } });
+  cv.addEventListener("pointerleave", () => { dernier = null; if (interagi) chiffon.classList.remove("actif"); });
+  cv.addEventListener("pointerup", () => { dernier = null; });
+  tf.querySelector(".hi-recommencer").onclick = () => { salir(); interagi = true; phase = "main"; };
+  new IntersectionObserver(es => { vu = es[0].isIntersecting; if (vu && !t0) t0 = performance.now(); }, { threshold: 0.35 }).observe(cv);
+  // démonstration : le chiffon passe en lignes, de haut en bas, puis la saleté revient doucement et ça recommence
+  let demoAvant = null, n = 0;
+  const demo = now => {
+    if (interagi || !vu || calme()) return;
+    const T = (now - t0) / 1000, L = 6, dur = 0.85;
+    if (T < L * dur) { const r = Math.floor(T / dur), u = (T % dur) / dur, e = u * u * (3 - 2 * u);
+      const x = r % 2 ? 1.05 - e * 1.1 : -0.05 + e * 1.1, y = (r + 0.5) / L + Math.sin(e * 9) * 0.015;
+      if (demoAvant) trait(demoAvant, [x, y]); demoAvant = [x, y]; place(x, y); chiffon.classList.add("actif"); }
+    else if (T < L * dur + 2) { demoAvant = null; chiffon.classList.remove("actif"); }
+    else if (T < L * dur + 3.2) { mc.fillStyle = "rgba(0,0,0,.07)"; mc.fillRect(0, 0, masque.width, masque.height); change = true; }
+    else { salir(); t0 = now; }
+  };
+  const img = new Image();
+  img.onload = () => animer(cv, TRANSFO, () => {
+    const now = performance.now(); dimension(); demo(now);
+    if (change && glT) { glT.gl.activeTexture(glT.gl.TEXTURE1); glT.gl.bindTexture(glT.gl.TEXTURE_2D, glT.k);
+      glT.gl.texImage2D(glT.gl.TEXTURE_2D, 0, glT.gl.RGBA, glT.gl.RGBA, glT.gl.UNSIGNED_BYTE, masque);
+      glT.gl.uniform2f(glT.u.uKt, 1.5 / masque.width, 1.5 / masque.height); glT.gl.activeTexture(glT.gl.TEXTURE0); change = false; if (++n % 6 === 0 || interagi) mesurer(); }
+    return { m: [0.5, 0.5], s: 0, fixe: false };
+  }, (gl, u) => {
+    const tex = (unite, source) => { const t = gl.createTexture(); gl.activeTexture(unite); gl.bindTexture(gl.TEXTURE_2D, t);
+      [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source); return t; };
+    dimension(); const k = tex(gl.TEXTURE1, masque); tex(gl.TEXTURE0, img);
+    gl.uniform1i(u.uI, 0); gl.uniform1i(u.uK, 1); gl.uniform2f(u.uIs, img.naturalWidth, img.naturalHeight); gl.uniform1f(u.uMode, X.mode);
+    glT = { gl, u, k };
+  });
+  let glT = null;
+  img.src = IMG + X.img;
 }
 
 function stylesHi() {
@@ -395,6 +492,7 @@ function stylesHi() {
   .hi-titre{margin:18px 0 10px;line-height:.95;font-weight:800;color:#fff;letter-spacing:-.02em}
   .hi-marque{display:block;font-size:clamp(20px,2.4vw,28px);font-weight:600;letter-spacing:.02em;color:rgba(255,255,255,.75);margin-bottom:8px}
   .hi-nom{display:block;font-size:clamp(44px,6.4vw,100px);white-space:nowrap}
+  .hi-nom.long{font-size:clamp(36px,4.9vw,78px)}
   .hi-nom span{display:inline-block;opacity:0;transform:translateY(.5em) rotateX(60deg);animation:hi-lettre .9s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(.25s + var(--i)*.045s);
     background:linear-gradient(120deg,#fff 20%,var(--c1) 60%,var(--c2));-webkit-background-clip:text;background-clip:text;color:transparent}
   @keyframes hi-lettre{to{opacity:1;transform:none}}
@@ -428,10 +526,27 @@ function stylesHi() {
   .hi-a-reveler{opacity:0;transform:translateY(28px);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.8,.2,1)}
   .hi-a-reveler.vu{opacity:1;transform:none}
   .hi-cadre{position:relative;margin-top:20px;border-radius:26px;overflow:hidden;aspect-ratio:16/9;background:#0b2a30;box-shadow:0 30px 80px rgba(0,0,0,.35)}
-  .hi-avap{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:ew-resize;touch-action:pan-y}
-  .hi-curseur{position:absolute;left:16px;right:16px;bottom:14px;width:calc(100% - 32px);accent-color:#7CE3C1;z-index:2}
-  .hi-tag{position:absolute;top:14px;z-index:2;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:6px 11px;border-radius:999px;background:rgba(2,16,20,.65);color:#fff}
-  .hi-tag-a{left:14px}.hi-tag-b{right:14px;background:rgba(124,227,193,.9);color:#04161c}
+  .hi-avap{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+  .hi-avap{cursor:none}
+  .hi-chiffon{position:absolute;left:0;top:0;width:86px;height:86px;margin:-43px 0 0 -43px;border-radius:50%;pointer-events:none;z-index:2;opacity:0;transition:opacity .25s;
+    background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.55),transparent 40%),repeating-radial-gradient(circle,rgba(124,227,193,.95) 0 2px,rgba(15,163,150,.95) 2px 4px);
+    box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 0 0 2px rgba(255,255,255,.35)}
+  .hi-chiffon.actif{opacity:.92}
+  .hi-jauge{position:absolute;top:14px;right:14px;z-index:2;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;background:rgba(2,16,20,.7);color:#fff;backdrop-filter:blur(8px)}
+  .hi-jauge svg{width:36px;height:36px;transform:rotate(-90deg)}.hi-jauge circle{fill:none;stroke:rgba(255,255,255,.18);stroke-width:4}
+  .hi-jauge .hi-jauge-v{stroke:#7CE3C1;stroke-linecap:round;stroke-dasharray:119.4;stroke-dashoffset:119.4;transition:stroke-dashoffset .3s}
+  .hi-jauge b{display:block;font-size:16px;line-height:1}.hi-jauge span{font-size:11px;color:rgba(255,255,255,.75)}
+  .hi-astuce{position:absolute;left:50%;bottom:16px;translate:-50% 0;z-index:2;margin:0;padding:9px 16px;border-radius:999px;background:rgba(2,16,20,.72);color:#fff;font-size:14px;
+    white-space:nowrap;pointer-events:none;transition:opacity .4s}
+  .hi-astuce.cache{opacity:0}
+  .hi-bravo{position:absolute;left:50%;top:50%;translate:-50% -50%;z-index:3;display:flex;flex-direction:column;align-items:center;gap:6px;padding:20px 26px;border-radius:22px;text-align:center;
+    background:rgba(2,16,20,.78);backdrop-filter:blur(10px);color:#fff;animation:hi-monte .5s ease both}
+  .hi-bravo[hidden]{display:none}.hi-bravo b{font-size:28px}.hi-bravo span{color:#CFE3E0;font-size:14px}
+  .hi-recommencer{margin-top:6px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:999px;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer}
+  .hi-recommencer:hover{background:rgba(255,255,255,.1)}
+  .hi-net::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.5) 50%,transparent 65%);animation:hi-eclat 1.1s ease forwards}
+  @keyframes hi-eclat{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+  @media (hover:none){.hi-avap{cursor:auto}.hi-astuce{white-space:normal;width:max-content;max-width:86%;text-align:center}}
   .hi-cartes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px;margin-top:22px}
   .hi-carte,.om-besoin{position:relative;transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s,opacity .9s,translate .9s;will-change:transform}
   .hi-carte{border-radius:22px;overflow:hidden;background:rgba(4,32,42,.6);border:1px solid rgba(255,255,255,.1)}

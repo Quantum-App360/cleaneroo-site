@@ -54,7 +54,7 @@ export function animerPhoto(cv, url, cfg = {}) {
     const ri = img.width / img.height, leger = innerWidth < 760;
     const taille = () => { const r = cv.getBoundingClientRect(), k = Math.min(leger ? 1.25 : 1.6, devicePixelRatio || 1);
       cv.width = Math.max(2, r.width * k | 0); cv.height = Math.max(2, r.height * k | 0); gl.viewport(0, 0, cv.width, cv.height);
-      gl.uniform4f(U("cad"), ...cadrage(r.width / r.height, ri, innerWidth < 760 ? (cfg.centre ?? .5) : .5)); };
+      gl.uniform4f(U("cad"), ...cadrage(r.width / r.height, ri, cfg.centreFixe ?? (innerWidth < 760 ? (cfg.centre ?? .5) : .5))); };   // centreFixe : cadrage imposé partout (23/12)
     taille(); addEventListener("resize", taille);
     let visible = true, dernier = 0; const t0 = performance.now();
     new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(cv);

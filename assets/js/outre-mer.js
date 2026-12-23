@@ -35,6 +35,9 @@ export const INFOS = {
   "saint-barthelemy": { villes: ["Gustavia", "Saint-Jean", "Flamands", "Lorient", "Grand Cul-de-Sac"], besoins: ["villas", "conciergeries", "piscines", "bateaux"] },
   "saint-martin": { villes: ["Marigot", "Grand-Case", "Baie-Nettlé", "Baie Orientale", "Sandy Ground"], besoins: ["villas", "conciergeries", "locations", "bateaux"] },
 };
+INFOS.metropole = { villes: ["Paris", "Lyon", "Marseille", "Lille", "Bordeaux", "Toulouse", "Nantes", "Nice", "Gap"], besoins: ["maisons", "locations", "bureaux", "hotels", "chantier"] };
+// Espace Métropole (23/12/2026, demande de Michael) : même page immersive que les îles, hors de la liste des territoires d'outre-mer.
+const METRO = { id: "metropole", nom: "Métropole", cp: "75", fuseau: "Europe/Paris", metro: true };
 let COMPTEURS = null;
 async function lireCompteurs() {
   if (COMPTEURS) return COMPTEURS;
@@ -164,8 +167,8 @@ function texteCompteur(c) {
 }
 
 function territoires(c) {
-  return `<section class="ss-sec"><span class="ss-sur">${tr("CHOISISSEZ VOTRE TERRITOIRE")}</span><h2>${tr("Une page pour chaque île")}</h2>
-    <div class="om-terrs">${T.map(t => `<a class="om-tcarte" href="#/outre-mer/${t.id}"><h3>${esc(tr(t.nom))}${t.premium ? `<span class="om-prem">${tr("PREMIUM")}</span>` : ""}</h3>
+  return `<section class="ss-sec"><span class="ss-sur">${tr("CHOISISSEZ VOTRE TERRITOIRE")}</span><h2>${tr("Une page pour chaque territoire")}</h2>
+    <div class="om-terrs">${[METRO, ...T].map(t => `<a class="om-tcarte${t.metro ? " om-metro" : ""}" href="#/outre-mer/${t.id}"><h3>${esc(tr(t.nom))}${t.premium ? `<span class="om-prem">${tr("PREMIUM")}</span>` : ""}</h3>
       <p>${INFOS[t.id].villes.slice(0, 3).map(esc).join(" · ")}</p><p data-cpt="${t.id}">${texteCompteur(c?.[t.id])}</p><span class="om-fleche">${tr("Découvrir")} →</span></a>`).join("")}</div></section>`;
 }
 
@@ -281,10 +284,10 @@ function pageTerritoireHtml(t, c) {
       <div class="om-actions"><a class="ss-btn" href="#/compte/hotellerie">${tr("Pré-inscrire ma conciergerie")}</a><a class="om-btn2" href="#/devenir-cleaneur">${tr("Je suis Cleaner Pro")}</a></div></div></section>
     ${yachtsHtml(t)}` : ""}
     <div data-de-passage></div>
-    ${regles(t)}
-    <section class="ss-final"><h2>${tr("Soyez les premiers de votre île.")}</h2><p>${tr("Les pré-inscrits de chaque territoire seront prévenus en premier à l'ouverture.")}</p>
+    ${t.metro ? "" : regles(t)}
+    <section class="ss-final"><h2>${t.metro ? tr("Soyez les premiers de votre ville.") : tr("Soyez les premiers de votre île.")}</h2><p>${tr("Les pré-inscrits de chaque territoire seront prévenus en premier à l'ouverture.")}</p>
       <div class="om-actions" style="justify-content:center"><a class="ss-btn" href="#/compte/creer">${tr("Je cherche un ménage")}</a><a class="om-btn2" href="#/devenir-cleaneur">${tr("Je deviens Cleaner")}</a><a class="om-btn2" href="#/sans-siret">${tr("Sans SIRET (CESU, TESE)")}</a><a class="om-btn2" href="#/compte/hotellerie">${tr("Hôtel, camping, conciergerie")}</a></div>
-      <div class="om-villes" style="justify-content:center;margin-top:22px">${T.filter(x => x.id !== t.id).map(x => `<a class="om-btn2" href="#/outre-mer/${x.id}">${esc(tr(x.nom))}</a>`).join("")}<a class="om-btn2" href="#/outre-mer">${tr("Tous les territoires")}</a></div>
+      <div class="om-villes" style="justify-content:center;margin-top:22px">${[METRO, ...T].filter(x => x.id !== t.id).map(x => `<a class="om-btn2" href="#/outre-mer/${x.id}">${esc(tr(x.nom))}</a>`).join("")}<a class="om-btn2" href="#/outre-mer">${tr("Tous les territoires")}</a></div>
       <p class="ss-mention">${tr("Cleaneroo est un service de mise en relation et n'est jamais employeur. Les prix, taxes et conditions propres à chaque territoire seront communiqués à l'ouverture des réservations.")}</p></section>`;
 }
 
@@ -302,14 +305,14 @@ export function brancherBandeauOutreMer(racine) {
 export async function pageOutreMer(vue, id = "") {
   styles();
   const c = await lireCompteurs();
-  const t = T.find(x => x.id === id);
+  const t = T.find(x => x.id === id) || (id === "metropole" ? METRO : null);
   if (t) {
     vue.innerHTML = `<div class="ss" lang="${esc(langue)}"><div class="ss-in">${pageTerritoireHtml(t, c[t.id] || {})}</div></div>`;
     traduire(vue);
     remplirPrixYachts(vue); brancherYachts(vue);
     if (ILES_IMMERSIVES.includes(t.id)) brancherHeroImmersif(vue, t, BESOINS);
     // Mode Voyage (19/12/2026) : Cleaners Pro de passage sur l'île dans les 60 prochains jours (prénom et initiale seulement).
-    import("./cartes.js").then(async ({ coordonnees }) => {
+    if (!t.metro) import("./cartes.js").then(async ({ coordonnees }) => {
       const pos = await coordonnees("", t.cp.length === 5 ? t.cp : `${t.cp}00`, tr(t.nom)).catch(() => null); if (!pos) return;
       const { data, error } = await supabase.rpc("cleaneurs_de_passage", { p_lat: pos.lat, p_lon: pos.lon, p_km: 60 });
       const z = vue.querySelector("[data-de-passage]"); if (error || !data?.length || !z) return;
