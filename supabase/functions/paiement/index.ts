@@ -208,7 +208,8 @@ async function preleverPassage(admin: Admin, d: Demande) {
 /** Versement au Cleaneur (ou à sa société) d'une prestation validée : prestation − commission − frais Stripe + pourboire + prime d'urgence − pénalités,
  *  d'après les factures émises à la validation. Sans compte de versement actif : en attente, réessayé dès qu'il est activé. */
 async function verser(admin: Admin, d: Demande) {
-  if (d.versement_statut === "VERSE" || !["LIBERE", "ENCAISSE"].includes(d.paiement_statut)) return d.versement_statut;
+  // BLOQUE : paiement contesté par le client auprès de sa banque ; rien n'est versé tant que la contestation n'est pas close en notre faveur.
+  if (["VERSE", "BLOQUE"].includes(d.versement_statut) || !["LIBERE", "ENCAISSE"].includes(d.paiement_statut)) return d.versement_statut;
   const payeur = d.societe_id ?? d.cleaneur_id;
   if (!payeur) return d.versement_statut;
   const { data: p } = await admin.from("profils").select("stripe_compte, stripe_compte_actif").eq("id", payeur).maybeSingle();
@@ -227,6 +228,14 @@ async function verser(admin: Admin, d: Demande) {
   const retenuAvant = (dejaRetenu || []).reduce((s: number, x: any) => s + x.montant_c, 0);
   const retenuePrevue = retenuAvant || Math.min((dues || []).reduce((s: number, x: any) => s + x.reste_a_retenir_c, 0), Math.floor(brut * RETENUE_MAX_PCT / 100));
   const montant = brut - retenuePrevue;
+  if (p?.stripe_compte && !p.stripe_compte_actif) {
+    // Le Cleaneur a peut-être fini son inscription chez Stripe sans revenir sur le site : état relu chez Stripe.
+    const a = await stripe(`accounts/${p.stripe_compte}`).catch(() => null);
+    if (a && a.capabilities?.transfers === "active" && a.payouts_enabled) {
+      p.stripe_compte_actif = true;
+      await admin.from("profils").update({ stripe_compte_actif: true }).eq("id", payeur);
+    }
+  }
   if (!p?.stripe_compte || !p.stripe_compte_actif) {
     if (d.versement_statut !== "COMPTE_A_ACTIVER") {
       await admin.from("demandes").update({ versement_statut: "COMPTE_A_ACTIVER", versement_c: montant }).eq("id", d.id);
@@ -236,6 +245,15 @@ async function verser(admin: Admin, d: Demande) {
     return "COMPTE_A_ACTIVER";
   }
   try {
+    // Garde-fou (23/12/2026) : la clé d'idempotence de Stripe n'est gardée que 24 h. Si un virement de cette prestation existe déjà
+    // (enregistrement perdu après un incident), il est repris au lieu d'en refaire un.
+    const deja = await stripe(`transfers?transfer_group=${encodeURIComponent(d.reference)}&limit=10`).catch(() => null);
+    const existant = (deja?.data || []).find((t: any) => (t.amount_reversed ?? 0) < t.amount);
+    if (existant) {
+      await admin.from("demandes").update({ versement_statut: "VERSE", versement_c: existant.amount, versement_id: existant.id,
+        paiement_journal: trace(d, { type: "versement_retrouve", montant_c: existant.amount, id: existant.id }) }).eq("id", d.id);
+      return "VERSE";
+    }
     // Le transfert s'appuie sur le paiement du client quand il le couvre (fonds disponibles tout de suite).
     let source: string | null = null;
     if (d.paiement_intent && !String(d.paiement_intent).startsWith("pi_test_")) {
@@ -259,9 +277,47 @@ async function verser(admin: Admin, d: Demande) {
   }
 }
 
+/** Contestations bancaires des 60 derniers jours (23/12/2026). Chaque nouvel état est noté une fois dans la demande et signalé aux
+ *  administrateurs. Contestation ouverte : versement au Cleaneur suspendu (BLOQUE) s'il n'est pas encore fait. Gagnée : versement
+ *  repris. Perdue après versement : aucune reprise automatique sur le compte du Cleaneur, la décision reste humaine. */
+async function suivreContestations(admin: Admin) {
+  const depuis = Math.floor((Date.now() - 60 * 24 * H) / 1000);
+  const liste = await stripe(`disputes?limit=100&created[gte]=${depuis}&expand[]=data.payment_intent`);
+  let n = 0;
+  for (const c of liste?.data || []) {
+    const pi = typeof c.payment_intent === "object" ? c.payment_intent : null;
+    const idPi = pi?.id ?? c.payment_intent;
+    const ref = pi?.metadata?.reference;
+    let { data: d } = ref ? await admin.from("demandes").select("*").eq("reference", ref).maybeSingle() : { data: null };
+    if (!d && idPi) ({ data: d } = await admin.from("demandes").select("*").eq("paiement_intent", idPi).maybeSingle());
+    const journal = Array.isArray(d?.paiement_journal) ? d.paiement_journal : [];
+    const dernier = [...journal].reverse().find((x: any) => x.type === "contestation" && x.id === c.id);
+    if (dernier?.statut === c.status) continue;
+    const close = ["won", "lost", "warning_closed"].includes(c.status);
+    const gagnee = c.status === "won" || c.status === "warning_closed";
+    const echeance = c.evidence_details?.due_by ? dateCourte(new Date(c.evidence_details.due_by * 1000).toISOString()) : "";
+    if (d) {
+      const champs: Record<string, unknown> = { paiement_journal: trace(d, { type: "contestation", id: c.id, statut: c.status, montant_c: c.amount, motif: c.reason }) };
+      if (!close && d.versement_statut !== "VERSE") champs.versement_statut = "BLOQUE";
+      if (close && gagnee && d.versement_statut === "BLOQUE") champs.versement_statut = null;   // repris au prochain passage
+      await admin.from("demandes").update(champs).eq("id", d.id);
+    }
+    const qui = d ? `Demande ${d.reference}` : `Paiement ${idPi ?? c.id} (demande introuvable)`;
+    const etat = !close ? `ouverte (motif : ${c.reason}). Preuves à envoyer dans le tableau de bord Stripe${echeance ? ` avant le ${echeance}` : ""}.`
+      : gagnee ? "close en notre faveur." : "perdue : le montant est repris par la banque.";
+    const versement = !d ? "" : d.versement_statut === "VERSE"
+      ? " Le Cleaneur a déjà été payé : décider s'il faut lui demander le remboursement (rien n'est repris automatiquement)."
+      : !close ? " Le versement au Cleaneur est suspendu." : gagnee ? " Le versement au Cleaneur reprend." : " Le versement au Cleaneur reste suspendu.";
+    try { await admin.rpc("alerter_admins", { p_titre: `Contestation bancaire : ${d?.reference ?? "paiement inconnu"}`,
+      p_texte: `${qui} : ${euros(c.amount)}, contestation ${etat}${versement}`.slice(0, 600) }); } catch { /* sans gravité */ }
+    n++;
+  }
+  return n;
+}
+
 /** Toutes les 15 minutes : retours de Stripe non vérifiés, passages suivants à prélever, demandes impayées à rappeler ou annuler. */
 async function synchroniser(admin: Admin) {
-  const bilan = { verifies: 0, preleves: 0, rappels: 0, annules: 0, verses: 0 };
+  const bilan = { verifies: 0, preleves: 0, rappels: 0, annules: 0, verses: 0, contestations: 0 };
   const maintenant = Date.now();
   // 1. Paiements faits sur Stripe dont le client n'est pas revenu sur le site ou l'appli.
   const { data: attente } = await admin.from("demandes").select("*").eq("paiement_statut", "EN_ATTENTE").not("paiement_session", "is", null)
@@ -309,6 +365,8 @@ async function synchroniser(admin: Admin) {
   const { data: aVerser } = await admin.from("demandes").select("*").eq("statut", "TERMINEE").in("paiement_statut", ["LIBERE", "ENCAISSE"])
     .or("versement_statut.is.null,versement_statut.eq.COMPTE_A_ACTIVER,versement_statut.eq.ECHEC").limit(100);
   for (const d of aVerser || []) if ((await verser(admin, d)) === "VERSE") bilan.verses++;
+  // 5. Contestations bancaires (le client conteste le paiement auprès de sa banque) : sans webhook, relevées ici.
+  try { bilan.contestations = await suivreContestations(admin); } catch { /* réessayé au prochain passage */ }
   return bilan;
 }
 
@@ -385,7 +443,15 @@ Deno.serve(async (req) => {
       if (d.paiement_statut === "PAYE" && d.paiement_intent) {
         // Remboursement intégral : les annulations possibles aujourd'hui sont toutes sans frais (client avant confirmation,
         // retard de plus de 30 min, pas de remplaçant, non-paiement).
-        const r = await stripe("refunds", { payment_intent: d.paiement_intent, "metadata[reference]": d.reference }, `remboursement-${d.reference}`);
+        let r: any;
+        try {
+          r = await stripe("refunds", { payment_intent: d.paiement_intent, "metadata[reference]": d.reference }, `remboursement-${d.reference}`);
+        } catch (e) {
+          // Déjà remboursé (rejoué après 24 h, ou fait depuis le tableau de bord Stripe) : on l'enregistre au lieu d'échouer en boucle.
+          if (!/already_refunded/.test(String((e as Error).message))) throw e;
+          const pi = await stripe(`payment_intents/${d.paiement_intent}`);
+          r = { amount: pi.amount_received ?? d.paiement_c ?? 0, id: "deja_rembourse" };
+        }
         await maj({ paiement_statut: "REMBOURSE", paiement_journal: trace(d, { type: "remboursement", montant_c: r.amount, id: r.id }) });
         await notifierClient(admin, d, "Remboursement en cours", `${euros(r.amount)} vous sont remboursés sur votre carte (5 à 10 jours selon votre banque).`);
         return reponse({ statut: "REMBOURSE" });

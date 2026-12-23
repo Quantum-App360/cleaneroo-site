@@ -8475,4 +8475,5 @@ export const T = [
   ["par mois en CESU", "per month with CESU", "al mese con il CESU", "al mes con el CESU"],
   ["puis environ", "then about", "poi circa", "luego unos"],
   ["virement le", "transfer on", "bonifico il", "transferencia el"],
+  ["Versement suspendu : paiement contesté par le client auprès de sa banque", "Payout on hold: the client has disputed the payment with their bank", "Versamento sospeso: il cliente ha contestato il pagamento presso la sua banca", "Pago en suspenso: el cliente ha impugnado el pago ante su banco"],
 ];

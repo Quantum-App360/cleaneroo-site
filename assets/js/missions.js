@@ -668,7 +668,7 @@ async function blocInviterClient(z) {
 }
 
 /* ------------------------------------------------------------------ Comptes rendus des missions terminées (22/11/2026, comme ComptesRendus.kt) */
-const VERSEMENTS = { VERSE: "Versé · virement le vendredi", COMPTE_A_ACTIVER: "Activez vos versements (Gains)", ECHEC: "Versement à réessayer", RIEN: "Rien à verser" };
+const VERSEMENTS = { VERSE: "Versé · virement le vendredi", COMPTE_A_ACTIVER: "Activez vos versements (Gains)", ECHEC: "Versement à réessayer", RIEN: "Rien à verser", BLOQUE: "Versement suspendu : paiement contesté par le client auprès de sa banque" };
 const ETAPES_CR = [["en_route", "En route"], ["sur_place", "Arrivé sur place"], ["debut", "Début du ménage"], ["fin", "Fin du ménage"], ["depart", "Départ du logement"]];
 async function blocComptesRendus(z, salarie) {
   if (!z) return;
