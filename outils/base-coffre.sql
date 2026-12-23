@@ -53,7 +53,7 @@ begin
     if p_bucket = 'documents-cleaneurs' then return true; end if;   -- le Cleaner et ses propres pièces : rien à noter
     raise exception 'coffre_interdit';
   end if;
-  if p_bucket not in ('coffre','documents-cleaneurs','selfies-cleaneurs','preuves-concurrents') then raise exception 'coffre_interdit'; end if;
+  if p_bucket not in ('coffre','documents-cleaneurs','selfies-cleaneurs','preuves-concurrents','profils-contrats','cesu-contrats') then raise exception 'coffre_interdit'; end if;
   if p_bucket = 'coffre' and exists (select 1 from public.coffre_journal j where j.par = auth.uid() and j.action = 'alerte' and j.le > now() - interval '10 minutes') then
     insert into public.coffre_journal (action, bucket, chemin, detail) values ('refus', p_bucket, p_chemin, 'Ouvertures bloquées après une alerte');
     raise exception 'coffre_bloque';

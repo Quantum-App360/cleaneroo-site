@@ -3,7 +3,8 @@
 // Chaque ouverture passe par coffre_ouvrir() : notée dans un journal que personne ne peut modifier, bloquée après 30 ouvertures
 // en 10 minutes. Le fichier s'ouvre par un lien valable 60 secondes, son empreinte SHA-256 est vérifiée, et les PDF et images
 // portent en filigrane le nom de la personne qui les consulte et la date. Pas de suppression : un document se range aux archives.
-import { supabase } from "./donnees.js";
+import { supabase, DOCUMENTS_CLEANEUR as DOCS } from "./donnees.js";
+import { CONTRAT, CONTRAT_VERSION, texteContrat } from "./dossier.js";
 
 const PDFLIB = new URL("../vendor/pdf-lib-1.17.1.js", import.meta.url).href;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -16,7 +17,12 @@ export const CATEGORIES = { societe: "Société (statuts, Kbis)", juridique: "Ju
 const ACTIONS = { ouverture: "Ouverture", ajout: "Ajout", archivage: "Rangé aux archives", restauration: "Sorti des archives", alerte: "Alerte", refus: "Ouverture refusée" };
 const RESERVOIRS = { coffre: "Coffre", "documents-cleaneurs": "Pièce d'un Cleaner", "selfies-cleaneurs": "Selfie d'un Cleaner", "preuves-concurrents": "Preuve concurrent" };
 
-const etat = { vue: null, titre: "", rebrancher: () => {}, docs: [], journal: [], noms: {}, onglet: "documents", archives: false, moi: null };
+const etat = { vue: null, titre: "", rebrancher: () => {}, docs: [], journal: [], noms: {}, onglet: "documents", archives: false, moi: null,
+  installe: true, modele: CONTRAT_VERSION, cleaners: [], pieces: [], cesu: [], faits: [], concurrents: [], recherche: "" };
+const FAMILLES = { documents: "Cleaneroo", cleaners: "Cleaners", concurrents: "Preuves concurrents" };
+const STATUTS = { ACCEPTE: "validé", A_VERIFIER: "à vérifier", REFUSE: "refusé" };
+const sansAccent = t => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const mimeDe = chemin => /\.pdf$/i.test(chemin) ? "application/pdf" : /\.png$/i.test(chemin) ? "image/png" : /\.webp$/i.test(chemin) ? "image/webp" : /\.jpe?g$/i.test(chemin) ? "image/jpeg" : "";
 
 export async function empreinte(donnees) {
   const h = await crypto.subtle.digest("SHA-256", donnees instanceof ArrayBuffer ? donnees : await donnees.arrayBuffer());
@@ -26,7 +32,8 @@ export async function empreinte(donnees) {
 /** Note l'ouverture puis renvoie un lien valable 60 secondes. Erreur « coffre_bloque » ou « coffre_alerte » si c'est refusé. */
 export async function lienCoffre(reservoir, chemin, action = "ouverture") {
   const { data: permis, error } = await supabase.rpc("coffre_ouvrir", { p_bucket: reservoir, p_chemin: chemin, p_action: action });
-  if (error) throw new Error(/coffre_bloque/.test(error.message) ? "coffre_bloque" : error.message);
+  // Base du coffre pas encore installée : on ouvre comme avant (sans journal) plutôt que de bloquer le travail.
+  if (error && !/coffre_ouvrir|function|schema cache/i.test(error.message)) throw new Error(/coffre_bloque/.test(error.message) ? "coffre_bloque" : error.message);
   if (permis === false) throw new Error("coffre_alerte");
   const { data, error: e2 } = await supabase.storage.from(reservoir).createSignedUrl(chemin, 60);
   if (e2) throw new Error(e2.message);
@@ -37,17 +44,22 @@ export async function ecranCoffre(vue, titre, rebrancher = () => {}) {
   Object.assign(etat, { vue, titre, rebrancher });
   styles();
   vue.innerHTML = `${titre}<p class="bo-pied">Ouverture du coffre…</p>`;
-  const [d, j, p, u] = await Promise.all([
-    supabase.from("coffre_documents").select("*").order("ajoute_le", { ascending: false }),
-    supabase.from("coffre_journal").select("*").order("le", { ascending: false }).limit(200),
-    supabase.from("profils").select("id, prenom").eq("role", "admin"),
-    supabase.auth.getUser()]);
-  if (d.error) {
-    vue.innerHTML = `${titre}<p class="erreur">${esc(/coffre/.test(d.error.message) ? "Le coffre n'est pas encore installé dans la base (outils/base-coffre.sql)." : "Le coffre n'a pas pu être ouvert. Réessayez dans un instant.")}</p>`;
-    return rebrancher();
-  }
+  const lire = q => q.then(r => r, () => ({ data: null, error: { message: "réseau" } }));
+  const [d, j, p, u, cl, pi, ce, fa, co] = await Promise.all([
+    lire(supabase.from("coffre_documents").select("*").order("ajoute_le", { ascending: false })),
+    lire(supabase.from("coffre_journal").select("*").order("le", { ascending: false }).limit(200)),
+    lire(supabase.from("profils").select("id, prenom").eq("role", "admin")),
+    supabase.auth.getUser(),
+    lire(supabase.from("profils").select("id, prenom, nom, ville, contrat_signe_le, contrat_version").eq("role", "cleaneur")),
+    lire(supabase.from("documents_cleaneur").select("id, cleaneur_id, type, chemin, statut, cree_le, expire_le").order("cree_le", { ascending: false })),
+    lire(supabase.from("cesu_contrats").select("id, employeur_id, salarie_id, date_debut, date_fin, statut, signe_employeur_le, signe_salarie_le")),
+    lire(supabase.from("concurrent_faits").select("id, concurrent_id, titre, constate_le, preuve_chemin, empreinte").not("preuve_chemin", "is", null)),
+    lire(supabase.from("concurrents").select("id, nom"))]);
   const prenom = s => s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : "";
-  Object.assign(etat, { docs: d.data || [], journal: j.data || [], noms: Object.fromEntries((p.data || []).map(x => [x.id, prenom(x.prenom)])), moi: u.data?.user || null });
+  // Version à jour seulement : pour chaque Cleaner et chaque type de pièce, la plus récente (les anciennes restent stockées, hors de la vue).
+  const vues = new Set(), aJour = (pi.data || []).filter(x => { const k = `${x.cleaneur_id}|${x.type}`; if (vues.has(k)) return false; vues.add(k); return true; });
+  Object.assign(etat, { installe: !d.error, docs: d.data || [], journal: j.data || [], noms: Object.fromEntries((p.data || []).map(x => [x.id, prenom(x.prenom)])), moi: u.data?.user || null,
+    cleaners: cl.data || [], pieces: aJour, cesu: ce.data || [], faits: fa.data || [], concurrents: co.data || [] });
   dessiner();
 }
 
@@ -62,24 +74,29 @@ function dessiner() {
   const ouvertures = journal.filter(x => x.action === "ouverture" && new Date(x.le) > il7).length;
   const alertes = journal.filter(x => x.action === "alerte");
   const recente = alertes.find(x => new Date(x.le) > il1);
+  const total = actifs.length + etat.pieces.length + etat.cleaners.filter(c => c.contrat_signe_le).length + etat.cesu.length + etat.faits.length;
   vue.innerHTML = `${titre}
+    ${etat.installe ? "" : `<p class="cf-info">Le coffre n'est pas encore installé dans la base : les pièces des Cleaners et les preuves se consultent déjà, mais le journal des accès, le blocage et l'ajout de documents Cleaneroo attendent l'installation (outils/base-coffre.sql).</p>`}
     <div class="cf-haut">
-      ${porte(actifs.length)}
+      ${porte(total)}
       <div class="cf-chiffres">
-        <div class="cf-chiffre"><b>${actifs.length}</b><span>document${actifs.length > 1 ? "s" : ""} au coffre</span></div>
-        <div class="cf-chiffre"><b>${actifs.filter(x => x.niveau === "secret").length}</b><span>classés « secret »</span></div>
+        <div class="cf-chiffre"><b>${actifs.length}</b><span>document${actifs.length > 1 ? "s" : ""} Cleaneroo</span></div>
+        <div class="cf-chiffre"><b>${etat.pieces.length + etat.cleaners.filter(c => c.contrat_signe_le).length + etat.cesu.length}</b><span>pièces et contrats de Cleaners</span></div>
         <div class="cf-chiffre"><b>${ouvertures}</b><span>ouverture${ouvertures > 1 ? "s" : ""} sur 7 jours</span></div>
         <div class="cf-chiffre ${alertes.length ? "cf-rouge" : ""}"><b>${alertes.length}</b><span>alerte${alertes.length > 1 ? "s" : ""} au journal</span></div>
       </div>
     </div>
     ${recente ? `<p class="cf-alerte" role="alert"><b>Alerte</b> : ${esc(nom(recente.par))} a ouvert plus de 30 documents en 10 minutes (${esc(heure(recente.le))}). Les ouvertures de ce compte ont été bloquées 10 minutes. Si ce n'était pas vous, changez le mot de passe du compte.</p>` : ""}
     ${echus.length ? `<p class="cf-info">${echus.length} document${echus.length > 1 ? "s ont" : " a"} dépassé sa date de conservation : décidez de le garder (nouvelle date) ou de le ranger aux archives.</p>` : ""}
+    <div class="cf-cherche"><input type="search" id="cf-recherche" placeholder="Rechercher dans tout le coffre : nom d'un Cleaner, type de pièce, titre, concurrent…" aria-label="Rechercher dans le coffre" value="${esc(etat.recherche)}"></div>
     <div class="cf-onglets" role="tablist">
-      <button role="tab" aria-selected="${etat.onglet === "documents"}" data-onglet-cf="documents">Documents</button>
-      <button role="tab" aria-selected="${etat.onglet === "journal"}" data-onglet-cf="journal">Journal des accès</button>
+      ${[...Object.entries(FAMILLES), ["journal", "Journal des accès"]].map(([k, v]) => `<button role="tab" aria-selected="${etat.onglet === k && !etat.recherche}" data-onglet-cf="${k}">${esc(v)}</button>`).join("")}
     </div>
-    <div id="cf-contenu">${etat.onglet === "journal" ? vueJournal() : vueDocuments()}</div>`;
-  vue.querySelectorAll("[data-onglet-cf]").forEach(b => b.onclick = () => { etat.onglet = b.dataset.ongletCf; dessiner(); });
+    <div id="cf-contenu">${contenu()}</div>`;
+  vue.querySelectorAll("[data-onglet-cf]").forEach(b => b.onclick = () => { etat.onglet = b.dataset.ongletCf; etat.recherche = ""; dessiner(); });
+  const champ = vue.querySelector("#cf-recherche");
+  champ.oninput = () => { etat.recherche = champ.value; const c = vue.querySelector("#cf-contenu"); c.innerHTML = contenu(); brancher();
+    vue.querySelectorAll("[data-onglet-cf]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.ongletCf === etat.onglet && !etat.recherche))); };
   brancher();
   etat.rebrancher();
 }
@@ -95,11 +112,65 @@ function porte(n) {
     <text x="80" y="78" text-anchor="middle" class="cf-n">${n}</text><text x="80" y="95" text-anchor="middle" class="cf-l">documents</text></svg>`;
 }
 
+function contenu() {
+  if (etat.recherche.trim()) return vueRecherche();
+  return etat.onglet === "journal" ? vueJournal() : etat.onglet === "cleaners" ? vueFamille("cleaners") : etat.onglet === "concurrents" ? vueFamille("concurrents") : vueDocuments();
+}
+
+/** Tout ce que contient le coffre, en une liste (versions à jour seulement), pour les onglets et la recherche. */
+function entrees() {
+  const aujourdhui = new Date().toISOString().slice(0, 10), l = [];
+  for (const x of etat.docs.filter(d => !d.archive))
+    l.push({ fam: "documents", groupe: CATEGORIES[x.categorie] || "Autre", titre: x.titre, info: `${x.nom_fichier} · ${x.niveau === "secret" ? "secret" : "confidentiel"}`, coffre: x.id });
+  const nomC = c => [c.nom, c.prenom].filter(Boolean).join(" ").trim() || "Cleaner sans nom";
+  const cleaner = id => etat.cleaners.find(c => c.id === id);
+  const ordre = t => { const i = DOCS.findIndex(d => d.type === t); return i < 0 ? 99 : i; };
+  if (etat.modele) l.push({ fam: "cleaners", groupe: "0 Modèles en vigueur", titre: `Contrat de prestataire, version ${etat.modele}`, info: "Modèle à jour, sans signature", modele: true, rang: 0 });
+  for (const c of etat.cleaners.filter(c => c.contrat_signe_le))
+    l.push({ fam: "cleaners", groupe: `${nomC(c)}${c.ville ? " · " + c.ville : ""}`, titre: "Contrat de prestataire signé", rang: 0,
+      info: `signé le ${jour(c.contrat_signe_le)} · version ${c.contrat_version || "?"}${etat.modele && c.contrat_version !== etat.modele ? " (une version plus récente est à signer)" : ""}`, contrat: c.id });
+  for (const x of etat.pieces) { const c = cleaner(x.cleaneur_id) || {};
+    l.push({ fam: "cleaners", groupe: `${nomC(c)}${c.ville ? " · " + c.ville : ""}`, titre: DOCS.find(d => d.type === x.type)?.nom || x.type, rang: 1 + ordre(x.type),
+      info: `${STATUTS[x.statut] || x.statut || ""} · déposé le ${jour(x.cree_le)}${x.expire_le ? ` · ${x.expire_le < aujourdhui ? "expiré le" : "valable jusqu'au"} ${jour(x.expire_le)}` : ""}`,
+      alerte: x.expire_le && x.expire_le < aujourdhui, fichier: { res: "documents-cleaneurs", chemin: x.chemin } }); }
+  for (const x of etat.cesu) { const c = cleaner(x.salarie_id) || {};
+    l.push({ fam: "cleaners", groupe: `${nomC(c)}${c.ville ? " · " + c.ville : ""}`, titre: "Contrat CESU", rang: 0.5,
+      info: `${x.statut || ""}${x.date_debut ? ` · début le ${jour(x.date_debut)}` : ""}${x.date_fin ? ` · fin le ${jour(x.date_fin)}` : ""}`, cesu: x.id }); }
+  for (const f of etat.faits) l.push({ fam: "concurrents", groupe: etat.concurrents.find(c => c.id === f.concurrent_id)?.nom || "Concurrent", titre: f.titre,
+    info: `capture du ${jour(f.constate_le)}`, fichier: { res: "preuves-concurrents", chemin: f.preuve_chemin, empreinte: f.empreinte } });
+  return l.map((e, i) => ({ ...e, n: i }));
+}
+
+function ligne(e, avecGroupe = false) {
+  const bouton = e.coffre ? `data-ouvrir="${e.coffre}"` : `data-entree="${e.n}"`;
+  const ouvrable = e.coffre || e.fichier || e.contrat || e.cesu || e.modele;
+  return `<li class="cf-ligne"><div><b>${esc(e.titre)}</b>${avecGroupe ? ` <span class="cf-groupe">${esc(FAMILLES[e.fam])} · ${esc(e.groupe.replace(/^0 /, ""))}</span>` : ""}
+    <p class="petit ${e.alerte ? "cf-echu" : ""}">${esc(e.info)}</p><p class="petit cf-verif" data-verif-e="${e.n}" role="status"></p></div>
+    ${ouvrable ? `<button class="bouton petit-bouton" ${bouton}>Ouvrir</button>` : ""}</li>`;
+}
+
+function vueFamille(fam) {
+  const l = entrees().filter(e => e.fam === fam);
+  if (!l.length) return `<p class="cf-vide">${fam === "cleaners" ? "Aucune pièce ni aucun contrat de Cleaner pour le moment." : "Aucune capture de concurrent pour le moment."}</p>`;
+  const groupes = [...new Set(l.map(e => e.groupe))].sort((a, b) => a.localeCompare(b, "fr"));
+  return `${fam === "cleaners" ? `<p class="petit">Un dossier par Cleaner, classé par nom. Seule la version à jour de chaque pièce est affichée.</p>` : ""}
+    ${groupes.map(g => { const elts = l.filter(e => e.groupe === g).sort((a, b) => (a.rang ?? 0) - (b.rang ?? 0));
+      return `<details class="cf-dossier"${groupes.length < 4 ? " open" : ""}><summary><b>${esc(g.replace(/^0 /, ""))}</b> <span class="petit">${elts.length} document${elts.length > 1 ? "s" : ""}</span></summary>
+        <ul class="cf-lignes">${elts.map(e => ligne(e)).join("")}</ul></details>`; }).join("")}`;
+}
+
+function vueRecherche() {
+  const mots = sansAccent(etat.recherche).split(/\s+/).filter(Boolean);
+  const l = entrees().filter(e => { const t = sansAccent(`${e.titre} ${e.groupe} ${e.info} ${FAMILLES[e.fam]}`); return mots.every(m => t.includes(m)); });
+  return `<p class="petit">${l.length} résultat${l.length > 1 ? "s" : ""} pour « ${esc(etat.recherche.trim())} »</p>
+    ${l.length ? `<ul class="cf-lignes cf-resultats">${l.slice(0, 200).map(e => ligne(e, true)).join("")}</ul>` : `<p class="cf-vide">Aucun document ne correspond. Essayez un autre mot (nom, ville, « URSSAF », « contrat »…).</p>`}`;
+}
+
 function vueDocuments() {
   const liste = etat.docs.filter(x => !!x.archive === etat.archives), aujourdhui = new Date().toISOString().slice(0, 10);
   const parCat = Object.keys(CATEGORIES).map(c => [c, liste.filter(x => x.categorie === c)]).filter(([, l]) => l.length);
   return `
-    <details class="cf-ajout"${etat.docs.length ? "" : " open"}><summary>Ranger un document au coffre</summary>
+    ${!etat.installe ? "" : `<details class="cf-ajout"${etat.docs.length ? "" : " open"}><summary>Ranger un document au coffre</summary>
       <form id="cf-form" class="cf-form">
         <label>Fichier (PDF, image, document ; 25 Mo au plus)<input type="file" name="fichier" required></label>
         <label>Titre<input name="titre" maxlength="160" required placeholder="Exemple : Statuts signés"></label>
@@ -108,7 +179,7 @@ function vueDocuments() {
         <label>À conserver jusqu'au (facultatif)<input type="date" name="conserver"></label>
         <label class="cf-large">Note (facultatif)<textarea name="description" maxlength="1000" rows="2"></textarea></label>
         <p class="cf-large"><button class="bouton plein" type="submit">Ranger au coffre</button> <span class="petit" id="cf-etat" role="status"></span></p>
-      </form></details>
+      </form></details>`}
     <p class="cf-bascule"><label><input type="checkbox" id="cf-archives"${etat.archives ? " checked" : ""}> Voir les archives</label></p>
     ${parCat.length ? parCat.map(([c, l]) => `<h3 class="cf-h3">${esc(CATEGORIES[c])}</h3><div class="cf-grille">${l.map(x => `
       <article class="cf-doc">
@@ -139,6 +210,7 @@ function brancher() {
   vue.querySelector("#cf-archives")?.addEventListener("change", e => { etat.archives = e.target.checked; dessiner(); });
   vue.querySelector("#cf-form")?.addEventListener("submit", ajouter);
   vue.querySelectorAll("[data-ouvrir]").forEach(b => b.onclick = () => ouvrir(etat.docs.find(x => x.id === b.dataset.ouvrir), b));
+  vue.querySelectorAll("[data-entree]").forEach(b => b.onclick = () => ouvrirEntree(entrees()[+b.dataset.entree], b));
   vue.querySelectorAll("[data-ranger]").forEach(b => b.onclick = async () => {
     const x = etat.docs.find(d => d.id === b.dataset.ranger); b.disabled = true;
     const { error } = await supabase.from("coffre_documents").update({ archive: !x.archive }).eq("id", x.id);
@@ -172,7 +244,7 @@ async function ajouter(e) {
 }
 
 async function ouvrir(x, bouton) {
-  const verif = etat.vue.querySelector(`[data-verif="${x.id}"]`);
+  const verif = etat.vue.querySelector(`[data-verif="${x.id}"]`) || bouton.closest("li")?.querySelector(".cf-verif") || document.createElement("p");
   const fen = window.open("", "_blank");   // ouverte tout de suite, sinon le navigateur la bloque
   bouton.disabled = true; verif.textContent = "Ouverture…";
   document.getElementById("cf-molette")?.classList.add("cf-tourne");
@@ -200,6 +272,101 @@ async function ouvrir(x, bouton) {
   }
 }
 
+/** Ouvre une pièce de Cleaner, un contrat ou une preuve : journal, lien de 60 secondes, empreinte si connue, filigrane. */
+async function ouvrirEntree(e, bouton) {
+  if (!e) return;
+  const verif = bouton.closest("li")?.querySelector(".cf-verif") || document.createElement("p");
+  const fen = window.open("", "_blank");
+  bouton.disabled = true; verif.textContent = "Ouverture…"; verif.className = "petit cf-verif";
+  document.getElementById("cf-molette")?.classList.add("cf-tourne");
+  try {
+    let brut, type, intact = null;
+    if (e.fichier) {
+      const lien = await lienCoffre(e.fichier.res, e.fichier.chemin);
+      brut = await (await fetch(lien)).arrayBuffer(); type = mimeDe(e.fichier.chemin);
+      if (e.fichier.empreinte?.length === 64) intact = (await empreinte(brut)) === e.fichier.empreinte;
+    } else if (e.contrat || e.modele) {
+      let c = null;
+      if (e.contrat) {
+        await lienCoffreJournal("profils-contrats", e.contrat);
+        const { data } = await supabase.from("profils").select("prenom, nom, ville, siret, contrat_signe_le, contrat_version, contrat_signature").eq("id", e.contrat).maybeSingle();
+        c = data || {};
+      }
+      brut = await contratPdf(c); type = "application/pdf";
+    } else if (e.cesu) {
+      await lienCoffreJournal("cesu-contrats", e.cesu);
+      const { data } = await supabase.from("cesu_contrats").select("texte_fige, version_modele, signe_employeur_le, signe_salarie_le, date_debut").eq("id", e.cesu).maybeSingle();
+      brut = await textePdf("Contrat de travail CESU", [
+        ["Signatures", `Employeur : ${data?.signe_employeur_le ? "signé le " + new Date(data.signe_employeur_le).toLocaleString("fr-FR") : "pas encore signé"}. Salarié : ${data?.signe_salarie_le ? "signé le " + new Date(data.signe_salarie_le).toLocaleString("fr-FR") : "pas encore signé"}. Modèle ${data?.version_modele || ""}.`],
+        ["Texte du contrat", data?.texte_fige || "Texte non disponible."]]); type = "application/pdf";
+    }
+    const qui = `${nom(etat.moi?.id)} · ${etat.moi?.email || ""}`.trim();
+    const blob = await filigrane(brut, type, `CONFIDENTIEL CLEANEROO — consulté par ${qui} le ${new Date().toLocaleString("fr-FR")}`);
+    const url = URL.createObjectURL(blob);
+    if (fen) fen.location = url; else window.open(url, "_blank");
+    setTimeout(() => URL.revokeObjectURL(url), 120000);
+    verif.textContent = intact === null ? "" : intact ? "Empreinte vérifiée : la capture n'a pas été modifiée." : "Attention : l'empreinte ne correspond plus à la capture d'origine.";
+    if (intact !== null) verif.classList.add(intact ? "cf-ok" : "cf-echu");
+  } catch (err) {
+    fen?.close();
+    verif.textContent = err.message === "coffre_alerte" || err.message === "coffre_bloque"
+      ? "Trop d'ouvertures en peu de temps : le coffre est bloqué 10 minutes pour ce compte et une alerte est notée au journal."
+      : "Le document n'a pas pu être ouvert. Réessayez dans un instant.";
+  } finally {
+    bouton.disabled = false;
+    setTimeout(() => document.getElementById("cf-molette")?.classList.remove("cf-tourne"), 900);
+  }
+}
+
+/** Contrats tirés de la base (pas de fichier) : l'ouverture est notée au journal sous ces noms. */
+async function lienCoffreJournal(res, id) {
+  const { data, error } = await supabase.rpc("coffre_ouvrir", { p_bucket: res, p_chemin: String(id) });
+  if (error && /coffre_bloque/.test(error.message)) throw new Error("coffre_bloque");
+  if (data === false) throw new Error("coffre_alerte");
+}
+
+/** Caractères que la police standard des PDF sait écrire. */
+const propre = t => String(t ?? "").replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[\u2010\u2011\u2212]/g, "-")
+  .replace(/[^\x20-\x7E\u00A0-\u00FF\u0152\u0153\u2013\u2014\u2018\u2019\u201C\u201D\u2026\u20AC\u2022\n]/g, "");
+
+/** PDF A4 simple : titre puis sections [titre, texte], texte coupé en lignes et en pages. Renvoie un ArrayBuffer. */
+async function textePdf(titre, sections, { signature = null, pied = "" } = {}) {
+  const { PDFDocument, StandardFonts, rgb } = await import(PDFLIB);
+  const pdf = await PDFDocument.create(), f = await pdf.embedFont(StandardFonts.Helvetica), fb = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const L = 595, H = 842, M = 56, large = L - 2 * M;
+  let page = pdf.addPage([L, H]), y = H - M;
+  const place = h => { if (y - h < M + 20) { page = pdf.addPage([L, H]); y = H - M; } };
+  const ecrire = (texte, police, taille, avant = 0) => {
+    y -= avant;
+    for (const para of propre(texte).split("\n")) {
+      let l = "";
+      for (const mot of para.split(" ")) {
+        const essai = l ? `${l} ${mot}` : mot;
+        if (police.widthOfTextAtSize(essai, taille) > large && l) { place(taille * 1.45); page.drawText(l, { x: M, y: y - taille, size: taille, font: police, color: rgb(0.1, 0.12, 0.14) }); y -= taille * 1.45; l = mot; }
+        else l = essai;
+      }
+      place(taille * 1.45); page.drawText(l, { x: M, y: y - taille, size: taille, font: police, color: rgb(0.1, 0.12, 0.14) }); y -= taille * 1.45;
+    }
+  };
+  ecrire(titre, fb, 17);
+  for (const [t, x] of sections) { if (t) ecrire(t, fb, 11, 10); ecrire(x, f, 10, 2); }
+  if (signature) {
+    try { const img = await pdf.embedPng(signature); const w = 180, h = w * img.height / img.width; place(h + 30); y -= 14; page.drawImage(img, { x: M, y: y - h, width: w, height: h }); y -= h; } catch { ecrire("(signature illisible)", f, 9, 6); }
+  }
+  if (pied) ecrire(pied, f, 8, 14);
+  return (await pdf.save()).buffer;
+}
+
+/** Contrat de prestataire : le modèle en vigueur, ou celui d'un Cleaner avec sa signature, sa date et sa version. */
+async function contratPdf(c) {
+  const meme = !c || c.contrat_version === CONTRAT_VERSION;
+  const entete = c ? [["Signataire", `${[c.prenom, c.nom].filter(Boolean).join(" ")}${c.ville ? ", " + c.ville : ""}${c.siret ? ", SIRET " + c.siret : ""}. Signé électroniquement le ${c.contrat_signe_le ? new Date(c.contrat_signe_le).toLocaleString("fr-FR") : "?"}, version ${c.contrat_version || "?"}.`]] : [];
+  const avis = meme ? [] : [["Version", `Ce Cleaner a signé la version ${c.contrat_version}. Le texte ci-dessous est la version en vigueur (${CONTRAT_VERSION}) ; le texte exact de la version ${c.contrat_version} est conservé dans l'historique du site (dossier.js).`]];
+  return textePdf(`Contrat de prestataire Cleaneroo · version ${CONTRAT_VERSION}`,
+    [...entete, ...avis, ...CONTRAT.map(([t, x], i) => [`${i + 1}. ${t}`, texteContrat(x)])],
+    { signature: c?.contrat_signature?.startsWith?.("data:image/png") ? c.contrat_signature : null, pied: c ? "Document produit depuis le coffre-fort Cleaneroo à partir de la signature enregistrée." : "Modèle en vigueur, sans signature." });
+}
+
 /** Ajoute le filigrane sur chaque page d'un PDF ou sur une image. Les autres fichiers sont rendus tels quels. */
 export async function filigrane(brut, type, texte) {
   try {
@@ -207,12 +374,12 @@ export async function filigrane(brut, type, texte) {
       const { PDFDocument, StandardFonts, rgb, degrees } = await import(PDFLIB);
       const pdf = await PDFDocument.load(brut, { ignoreEncryption: true });
       const police = await pdf.embedFont(StandardFonts.Helvetica);
-      const propre = texte.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[—–]/g, "-").replace(/[^\x20-\x7E]/g, "");
+      const marque = propre(texte);
       for (const page of pdf.getPages()) {
         const { width, height } = page.getSize(), t = Math.max(9, Math.min(16, width / 48));
         for (let y = height * 0.15; y < height; y += height / 3)
-          page.drawText(propre, { x: width * 0.08, y, size: t, font: police, color: rgb(0.85, 0.1, 0.1), opacity: 0.22, rotate: degrees(28) });
-        page.drawText(propre, { x: 18, y: 12, size: 7, font: police, color: rgb(0.4, 0.4, 0.4), opacity: 0.8 });
+          page.drawText(marque, { x: width * 0.08, y, size: t, font: police, color: rgb(0.85, 0.1, 0.1), opacity: 0.22, rotate: degrees(28) });
+        page.drawText(marque, { x: 18, y: 12, size: 7, font: police, color: rgb(0.4, 0.4, 0.4), opacity: 0.8 });
       }
       return new Blob([await pdf.save()], { type: "application/pdf" });
     }
@@ -255,6 +422,16 @@ function styles() {
   .cf-ajout{border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:12px 16px;margin:0 0 12px}.cf-ajout summary{cursor:pointer;font-weight:700}
   .cf-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}.cf-form label{display:grid;gap:4px;font-size:13px}
   .cf-large{grid-column:1/-1}
+  .cf-cherche{margin:18px 0 0}.cf-cherche input{width:100%;box-sizing:border-box;padding:13px 16px 13px 44px;border-radius:14px;border:1px solid rgba(124,227,193,.35);
+    background:rgba(2,16,20,.45) !important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237CE3C1' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") !important;background-repeat:no-repeat !important;background-position:14px center !important;background-size:18px !important;
+    color:#E3F1F0;font:inherit;font-size:15px}
+  .cf-cherche input:focus{outline:2px solid #2EC4B6;outline-offset:2px}.cf-cherche input::placeholder{color:#8FAAAB}
+  .cf-dossier{border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:4px 14px;margin:8px 0;background:rgba(255,255,255,.03)}
+  .cf-dossier summary{cursor:pointer;padding:10px 0}.cf-dossier[open] summary{border-bottom:1px solid rgba(255,255,255,.08)}
+  .cf-lignes{list-style:none;margin:0;padding:0}.cf-ligne{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.06)}
+  .cf-lignes .cf-ligne:first-child{border-top:0}.cf-ligne p{margin:3px 0}.cf-ligne .cf-verif:empty{display:none}
+  .cf-resultats{border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:4px 14px}
+  .cf-groupe{font-size:12px;color:#9FB9BA;font-weight:500}
   .cf-h3{margin:20px 0 8px;font-size:16px;color:#C9DDDC}
   .cf-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
   .cf-doc{padding:14px;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03)}
