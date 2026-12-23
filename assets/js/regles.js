@@ -366,6 +366,8 @@ export const REGLES = {
   CONNU_PAR: [["chatgpt", "ChatGPT ou une autre IA"], ["reseaux", "Réseaux sociaux (Facebook, Instagram, TikTok…)"], ["google", "Recherche Google"],
     ["proche", "Un proche ou un autre Cleaner"], ["annonce", "Une annonce (Leboncoin, Indeed…)"], ["sms", "Un SMS ou un appel de Cleaneroo"], ["autre", "Autre"]],
   CONNU_PAR_PRECISION_MAX: 80,
+  // Libellés propres aux clients (24/12/2026) ; mêmes valeurs en base.
+  CONNU_PAR_CLIENT: { proche: "Un proche ou un Cleaner", annonce: "Une annonce ou une affiche" },
   AVERTISSEMENTS_MAX: 3,         // avertissements autorisés sur 12 mois (décision du 21/12/2026) ; au suivant, le compte est désactivé
                                  // (procédure de l'article « Suspension et fin du contrat »). Même valeur en base : outils/base-conditions-21-decembre.sql
   // Plan d'urgence (copie des valeurs de la base : remettre_en_urgence, verifier_missions_urgence)

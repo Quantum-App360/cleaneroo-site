@@ -550,6 +550,7 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
           <p class="petit muet" style="margin:-4px 0 10px">${tr("Elle nous permet de vérifier que des Cleaners interviennent chez vous. Vous pourrez ajouter d'autres adresses ensuite.")}</p>`}` : ""}
       <label class="champ">E-mail<input type="email" name="email" required maxlength="200" autocomplete="username"></label>
       <label class="champ">Mot de passe${creer ? " (10 caractères minimum)" : ""}<input type="password" name="mdp" required minlength="${creer ? 10 : 1}" autocomplete="${creer ? "new-password" : "current-password"}"></label>
+      ${creer && espaceForm && !inscriptionCleaneur && roleDefaut !== "salarie" ? champConnuPar() : ""}
       ${creer ? champCodeParrain() : ""}
       ${creer && inscriptionCleaneur ? `<label class="case"><input type="checkbox" name="cgu"> <span>${tr("J'ai lu le")} <a href="#/conditions-cleaneurs" target="_blank" rel="noopener">${tr("contrat de prestataire")}</a>, ${tr("les")} <a href="#/conditions" target="_blank" rel="noopener">${tr("conditions d'utilisation")}</a> ${tr("et la")} <a href="#/confidentialite" target="_blank" rel="noopener">${tr("politique de confidentialité")}</a>.</span></label>
         <p class="petit muet" style="margin:-4px 0 10px 30px">${tr("Vous signerez le contrat plus tard, depuis votre dossier.")}</p>`
@@ -578,6 +579,7 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
     supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname + "?vers=compte" } }));
   const f = vue.querySelector("#form-compte");
   if (!f) return;   // écran « Vous êtes : » : les cartes sont des liens
+  f.connuPar?.addEventListener("change", () => { const l = f.querySelector("[data-connu-precision]"); l.hidden = f.connuPar.value !== "autre"; if (!l.hidden) f.connuPrecision.focus(); });
   if (emailDefaut) { f.email.value = emailDefaut; f.mdp.focus(); }
   // SIRET tapé : la raison sociale se remplit depuis le registre officiel, et l'entreprise fermée est signalée tout de suite.
   const champSiret = f.querySelector("[name=siretSociete]"), fiche = f.querySelector("[data-fiche-siret]");
@@ -607,6 +609,8 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
     if (inscriptionCleaneur) return inscrireCleaneur(f, email, erreur, vue, type);
     if (!f.prenom.value.trim() || !f.nom.value.trim()) return erreur("Indiquez votre prénom et votre nom.");
     if (f.mdp.value.length < 10) return erreur("Le mot de passe doit contenir au moins 10 caractères.");
+    if (f.connuPar && !REGLES.CONNU_PAR.some(([k]) => k === f.connuPar.value)) return erreur("Dites-nous comment vous avez connu Cleaneroo.");
+    if (f.connuPar?.value === "autre" && f.connuPrecision.value.trim().length < 2) return erreur("Précisez comment vous avez connu Cleaneroo.");
     if (!f.cgu.checked) return erreur("Acceptez les conditions d'utilisation pour créer votre compte.");
     const statuts = [...f.querySelectorAll("[name=statut]")].map(c => c.value);
     if (!statuts.length) return erreur("Cochez au moins un statut : Particulier, Entreprise, Conciergerie ou Cleaneur.");
@@ -625,6 +629,7 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
       const r = await creerCompte({ email, mdp: f.mdp.value, statuts, prenom: f.prenom.value.trim(), nom: f.nom.value.trim(),
         societe: avecSociete ? f.societe.value.trim() : "", siretSociete: avecSociete ? f.siretSociete.value : "", codeParrain: f.code_parrain.value,
         secteur: statuts.includes("entreprise") ? f.secteur.value : "",
+        ...(f.connuPar ? { connuPar: f.connuPar.value, connuPrecision: f.connuPar.value === "autre" ? f.connuPrecision.value.trim().slice(0, REGLES.CONNU_PAR_PRECISION_MAX) : "" } : {}),
         ...(f.proType ? { proType: f.proType.value, proBiens: Number(f.proBiens.value) } : {}),
         ...(statuts.includes("hotellerie") ? { hotellerieType: f.hotellerieType.value, hotellerieUnites: Number(f.hotellerieUnites.value) } : {}),
         ...(f.adresse_rue ? { adresse: [rue, `${cp} ${pos?.ville || vil}`].join(", "), codePostal: cp, ville: pos?.ville || vil, adresseLat: pos?.lat ?? null, adresseLon: pos?.lon ?? null } : {}) });
@@ -1209,3 +1214,10 @@ export async function pageMesPrestations(vue, mode = "demandes", sous = null) {
   });
 }
 
+/** « Comment avez-vous connu Cleaneroo ? » à l'inscription des clients (24/12/2026, Vincent ; valeurs : REGLES.CONNU_PAR). */
+function champConnuPar() {
+  return `<label class="champ">${tr("Comment avez-vous connu Cleaneroo ?")}<select name="connuPar" required>
+      <option value="">${tr("Choisissez une réponse")}</option>
+      ${REGLES.CONNU_PAR.map(([v, t]) => `<option value="${v}">${tr(REGLES.CONNU_PAR_CLIENT[v] || t)}</option>`).join("")}</select></label>
+    <label class="champ" data-connu-precision hidden>${tr("Précisez")}<input name="connuPrecision" maxlength="${REGLES.CONNU_PAR_PRECISION_MAX}" autocomplete="off"></label>`;
+}

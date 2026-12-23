@@ -402,11 +402,16 @@ function parcoursDossiers(data, n, actif) {
 /* « Comment avez-vous connu Cleaneroo ? » (22/12/2026) : réponses des Cleaners, liste de REGLES.CONNU_PAR (outils/base-connu-par.sql). */
 async function blocConnuPar(boite) {
   if (!boite) return;
-  const { data } = await supabase.rpc("stats_connu_par").then(r => r, () => ({ data: null }));
-  if (!data?.length || !boite.isConnected) return;
-  const total = data.reduce((t, x) => t + x.cleaners, 0);
-  boite.querySelector("div").innerHTML = `<div class="carte">${data.map(x => `<p style="margin:4px 0">${esc(libelleConnuPar(x.connu_par))} : <b>${x.cleaners}</b>
-    <span class="bo-sous">${Math.round(x.cleaners / total * 100)} %</span></p>`).join("")}</div>`;
+  const lire = nom => supabase.rpc(nom).then(r => r.data || [], () => []);
+  const [cl, cli] = await Promise.all([lire("stats_connu_par"), lire("stats_connu_par_clients")]);
+  if ((!cl.length && !cli.length) || !boite.isConnected) return;
+  const groupe = (titre, rows, cle) => {
+    if (!rows.length) return "";
+    const total = rows.reduce((t, x) => t + x[cle], 0);
+    return `<div class="carte"><p style="margin:0 0 6px"><b>${titre}</b> <span class="bo-sous">${total}</span></p>${rows.map(x => `<p style="margin:4px 0">${esc(libelleConnuPar(x.connu_par))} : <b>${x[cle]}</b>
+      <span class="bo-sous">${Math.round(x[cle] / total * 100)} %</span></p>`).join("")}</div>`;
+  };
+  boite.querySelector("div").innerHTML = groupe("Cleaners et salariés CESU", cl, "cleaners") + groupe("Clients", cli, "clients");
   boite.hidden = false;
 }
 async function listeDossiers() {
@@ -466,7 +471,7 @@ async function listeDossiers() {
       : `<div class="bo-vide-bloc"><p><b>${q ? `Aucun Cleaner ne correspond à « ${esc(rechercheDossiers)} »` : `Aucun dossier dans « ${FILTRES.find(f => f[0] === filtreDossiers)[1]} »`}.</b></p>
         <p>${data.length ? `${data.length} dossier${data.length > 1 ? "s" : ""} Cleaner en tout.` : "Aucun Cleaner inscrit pour l'instant."}</p>${data.length && (filtreDossiers !== "TOUS" || q) ? `<button type="button" class="bo-plus" id="voir-tous-dossiers">Voir tous les dossiers</button>` : ""}</div>`}
     <details class="bo-replie" id="stats-supplements" hidden><summary>Suppléments pour imprévu (90 jours)</summary><div></div></details>
-    <details class="bo-replie" id="stats-connu-par" hidden><summary>Comment les Cleaners et salariés CESU nous ont connus</summary><div></div></details>`;
+    <details class="bo-replie" id="stats-connu-par" hidden><summary>Comment les inscrits nous ont connus</summary><div></div></details>`;
   brancherOnglets();
   blocConnuPar(vue.querySelector("#stats-connu-par"));
   vue.querySelectorAll("[data-filtre-dossier]").forEach(b => b.onclick = () => { filtreDossiers = b.dataset.filtreDossier; affichesDossiers = 50; listeDossiers(); });

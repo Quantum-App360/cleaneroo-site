@@ -5,7 +5,7 @@
 import { supabase } from "./donnees.js";
 import { rubrique } from "./catalogue.js";
 import { icone } from "./icones.js";
-import { euros } from "./regles.js";
+import { euros, libelleConnuPar } from "./regles.js";
 import { confirmerEnTapant, annoncer } from "./gestion-dialogue.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -22,7 +22,7 @@ export async function ficheClient(vue, compte, { retour = () => {}, ouvrirDemand
   vue.innerHTML = `<p class="bo-pied">Chargement de la fiche…</p>`;
   const lire = p => p.then(r => r.data, () => null);
   const [profil, demandes, biens] = await Promise.all([
-    lire(supabase.from("profils").select("telephone, ville, code_postal, adresse, espace, statuts, societe").eq("id", compte.id).maybeSingle()),
+    lire(supabase.from("profils").select("telephone, ville, code_postal, adresse, espace, statuts, societe, connu_par, connu_par_precision, bienvenue_le").eq("id", compte.id).maybeSingle()),
     lire(supabase.from("demandes").select("*").eq("client_id", compte.id).order("cree_le", { ascending: false }).limit(300)),
     lire(supabase.from("biens").select("*").eq("client_id", compte.id).limit(500))]);
   const dem = demandes || [], lieux = (biens || []).map(b => ({ id: b.id, ...(b.donnees || b) }));
@@ -40,6 +40,7 @@ export async function ficheClient(vue, compte, { retour = () => {}, ouvrirDemand
         <div><h1>${esc(nom)}</h1>
           <p class="bo-fiche-infos"><span class="bo-type">${compte.role === "admin" ? "Administrateur" : "Client"}</span>${espaces.length ? ` ${espaces.map(e => esc(ESPACES[e])).join(", ")}` : ""}${profil?.societe ? ` · ${esc(profil.societe)}` : ""}${ville ? ` · ${esc(ville)}${cp ? ` (${esc(cp)})` : ""}` : ""}</p>
           <p class="bo-fiche-infos"><a href="mailto:${esc(compte.email)}">${esc(compte.email || "–")}</a>${tel ? ` · <a href="tel:${esc(tel)}">${esc(tel)}</a>` : ""} · inscrit le ${date(compte.cree_le)} · dernière visite ${date(compte.derniere_connexion)}
+            ${profil?.connu_par ? ` · nous a connus par : ${esc(libelleConnuPar(profil.connu_par))}${profil.connu_par_precision ? ` (${esc(profil.connu_par_precision)})` : ""}` : ""}
             ${compte.email_confirme === false ? ` · <span class="bo-etat A_VERIFIER">E-mail non confirmé</span>` : ""}</p></div></div>
       <div class="bo-fiche-actions"><button type="button" class="bo-bouton-plein" data-act="ecrire">${icone("message")} Écrire</button>
         ${tel ? `<a class="bo-bouton-verre" href="tel:${esc(tel)}">${icone("telephone")} Appeler</a>` : ""}</div>
@@ -69,7 +70,7 @@ export async function ficheClient(vue, compte, { retour = () => {}, ouvrirDemand
     <section class="bo-panneau" data-panneau="compte" ${onglet === "compte" ? "" : "hidden"}>
       <div class="carte"><dl class="detail-demande" style="margin:0">
         <dt>Connexion</dt><dd>${compte.fournisseur === "google" ? "Google" : compte.fournisseur === "apple" ? "Apple" : "E-mail et mot de passe"}${compte.email_confirme === false ? " · e-mail pas encore confirmé" : ""}</dd>
-        <dt>Créé le</dt><dd>${date(compte.cree_le)}</dd><dt>Dernière visite</dt><dd>${date(compte.derniere_connexion)}</dd></dl></div>
+        <dt>Créé le</dt><dd>${date(compte.cree_le)}</dd><dt>Message de bienvenue</dt><dd>${profil?.bienvenue_le ? `envoyé le ${date(profil.bienvenue_le)}` : "pas encore envoyé"}</dd><dt>Dernière visite</dt><dd>${date(compte.derniere_connexion)}</dd></dl></div>
       ${compte.role === "admin" ? `<p class="bo-pied">Compte administrateur : il ne peut pas être supprimé ici.</p>`
         : `<div class="bo-zone-danger"><div><b>Supprimer le compte</b><span>Efface le compte et ses données personnelles ; l'adresse e-mail pourra resservir. Ses demandes restent dans l'historique, sans nom.</span></div>
           <button type="button" class="bo-bouton-verre bo-danger" data-act="supprimer">Supprimer le compte</button></div>`}

@@ -60,3 +60,8 @@ Le dépôt de l'appli n'est pas accessible depuis l'outil du site : ces changeme
   « autre » ouvre un champ « Précisez » (80 caractères). Envoyer `connu_par` et `connu_par_precision` dans les données de l'inscription (signUp).
 - Base : outils/base-connu-par.sql (colonnes profils.connu_par, connu_par_precision ; déclencheur apres_inscription_zconnu).
 - Même question dans l'inscription Emploi CESU (salariés) ; le compteur du back-office compte Cleaners et salariés CESU, hors comptes de test.
+
+## 24/12/2026 — clients
+- Inscription client (Particulier, Conciergerie, Entreprise, Hôtel ou camping) : même question « Comment avez-vous connu Cleaneroo ? »,
+  libellés clients REGLES.CONNU_PAR_CLIENT (proche → « Un proche ou un Cleaner », annonce → « Une annonce ou une affiche »).
+- Message de bienvenue client : envoyé par la base (outils/base-bienvenue-client.sql), rien à faire dans l'appli.
