@@ -50,7 +50,7 @@ function styles() {
   const s = document.createElement("style"); s.id = "styles-sans-siret";
   s.textContent = `
   .ss{--nuit:#050816;--carte:#0A1124;--menthe:#7CE3C1;--turq:#0FA396;--bleu:#0A9BD6;--violet:#7A5CF0;--or:#F5C451;--texte:#E8F0FF;--doux:#BFD0E6;--gris:#8EA3C8;
-    background:var(--nuit);color:var(--texte);overflow:hidden;font-family:inherit;margin:0 calc(50% - 50vw);padding:0 0 40px}
+    background:var(--nuit);color:var(--texte);overflow:hidden;font-family:inherit;margin:0 calc(50% - 50vw + var(--sb, 0px) / 2);padding:0 0 40px}
   .ss *{box-sizing:border-box}.ss-in{max-width:1240px;margin:0 auto;padding:0 22px}
   .ss h1,.ss h2,.ss h3{color:#fff;letter-spacing:-.03em;margin:0}.ss h2{font-size:clamp(28px,4vw,40px)}.ss p{margin:0}
   .ss a{color:var(--menthe)}

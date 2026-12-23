@@ -37,7 +37,7 @@ function styles() {
   const s = document.createElement("style"); s.id = "styles-lancement";
   s.textContent = `
   .rl{--nuit:#06121A;--carte:#0C1C24;--bord:rgba(255,255,255,.10);--vert:#3DDC84;--turq:#22D3EE;--texte:#EAF4F2;--doux:#B5C8C6;
-    background:var(--nuit);color:var(--texte);margin:0 calc(50% - 50vw);padding:0 0 56px;overflow:hidden;position:relative}
+    background:var(--nuit);color:var(--texte);margin:0 calc(50% - 50vw + var(--sb, 0px) / 2);padding:0 0 56px;overflow:hidden;position:relative}
   .rl *{box-sizing:border-box}.rl-in{max-width:1080px;margin:0 auto;padding:0 22px;position:relative}
   .rl h1,.rl h2,.rl h3{color:#fff;margin:0;letter-spacing:-.02em}.rl p{margin:0}
   .rl-halo{position:absolute;border-radius:50%;pointer-events:none;filter:blur(10px)}

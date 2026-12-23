@@ -313,8 +313,6 @@ export function brancherHeroImmersif(vue, t, BESOINS = {}) {
   stylesHi();
   const sec = vue.querySelector("[data-hi]"); if (!sec) return;
   const I = ILES[t.id], cv = sec.querySelector(".hi-scene");
-  // pleine largeur sans barre de défilement horizontale : 100vw compte la barre verticale du navigateur
-  const sb = () => sec.style.setProperty("--hi-sb", `${Math.max(0, innerWidth - document.documentElement.clientWidth)}px`); sb(); addEventListener("resize", sb);
   let m = [0.5, 0.5], mc = [0.5, 0.5];
   const sur = e => { const r = sec.getBoundingClientRect(); mc = [(e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height]; };
   sec.addEventListener("pointermove", sur);
@@ -374,7 +372,7 @@ function stylesHi() {
   if (document.getElementById("styles-heros-iles")) return;
   const s = document.createElement("style"); s.id = "styles-heros-iles";
   s.textContent = `
-  .hi{position:relative;min-height:min(100svh,920px);margin:0 calc(50% - 50vw + var(--hi-sb,0px) / 2);display:flex;align-items:center;overflow:hidden;isolation:isolate;background:#04161c}
+  .hi{position:relative;min-height:min(100svh,920px);margin:0 calc(50% - 50vw + var(--sb, 0px) / 2);display:flex;align-items:center;overflow:hidden;isolation:isolate;background:#04161c}
   .hi-scene{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.2s ease;transform-origin:50% 40%;will-change:transform}
   .hi-scene.pret{opacity:1}
   .hi-scene.hi-sans{opacity:1;background:radial-gradient(120% 90% at 70% 20%,var(--c1),transparent 60%),linear-gradient(160deg,#06323a,#020d12)}

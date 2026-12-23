@@ -1081,6 +1081,11 @@ surveillerConnexion();
 memoriserCodeParrain();
 import("./a-faire.js").then(m => m.brancherAFaire()).catch(() => null);
 window.addEventListener("hashchange", afficher);
+// 23/12/2026 : largeur de la barre de défilement (--sb). Les sections pleine largeur (margin: calc(50% - 50vw)) la retirent,
+// sinon 100vw dépasse de quelques pixels à droite sur ordinateur.
+const majBarre = () => document.documentElement.style.setProperty("--sb", `${Math.max(0, innerWidth - document.documentElement.clientWidth)}px`);
+majBarre(); addEventListener("resize", majBarre); window.addEventListener("hashchange", () => requestAnimationFrame(majBarre));
+new ResizeObserver(majBarre).observe(document.body);
 activerSuggestionsAdresse();       // adresse tapée : adresses proposées par la Base Adresse Nationale (02/12/2026)
 activerSuggestionsEntreprise();   // SIRET ou nom tapé : entreprises proposées depuis le registre officiel (02/12/2026)
 // En-tête du compte affiché tout de suite (profil gardé sur l'appareil) : plus d'en-tête « visiteur » le temps de relire le compte.
