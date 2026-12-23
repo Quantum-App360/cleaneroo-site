@@ -399,5 +399,46 @@
    "Leaflet",
    "adresses IGN"
   ]
+ },
+ {
+  "date": "2026-12-23T02:25:30+00:00",
+  "controles": 948,
+  "problemes": 32,
+  "sains": 930,
+  "parType": {
+   "chevauchement": 32
+  },
+  "parEspace": {
+   "pro": 17,
+   "hotellerie": 15
+  },
+  "duree": 392,
+  "complet": true,
+  "corrections": [],
+  "cartesRemplacees": [
+   "fonds de carte OpenFreeMap",
+   "fonds OpenStreetMap",
+   "Leaflet",
+   "adresses IGN"
+  ]
+ },
+ {
+  "date": "2026-12-23T02:38:07+00:00",
+  "controles": 948,
+  "problemes": 0,
+  "sains": 948,
+  "parType": {},
+  "parEspace": {},
+  "duree": 409,
+  "complet": true,
+  "corrections": [
+   "Robot : les adresses fictives sont placées dans la bonne commune (Gap, Orcières...), ce qui supprime la fausse alerte des épingles qui se chevauchent sur la carte des logements"
+  ],
+  "cartesRemplacees": [
+   "fonds de carte OpenFreeMap",
+   "fonds OpenStreetMap",
+   "Leaflet",
+   "adresses IGN"
+  ]
  }
 ]

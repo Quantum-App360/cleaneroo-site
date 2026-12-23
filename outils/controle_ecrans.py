@@ -55,16 +55,24 @@ def tuile_png(couleur=(0xEE, 0xF4, 0xF3)):
             + bloc(b"IDAT", zlib.compress(ligne * 256, 9)) + bloc(b"IEND", b""))
 
 
+# Centres approximatifs des communes des données fictives de la démo (demo.js), pour le géocodage fictif.
+COMMUNES_FICTIVES = {"05000": ("Gap", 44.5594, 6.0786), "05170": ("Orcières", 44.6857, 6.3264), "05160": ("Savines-le-Lac", 44.5265, 6.4041),
+                     "05200": ("Embrun", 44.5640, 6.4950), "05100": ("Briançon", 44.8986, 6.6436), "83600": ("Fréjus", 43.4331, 6.7370)}
+
+
 def adresse_fictive(url):
     q = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
     cp = (q.get("postcode") or ["83600"])[0]
     municipalite = (q.get("type") or [""])[0] == "municipality"
+    # Adresse placée dans la bonne commune quand son code postal est connu (23/12/2026 : les chambres de Gap posées à Fréjus élargissaient
+    # la carte des biens et faisaient se chevaucher les épingles des Alpes ; fausse alerte propre au robot). Sinon Fréjus.
+    ville, lat, lon = COMMUNES_FICTIVES.get(cp, ("Fréjus", 43.4331, 6.7370))
     try:
         lat, lon = float(q["lat"][0]), float(q["lon"][0])
     except (KeyError, ValueError):
-        lat, lon = 43.4331, 6.7370
-    prop = {"label": "12 rue Jean Jaurès 83600 Fréjus", "name": "Fréjus" if municipalite else "12 rue Jean Jaurès", "postcode": cp,
-            "city": "Fréjus", "citycode": "83061", "type": "municipality" if municipalite else "housenumber", "score": 0.9,
+        pass
+    prop = {"label": f"12 rue Jean Jaurès {cp} {ville}", "name": ville if municipalite else "12 rue Jean Jaurès", "postcode": cp,
+            "city": ville, "citycode": "83061", "type": "municipality" if municipalite else "housenumber", "score": 0.9,
             "context": "83, Var, Provence-Alpes-Côte d'Azur"}
     return json.dumps({"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [lon, lat]},
                                                                   "properties": prop}]})
