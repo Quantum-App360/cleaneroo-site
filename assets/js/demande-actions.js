@@ -92,8 +92,9 @@ export async function ouvrirBon(ref, jeton = null) {
     ${ligne("Statut", esc(tr(libelleStatut(b.statut))))}</table>
     <div class="sig"><div>${esc(tr("Signature du client"))}</div><div>${esc(tr("Signature du Cleaneur"))}</div></div>
     <p class="pied">${esc(tr("Document généré par Cleaneroo — interventions de ménage digitalisées."))} cleaneroo.fr</p>
-    <button onclick="print()">${esc(tr("Imprimer ou enregistrer en PDF"))}</button></body></html>`);
+    <button data-imprimer>${esc(tr("Imprimer ou enregistrer en PDF"))}</button></body></html>`);
   fen.document.close();
+  fen.document.querySelector("[data-imprimer]")?.addEventListener("click", () => fen.print());
 }
 
 /** Bouton « Bon d'intervention (PDF) ». */
@@ -136,6 +137,7 @@ async function ouvrirConstat(c) {
     ${c.signalements.map((s, i) => `<div class="sig"><b>${i + 1}. ${esc(tr(TYPES_SIGNAL[s.type] || s.type))}</b> · <span class="petit">${esc(quand(s.le))}</span>
       ${s.texte ? `<p style="margin:6px 0 0">${esc(s.texte)}</p>` : ""}${liens[i] ? `<img src="${esc(liens[i])}" alt="">` : ""}</div>`).join("")}
     <p class="petit">${esc(tr("Document établi par Cleaneroo à partir des informations enregistrées dans l'application au moment du constat (heure du serveur, photos prises sur place). Il ne préjuge pas de la responsabilité de quiconque."))}</p>
-    <button onclick="print()">${esc(tr("Imprimer ou enregistrer en PDF"))}</button></body></html>`);
+    <button data-imprimer>${esc(tr("Imprimer ou enregistrer en PDF"))}</button></body></html>`);
   w.document.close();
+  w.document.querySelector("[data-imprimer]")?.addEventListener("click", () => w.print());
 }

@@ -51,6 +51,13 @@ import { blocEtat, blocEtapes, blocFrise, blocParcours, blocParcoursColonnes, br
 import "./fond-anime.js";
 import "./oeil.js";
 import "./choix-prestation.js";   // fenêtre animée « Réserver une prestation »   // œil pour afficher le mot de passe
+
+// Sans gestionnaire dans le HTML (politique de sécurité du contenu, 23/12/2026) : champs « tout sélectionner » et boutons « Copier le lien ».
+document.addEventListener("click", e => {
+  const champ = e.target.closest?.("[data-selectionner]"); if (champ) champ.select?.();
+  const bt = e.target.closest?.("[data-copier-lien]");
+  if (bt) { navigator.clipboard?.writeText(bt.dataset.copierLien); bt.textContent = "Lien copié ✓"; }
+});
 // Outre-mer (12/12/2026) : l'heure d'une mission est affichée à l'heure du lieu, avec le territoire si l'appareil n'y est pas.
 function quandAuLieu(creneau, cp) {
   const h = heureDuLieu(creneau, cp, langue);
@@ -678,8 +685,8 @@ async function pageDemande(ref, jeton) {
     </div>
     <div class="carte teintee" style="margin-bottom:12px"><b>Votre lien de suivi</b>
       <p class="petit" style="margin:4px 0 8px">Gardez-le : il permet de suivre et d'annuler votre demande depuis n'importe quel appareil.</p>
-      <input class="texte" readonly value="${esc(lien)}" onclick="this.select()">
-      <button type="button" class="lien-bouton" onclick="navigator.clipboard.writeText('${esc(lien)}');this.textContent='Lien copié ✓'">Copier le lien</button></div>
+      <input class="texte" readonly value="${esc(lien)}" data-selectionner>
+      <button type="button" class="lien-bouton" data-copier-lien="${esc(lien)}">Copier le lien</button></div>
     ${d.rubrique_id === "special" ? `<div class="carte" style="margin-bottom:12px"><b>Dossier pour mon assurance</b>
       <p class="petit" style="margin:4px 0 8px">Préparez l'e-mail pour votre assureur : référence, adresse, date et montant de l'intervention, avec le lien vers le compte rendu et les photos.</p>
       <a class="bouton secondaire" href="${mailAssurance(d, lien)}">Préparer l'e-mail à mon assureur</a></div>` : ""}

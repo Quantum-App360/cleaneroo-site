@@ -452,7 +452,7 @@ function surligner(sel) {
 /** Capture de l'écran affiché dans un cadre (html2canvas-pro, chargé à la demande). null si impossible : la note part sans capture. */
 async function captureCadre(f) {
   try {
-    const w = f.contentWindow, { default: h2c } = await import("https://cdn.jsdelivr.net/npm/html2canvas-pro@1/+esm");
+    const w = f.contentWindow, { default: h2c } = await import("../vendor/html2canvas-pro-1.6.7.js");
     const c = await h2c(w.document.documentElement, { x: w.scrollX, y: w.scrollY, width: w.innerWidth, height: w.innerHeight, windowWidth: w.innerWidth, windowHeight: w.innerHeight, scale: 1, logging: false, useCORS: true });
     return await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.8));
   } catch (e) { console.warn("capture impossible", e); return null; }

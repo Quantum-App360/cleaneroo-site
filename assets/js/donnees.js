@@ -1,6 +1,6 @@
 // Accès aux données : base Supabase « cleaneroo » (Paris). La clé publiable est faite pour être publique :
 // la sécurité est assurée par les règles de la base (dépôt libre, lecture réservée au client concerné et à l'administration).
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/+esm";
+import { createClient } from "../vendor/supabase-js-2.49.1.js";   // hébergée sur notre site (23/12/2026, audit de sécurité : plus de script venu d'un autre site)
 import { REGLES, fixerOuverture } from "./regles.js";
 import { DEMO, clientDemo } from "./demo.js";
 

@@ -4,8 +4,8 @@
 // (bibliothèques pdf-lib et fflate chargées à la demande) : rien à installer, rien d'envoyé à un tiers.
 // Même contenu dans l'appli (Factures.kt). Les montants viennent de la base (table factures), jamais d'un calcul ici.
 
-const PDFLIB = "https://esm.sh/pdf-lib@1.17.1";
-const FFLATE = "https://esm.sh/fflate@0.8.2";
+const PDFLIB = new URL("../vendor/pdf-lib-1.17.1.js", import.meta.url).href;   // hébergées sur notre site (23/12/2026)
+const FFLATE = new URL("../vendor/fflate-0.8.2.js", import.meta.url).href;
 let lib = null;
 const charger = async () => (lib ||= await import(PDFLIB));
 

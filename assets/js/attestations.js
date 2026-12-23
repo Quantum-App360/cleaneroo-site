@@ -77,8 +77,9 @@ async function ouvrirReleve(annee, mois) {
       <td>${esc(l.emetteur)}${l.siret ? `<br><span class="petit">SIRET ${esc(l.siret)}</span>` : ""}</td><td class="n">${euros(l.ht_c)}</td><td class="n">${euros(l.tva_c)}</td><td class="n">${euros(l.ttc_c)}</td></tr>`).join("")}</tbody>
     <tfoot><tr class="total"><td colspan="3">${esc(tr("Total du mois"))}</td><td class="n">${euros(r?.total_ht_c || 0)}</td><td class="n">${euros(r?.total_tva_c || 0)}</td><td class="n">${euros(r?.total_ttc_c || 0)}</td></tr></tfoot></table>
     <p class="petit">${esc(tr("Factures disponibles une par une (PDF et Factur-X) dans votre espace Cleaneroo. Prestations facturées au nom et pour le compte des Cleaneurs ; frais de service facturés par Cleaneroo."))}</p>
-    <button onclick="print()">${esc(tr("Imprimer ou enregistrer en PDF"))}</button></body></html>`);
+    <button data-imprimer>${esc(tr("Imprimer ou enregistrer en PDF"))}</button></body></html>`);
   w.document.close();
+  w.document.querySelector("[data-imprimer]")?.addEventListener("click", () => w.print());
 }
 
 async function telechargerReleve(annee, mois) {

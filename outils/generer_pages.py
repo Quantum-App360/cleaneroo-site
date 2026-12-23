@@ -8,7 +8,7 @@
 #   - les traductions des textes locaux des villes dans assets/js/traductions.js (bloc <villes-textes>).
 import io, json, os, re, html
 
-VERSION = "2026122353"
+VERSION = "2026122354"
 DATE_PLAN = "2026-11-06"        # date des pages dans sitemap.xml
 SITE = "https://cleaneroo.fr"
 
@@ -76,8 +76,15 @@ CRITERES = [
 MODULES = sorted(f for f in os.listdir("assets/js") if f.endswith(".js"))
 def chargement(entree=None):
     carte = {"imports": {f"/assets/js/{m}": f"/assets/js/{m}?v={VERSION}" for m in MODULES}}
-    return ("<!-- chargement : généré par outils/generer_pages.py, ne pas modifier à la main -->\n"
-            f'  <script type="importmap">{json.dumps(carte, separators=(",", ":"))}</script>\n'
+    texte = json.dumps(carte, separators=(",", ":"))
+    # 23/12/2026 (audit de sécurité) : politique de sécurité du contenu sur les pages de l'application : seuls nos propres fichiers
+    # de script tournent ; la table de chargement (script en ligne) est autorisée par son empreinte, recalculée à chaque version.
+    import base64, hashlib
+    empreinte = base64.b64encode(hashlib.sha256(texte.encode()).digest()).decode()
+    csp = (f'  <meta http-equiv="Content-Security-Policy" content="script-src \'self\' \'sha256-{empreinte}\'; worker-src \'self\' blob:; '
+           "object-src 'none'; base-uri 'self'\">\n") if entree else ""
+    return ("<!-- chargement : généré par outils/generer_pages.py, ne pas modifier à la main -->\n" + csp +
+            f'  <script type="importmap">{texte}</script>\n'
             f'  <link rel="stylesheet" href="/assets/style.css?v={VERSION}">\n'
             + (f'  <script type="module" src="/assets/js/{entree}?v={VERSION}"></script>\n' if entree else "")
             + "  <!-- /chargement -->")

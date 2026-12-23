@@ -4,7 +4,7 @@
 import { register } from "node:module";
 register("data:text/javascript," + encodeURIComponent(`
   export async function resolve(s, c, suivant) {
-    if (s.startsWith("https://")) return { url: "data:text/javascript," + encodeURIComponent("const p = new Proxy(function(){}, { get: (o, k) => k === 'then' ? undefined : p, apply: () => p }); export const createClient = () => p;"), shortCircuit: true };
+    if (s.startsWith("https://") || s.includes("vendor/supabase-js")) return { url: "data:text/javascript," + encodeURIComponent("const p = new Proxy(function(){}, { get: (o, k) => k === 'then' ? undefined : p, apply: () => p }); export const createClient = () => p;"), shortCircuit: true };
     return suivant(s, c);
   }`));
 const vide = { getItem: () => null, setItem: () => {}, removeItem: () => {} };

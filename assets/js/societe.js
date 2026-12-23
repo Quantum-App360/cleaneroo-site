@@ -321,7 +321,7 @@ function afficherLien(boite, code, prenom, societe) {
   const lien = LIEN(code);
   const message = `${tr("Bonjour")} ${prenom}, ${societe || tr("votre employeur")} ${tr("vous invite à rejoindre son équipe sur Cleaneroo")} : ${lien}`;
   boite.innerHTML = `<div class="lien-salarie"><p class="petit" style="margin:10px 0 6px"><b>${tr("Lien d'invitation de")} ${esc(prenom)}</b></p>
-    <input class="texte" readonly value="${esc(lien)}" onclick="this.select()">
+    <input class="texte" readonly value="${esc(lien)}" data-selectionner>
     <div class="boutons"><button type="button" class="bouton petit" data-copier>${tr("Copier le lien")}</button>
       <a class="bouton petit secondaire" href="sms:?&body=${encodeURIComponent(message)}">SMS</a>
       <a class="bouton petit secondaire" href="https://wa.me/?text=${encodeURIComponent(message)}" target="_blank" rel="noopener">WhatsApp</a></div></div>`;

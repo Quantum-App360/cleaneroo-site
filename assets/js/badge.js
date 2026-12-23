@@ -140,7 +140,7 @@ function panneauBadge(bienId, m) {
     <p class="note" style="margin-top:8px">${icone(etat === "actif" ? "valide" : "horloge")} <span>${tr(etat === "actif" ? "Badge actif : dernier ménage contrôlé il y a moins de 30 jours." : etat === "pause" ? "Badge en pause : aucun ménage contrôlé depuis plus de 30 jours. Il se réactive au prochain ménage contrôlé." : "Badge en attente : il s'activera après le premier ménage contrôlé.")}</span></p>
     <p class="petit" style="margin:8px 0 4px"><b>${tr("Où le montrer")}</b> : ${tr("livret d'accueil, affichette dans le logement, votre site de réservation directe.")}</p>
     <p class="petit erreur" style="margin:0 0 8px">${icone("alerte")} ${tr("Ne mettez jamais ce lien dans votre annonce ou vos messages Airbnb ou Booking : ces plateformes interdisent les liens externes et peuvent suspendre l'annonce.")}</p>
-    <input class="texte" readonly value="${esc(lien)}" onclick="this.select()">
+    <input class="texte" readonly value="${esc(lien)}" data-selectionner>
     <p class="petit" style="margin:6px 0"><button type="button" class="lien-bouton" data-copier="${esc(lien)}">${tr("Copier le lien")}</button> · <a href="${esc(lien)}" target="_blank" rel="noopener">${tr("Voir le badge")}</a> · <a href="#/affichette/${esc(m.code)}">${tr("Imprimer l'affichette")}</a></p>
     <p class="petit" style="margin:10px 0 4px"><b>${tr("Phrase à écrire dans votre annonce, sans lien")}</b></p>
     <p class="petit citation">« ${tr(PHRASE_ANNONCE)} » <button type="button" class="lien-bouton" data-copier="${esc(tr(PHRASE_ANNONCE))}">${tr("Copier")}</button></p>
