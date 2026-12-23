@@ -237,27 +237,37 @@ const SCENES = [
 
 // « Nettoyez vous-même » (23/12/2026, remplace le curseur avant/après jugé raté) : la saleté est un masque peint au doigt ou à la
 // souris (ou par la démonstration automatique) ; 0 vitre (voile, sel, coulures), 1 surface terne, 2 sol poussiéreux.
-const TRANSFO = TETE + `uniform sampler2D uI; uniform sampler2D uK; uniform vec2 uIs; uniform float uMode; uniform vec2 uKt;
+const TRANSFO = TETE + `uniform sampler2D uI; uniform sampler2D uK; uniform vec2 uIs; uniform float uMode; uniform vec2 uKt; uniform float uP;
 float K(vec2 q){return texture2D(uK,q).r;}
+float etoile(vec2 q,float r){vec2 a=abs(q);return max(0.,1.-length(q)/r)*.6+smoothstep(r*.12,0.,a.x)*smoothstep(r,0.,a.y)+smoothstep(r*.12,0.,a.y)*smoothstep(r,0.,a.x);}
 void main(){vec2 uv=gl_FragCoord.xy/uR;uv.y=1.-uv.y;
   float ar=uR.x/uR.y,ia=uIs.x/uIs.y;vec2 tc=uv;if(ar>ia){tc.y=(uv.y-.5)*ia/ar+.5;}else{tc.x=(uv.x-.5)*ar/ia+.5;}
   vec2 p=uv*vec2(ar,1.);
-  float k=K(uv);vec2 e=uKt;float bord=abs(K(uv+vec2(e.x,0.))-K(uv-vec2(e.x,0.)))+abs(K(uv+vec2(0.,e.y))-K(uv-vec2(0.,e.y)));
-  // l'eau du nettoyage déforme un peu l'image le long du bord frais
-  vec2 dec=vec2(K(uv+vec2(e.x,0.))-K(uv-vec2(e.x,0.)),K(uv+vec2(0.,e.y))-K(uv-vec2(0.,e.y)))*.012;
-  vec3 img=texture2D(uI,tc+dec).rgb;float gris=dot(img,vec3(.3,.59,.11));
-  vec3 sale;
-  if(uMode<.5){float voile=fbm(p*4.)*.6+.3;sale=mix(img,vec3(gris)*.8+vec3(.12,.11,.08),.72*voile);
-    vec2 g=p*24.;vec2 id=floor(g);float tache=smoothstep(.3,.05,length(fract(g)-.5-(vec2(h(id),h(id+1.))-.5)*.5))*step(.55,h(id+2.));
-    sale=mix(sale,vec3(.88,.87,.82),tache*.55);float coul=smoothstep(.97,1.,sin(p.x*60.+fbm(p*3.)*8.))*fbm(vec2(p.x*30.,p.y*2.));sale=mix(sale,vec3(.75),coul*.35);
-  } else if(uMode<1.5){sale=mix(img,vec3(gris)*.6+vec3(.1,.08,.05),.74);sale*=.76+.24*fbm(p*8.);
-    float trace=smoothstep(.6,.75,fbm(p*vec2(3.,10.)+3.));sale=mix(sale,sale*.8+.05,trace*.5);
-  } else {float pou=fbm(p*6.)*.7+.3;sale=mix(img,vec3(.6,.55,.46)*(.75+.3*gris),.74*pou);
-    vec2 q=p*vec2(6.,9.);vec2 id=floor(q);float pas=smoothstep(.3,.15,length((fract(q)-.5)*vec2(1.,.6)))*step(.7,h(id));sale=mix(sale,sale*.68,pas*.6);}
-  vec3 net=img*1.05+.02;
-  net+=vec3(1.)*pow(max(0.,sin((uv.x-uv.y)*5.-uT*.8)),28.)*(uMode<1.5?.25:.14);
-  vec3 col=mix(sale,net,smoothstep(.15,.85,k));
-  col+=vec3(.85,1.,1.)*clamp(bord*3.,0.,1.)*.45;   // liseré humide là où l'on vient de passer
+  float k=K(uv);vec2 e=uKt;
+  vec2 gr=vec2(K(uv+vec2(e.x,0.))-K(uv-vec2(e.x,0.)),K(uv+vec2(0.,e.y))-K(uv-vec2(0.,e.y)));float bord=length(gr)*2.;
+  vec3 img=texture2D(uI,tc+gr*.012).rgb;float gris=dot(img,vec3(.3,.59,.11));
+  // --- état SALE : franchement sale (crasse brune, grosses taches, traces, voile épais)
+  float crasse=fbm(p*3.5)*.65+fbm(p*11.)*.35;
+  vec3 sale=mix(img,vec3(gris)*vec3(.62,.55,.44)+vec3(.08,.06,.03),.82)*(.55+.35*crasse);
+  vec2 g=p*7.;vec2 id=floor(g);float t1=smoothstep(.42,.15,length(fract(g)-.5-(vec2(h(id),h(id+1.))-.5)*.4)+fbm(p*9.+id)*.25)*step(.62,h(id+2.));
+  sale=mix(sale,vec3(.22,.16,.09),t1*.75);   // grosses taches sombres
+  float aureole=smoothstep(.04,.0,abs(fbm(p*5.+7.)-.5))*.8;sale=mix(sale,vec3(.42,.36,.27),aureole*.5);   // auréoles
+  if(uMode<.5){vec2 q=p*26.;vec2 iq=floor(q);float rg=.12+.22*h(iq+8.);float goutte=smoothstep(rg,rg*.3,length(fract(q)-.5-(vec2(h(iq),h(iq+3.))-.5)*.5))*step(.88,h(iq+5.))*(.5+.5*fbm(p*6.));
+    sale=mix(sale,vec3(.86,.84,.78),goutte*.7);   // traces de calcaire sur la vitre
+    float coul=smoothstep(.93,1.,sin(p.x*45.+fbm(p*2.5)*9.))*smoothstep(.2,.9,fbm(vec2(p.x*20.,p.y*1.5)));sale=mix(sale,vec3(.5,.45,.36),coul*.7);
+  } else if(uMode<1.5){float trace=smoothstep(.55,.75,fbm(p*vec2(2.5,12.)+3.));sale=mix(sale,vec3(.3,.24,.15),trace*.55);
+  } else {vec2 q=p*vec2(5.,8.);vec2 iq=floor(q);vec2 f=(fract(q)-.5)*vec2(1.,.55);float pas=smoothstep(.3,.12,length(f))*step(.66,h(iq));
+    sale=mix(sale,vec3(.25,.19,.12),pas*.7);sale=mix(sale,vec3(.72,.64,.5),smoothstep(.6,.8,fbm(p*14.))*.35);}   // traces de pas et sable
+  // --- état PROPRE : couleurs nettes, éclat, reflet qui balaie, étincelles
+  vec3 net=clamp((img-.5)*1.12+.5,0.,1.);net=mix(vec3(dot(net,vec3(.3,.59,.11))),net,1.18)*1.07+.02;
+  float balaie=pow(max(0.,sin((uv.x*1.2-uv.y)*3.-uT*1.1)),40.);net+=vec3(1.)*balaie*.38;
+  float ec=0.;for(int j=0;j<2;j++){float fj=float(j);vec2 q=p*(5.+fj*4.);vec2 iq=floor(q);float r=h(iq+fj*11.);
+    float vie=max(0.,sin(uT*(1.5+r*2.)+r*40.));vec2 c=fract(q)-.5-(vec2(h(iq+7.),h(iq+9.))-.5)*.6;
+    ec+=etoile(c,.32)*step(.72,r)*pow(vie,6.);}
+  ec*=smoothstep(.5,.95,gris+.25);net+=vec3(1.,.98,.9)*ec*(.6+uP*.6);
+  float m=smoothstep(.2,.8,k);
+  vec3 col=mix(sale,net,m);
+  col+=vec3(.75,1.,1.)*clamp(bord*2.5,0.,1.)*.6*(1.-m*.4);   // liseré humide là où l'on vient de passer
   gl_FragColor=vec4(col,1.);}`;
 
 /* ---------------------------------------------------------------- moteur */
@@ -452,7 +462,7 @@ function brancherNettoyage(tf, X) {
     if (change && glT) { glT.gl.activeTexture(glT.gl.TEXTURE1); glT.gl.bindTexture(glT.gl.TEXTURE_2D, glT.k);
       glT.gl.texImage2D(glT.gl.TEXTURE_2D, 0, glT.gl.RGBA, glT.gl.RGBA, glT.gl.UNSIGNED_BYTE, masque);
       glT.gl.uniform2f(glT.u.uKt, 1.5 / masque.width, 1.5 / masque.height); glT.gl.activeTexture(glT.gl.TEXTURE0); change = false; if (++n % 6 === 0 || interagi) mesurer(); }
-    return { m: [0.5, 0.5], s: 0, fixe: false };
+    return { m: [0.5, 0.5], s: 0, p: fini ? 1 : propre, fixe: false };
   }, (gl, u) => {
     const tex = (unite, source) => { const t = gl.createTexture(); gl.activeTexture(unite); gl.bindTexture(gl.TEXTURE_2D, t);
       [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
