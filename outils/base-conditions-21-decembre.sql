@@ -1,4 +1,4 @@
--- À APPLIQUER avec l'accord de Vincent (préparé le 21/12/2026, PAS encore appliqué).
+-- APPLIQUÉ le 23/12/2026 par Claude dans Supabase, avec l'accord de Vincent (partie A ; partie B : outils/base-avertissements-3.sql).
 -- Mise en cohérence des conditions générales et du contrat de prestataire (prompt du 21/12/2026, lot 1).
 -- Partie A : prête, tout ou rien, rejouable.
 -- Partie B (avertissements) : à écrire après lecture des fonctions en production (requête de lecture plus bas) : le seuil
