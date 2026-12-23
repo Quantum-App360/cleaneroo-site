@@ -3,6 +3,8 @@
 // avec coût d'une action, gains possibles et gain net en trois scénarios. Base : outils/base-concurrents.sql (admins seulement).
 // Règles : INTERNE, jamais publié ; uniquement des sources publiques ; des faits, pas des avis ; c'est l'avocate qui décide d'agir.
 import { supabase } from "./donnees.js";
+import { CONDITIONS, MENTIONS, CONFIDENTIALITE, GESTION_AVIS, texteLegal } from "./legal.js";
+import { REGLES } from "./regles.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const eur = c => c == null ? "—" : `${Math.round(c / 100).toLocaleString("fr-FR")} €`;
@@ -44,18 +46,20 @@ export async function ecranConcurrents(vue, titre, rebrancher = () => {}) {
   Object.assign(etat, { vue, titre, rebrancher });
   styles();
   vue.innerHTML = `${titre}<p class="bo-pied">Chargement du centre de veille…</p>`;
-  const [c, f, e, a, p, rg] = await Promise.all([
+  const [c, f, e, a, p, rg, lp] = await Promise.all([
     supabase.from("concurrents").select("*").order("nom"),
     supabase.from("concurrent_faits").select("*").order("constate_le", { ascending: false }),
     supabase.from("concurrent_ecarts").select("*"),
     supabase.from("concurrent_alertes").select("*").order("gravite", { ascending: false }).order("cree_le", { ascending: false }).limit(400).then(r => r, () => ({ error: {} })),
     supabase.from("veille_passages").select("le").order("le", { ascending: false }).limit(1).then(r => r, () => ({ error: {} })),
-    supabase.from("concurrent_pages").select("concurrent_id, texte, vu_le").eq("nature", "registre").then(r => r, () => ({ data: [] }))]);
+    supabase.from("concurrent_pages").select("concurrent_id, texte, vu_le").eq("nature", "registre").then(r => r, () => ({ data: [] })),
+    supabase.from("concurrent_pages").select("concurrent_id").eq("lisible", true).neq("nature", "registre").then(r => r, () => ({ data: [] }))]);
   if (c.error) {
     vue.innerHTML = `${titre}<p class="erreur">${esc(/concurrents/.test(c.error.message) ? "La base du centre concurrents n'est pas encore installée (outils/base-concurrents.sql)." : "Le centre n'a pas pu être chargé. Réessayez dans un instant.")}</p>`;
     return rebrancher();
   }
   Object.assign(etat, { concurrents: c.data || [], faits: f.data || [], ecarts: e.data || [], alertes: a.data || [], veilleOk: !a.error, dernierPassage: p.data?.[0]?.le || null,
+    lus: new Set((lp.data || []).map(x => x.concurrent_id)),
     registres: Object.fromEntries((rg.data || []).map(x => { try { return [x.concurrent_id, { ...JSON.parse(x.texte), vu_le: x.vu_le }]; } catch { return [x.concurrent_id, null]; } })) });
   etat.ouvert ? fiche(etat.ouvert) : accueil();
 }
@@ -84,6 +88,7 @@ function accueil() {
         <button class="bouton plein cc-ajout" id="cc-nouveau">Ajouter un concurrent</button>
       </div>
     </div>
+    ${briefing()}
     <h2 class="cc-h2">Dossiers par priorité</h2>
     ${classes.length ? `<div class="bo-defile"><table class="cc-table"><thead><tr><th>Degré</th><th>Concurrent</th><th>Écart</th><th>Coût estimé</th><th>Gain net (prudent · moyen · favorable)</th><th>Décision</th></tr></thead><tbody>
       ${classes.map(e => { const s = scenarios(e), d = degre(e); return `<tr data-ecart="${e.id}" data-c="${e.concurrent_id}" tabindex="0">
@@ -93,6 +98,7 @@ function accueil() {
         <td>${esc(DECISIONS[e.decision])}</td></tr>`; }).join("")}</tbody></table></div>`
       : `<p class="muet">Aucun écart enregistré pour l'instant. Ouvrez la fiche d'un concurrent pour noter un fait ou un écart constaté.</p>`}
     ${veille()}
+    ${matrice()}
     <h2 class="cc-h2">Fiches</h2>
     <div class="cc-fiches">${concurrents.map(c => `<button class="cc-carte" data-c="${c.id}">
       <b>${esc(c.nom)}</b><span class="petit muet">${esc(c.categorie || "")}</span>
@@ -141,6 +147,80 @@ function veille() {
         ${OUVERTS.includes(x.statut) && x.code === "nouvel_entrant" ? `<button class="bouton petit-bouton" data-indice-suivre="${x.id}">Ajouter aux concurrents</button>` : ""}
         ${OUVERTS.includes(x.statut) ? `<button class="bouton petit-bouton secondaire" data-indice-ecarter="${x.id}">Écarter</button>` : ""}</p>
     </article>`).join("")}</div>` : `<p class="muet">${etat.dernierPassage ? "Aucun indice ouvert." : "Lancez la veille pour un premier passage : les résultats arrivent en une à deux minutes."}</p>`}`;
+}
+
+/* ------------------------------------------------------------------ briefing de la semaine (23/12/2026) */
+function briefing() {
+  if (!etat.veilleOk) return "";
+  const il7 = Date.now() - 7 * 864e5, recent = d => d && new Date(d) > il7, a = etat.alertes || [];
+  const neufs = a.filter(x => recent(x.cree_le) && !["nouvel_entrant", "domaine_proche", "page_modifiee"].includes(x.code));
+  const corriges = a.filter(x => x.statut === "corrigee" && recent(x.vu_le));
+  const pages = a.filter(x => x.code === "page_modifiee" && recent(x.cree_le));
+  const entrants = a.filter(x => x.code === "nouvel_entrant" && recent(x.cree_le));
+  const domaines = a.filter(x => x.code === "domaine_proche" && recent(x.cree_le));
+  const graves = neufs.filter(x => x.gravite >= 4);
+  const fragiles = [...etat.concurrents].filter(c => c.fragilite != null).sort((x, y) => y.fragilite - x.fragilite).slice(0, 2);
+  const lignes = [
+    graves.length && `<b>À regarder en premier :</b> ${graves.map(x => `${esc(nomDe(x.concurrent_id))} — ${esc(x.titre.charAt(0).toLowerCase() + x.titre.slice(1))}`).join(" ; ")}.`,
+    neufs.length && `${neufs.length} nouvel${neufs.length > 1 ? "s" : ""} indice${neufs.length > 1 ? "s" : ""} chez ${[...new Set(neufs.map(x => nomDe(x.concurrent_id)))].map(esc).join(", ")}.`,
+    corriges.length && `${corriges.length} manquement${corriges.length > 1 ? "s" : ""} corrigé${corriges.length > 1 ? "s" : ""} par les concurrents : ${corriges.map(x => esc(nomDe(x.concurrent_id))).join(", ")}.`,
+    pages.length && `${pl(pages.length, "page légale")} modifiée${pages.length > 1 ? "s" : ""} : ${[...new Set(pages.map(x => nomDe(x.concurrent_id)))].map(esc).join(", ")}.`,
+    entrants.length && `${entrants.length} nouvel${entrants.length > 1 ? "s" : ""} entrant${entrants.length > 1 ? "s" : ""} repéré${entrants.length > 1 ? "s" : ""} sur le marché.`,
+    domaines.length && `${pl(domaines.length, "nom de domaine")} proche${domaines.length > 1 ? "s" : ""} de « cleaneroo » enregistré${domaines.length > 1 ? "s" : ""}.`,
+    fragiles.length && `Les plus fragiles : ${fragiles.map(c => `${esc(c.nom)} (${c.fragilite}/100)`).join(", ")}.`,
+  ].filter(Boolean);
+  return `<section class="cc-briefing"><h2 class="cc-h2">Briefing des 7 derniers jours</h2>
+    ${lignes.length ? `<ul>${lignes.map(l => `<li>${l}</li>`).join("")}</ul>` : `<p class="muet">Rien de nouveau cette semaine.</p>`}</section>`;
+}
+
+/* ------------------------------------------------------------------ obligations : eux et nous (bouclier, 23/12/2026) */
+// Mêmes contrôles que la veille, appliqués aussi à nos propres textes (legal.js), pour ne jamais être en écart nous-mêmes.
+const OBLIGATIONS = [
+  ["mentions_absentes", "Page de mentions légales"], ["mentions_incompletes", "Mentions légales complètes"], ["mediateur_absent", "Médiateur de la consommation"],
+  ["retractation_absente", "Droit de rétractation"], ["classement_absent", "Critères de classement"], ["avis_controle_absent", "Contrôle des avis expliqué"],
+  ["rgpd_absente", "Politique de confidentialité"], ["cookies_sans_bandeau", "Cookies et consentement"], ["dsa_contact", "Point de contact (DSA)"],
+  ["dsa_signalement", "Signalement de contenu illicite"], ["clause_reclamation_courte", "Délai de réclamation"], ["clause_exoneration", "Pas d'exonération totale"],
+  ["credit_impot_sans_sap", "Crédit d'impôt annoncé correctement"], ["prix_ht", "Prix TTC aux particuliers"]];
+function nous() {
+  const t = [...CONDITIONS, ...MENTIONS, ...CONFIDENTIALITE, ...GESTION_AVIS].map(([a, b]) => `${texteLegal(a)} ${texteLegal(b)}`).join("\n");
+  const S = REGLES.SOCIETE || {}, ok = (v, note = "") => ({ v, note });
+  return {
+    mentions_absentes: ok("ok"),
+    mentions_incompletes: S.siret && S.capital && S.rcs ? ok("ok") : ok("a_faire", "Siège, capital et RCS à remplir dès l'immatriculation"),
+    mediateur_absent: REGLES.MEDIATEUR?.actif ? ok("ok") : ok("a_faire", "Adhésion au médiateur CM2C à faire avant l'ouverture"),
+    retractation_absente: ok(/r[ée]tractation/i.test(t) ? "ok" : "manque"),
+    classement_absent: ok(/(classement|choisi|propos[ée]e)/i.test(t) ? "ok" : "manque"),
+    avis_controle_absent: ok(/(avis|notes?).{0,160}(contr[ôo]l|v[ée]rifi|mod[ée]r)|(contr[ôo]l|v[ée]rifi|mod[ée]r).{0,160}(avis|notes?)/i.test(t) ? "ok" : "manque"),
+    rgpd_absente: ok(CONFIDENTIALITE.length ? "ok" : "manque"),
+    cookies_sans_bandeau: ok("ok", "Aucun traceur publicitaire sur le site"),
+    dsa_contact: ok(/point de contact/i.test(t) ? "ok" : "manque"),
+    dsa_signalement: ok(/(signal|notifi).{0,80}(contenu|illicite)/i.test(t) ? "ok" : "manque"),
+    clause_reclamation_courte: ok(/ne retire au client aucun de ses droits/i.test(t) ? "ok" : "manque", "Délai de 48 h réservé à la reprise ; droits légaux préservés"),
+    clause_exoneration: ok(/(en aucun cas|aucunement|nullement)[^.]{0,50}(tenue?s? (pour )?responsables?|engager?a? sa responsabilit|[êe]tre responsables?)/i.test(t) ? "manque" : "ok"),
+    credit_impot_sans_sap: ok(/d[ée]clar[ée] « services à la personne »|services à la personne/i.test(t) ? "ok" : "manque", "Seulement avec un Cleaner déclaré SAP"),
+    prix_ht: ok("ok"),
+  };
+}
+function matrice() {
+  if (!etat.veilleOk) return "";
+  const cols = etat.concurrents.filter(c => c.suivi && !/logiciel|b2b|saas/i.test(c.categorie || ""));
+  const lus = etat.lus || new Set();   // concurrents dont la veille a pu lire des pages
+  const etatDe = (c, code) => {
+    const x = (etat.alertes || []).find(a => a.concurrent_id === c.id && a.code === code);
+    if (x && OUVERTS.includes(x.statut)) return ["manque", "Manque"];
+    if (x && x.statut === "corrigee") return ["ok", "Corrigé"];
+    if (x && x.statut === "ecart") return ["manque", "Écart"];
+    return lus.has(c.id) ? ["ok", "OK"] : ["inconnu", "—"];
+  };
+  const n = nous(), libNous = { ok: "OK", a_faire: "À faire", manque: "À corriger" };
+  const nosManques = OBLIGATIONS.filter(([k]) => n[k].v !== "ok");
+  return `<h2 class="cc-h2">Obligations : eux et nous</h2>
+    <p class="petit">Les mêmes contrôles, appliqués à nos propres conditions et mentions. ${nosManques.length ? `<b>Chez nous, ${nosManques.length} point${nosManques.length > 1 ? "s" : ""} à régler avant l'ouverture : ${nosManques.map(([, l]) => esc(l.toLowerCase())).join(", ")}.</b>` : "<b>Cleaneroo est en règle sur tous ces points.</b>"}</p>
+    <div class="bo-defile"><table class="cc-matrice"><thead><tr><th>Obligation</th><th class="cc-nous">Cleaneroo</th>${cols.map(c => `<th>${esc(c.nom)}</th>`).join("")}</tr></thead><tbody>
+      ${OBLIGATIONS.map(([k, l]) => `<tr><td>${esc(l)}</td><td class="cc-nous"><span class="cc-pastille ${n[k].v === "ok" ? "ok" : n[k].v === "a_faire" ? "afaire" : "manque"}" title="${esc(n[k].note)}">${libNous[n[k].v]}</span></td>
+        ${cols.map(c => { const [cl, lib] = etatDe(c, k); return `<td><span class="cc-pastille ${cl}">${lib}</span></td>`; }).join("")}</tr>`).join("")}
+    </tbody></table></div>
+    <p class="petit muet">« OK » chez un concurrent = rien trouvé sur ses pages lisibles, pas une garantie. « — » = site non lisible par la veille.</p>`;
 }
 
 /* Que faire de chaque indice : la voie la moins chère d'abord, et ce que Cleaneroo peut honnêtement en attendre. Estimations à valider par l'avocate. */
@@ -427,6 +507,13 @@ function styles() {
   .cc-indice-haut{display:flex;gap:10px;align-items:flex-start}.cc-indice p{margin:8px 0}
   .cc-indice blockquote{margin:8px 0;padding:8px 10px;border-left:3px solid rgba(242,194,123,.6);background:rgba(242,194,123,.06);border-radius:0 8px 8px 0}
   .cc-indice-actions{display:flex;flex-wrap:wrap;gap:6px}
+  .cc-briefing{padding:14px 18px;border-radius:16px;border:1px solid rgba(124,227,193,.3);background:linear-gradient(135deg,rgba(15,163,150,.14),transparent);margin:18px 0}
+  .cc-briefing h2{margin-top:0}.cc-briefing ul{margin:0;padding-left:18px}.cc-briefing li{margin:6px 0}
+  .cc-matrice{width:100%;border-collapse:collapse;font-size:13px}.cc-matrice th{text-align:left;color:#9FB9BA;font-weight:600;padding:8px;white-space:nowrap}
+  .cc-matrice td{padding:7px 8px;border-top:1px solid rgba(255,255,255,.07)}.cc-matrice .cc-nous{background:rgba(124,227,193,.07)}
+  .cc-pastille{display:inline-block;min-width:58px;text-align:center;border-radius:999px;padding:3px 8px;font-size:12px;font-weight:700}
+  .cc-pastille.ok{background:rgba(124,227,193,.16);color:#7CE3C1}.cc-pastille.manque{background:rgba(229,96,58,.2);color:#FFB49A}
+  .cc-pastille.afaire{background:rgba(242,194,123,.18);color:#F2C27B}.cc-pastille.inconnu{background:rgba(255,255,255,.06);color:#9FB9BA}
   .cc-voie{margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(124,227,193,.06);border:1px solid rgba(124,227,193,.15)}.cc-voie p{margin:3px 0}
   .cc-registre{margin:16px 0}.cc-reg-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;padding:14px;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03)}
   .cc-reg-grille p{margin:4px 0}.cc-comptes{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}.cc-comptes th{text-align:left;color:#9FB9BA;font-weight:600;padding:4px 6px}
