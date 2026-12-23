@@ -11,7 +11,7 @@ import { territoireDuCodePostal, smicBrutC, tvaFrais } from "./territoires.js";
 import { supabase } from "./donnees.js";
 import { euros } from "./regles.js";
 import { yachtsHtml as yachtsSection, brancherYachts, STYLES_YACHTS } from "./yachts-om.js";
-import { ILES_IMMERSIVES, heroImmersif, transformationHtml, metierHtml, brancherHeroImmersif } from "./heros-iles.js";   // 23/12/2026
+import { ILES_IMMERSIVES, heroImmersif, metierHtml, brancherHeroImmersif } from "./heros-iles.js";   // 23/12/2026
 
 const T = REGLES.OUTRE_MER;
 const IMG = "/assets/img/";   // illustrations de Vincent (espaces/ et rubriques/)
@@ -261,7 +261,7 @@ function pageTerritoireHtml(t, c) {
   const n = totalDe(c);
   // 23/12/2026 (directive de Michael) : les six territoires ont une scène immersive ; Saint-Barthélemy garde la sienne (référence).
   const immersif = ILES_IMMERSIVES.includes(t.id);
-  return `${immersif ? heroImmersif(t, info, c) + transformationHtml(t) + metierHtml() : `<section class="ss-heros"><div class="ss-aurore" aria-hidden="true"></div>
+  return `${immersif ? heroImmersif(t, info, c) + metierHtml()   /* avant/après retiré le 23/12/2026 (Michael) */ : `<section class="ss-heros"><div class="ss-aurore" aria-hidden="true"></div>
       <div><span class="om-badge">${tr("PRÉ-INSCRIPTIONS OUVERTES")}</span>
         <h1 class="ss-titre">${tr("Cleaneroo")}<br><span style="background:linear-gradient(120deg,#F5C451,#7CE3C1);-webkit-background-clip:text;background-clip:text;color:transparent">${esc(tr(t.nom))}</span></h1>
         <p class="ss-lead">${t.premium ? tr("Villas, conciergeries, bateaux : des Cleaners vérifiés, réservés et payés en ligne, avec le niveau d'exigence de l'île.") : tr("Le ménage 100 % digitalisé arrive sur votre île : des Cleaners vérifiés près de chez vous, avec ou sans SIRET, réservés et payés en ligne.")}</p>
