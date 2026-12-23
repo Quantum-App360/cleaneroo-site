@@ -4056,7 +4056,7 @@ body.mode-cleaneur .cesu-apercu { background: #4A3500; color: #FFE2A0; }
 /* Carte de pilotage (refonte Luxury Tech, 16/12/2026) : satellite IGN, sombre avec relief, globe */
 .bo-carte.bo-carte-pilotage { height: min(720px, 78vh); border-radius: 26px; border: 1px solid rgba(4,190,229,.3); background: #04101A; box-shadow: 0 30px 70px -30px rgba(0,0,0,.8); }
 .bo-pilotage-barre { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin: 10px 0 12px; }
-.bo-pilotage-groupe { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.bo-pilotage-groupe { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; max-width: 100%; }
 .bo-pilotage-groupe button { min-height: 42px; padding: 0 14px; border-radius: 99px; border: 1px solid rgba(255,255,255,.14); background: rgba(4,16,26,.75); color: #EAF6FA; font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .bo-pilotage-groupe button:hover { background: rgba(4,190,229,.18); }
 .bo-pilotage-groupe button[aria-pressed="true"] { background: linear-gradient(110deg,#0596C4,#04BEE5,#0DC88D); color: #03202A; border-color: transparent; }
@@ -4070,7 +4070,7 @@ body.mode-cleaneur .cesu-apercu { background: #4A3500; color: #FFE2A0; }
 .bo-carte-filtres { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 8px 0 12px; }
 .bo-carte-filtres label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
 .bo-pastille { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
-.bo-carte-liste { margin-top: 14px; }
+.bo-carte-liste { margin-top: 14px; max-width: 100%; overflow-x: auto; } /* téléphone : le tableau défile seul, la page ne déborde plus (23/12/2026) */
 .bo-carte-liste tr { cursor: pointer; }
 .bo-carte-liste tr:hover td { background: rgba(10,155,214,.06); }
 .bo-popup b { font-size: 15px; }
