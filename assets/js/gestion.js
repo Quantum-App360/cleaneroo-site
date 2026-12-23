@@ -32,6 +32,7 @@ const messageErreur = e => /ouverture/.test(e?.message || "") ? "Les réservatio
 const SUIVANT = { VERIFICATION: "PUBLIEE", PUBLIEE: "CONFIRMEE", CONFIRMEE: "EN_ROUTE", EN_ROUTE: "SUR_PLACE", SUR_PLACE: "EN_COURS", EN_COURS: "A_VALIDER", A_VALIDER: "TERMINEE" };
 const ACCUEIL = { PRESENT: "Client présent", TIERS: "Concierge / tiers", BOITE: "Boîte à clés", AUTONOME: "Accès autonome" };
 let filtre = null;
+const DOUBLE_AUTH = false;   // double authentification des administrateurs : à remettre à true au lancement officiel
 
 async function demarrer() {
   const { data } = await supabase.auth.getSession();
@@ -46,7 +47,8 @@ async function demarrer() {
   }
   // Double authentification obligatoire pour les administrateurs (23/12/2026, audit de sécurité) : code à 6 chiffres
   // d'une application (Google Authenticator, Microsoft Authenticator…) en plus du mot de passe. Pas encore activée → mise en place guidée.
-  if (!modeDemo() && supabase.auth.mfa?.getAuthenticatorAssuranceLevel) {   // (absent seulement dans les doublures de test)
+  // 23/12/2026 (19h31) : désactivée à la demande de Michael, à réactiver au lancement officiel du site (DOUBLE_AUTH = true).
+  if (DOUBLE_AUTH && !modeDemo() && supabase.auth.mfa?.getAuthenticatorAssuranceLevel) {   // (absent seulement dans les doublures de test)
     const { data: niv } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     if (niv?.currentLevel !== "aal2") return ecranDoubleAuth(niv?.nextLevel === "aal2" ? "code" : "activer");
   }
