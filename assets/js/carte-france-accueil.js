@@ -87,7 +87,7 @@ export async function carteFranceAccueil(boite, { points = [], territoire = "met
   // Légende en bas à gauche, au-dessus du choix de vue : une ligne par type, avec le nombre de points sur ce territoire
   const nbSans = coords.filter(c => c[2]).length, nbSiret = coords.length - nbSans;
   const legende = document.createElement("div"); legende.className = "glbf-legende";
-  legende.innerHTML = coords.length ? [["siret", tr("Avec SIRET"), nbSiret], ["sans", tr("Sans SIRET (CESU, TESE)"), nbSans, tr("Sans SIRET")]]
+  legende.innerHTML = coords.length ? [["siret", tr("Avec SIRET"), nbSiret], ["sans", tr("Sans SIRET (CESU, TESE)"), nbSans, "CESU"]]
     .map(([k, nom, n, court]) => `<span><i style="--c:${COULEURS_INSCRITS[k][0]};--h:${COULEURS_INSCRITS[k][1]}"></i>${court ? `<em class="glbf-long">${nom}</em><em class="glbf-court">${court}</em>` : nom}<b>${n}</b></span>`).join("") : "";
   if (coords.length) boite.appendChild(legende);
 
