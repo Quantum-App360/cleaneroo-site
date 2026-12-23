@@ -22,29 +22,29 @@ const RUBRIQUE = { locations: "rental", hotels: "hospitality", maisons: "home", 
 export const ILES = {
   guadeloupe: { scene: 0, c1: "#7CE3E8", c2: "#F5C451", accroche: "Là où l'eau a la clarté du propre.",
     sous: "Locations, villas, bateaux : des Cleaners vérifiés, réservés et suivis en ligne, de Pointe-à-Pitre à Deshaies.",
-    transfo: { img: "rubriques/cleaner-windows-640.webp", mode: 0, titre: "Une vitre qui redevient invisible", texte: "Traces de sel, calcaire, gouttes séchées : le Cleaner passe, la vue sur la mer revient." } },
+    transfo: { mode: 3, titre: "Un ponton qui retrouve sa couleur", texte: "Sel, sable, taches et moisissures : le teck redevient net et chaleureux." } },
   martinique: { scene: 1, c1: "#9BE7A8", c2: "#F7D47A", accroche: "La fraîcheur des tropiques, jusque dans la maison.",
     sous: "Maisons, locations et hôtels : des Cleaners vérifiés près de chez vous, de Fort-de-France au Diamant.",
-    transfo: { img: "rubriques/cleaner-pool-640.webp", mode: 1, titre: "Une terrasse qui retrouve son éclat", texte: "Poussière, pollen, traces de pluie : la surface terne redevient brillante, comme au premier jour." } },
+    transfo: { mode: 2, titre: "Un carrelage de terrasse qui retrouve son éclat", texte: "Sable, boue, traces de pas : le carrelage redevient net et brillant." } },
   guyane: { scene: 2, c1: "#5FE0A0", c2: "#E8F7EE", accroche: "Au cœur de la forêt, le propre parfait.",
     sous: "Maisons, bureaux et fins de chantier : de Cayenne à Saint-Laurent-du-Maroni, des Cleaners vérifiés et suivis en ligne.",
-    transfo: { img: "rubriques/cleaner-hospitality-640.webp", mode: 2, titre: "Un sol qui reprend son aspect impeccable", texte: "Poussière de chantier, traces de pas, humidité : le sol se révèle, net et lumineux." } },
+    transfo: { mode: 0, titre: "Une table qui retrouve son vernis", texte: "Taches, miettes, traces collantes : le bois redevient net et lumineux." } },
   reunion: { scene: 3, c1: "#FFB36B", c2: "#9EE8FF", accroche: "De l'énergie brute à l'éclat cristallin.",
     sous: "Locations, maisons, hôtels et piscines : de Saint-Denis à Saint-Pierre, des Cleaners vérifiés, réservés en ligne.",
-    transfo: { img: "rubriques/cleaner-kitchen-640.webp", mode: 1, titre: "Une matière terne qui devient brillante", texte: "Inox, crédence, plan de travail : chaque surface retrouve sa lumière." } },
+    transfo: { mode: 1, titre: "Un plan de travail qui brille à nouveau", texte: "Café, miettes, traces de doigts : le marbre retrouve son éclat." } },
   mayotte: { scene: 4, c1: "#6FD3FF", c2: "#B8F3E2", accroche: "La transparence du lagon, dans chaque intervention.",
     sous: "Maisons, bureaux et fins de chantier : à Mamoudzou, Koungou, Dzaoudzi et Dembéni, des Cleaners vérifiés.",
-    transfo: { img: "rubriques/cleaner-home-640.webp", mode: 1, titre: "Une pièce qui se transforme", texte: "Plans de travail, sols, vitres : après le passage du Cleaner, tout retrouve sa lumière." } },
+    transfo: { mode: 2, titre: "Un sol qui reprend son aspect impeccable", texte: "Boue, traces de pas, poussière : le carrelage se révèle, net et brillant." } },
   "saint-barthelemy": { scene: 7, c1: "#F5C451", c2: "#9FE3F0", accroche: "L'exigence de Saint-Barth, à chaque passage.",
     sous: "Villas, conciergeries, piscines et yachts : de Gustavia à Grand Cul-de-Sac, des Cleaners Pro vérifiés, au niveau de l'île.",
-    transfo: { img: "rubriques/cleaner-boat-640.webp", mode: 2, titre: "Un pont de yacht qui retrouve son éclat", texte: "Sel, sable, traces de pas : le pont redevient impeccable avant l'arrivée des invités." } },
+    transfo: { mode: 4, titre: "Une rambarde en inox qui brille à nouveau", texte: "Sel, gouttes séchées, points de rouille : l'inox terne redevient un miroir avant l'arrivée des invités." } },
   metropole: { scene: 6, c1: "#9FD9FF", c2: "#F5C451", accroche: "Le ménage 100 % digitalisé, partout en France.",
     sous: "Maisons, locations, bureaux, hôtels : des Cleaners vérifiés près de chez vous, de Paris à Marseille, de Lille à Gap.",
     illu: "espaces/cleaner-cesu.webp", illuPos: "74% 50%",
-    transfo: { img: "rubriques/cleaner-rental-640.webp", mode: 0, titre: "Une location prête pour les prochains voyageurs", texte: "Traces sur les vitres, poussière, linge à changer : tout est impeccable avant l'arrivée." } },
+    transfo: { mode: 0, titre: "Une table qui retrouve son éclat", texte: "Ronds de café, miettes, traces de doigts : la table redevient impeccable et brillante." } },
   "saint-martin": { scene: 5, c1: "#BFE6FF", c2: "#F5C451", accroche: "Des surfaces impeccables, au reflet près.",
     sous: "Villas, conciergeries et bateaux : de Marigot à la Baie Orientale, des Cleaners Pro vérifiés et suivis en ligne.",
-    transfo: { img: "rubriques/cleaner-boat-640.webp", mode: 2, titre: "Un pont qui retrouve son éclat", texte: "Sel, sable, traces de pas : entre deux sorties, le pont redevient impeccable." } },
+    transfo: { mode: 3, titre: "Un pont qui retrouve son éclat", texte: "Sel, sable, traces de pas : entre deux sorties, le pont en teck redevient impeccable." } },
 };
 
 /** L'illustration de chaque île (Vincent, assets/img/outre-mer/en-tete-<île>.webp) : zones d'eau et de feuillage animées. */
@@ -235,40 +235,71 @@ const SCENES = [
    col*=1.-.3*length(uv-.5);gl_FragColor=vec4(col,1.);}`,
 ];
 
-// « Nettoyez vous-même » (23/12/2026, remplace le curseur avant/après jugé raté) : la saleté est un masque peint au doigt ou à la
-// souris (ou par la démonstration automatique) ; 0 vitre (voile, sel, coulures), 1 surface terne, 2 sol poussiéreux.
-const TRANSFO = TETE + `uniform sampler2D uI; uniform sampler2D uK; uniform vec2 uIs; uniform float uMode; uniform vec2 uKt; uniform float uP;
+// « Nettoyez vous-même » (23/12/2026, demande de Michael) : ce n'est pas la photo qui est sale, c'est UN élément, dessiné en
+// animation : 0 table en bois verni, 1 plan de travail en marbre, 2 carrelage, 3 ponton / pont en teck, 4 rambarde en inox.
+// Sale : taché, terne, mat. Nettoyé (masque peint au doigt, à la souris ou par la démonstration) : net, brillant, reflets, étincelles.
+const TRANSFO = TETE + `uniform sampler2D uK; uniform vec2 uKt; uniform float uMode; uniform float uP;
 float K(vec2 q){return texture2D(uK,q).r;}
 float etoile(vec2 q,float r){vec2 a=abs(q);return max(0.,1.-length(q)/r)*.6+smoothstep(r*.12,0.,a.x)*smoothstep(r,0.,a.y)+smoothstep(r*.12,0.,a.y)*smoothstep(r,0.,a.x);}
-void main(){vec2 uv=gl_FragCoord.xy/uR;uv.y=1.-uv.y;
-  float ar=uR.x/uR.y,ia=uIs.x/uIs.y;vec2 tc=uv;if(ar>ia){tc.y=(uv.y-.5)*ia/ar+.5;}else{tc.x=(uv.x-.5)*ar/ia+.5;}
-  vec2 p=uv*vec2(ar,1.);
+float rbox(vec2 q,vec2 b,float r){vec2 d=abs(q)-b+r;return length(max(d,0.))+min(max(d.x,d.y),0.)-r;}
+float fenetre(vec2 q){q.x-=.12*sin(uT*.3);return smoothstep(.12,-.02,rbox(q-vec2(.33,.32),vec2(.11,.2),.01))+smoothstep(.12,-.02,rbox(q-vec2(.6,.32),vec2(.11,.2),.01));}
+void main(){vec2 uv=gl_FragCoord.xy/uR;uv.y=1.-uv.y;float ar=uR.x/uR.y;vec2 p=uv*vec2(ar,1.);
   float k=K(uv);vec2 e=uKt;
   vec2 gr=vec2(K(uv+vec2(e.x,0.))-K(uv-vec2(e.x,0.)),K(uv+vec2(0.,e.y))-K(uv-vec2(0.,e.y)));float bord=length(gr)*2.;
-  vec3 img=texture2D(uI,tc+gr*.012).rgb;float gris=dot(img,vec3(.3,.59,.11));
-  // --- état SALE : franchement sale (crasse brune, grosses taches, traces, voile épais)
-  float crasse=fbm(p*3.5)*.65+fbm(p*11.)*.35;
-  vec3 sale=mix(img,vec3(gris)*vec3(.62,.55,.44)+vec3(.08,.06,.03),.82)*(.55+.35*crasse);
-  vec2 g=p*7.;vec2 id=floor(g);float t1=smoothstep(.42,.15,length(fract(g)-.5-(vec2(h(id),h(id+1.))-.5)*.4)+fbm(p*9.+id)*.25)*step(.62,h(id+2.));
-  sale=mix(sale,vec3(.22,.16,.09),t1*.75);   // grosses taches sombres
-  float aureole=smoothstep(.04,.0,abs(fbm(p*5.+7.)-.5))*.8;sale=mix(sale,vec3(.42,.36,.27),aureole*.5);   // auréoles
-  if(uMode<.5){vec2 q=p*26.;vec2 iq=floor(q);float rg=.12+.22*h(iq+8.);float goutte=smoothstep(rg,rg*.3,length(fract(q)-.5-(vec2(h(iq),h(iq+3.))-.5)*.5))*step(.88,h(iq+5.))*(.5+.5*fbm(p*6.));
-    sale=mix(sale,vec3(.86,.84,.78),goutte*.7);   // traces de calcaire sur la vitre
-    float coul=smoothstep(.93,1.,sin(p.x*45.+fbm(p*2.5)*9.))*smoothstep(.2,.9,fbm(vec2(p.x*20.,p.y*1.5)));sale=mix(sale,vec3(.5,.45,.36),coul*.7);
-  } else if(uMode<1.5){float trace=smoothstep(.55,.75,fbm(p*vec2(2.5,12.)+3.));sale=mix(sale,vec3(.3,.24,.15),trace*.55);
-  } else {vec2 q=p*vec2(5.,8.);vec2 iq=floor(q);vec2 f=(fract(q)-.5)*vec2(1.,.55);float pas=smoothstep(.3,.12,length(f))*step(.66,h(iq));
-    sale=mix(sale,vec3(.25,.19,.12),pas*.7);sale=mix(sale,vec3(.72,.64,.5),smoothstep(.6,.8,fbm(p*14.))*.35);}   // traces de pas et sable
-  // --- état PROPRE : couleurs nettes, éclat, reflet qui balaie, étincelles
-  vec3 net=clamp((img-.5)*1.12+.5,0.,1.);net=mix(vec3(dot(net,vec3(.3,.59,.11))),net,1.18)*1.07+.02;
-  float balaie=pow(max(0.,sin((uv.x*1.2-uv.y)*3.-uT*1.1)),40.);net+=vec3(1.)*balaie*.38;
-  float ec=0.;for(int j=0;j<2;j++){float fj=float(j);vec2 q=p*(5.+fj*4.);vec2 iq=floor(q);float r=h(iq+fj*11.);
-    float vie=max(0.,sin(uT*(1.5+r*2.)+r*40.));vec2 c=fract(q)-.5-(vec2(h(iq+7.),h(iq+9.))-.5)*.6;
-    ec+=etoile(c,.32)*step(.72,r)*pow(vie,6.);}
-  ec*=smoothstep(.5,.95,gris+.25);net+=vec3(1.,.98,.9)*ec*(.6+uP*.6);
   float m=smoothstep(.2,.8,k);
-  vec3 col=mix(sale,net,m);
-  col+=vec3(.75,1.,1.)*clamp(bord*2.5,0.,1.)*.6*(1.-m*.4);   // liseré humide là où l'on vient de passer
-  gl_FragColor=vec4(col,1.);}`;
+  float el=1.,gloss=.35,t=0.;vec3 fond=vec3(0.),s=vec3(0.),sale,net;
+  if(uMode<1.5){   // table ou plan de travail, posé sur un sol sombre
+    vec2 c=(uv-.5)*vec2(ar,1.);float sd=rbox(c,vec2(.44*ar,.42),.035);el=smoothstep(.003,-.003,sd);
+    fond=mix(vec3(.13,.1,.08),vec3(.2,.16,.12),n2(vec2(p.x*3.,p.y*26.)))*(1.-.7*smoothstep(.07,-.01,sd));
+    if(uMode<.5){float q=p.y*4.5,pl=floor(q),f=fract(q);float grain=sin(f*30.+fbm(vec2(p.x*2.5+pl*3.,f*6.))*9.)*.5+.5;
+      s=mix(vec3(.38,.21,.1),vec3(.6,.37,.19),grain*.55+h(vec2(pl,4.))*.35+fbm(p*vec2(1.,14.))*.2);s*=1.-.55*smoothstep(.025,0.,min(f,1.-f));gloss=.4;}
+    else{float v=fbm(p*2.+fbm(p*3.)*2.);float vein=pow(1.-abs(sin((p.x+p.y*.6)*2.6+v*7.)),22.);
+      s=mix(vec3(.86,.85,.84),vec3(.3,.31,.36),vein*.85)*(.88+.12*fbm(p*9.));s=mix(s,vec3(.55,.56,.6),pow(1.-abs(sin((p.x-p.y*.4)*5.+fbm(p*4.)*5.)),30.)*.4);gloss=.6;}
+    s*=1.-.35*smoothstep(-.03,0.,sd);   // tranche
+  } else if(uMode<3.5){   // sol : carrelage ou teck, sur toute l'image
+    if(uMode<2.5){vec2 q=p*3.,f=fract(q);vec2 id=floor(q);float joint=smoothstep(.022,0.,min(min(f.x,1.-f.x),min(f.y,1.-f.y)));
+      s=mix(vec3(.82,.77,.68),vec3(.7,.64,.54),h(id)*.5+fbm(p*5.)*.35);s=mix(s,vec3(.5,.47,.43),joint);gloss=.45;}
+    else{float q=p.y*7.,id=floor(q),f=fract(q);float grain=fbm(vec2(p.x*1.6+h(vec2(id))*9.,p.y*70.));
+      s=mix(vec3(.5,.31,.16),vec3(.78,.55,.31),grain*.8+h(vec2(id,1.))*.25);s=mix(s,vec3(.05,.04,.03),smoothstep(.07,0.,min(f,1.-f))*.95);gloss=.22;}
+  } else {   // rambarde en inox : deux tubes et deux montants devant la mer
+    fond=uv.y<.55?mix(vec3(.62,.8,.95),vec3(.85,.9,.95),uv.y/.55):mix(vec3(.12,.45,.6),vec3(.04,.2,.32),(uv.y-.55)/.45);
+    fond+=vec3(1.)*smoothstep(.75,.95,n2(vec2(p.x*12.,uv.y*80.)+uT*.3))*step(.55,uv.y)*.15;fond=mix(fond,vec3(dot(fond,vec3(.33))),.15);
+    float best=2.;
+    for(int i=0;i<2;i++){float cy=i==0?.3:.68;float dy=(uv.y-cy)/.07;if(abs(dy)<1.&&abs(dy)<abs(best)){best=dy;}}
+    for(int i=0;i<2;i++){float px=i==0?.2:.8;float dx=(uv.x-px)*ar/.03;if(uv.y>.3&&abs(dx)<1.&&abs(best)>1.){best=dx;}}
+    el=step(abs(best),1.);t=clamp(best,-1.,1.);gloss=1.;
+    float env=t<-.15?mix(1.,.75,smoothstep(-1.,-.15,t)):t<.2?.18:mix(.45,.2,smoothstep(.2,1.,t));
+    s=mix(vec3(.2,.22,.25),vec3(.95,.97,1.),env)+vec3(.3,.5,.6)*smoothstep(.3,1.,t)*.4;
+    s+=vec3(1.)*smoothstep(.09,0.,abs(t+.55+.05*sin(uT*.6)))*.9;
+    s*=(.55+.45*sqrt(max(0.,1.-t*t)));s*=.95+.05*n2(vec2(p.x*90.,t*3.));
+  }
+  // --- sale : terne, mat, taché
+  sale=mix(s,vec3(dot(s,vec3(.3,.59,.11))),.45)*.72;
+  sale=mix(sale,vec3(.55,.5,.43),.35*fbm(p*3.));                                       // voile de poussière
+  if(uMode<1.5){for(int i=0;i<4;i++){float fi=float(i);vec2 c=vec2(.12+.76*h(vec2(fi,1.)),.15+.7*h(vec2(fi,2.)))*vec2(ar,1.);float r=.05+.05*h(vec2(fi,3.));
+      float dd=length(p-c)+(fbm(p*18.+fi)-.5)*.015;sale=mix(sale,vec3(.28,.16,.07),smoothstep(.011,0.,abs(dd-r))*.85+smoothstep(r,r-.01,dd)*.22);}   // ronds de café
+    sale=mix(sale,vec3(.22,.13,.06),smoothstep(.6,.66,fbm(p*2.3+3.))*.7);           // taches collantes
+    vec2 q=p*34.;vec2 id=floor(q);float mie=smoothstep(.22,.08,length(fract(q)-.5-(vec2(h(id),h(id+3.))-.5)*.5))*step(.94,h(id+5.));
+    sale=mix(sale,vec3(.86,.72,.48),mie);                                                // miettes
+    sale=mix(sale,vec3(.62,.6,.56),smoothstep(.62,.8,fbm(p*vec2(3.,16.)+9.))*.35);}   // traces de doigts
+  else if(uMode<3.5){vec2 q=p*vec2(2.6,3.6);vec2 id=floor(q);vec2 f=(fract(q)-.5)*vec2(1.7,1.);
+    sale=mix(sale,vec3(.24,.17,.1),smoothstep(.26,.18,length(f))*step(.55,h(id))*.8);  // traces de pas
+    sale=mix(sale,vec3(.3,.22,.13),smoothstep(.58,.64,fbm(p*2.+5.))*.65);               // boue, taches
+    vec2 g=p*45.;vec2 ig=floor(g);sale=mix(sale,vec3(.85,.76,.55),smoothstep(.25,.1,length(fract(g)-.5))*step(.93,h(ig))*.8);    // sable
+    if(uMode>2.5){sale=mix(sale,vec3(.08,.08,.07),smoothstep(.66,.7,fbm(p*5.+1.))*.7);sale=mix(sale,vec3(.85,.85,.82),smoothstep(.64,.72,fbm(p*3.+8.))*.5);}}   // moisissure, sel
+  else{sale=mix(vec3(.5,.5,.48),sale,.35);vec2 q=p*16.;vec2 id=floor(q);float dd=length(fract(q)-.5-(vec2(h(id),h(id+1.))-.5)*.4);
+    sale=mix(sale,vec3(.82,.82,.78),smoothstep(.02,0.,abs(dd-.18))*step(.6,h(id+2.))*.8);   // gouttes séchées
+    sale=mix(sale,vec3(.88,.88,.84),smoothstep(.6,.7,fbm(p*4.))*.6);                       // sel
+    sale=mix(sale,vec3(.45,.3,.18),smoothstep(.72,.76,fbm(p*7.+2.))*.5);}                  // points de rouille
+  // --- propre : net, brillant
+  net=s*1.06+.02;
+  float refl=uMode>3.5?0.:fenetre(uv);net+=vec3(1.,.98,.95)*refl*gloss*.22;
+  net+=vec3(1.)*pow(max(0.,sin((uv.x*1.2-uv.y)*3.-uT*1.1)),40.)*gloss*.35;
+  float ec=0.;for(int j=0;j<2;j++){float fj=float(j);vec2 q=p*(6.+fj*5.);vec2 iq=floor(q);float r=h(iq+fj*11.);
+    float vie=max(0.,sin(uT*(1.5+r*2.)+r*40.));vec2 c=fract(q)-.5-(vec2(h(iq+7.),h(iq+9.))-.5)*.6;ec+=etoile(c,.3)*step(.75,r)*pow(vie,6.);}
+  net+=vec3(1.,.98,.9)*ec*(.5+uP*.7)*(.4+gloss);
+  vec3 elem=mix(sale,net,m);elem+=vec3(.75,1.,1.)*clamp(bord*2.5,0.,1.)*.6*(1.-m*.4);
+  gl_FragColor=vec4(mix(fond,elem,el),1.);}`;
 
 /* ---------------------------------------------------------------- moteur */
 function programme(gl, fs) {
@@ -362,7 +393,7 @@ export function transformationHtml(t) {
       <div class="hi-bravo" hidden><b>${tr("Impeccable.")}</b><span>${tr("C'est ce que fait un Cleaner, à chaque passage.")}</span>
         <button type="button" class="hi-recommencer">${tr("Recommencer")}</button></div>
     </div>
-    <p class="ss-mention">${tr("Illustration : la saleté est simulée sur une photo d'exemple.")}</p></section>`;
+    <p class="ss-mention">${tr("Illustration animée : une simulation, pas une photo réelle.")}</p></section>`;
 }
 
 export function metierHtml() {
@@ -431,7 +462,11 @@ function brancherNettoyage(tf, X) {
     mc.fillStyle = g; mc.beginPath(); mc.arc(x * w, y * h, r, 0, 6.3); mc.fill(); change = true;
   };
   const trait = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d / 0.012)); for (let i = 1; i <= n; i++) frotter(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n); };
-  const mesurer = () => { const d = mc.getImageData(0, 0, masque.width, masque.height).data; let s = 0; for (let i = 0; i < d.length; i += 16) s += d[i]; propre = s / (d.length / 16) / 255;
+  const dedans = (x, y, ar) => X.mode < 1.5 ? Math.abs(x - 0.5) < 0.44 && Math.abs(y - 0.5) < 0.42
+    : X.mode > 3.5 ? Math.abs(y - 0.3) < 0.07 || Math.abs(y - 0.68) < 0.07 || (y > 0.3 && (Math.abs(x - 0.2) * ar < 0.03 || Math.abs(x - 0.8) * ar < 0.03)) : true;
+  const mesurer = () => { const w = masque.width, hh = masque.height, ar = w / hh, d = mc.getImageData(0, 0, w, hh).data; let s = 0, nb = 0;
+    for (let y = 0; y < hh; y += 2) for (let x = 0; x < w; x += 2) if (dedans((x + 0.5) / w, (y + 0.5) / hh, ar)) { s += d[(y * w + x) * 4]; nb++; }
+    propre = nb ? s / nb / 255 : 0;
     const v = Math.min(100, Math.round(propre * 100 / 0.95)); pct.textContent = `${v} %`; jauge.style.strokeDashoffset = String(119.4 * (1 - v / 100));
     if (v >= 100 && !fini && interagi) { fini = true; bravo.hidden = false; cadre.classList.add("hi-net"); } };
   const salir = () => { mc.fillStyle = "#000"; mc.fillRect(0, 0, masque.width, masque.height); change = true; fini = false; bravo.hidden = true; cadre.classList.remove("hi-net"); };
@@ -448,31 +483,29 @@ function brancherNettoyage(tf, X) {
   let demoAvant = null, n = 0;
   const demo = now => {
     if (interagi || !vu || calme()) return;
-    const T = (now - t0) / 1000, L = 6, dur = 0.85;
+    const LIG = X.mode > 3.5 ? [0.27, 0.33, 0.65, 0.71] : [0.14, 0.28, 0.42, 0.56, 0.7, 0.85], L = LIG.length, dur = 0.85, T = (now - t0) / 1000;
     if (T < L * dur) { const r = Math.floor(T / dur), u = (T % dur) / dur, e = u * u * (3 - 2 * u);
-      const x = r % 2 ? 1.05 - e * 1.1 : -0.05 + e * 1.1, y = (r + 0.5) / L + Math.sin(e * 9) * 0.015;
+      const x = r % 2 ? 1.05 - e * 1.1 : -0.05 + e * 1.1, y = LIG[r] + Math.sin(e * 9) * 0.012;
       if (demoAvant) trait(demoAvant, [x, y]); demoAvant = [x, y]; place(x, y); chiffon.classList.add("actif"); }
     else if (T < L * dur + 2) { demoAvant = null; chiffon.classList.remove("actif"); }
     else if (T < L * dur + 3.2) { mc.fillStyle = "rgba(0,0,0,.07)"; mc.fillRect(0, 0, masque.width, masque.height); change = true; }
     else { salir(); t0 = now; }
   };
-  const img = new Image();
-  img.onload = () => animer(cv, TRANSFO, () => {
+  let glT = null;
+  animer(cv, TRANSFO, () => {
     const now = performance.now(); dimension(); demo(now);
     if (change && glT) { glT.gl.activeTexture(glT.gl.TEXTURE1); glT.gl.bindTexture(glT.gl.TEXTURE_2D, glT.k);
       glT.gl.texImage2D(glT.gl.TEXTURE_2D, 0, glT.gl.RGBA, glT.gl.RGBA, glT.gl.UNSIGNED_BYTE, masque);
-      glT.gl.uniform2f(glT.u.uKt, 1.5 / masque.width, 1.5 / masque.height); glT.gl.activeTexture(glT.gl.TEXTURE0); change = false; if (++n % 6 === 0 || interagi) mesurer(); }
+      glT.gl.uniform2f(glT.u.uKt, 1.5 / masque.width, 1.5 / masque.height); change = false; if (++n % 6 === 0 || interagi) mesurer(); }
     return { m: [0.5, 0.5], s: 0, p: fini ? 1 : propre, fixe: false };
   }, (gl, u) => {
     const tex = (unite, source) => { const t = gl.createTexture(); gl.activeTexture(unite); gl.bindTexture(gl.TEXTURE_2D, t);
       [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source); return t; };
-    dimension(); const k = tex(gl.TEXTURE1, masque); tex(gl.TEXTURE0, img);
-    gl.uniform1i(u.uI, 0); gl.uniform1i(u.uK, 1); gl.uniform2f(u.uIs, img.naturalWidth, img.naturalHeight); gl.uniform1f(u.uMode, X.mode);
+    dimension(); const k = tex(gl.TEXTURE1, masque);
+    gl.uniform1i(u.uK, 1); gl.uniform1f(u.uMode, X.mode);
     glT = { gl, u, k };
   });
-  let glT = null;
-  img.src = IMG + X.img;
 }
 
 function stylesHi() {
