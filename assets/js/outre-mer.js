@@ -11,6 +11,7 @@ import { territoireDuCodePostal, smicBrutC, tvaFrais } from "./territoires.js";
 import { supabase } from "./donnees.js";
 import { euros } from "./regles.js";
 import { yachtsHtml as yachtsSection, brancherYachts, STYLES_YACHTS } from "./yachts-om.js";
+import { ILES_IMMERSIVES, heroImmersif, transformationHtml, metierHtml, brancherHeroImmersif } from "./heros-iles.js";   // 23/12/2026
 
 const T = REGLES.OUTRE_MER;
 const IMG = "/assets/img/";   // illustrations de Vincent (espaces/ et rubriques/)
@@ -255,7 +256,9 @@ async function remplirPrixYachts(vue) {
 function pageTerritoireHtml(t, c) {
   const info = INFOS[t.id], b0 = BESOINS[info.besoins[0]];
   const n = totalDe(c);
-  return `<section class="ss-heros"><div class="ss-aurore" aria-hidden="true"></div>
+  // 23/12/2026 (directive de Michael) : les six territoires ont une scène immersive ; Saint-Barthélemy garde la sienne (référence).
+  const immersif = ILES_IMMERSIVES.includes(t.id);
+  return `${immersif ? heroImmersif(t, info, c) + transformationHtml(t) + metierHtml() : `<section class="ss-heros"><div class="ss-aurore" aria-hidden="true"></div>
       <div><span class="om-badge">${tr("PRÉ-INSCRIPTIONS OUVERTES")}</span>
         <h1 class="ss-titre">${tr("Cleaneroo")}<br><span style="background:linear-gradient(120deg,#F5C451,#7CE3C1);-webkit-background-clip:text;background-clip:text;color:transparent">${esc(tr(t.nom))}</span></h1>
         <p class="ss-lead">${t.premium ? tr("Villas, conciergeries, bateaux : des Cleaners vérifiés, réservés et payés en ligne, avec le niveau d'exigence de l'île.") : tr("Le ménage 100 % digitalisé arrive sur votre île : des Cleaners vérifiés près de chez vous, avec ou sans SIRET, réservés et payés en ligne.")}</p>
@@ -263,7 +266,7 @@ function pageTerritoireHtml(t, c) {
           : `<div><b>${tr("Top départ")}</b><span>${tr("Soyez parmi les premiers inscrits de l'île")}</span></div>`}</div>
         <div class="om-actions"><a class="ss-btn" href="#/compte/creer">${tr("Je cherche un ménage")}</a><a class="om-btn2" href="#/devenir-cleaneur">${tr("Je deviens Cleaner")}</a></div></div>
       <div class="om-hphoto"><img src="${IMG}outre-mer/en-tete-${t.id}.webp" srcset="${IMG}outre-mer/en-tete-${t.id}-480.webp 480w, ${IMG}outre-mer/en-tete-${t.id}.webp 900w"
-        sizes="(max-width: 980px) 92vw, 448px" width="900" height="1125" alt=""></div></section>
+        sizes="(max-width: 980px) 92vw, 448px" width="900" height="1125" alt=""></div></section>`}
     <section class="ss-sec"><span class="ss-sur">${tr("VILLES")}</span><h2>${tr("Partout sur le territoire")}</h2>
       <div class="om-villes">${info.villes.map(v => `<span>${esc(v)}</span>`).join("")}<span>${tr("et toutes les communes")}</span></div></section>
     <section class="ss-sec"><span class="ss-sur">${tr("VOS BESOINS")}</span><h2>${tr("Ce que Cleaneroo fera pour vous")}</h2>
@@ -304,6 +307,7 @@ export async function pageOutreMer(vue, id = "") {
     vue.innerHTML = `<div class="ss" lang="${esc(langue)}"><div class="ss-in">${pageTerritoireHtml(t, c[t.id] || {})}</div></div>`;
     traduire(vue);
     remplirPrixYachts(vue); brancherYachts(vue);
+    if (ILES_IMMERSIVES.includes(t.id)) brancherHeroImmersif(vue, t, BESOINS);
     // Mode Voyage (19/12/2026) : Cleaners Pro de passage sur l'île dans les 60 prochains jours (prénom et initiale seulement).
     import("./cartes.js").then(async ({ coordonnees }) => {
       const pos = await coordonnees("", t.cp.length === 5 ? t.cp : `${t.cp}00`, tr(t.nom)).catch(() => null); if (!pos) return;
