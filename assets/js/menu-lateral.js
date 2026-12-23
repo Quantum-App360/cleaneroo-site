@@ -45,25 +45,25 @@ export function entreesMenu(type, societe = aUneSociete()) {
 
 /** Menu secondaire (sous les onglets sur ordinateur, dans le menu ☰ sur téléphone). */
 export function entreesSecondaires(type) {
-  const fin = [["#/notifications", "Notifications", "cloche"], ["#/aide", "Aide et assistance", "message"], ["#/compte", "Changer d'espace", "repeter"], ["#/", "Accueil Cleaneroo", "logement"]];
+  const fin = [["#/paiements", "Paiements : le pas à pas", "carte-bancaire"], ["#/notifications", "Notifications", "cloche"], ["#/aide", "Aide et assistance", "message"], ["#/compte", "Changer d'espace", "repeter"], ["#/", "Accueil Cleaneroo", "logement"]];
   switch (type) {
     case "particulier": return [["#/reserver", "Réserver un ménage", "ajouter"], ["#/favoris", "Mes Cleaneurs favoris", "coeur"],
       ["#/compte/particulier", "Mes factures", "document", "factures"], ...fin];
     case "entreprise": return [["#/favoris", "Mes Cleaneurs favoris", "coeur"], ["#/mes-biens", "Adresses et sites", "cle"], ["#/mes-demandes", "Réservations", "calendrier"], ...fin];
     case "pro": case "hotellerie": return [["#/mes-demandes", "Toutes les prestations", "calendrier"], MESSAGES, ["#/favoris", "Mes Cleaneurs favoris", "coeur"], ...fin];
-    case "salarie": return [MESSAGES, ["#/emploi-cesu/profil", "Mon profil d'emploi", "cleaneurs"], ...fin];
+    case "salarie": return [MESSAGES, ["#/emploi-cesu/profil", "Mon profil d'emploi", "cleaneurs"], ...fin.filter(x => x[0] !== "#/paiements")];   // salaire par l'Urssaf : pas de Stripe
     case "cleaneur": return [...(sansSiret() ? [["#/creer-micro-entreprise", "Créer ma micro-entreprise", "document"]] : []), ["#/comment-ca-marche", "Comment ça marche", "formation"], ...fin];
     default: return [];
   }
 }
 
 /** Pages où la navigation de l'espace s'affiche : celles de l'espace, pas les pages de présentation du site. */
-const PAGES_ESPACE = ["tableau", "reserver", "mes-demandes", "mes-biens", "messages", "notifications", "favoris", "compte", "demande", "aide", "importer-biens", "formation"];
+const PAGES_ESPACE = ["paiements", "tableau", "reserver", "mes-demandes", "mes-biens", "messages", "notifications", "favoris", "compte", "demande", "aide", "importer-biens", "formation"];
 export function pageAvecMenu(hash, type) {
   const [route, param] = hash.replace(/^#\/?/, "").split("/");
   if (!entreesMenu(type, false).length) return false;
   if (type === "salarie") return (route === "emploi-cesu" && !["employeur", "preinscription"].includes(param)) || ["messages", "notifications", "aide"].includes(route);
-  if (type === "cleaneur") return ["compte", "messages", "notifications", "demande", "aide", "formation", "comment-ca-marche", "creer-micro-entreprise"].includes(route) && (route !== "compte" || !param || param === "cleaneur");
+  if (type === "cleaneur") return ["paiements", "compte", "messages", "notifications", "demande", "aide", "formation", "comment-ca-marche", "creer-micro-entreprise"].includes(route) && (route !== "compte" || !param || param === "cleaneur");
   if (route === "compte") return !param || param === type || param === "particulier";
   return PAGES_ESPACE.includes(route);
 }

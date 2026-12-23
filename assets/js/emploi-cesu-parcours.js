@@ -277,7 +277,7 @@ function blocContratEmployeur(c) {
       ${c.date_fin ? ` · ${tr("fin le")} ${dateJour(c.date_fin)}` : ""}${c.telephone && c.statut === "EN_COURS" ? ` · ${esc(c.telephone)}` : ""}</p>
     ${c.fin_essai && c.statut === "EN_COURS" ? `<p class="petit">${tr("Fin de la période d'essai :")} ${dateJour(c.fin_essai)}</p>` : ""}
     <details><summary>${tr("Lire le contrat")}</summary><pre class="cesu-texte-contrat">${esc(c.texte_fige || "")}</pre></details>
-    ${c.statut === "A_PAYER" ? `<p class="petit">${tr("Le contrat part au salarié dès le paiement des frais de mise en relation, par carte sur la page sécurisée Stripe. Votre carte est gardée par Stripe pour les frais de service mensuels.")}</p>
+    ${c.statut === "A_PAYER" ? `<p class="petit">${tr("Le contrat part au salarié dès le paiement des frais de mise en relation, par carte sur la page sécurisée Stripe. Votre carte est gardée par Stripe pour les frais de service mensuels.")} <a href="#/paiements/employeur">${tr("Paiements : le pas à pas")} ›</a></p>
       <button class="bouton plein" data-payer-frais="${c.id}">${tr("Payer les frais et envoyer le contrat")} (${estTese(c) ? fraisMerTexte(c.code_postal) : euros(R.CESU_FRAIS_MER_C)})</button>` : ""}
     ${c.statut === "EN_COURS" && estTese(c) && c.signe_salarie_le && new Date(c.date_debut) > new Date() ? `<p class="petit">${tr("Avant le premier jour : faites la déclaration préalable à l'embauche dans votre espace TESE (letese.urssaf.fr).")}</p>` : ""}
     ${c.statut === "EN_COURS" ? `<div class="cesu-boutons"><button class="lien-bouton" data-recommander="${c.id}">${tr("Écrire une recommandation")}</button>

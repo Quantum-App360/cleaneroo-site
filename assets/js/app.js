@@ -877,6 +877,7 @@ async function afficherPage() {
   if (route === "metropole") { location.replace("#/outre-mer/metropole"); return; }   // espace Métropole (23/12/2026)
   if (route === "outre-mer") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageOutreMer } = await import("./outre-mer.js"); await pageOutreMer(vue, param || ""); return; }
   if (route === "sans-siret") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageSansSiret } = await import("./sans-siret.js"); await pageSansSiret(vue); return; }
+  if (route === "paiements") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageGuideStripe } = await import("./guide-stripe.js"); pageGuideStripe(vue, param || ""); return; }   // 23/12/2026
   if (route === "emploi-tese") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageEmploiTese } = await import("./emploi-tese.js"); await pageEmploiTese(vue); return; }
   if (route === "emploi-cesu") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageEmploiCesu } = await import("./emploi-cesu.js"); await pageEmploiCesu(vue, param || ""); return; }
   if (route === "creer-micro-entreprise") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageMicro } = await import("./micro-entreprise.js"); await pageMicro(vue); return; }

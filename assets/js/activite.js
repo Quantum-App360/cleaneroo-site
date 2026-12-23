@@ -217,7 +217,8 @@ async function blocVersements(el) {
     : ["Renseignez votre identité et votre IBAN sur la page sécurisée de Stripe pour recevoir vos paiements : Cleaneroo ne conserve pas votre IBAN.", "Activer mes versements"];
   el.innerHTML = `<b>${icone("carte-bancaire")} ${tr("Mes versements")}</b><p class="petit" style="margin:4px 0 10px">${tr(texte)}</p>
     <p class="petit" style="margin:0 0 10px">${tr("Moins-values (pénalité, remboursement après un litige) : retenues sur vos versements suivants, jamais plus de la moitié d'un versement.")}</p>
-    <button type="button" class="bouton ${e.actif ? "secondaire" : "plein"}" data-versements>${tr(bouton)}</button><p class="erreur" data-erreur-versements style="margin:8px 0 0"></p>`;
+    <button type="button" class="bouton ${e.actif ? "secondaire" : "plein"}" data-versements>${tr(bouton)}</button><p class="erreur" data-erreur-versements style="margin:8px 0 0"></p>
+    <p class="petit" style="margin:8px 0 0"><a href="#/paiements/cleaner">${icone("carte-bancaire")} ${tr("Paiements : le pas à pas")} ›</a></p>`;
   traduire(el);
   el.querySelector("[data-versements]").onclick = async ev => {
     ev.target.disabled = true;
