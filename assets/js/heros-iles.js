@@ -313,6 +313,8 @@ export function brancherHeroImmersif(vue, t, BESOINS = {}) {
   stylesHi();
   const sec = vue.querySelector("[data-hi]"); if (!sec) return;
   const I = ILES[t.id], cv = sec.querySelector(".hi-scene");
+  // pleine largeur sans barre de défilement horizontale : 100vw compte la barre verticale du navigateur
+  const sb = () => sec.style.setProperty("--hi-sb", `${Math.max(0, innerWidth - document.documentElement.clientWidth)}px`); sb(); addEventListener("resize", sb);
   let m = [0.5, 0.5], mc = [0.5, 0.5];
   const sur = e => { const r = sec.getBoundingClientRect(); mc = [(e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height]; };
   sec.addEventListener("pointermove", sur);
@@ -372,7 +374,7 @@ function stylesHi() {
   if (document.getElementById("styles-heros-iles")) return;
   const s = document.createElement("style"); s.id = "styles-heros-iles";
   s.textContent = `
-  .hi{position:relative;min-height:min(100svh,920px);margin:0 calc(50% - 50vw);display:flex;align-items:center;overflow:hidden;isolation:isolate;background:#04161c}
+  .hi{position:relative;min-height:min(100svh,920px);margin:0 calc(50% - 50vw + var(--hi-sb,0px) / 2);display:flex;align-items:center;overflow:hidden;isolation:isolate;background:#04161c}
   .hi-scene{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.2s ease;transform-origin:50% 40%;will-change:transform}
   .hi-scene.pret{opacity:1}
   .hi-scene.hi-sans{opacity:1;background:radial-gradient(120% 90% at 70% 20%,var(--c1),transparent 60%),linear-gradient(160deg,#06323a,#020d12)}
@@ -442,7 +444,7 @@ function stylesHi() {
   .hi-photo{aspect-ratio:4/3;overflow:hidden}.hi-photo img{width:100%;height:100%;object-fit:cover;transition:transform 1.2s cubic-bezier(.2,.8,.2,1)}
   .hi-carte:hover .hi-photo img{transform:scale(1.06)}
   .hi-txt{padding:16px 18px 20px}.hi-txt h3{margin:0 0 6px;color:#fff;font-size:18px}.hi-txt p{margin:0;color:#CFE3E0;line-height:1.55}
-  @media (max-width:1100px) and (min-width:761px){.hi-contenu{padding-right:calc(30px + 36vw)}.hi-illu{width:34vw}.hi-recherche{grid-template-columns:1fr 1fr}.hi-go{grid-column:1/-1;min-height:50px}.hi-nom{font-size:clamp(40px,6vw,72px)}}
+  @media (max-width:1100px) and (min-width:761px){.hi-contenu{padding-right:calc(30px + 36vw)}.hi-illu{width:34vw}.hi-f2{right:10px;top:-14px}.hi-f1{left:-30px}.hi-recherche{grid-template-columns:1fr 1fr}.hi-go{grid-column:1/-1;min-height:50px}.hi-nom{font-size:clamp(40px,6vw,72px)}}
   @media (max-width:760px){
     .hi{min-height:auto}
     .hi-contenu{padding:96px 18px 40px}
