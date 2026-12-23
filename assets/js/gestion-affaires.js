@@ -62,9 +62,9 @@ export async function ecranAffaires(vue, titre, rebrancher = () => {}) {
     lire(supabase.from("affaires_hypotheses").select("valeurs").eq("id", 1).maybeSingle()),
     lire(supabase.from("demandes").select("reference, creneau, cree_le, statut, paiement_statut, paiement_c, versement_c, paiement_test").not("paiement_c", "is", null).limit(5000)),
     lire(supabase.from("inscriptions").select("id", { count: "exact", head: true })),
-    lire(supabase.from("profils").select("id", { count: "exact", head: true }).eq("role", "cleaneur"))]);
+    lire(supabase.from("profils").select("dossier").eq("role", "cleaneur").limit(10000))]);
   const enBase = h.data?.valeurs && Object.keys(h.data.valeurs).length ? h.data.valeurs : null;
-  Object.assign(etat, { installe: !m.error, mvts: m.data || [], hEnBase: enBase, h: { ...hypothesesParDefaut(), ...(enBase || {}) }, inscrits: i.count || 0, cleaners: c.count || 0,
+  Object.assign(etat, { installe: !m.error, mvts: m.data || [], hEnBase: enBase, h: { ...hypothesesParDefaut(), ...(enBase || {}) }, inscrits: i.count || 0, cleaners: (c.data || []).length, cleanersValides: (c.data || []).filter(x => x.dossier === "VALIDE").length,
     missions: (d.data || []).filter(x => !x.paiement_test && x.statut !== "ANNULEE" && PAYE.includes(x.paiement_statut)).map(x => {
       const prix = x.paiement_c || 0, f = (REGLES.FRAIS_SERVICE_PARTICULIER_PCT ?? 5) / 100, com = (REGLES.COMMISSION_GRATUIT_PB || 2000) / 10000;
       const revenu = x.versement_c != null ? prix - x.versement_c : Math.round(prix / (1 + f) * (f + com));
@@ -103,6 +103,7 @@ function dessiner() {
         ${kpi("Trésorerie", r.tresorerie, "apports + entrées − sorties")}${kpi("Entrées du mois", mois.entrees, nomMois(ce))}
         ${kpi("Sorties du mois", -mois.sorties, nomMois(ce))}${kpi(`Résultat ${an}`, annee, "entrées − sorties depuis janvier")}
       </div>
+      ${pilote(r, scen)}
       <section class="af-bloc af-bp">
         <div class="af-bp-entete"><h2>Business plan en temps réel</h2>
           ${h.exemple && !etat.hEnBase ? `<span class="af-exemple">Exemple : volumes inventés, à ajuster avec vos propres hypothèses</span>` : `<span class="af-exemple af-vos">Vos hypothèses</span>`}</div>
@@ -122,7 +123,7 @@ function dessiner() {
       </section>
       ${prevuReel(scen.central, r)}
       <section class="af-bloc"><div class="af-bp-entete"><h2>Mouvements</h2>
-        <span><button class="af-puce" id="af-export">Exporter pour l'expert-comptable</button></span></div>
+        <span><button class="af-puce" id="af-export">Exporter pour l'expert-comptable</button> <button class="af-puce af-plein" id="af-dossier">Dossier investisseur (PDF)</button></span></div>
         ${etat.installe ? formulaire() : ""}
         ${tableMouvements()}</section>
     </div>`;
@@ -132,6 +133,35 @@ function dessiner() {
   tic(); etat.minuterie = setInterval(tic, 1000);
   etat.rebrancher();
 }
+/* ------------------------------------------------------------------ pilote d'alertes : il prévient avant que ça coince */
+export function alertes(r, scen, mvts, h, aujourdhui = new Date()) {
+  const l = [], ce = cleMois(aujourdhui), prec = [1, 2, 3].map(n => ajouterMois(ce, -n));
+  const charges = mvts.filter(x => x.sens === "sortie" && x.mensuel).reduce((s, x) => s + x.montant_c, 0);
+  if (r.tresorerie < 0) l.push([3, "Trésorerie négative", `Il manque ${eur(-r.tresorerie)} : un apport ou une dépense à décaler s'impose.`]);
+  else if (charges > 0 && r.tresorerie < charges * 3) l.push([2, "Moins de 3 mois de charges en caisse", `La trésorerie (${eur(r.tresorerie)}) couvre ${(r.tresorerie / charges).toFixed(1).replace(".", ",")} mois de charges fixes (${eur(charges)}/mois).`]);
+  const sortiesMois = r.parMois[ce]?.sorties || 0, moy = prec.reduce((s, k) => s + (r.parMois[k]?.sorties || 0), 0) / 3;
+  if (moy > 0 && sortiesMois > moy * 1.5) l.push([2, "Dépenses du mois en forte hausse", `${eur(sortiesMois)} ce mois-ci contre ${eur(moy)} en moyenne sur les 3 mois précédents.`]);
+  const passe = ajouterMois(ce, -1), prevu = scen.central.find(x => x.k === passe), fait = r.parMois[passe]?.revenuMissions || 0;
+  if (prevu && prevu.revenu > 0) {
+    const taux = fait / prevu.revenu;
+    if (taux < 0.7) l.push([2, `Revenu de ${nomMois(passe)} sous le prévu`, `${eur(fait)} réalisés pour ${eur(prevu.revenu)} prévus (${Math.round(taux * 100)} %). Revoir les hypothèses ou l'effort commercial.`]);
+    else if (taux > 1.3) l.push([0, `Revenu de ${nomMois(passe)} au-dessus du prévu`, `${eur(fait)} réalisés pour ${eur(prevu.revenu)} prévus : les hypothèses sont peut-être trop prudentes.`]);
+  }
+  const p = synthese(scen.prudent), c = synthese(scen.central);
+  if (p.creux < 0) { const mo = scen.prudent.find(x => x.tresorerie < 0); l.push([2, "Besoin de trésorerie dans le scénario prudent", `Jusqu'à ${eur(-p.creux)} à trouver, à partir de ${nomMois(mo.k)}, si les volumes ne sont qu'à 60 % du prévu.`]); }
+  if (!c.pointMort) l.push([3, "Pas de point mort en 12 mois", "Même dans le scénario central, les recettes ne couvrent pas les charges : revoir prix, volumes ou charges."]);
+  if (!mvts.length) l.push([1, "Aucune dépense saisie", "Saisissez les vraies dépenses (nom de domaine, assurance…) : sans elles, trésorerie et charges du business plan sont fausses."]);
+  if (h.exemple) l.push([1, "Business plan en mode exemple", "Les volumes sont inventés : réglez vos propres hypothèses puis enregistrez-les."]);
+  return l.sort((a, b) => b[0] - a[0]);
+}
+function pilote(r, scen) {
+  const l = alertes(r, scen, etat.mvts, { ...etat.h, exemple: etat.h.exemple && !etat.hEnBase });
+  const niv = ["af-n0", "af-n1", "af-n2", "af-n3"], lib = ["Bonne nouvelle", "À faire", "Attention", "Urgent"];
+  return `<section class="af-bloc af-pilote"><h2>Pilote d'alertes</h2>
+    ${l.length ? `<ul>${l.map(([n, t, d]) => `<li class="${niv[n]}"><span class="af-niv">${lib[n]}</span><div><b>${esc(t)}</b><br><span class="petit">${esc(d)}</span></div></li>`).join("")}</ul>`
+      : `<p class="af-vert">Aucune alerte : trésorerie, dépenses et prévisions sont dans les clous.</p>`}</section>`;
+}
+
 const kpi = (t, c, s) => `<div class="af-kpi"><span>${esc(t)}</span><b class="${c < 0 ? "af-rouge" : c > 0 ? "af-vert" : ""}">${eur(c)}</b><small>${esc(s)}</small></div>`;
 
 const CURSEURS = [["missions", "Missions le 1er mois", 0, 300, 1, ""], ["croissance", "Croissance par mois", 0, 80, 1, " %"], ["panier", "Panier moyen d'un ménage", 20, 250, 1, " €"],
@@ -247,6 +277,7 @@ function brancher() {
   v.querySelectorAll("[data-suppr]").forEach(b => b.onclick = async () => {
     b.disabled = true; await supabase.from("affaires_mouvements").delete().eq("id", b.dataset.suppr); ecranAffaires(etat.vue, etat.titre, etat.rebrancher); });
   v.querySelector("#af-export").onclick = exporter;
+  v.querySelector("#af-dossier").onclick = async e => { e.target.disabled = true; try { await dossierInvestisseur(); } finally { e.target.disabled = false; } };
 }
 function majProjection() {
   const h = etat.h, scen = { prudent: projeter(h, 0.6), central: projeter(h, 1), ambitieux: projeter(h, 1.5) };
@@ -263,6 +294,68 @@ function exporter() {
   const csv = "\ufeff" + lignes.map(l => l.map(c => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\r\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
   a.download = `cleaneroo-mouvements-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+/* ------------------------------------------------------------------ dossier investisseur (PDF, rien n'est envoyé) */
+// Uniquement des faits tirés du site et de la base, et les hypothèses du business plan présentées comme telles.
+const PDFLIB = new URL("../vendor/pdf-lib-1.17.1.js", import.meta.url).href;
+const propre = t => String(t ?? "").replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[\u2010\u2011\u2212]/g, "-")
+  .replace(/[^\x20-\x7E\u00A0-\u00FF\u0152\u0153\u2013\u2014\u2018\u2019\u201C\u201D\u2026\u20AC\u2022\n]/g, "");
+async function dossierInvestisseur() {
+  const { PDFDocument, StandardFonts, rgb, degrees } = await import(PDFLIB);
+  const pdf = await PDFDocument.create(), f = await pdf.embedFont(StandardFonts.Helvetica), fb = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const L = 595, H = 842, M = 54, larg = L - 2 * M, TURQ = rgb(0.06, 0.64, 0.59), NOIR = rgb(0.08, 0.1, 0.12), GRIS = rgb(0.4, 0.45, 0.47);
+  let page, y;
+  const nouvelle = () => { page = pdf.addPage([L, H]); y = H - M; };
+  const place = h => { if (y - h < M + 24) nouvelle(); };
+  const texte = (t, police = f, taille = 10.5, coul = NOIR, avant = 0) => {
+    y -= avant;
+    for (const para of propre(t).split("\n")) { let l = "";
+      for (const mot of para.split(" ")) { const e = l ? `${l} ${mot}` : mot;
+        if (police.widthOfTextAtSize(e, taille) > larg && l) { place(taille * 1.5); page.drawText(l, { x: M, y: y - taille, size: taille, font: police, color: coul }); y -= taille * 1.5; l = mot; } else l = e; }
+      place(taille * 1.5); page.drawText(l, { x: M, y: y - taille, size: taille, font: police, color: coul }); y -= taille * 1.5; }
+  };
+  const titre = t => { place(40); y -= 14; page.drawRectangle({ x: M, y: y - 20, width: 4, height: 18, color: TURQ }); page.drawText(propre(t), { x: M + 12, y: y - 16, size: 15, font: fb, color: NOIR }); y -= 30; };
+  const tableau = (entetes, lignes, cols) => {
+    const ligne = (cells, police, fond) => { place(18); if (fond) page.drawRectangle({ x: M, y: y - 15, width: larg, height: 17, color: fond });
+      let x = M + 4; cells.forEach((c, i) => { page.drawText(propre(c), { x, y: y - 11, size: 9, font: police, color: NOIR }); x += cols[i]; }); y -= 17; };
+    ligne(entetes, fb, rgb(0.9, 0.96, 0.95)); lignes.forEach((l, i) => ligne(l, f, i % 2 ? rgb(0.97, 0.98, 0.98) : null));
+  };
+  const h = etat.h, scen = { prudent: projeter(h, 0.6), central: projeter(h, 1), ambitieux: projeter(h, 1.5) }, r = reel();
+  const exemple = h.exemple && !etat.hEnBase, date = new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+
+  nouvelle();
+  page.drawRectangle({ x: 0, y: H - 300, width: L, height: 300, color: rgb(0.02, 0.09, 0.1) });
+  page.drawText("Cleaneroo", { x: M, y: H - 140, size: 40, font: fb, color: rgb(1, 1, 1) });
+  page.drawText(propre("Les interventions de ménage digitalisées"), { x: M, y: H - 175, size: 15, font: f, color: rgb(0.49, 0.89, 0.76) });
+  page.drawText(propre(`Dossier investisseur · ${date}`), { x: M, y: H - 250, size: 11, font: f, color: rgb(0.8, 0.86, 0.86) });
+  y = H - 340;
+  texte("Document confidentiel, préparé à partir des données de la plateforme au jour indiqué. Les projections sont des hypothèses, pas des engagements.", f, 10, GRIS);
+  titre("Le projet");
+  texte("Cleaneroo est une plateforme de mise en relation entre clients (particuliers, professionnels, conciergeries, hôtels et campings) et Cleaners indépendants vérifiés, pour des interventions de ménage réservées, suivies et payées en ligne : prix affiché à l'avance, preuves photo avant et après, paiement sécurisé, compte rendu.");
+  texte("Cleaneroo n'est pas l'employeur des Cleaners : chaque Cleaner est un professionnel immatriculé, vérifié avant activation (identité, SIRET, URSSAF, assurance, contrat).", f, 10.5, NOIR, 4);
+  titre("Modèle économique");
+  texte(`Sur chaque mission : commission prélevée sur la part du Cleaner (${(REGLES.COMMISSION_GRATUIT_PB || 0) / 100} % en formule Gratuite, ${(REGLES.COMMISSION_PRO_PB || 0) / 100} % en formule Pro) et frais de service payés par le client (${REGLES.FRAIS_SERVICE_PARTICULIER_PCT ?? "?"} % pour un particulier, ${REGLES.FRAIS_SERVICE_PRO_PCT ?? "?"} % pour un professionnel). Abonnement Pro des Cleaners : ${(REGLES.ABONNEMENT_CLEANEUR_C || 0) / 100} € par mois.`);
+  texte("Paiements encaissés par Stripe, prestataire de paiement agréé ; le Cleaner est payé après validation de la mission.", f, 10.5, NOIR, 4);
+  titre("Où en est Cleaneroo");
+  texte(`Comptes Cleaner créés : ${etat.cleaners} (dont ${etat.cleanersValides} dossiers validés ; chiffres bruts, y compris les comptes d'essai de l'équipe).`);
+  texte(`Pré-inscriptions : ${etat.inscrits}. Missions payées à ce jour : ${etat.missions.length}. Les réservations ouvrent très bientôt.`, f, 10.5, NOIR, 4);
+  texte(`Trésorerie suivie dans le centre des affaires : ${eur(r.tresorerie)}.`, f, 10.5, NOIR, 4);
+  titre("Business plan sur 12 mois");
+  texte(exemple ? "Attention : hypothèses d'exemple, volumes non encore fixés par les fondateurs." : "Hypothèses retenues par les fondateurs :", fb, 10, exemple ? rgb(0.75, 0.35, 0.1) : NOIR);
+  texte(`Lancement ${nomMois(h.depart)} · ${h.missions} missions le premier mois · croissance ${h.croissance} % par mois · panier moyen ${h.panier} € · commission ${h.commission} % · frais de service ${h.frais} % · ${h.pros} Cleaners Pro · charges fixes ${h.charges} € par mois · apport ${h.apport} €.`, f, 10, NOIR, 2);
+  y -= 6;
+  tableau(["Scénario", "Valeur des ménages", "Revenu Cleaneroo", "Résultat", "Point mort", "Creux de trésorerie"],
+    [["Prudent (60 %)", synthese(scen.prudent)], ["Central", synthese(scen.central)], ["Ambitieux (150 %)", synthese(scen.ambitieux)]].map(([n, x]) =>
+      [n, eur(x.ca), eur(x.revenu), eurS(x.resultat), x.pointMort ? nomMois(x.pointMort) : "non atteint", x.creux < 0 ? eur(x.creux) : "aucun"]), [88, 100, 88, 64, 62, 84]);
+  y -= 8;
+  tableau(["Mois", "Missions", "Valeur", "Revenu", "Charges", "Trésorerie"], scen.central.map(x => [nomMois(x.k), String(x.missions), eur(x.ca), eur(x.revenu), eur(x.charges), eur(x.tresorerie)]), [80, 70, 90, 90, 80, 90]);
+  titre("Pourquoi peu de risque");
+  texte("Aucune avance de trésorerie sur les missions : le client paie à la réservation, le Cleaner est payé après validation. Pas de salariés de ménage à porter : des professionnels indépendants. Charges fixes très faibles (hébergement et outils en grande partie gratuits).");
+  pdf.getPages().forEach((p, i) => { p.drawText(propre(`Cleaneroo · confidentiel · page ${i + 1} sur ${pdf.getPageCount()}`), { x: M, y: 24, size: 8, font: f, color: GRIS });
+    if (i) p.drawText("CONFIDENTIEL", { x: 150, y: 380, size: 60, font: fb, color: rgb(0.06, 0.64, 0.59), opacity: 0.05, rotate: degrees(35) }); });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([await pdf.save()], { type: "application/pdf" }));
+  a.download = `cleaneroo-dossier-investisseur-${new Date().toISOString().slice(0, 10)}.pdf`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
 }
 
 function styles() {
@@ -294,6 +387,10 @@ function styles() {
   .af-puce{border:1px solid rgba(255,255,255,.18);background:#020B0D;color:#E3F1F0;font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;cursor:pointer}
   .af-puce:hover{border-color:#2EC4B6}.af-puce:focus-visible{outline:2px solid #2EC4B6;outline-offset:2px}.af-puce:disabled{opacity:.5;cursor:default}
   .af-puce.af-plein{background:#2EC4B6;border-color:#2EC4B6;color:#021014}
+  .af-pilote ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.af-pilote li{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#020B0D;border:1px solid rgba(255,255,255,.07)}
+  .af-niv{flex:none;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;min-width:92px;text-align:center}
+  .af-n3 .af-niv{background:rgba(255,107,90,.2);color:#FF9A8C}.af-n3{border-color:rgba(255,107,90,.4)!important}.af-n2 .af-niv{background:rgba(242,194,123,.18);color:#F2C27B}
+  .af-n1 .af-niv{background:rgba(255,255,255,.08);color:#C9DDDC}.af-n0 .af-niv{background:rgba(61,220,151,.16);color:#3DDC97}
   .af-etsi{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
   .af-graphe{width:100%;height:auto;display:block}.af-graphe text{font-size:10px;fill:#7E9A9B}.af-grille{stroke:rgba(255,255,255,.06)}.af-zero{stroke:rgba(255,255,255,.3);stroke-dasharray:3 4}
   .af-zone{fill:rgba(46,196,182,.08)}.af-l{fill:none;stroke-width:2}.af-lc{stroke:var(--af-vert);stroke-width:2.6}.af-lp{stroke:var(--af-rouge);stroke-dasharray:5 4}.af-la{stroke:var(--af-ambre);stroke-dasharray:5 4}
