@@ -324,7 +324,7 @@ async function envoyerSupport(e) {
     conversation: etat.conversation.slice(-30) };
   if (s) ligne.auteur = s.user.id;
   const { error } = await supabase.from("demandes_support").insert(ligne);
-  if (error) { f.querySelector("button").textContent = tr("Réessayer"); return; }
+  if (error) { f.querySelector("button").textContent = /support_limite/.test(error.message || "") ? tr("Vous avez déjà envoyé plusieurs demandes aujourd'hui : l'équipe vous répond sous 48 h.") : tr("Réessayer"); return; }
   supabase.functions.invoke("support", { body: { numero } }).catch(() => null);
   etat.supportEnvoye = numero; sauver(); rendre();
 }

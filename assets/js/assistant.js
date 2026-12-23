@@ -151,7 +151,7 @@ export async function pageAssistant(vue, sujetDepart) {
         categorie: SUJETS[dernier]?.titre?.slice(0, 60) || "Autre", reference: f.reference?.value || null, resume, conversation: historique.slice(-30) };
       if (profil) ligne.auteur = s.user.id;
       const { error } = await supabase.from("demandes_support").insert(ligne);
-      if (error) { btn.disabled = false; err.textContent = tr("Le service est momentanément indisponible. Réessayez dans quelques minutes."); return; }
+      if (error) { btn.disabled = false; err.textContent = /support_limite/.test(error.message || "") ? tr("Vous avez déjà envoyé plusieurs demandes aujourd'hui : l'équipe vous répond sous 48 h.") : tr("Le service est momentanément indisponible. Réessayez dans quelques minutes."); return; }
       supabase.functions.invoke("support", { body: { numero: n } }).catch(() => null);   // e-mail au support et accusé de réception
       d.innerHTML = `<p>${icone("valide")} ${tr("Demande envoyée")} · <b>${n}</b></p><p class="petit">${tr("L'équipe vous répond sous 48 h, par e-mail et dans vos notifications. Gardez ce numéro si vous nous recontactez.")}</p>`;
     };
