@@ -44,15 +44,17 @@ export async function ecranConcurrents(vue, titre, rebrancher = () => {}) {
   Object.assign(etat, { vue, titre, rebrancher });
   styles();
   vue.innerHTML = `${titre}<p class="bo-pied">Chargement du centre de veille…</p>`;
-  const [c, f, e] = await Promise.all([
+  const [c, f, e, a, p] = await Promise.all([
     supabase.from("concurrents").select("*").order("nom"),
     supabase.from("concurrent_faits").select("*").order("constate_le", { ascending: false }),
-    supabase.from("concurrent_ecarts").select("*")]);
+    supabase.from("concurrent_ecarts").select("*"),
+    supabase.from("concurrent_alertes").select("*").order("gravite", { ascending: false }).order("cree_le", { ascending: false }).limit(400).then(r => r, () => ({ error: {} })),
+    supabase.from("veille_passages").select("le").order("le", { ascending: false }).limit(1).then(r => r, () => ({ error: {} }))]);
   if (c.error) {
     vue.innerHTML = `${titre}<p class="erreur">${esc(/concurrents/.test(c.error.message) ? "La base du centre concurrents n'est pas encore installée (outils/base-concurrents.sql)." : "Le centre n'a pas pu être chargé. Réessayez dans un instant.")}</p>`;
     return rebrancher();
   }
-  Object.assign(etat, { concurrents: c.data || [], faits: f.data || [], ecarts: e.data || [] });
+  Object.assign(etat, { concurrents: c.data || [], faits: f.data || [], ecarts: e.data || [], alertes: a.data || [], veilleOk: !a.error, dernierPassage: p.data?.[0]?.le || null });
   etat.ouvert ? fiche(etat.ouvert) : accueil();
 }
 
@@ -88,13 +90,91 @@ function accueil() {
         <td>${s ? `<span class="${s.prudent < 0 ? "cc-neg" : "cc-pos"}">${eur(s.prudent)}</span> · <b class="${s.moyen < 0 ? "cc-neg" : "cc-pos"}">${eur(s.moyen)}</b> · <span class="${s.favorable < 0 ? "cc-neg" : "cc-pos"}">${eur(s.favorable)}</span>` : "à estimer"}</td>
         <td>${esc(DECISIONS[e.decision])}</td></tr>`; }).join("")}</tbody></table></div>`
       : `<p class="muet">Aucun écart enregistré pour l'instant. Ouvrez la fiche d'un concurrent pour noter un fait ou un écart constaté.</p>`}
+    ${veille()}
     <h2 class="cc-h2">Fiches</h2>
     <div class="cc-fiches">${concurrents.map(c => `<button class="cc-carte" data-c="${c.id}">
       <b>${esc(c.nom)}</b><span class="petit muet">${esc(c.categorie || "")}</span>
       <span class="petit">${pl(etat.faits.filter(f => f.concurrent_id === c.id).length, "fait")} · ${pl(etat.ecarts.filter(e => e.concurrent_id === c.id && e.decision !== "classe").length, "écart")}</span></button>`).join("")}</div>`;
   vue.querySelectorAll("[data-c]").forEach(el => { el.onclick = () => fiche(el.dataset.c); el.onkeydown = ev => { if (ev.key === "Enter") fiche(el.dataset.c); }; });
   vue.querySelector("#cc-nouveau").onclick = nouveauConcurrent;
+  brancherVeille();
   etat.rebrancher();
+}
+
+/* ------------------------------------------------------------------ veille automatique (étape 2, 23/12/2026) */
+// Indices trouvés chaque lundi (et à la demande) par la fonction serveur « veille-concurrents » : manques à la loi sur les sites publics,
+// registre, BODACC, nouveaux entrants, domaines proches. Ce sont des INDICES : on vérifie à la main, puis on en fait un écart.
+const OUVERTS = ["nouvelle", "vue"];
+function veille() {
+  if (!etat.veilleOk) return `<h2 class="cc-h2">Veille automatique</h2><p class="muet">La veille automatique n'est pas encore installée dans la base (outils/base-veille-concurrents.sql).</p>`;
+  const tout = etat.alertes || [], voir = etat.voirTout ? tout : tout.filter(x => OUVERTS.includes(x.statut));
+  const filtre = etat.filtreVeille || "";
+  const liste = voir.filter(x => !filtre || (filtre === "_marche" ? !x.concurrent_id : x.concurrent_id === filtre));
+  const nouveaux = tout.filter(x => x.statut === "nouvelle").length, corriges = tout.filter(x => x.statut === "corrigee").length;
+  const noms = [...new Set(tout.filter(x => OUVERTS.includes(x.statut)).map(x => x.concurrent_id || "_marche"))];
+  return `<h2 class="cc-h2">Veille automatique</h2>
+    <div class="cc-veille-haut">
+      <p class="petit">Chaque lundi matin, le site, les conditions, les mentions légales, le registre et le BODACC de chaque concurrent suivi sont passés au crible.
+        ${etat.dernierPassage ? `Dernier passage : ${new Date(etat.dernierPassage).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}.` : "Aucun passage pour l'instant."}
+        ${nouveaux ? `<b class="cc-pos">${nouveaux} nouvel${nouveaux > 1 ? "s" : ""} indice${nouveaux > 1 ? "s" : ""}.</b>` : ""} ${corriges ? `${corriges} corrigé${corriges > 1 ? "s" : ""} par les concurrents depuis.` : ""}</p>
+      <p class="cc-veille-actions"><button class="bouton petit-bouton" id="cc-veille-lancer">Lancer la veille maintenant</button> <button class="bouton petit-bouton secondaire" id="cc-veille-maj">Actualiser</button>
+        <span class="petit" id="cc-veille-etat" role="status"></span></p>
+    </div>
+    <p class="cc-regle petit">Ce sont des <b>indices</b> lus automatiquement sur des pages publiques : chacun se vérifie à la main avant d'en faire un écart, et rien ne part sans l'accord de l'avocate.</p>
+    <div class="cc-veille-filtres">
+      <select id="cc-veille-filtre" aria-label="Filtrer par concurrent"><option value="">Tous (${tout.filter(x => OUVERTS.includes(x.statut)).length})</option>
+        ${noms.map(n => `<option value="${n}"${n === filtre ? " selected" : ""}>${esc(n === "_marche" ? "Marché (nouveaux entrants, domaines)" : nomDe(n))}</option>`).join("")}</select>
+      <label class="petit"><input type="checkbox" id="cc-veille-tout"${etat.voirTout ? " checked" : ""}> Voir aussi les indices traités et corrigés</label>
+    </div>
+    ${liste.length ? `<div class="cc-indices">${liste.map(x => `<article class="cc-indice${x.statut === "nouvelle" ? " cc-neuf" : ""}">
+      <div class="cc-indice-haut"><span class="cc-degre d${x.gravite}" title="Gravité ${x.gravite} sur 5">${x.gravite}</span>
+        <div><b>${esc(x.titre)}</b><br><span class="petit muet">${esc(x.concurrent_id ? nomDe(x.concurrent_id) : "Marché")} · ${esc(THEMES[x.theme] || "Autre")}
+          ${x.statut === "nouvelle" ? " · <b class=\"cc-pos\">nouveau</b>" : x.statut === "corrigee" ? " · corrigé par le concurrent" : x.statut === "ecart" ? " · devenu un écart" : x.statut === "ecartee" ? " · écarté" : ""}</span></div></div>
+      ${x.detail ? `<p class="petit">${esc(x.detail)}</p>` : ""}
+      ${x.extrait ? `<blockquote class="petit">« ${esc(x.extrait)} »</blockquote>` : ""}
+      ${x.base_legale ? `<p class="petit muet"><b>Texte visé :</b> ${esc(x.base_legale)}</p>` : ""}
+      <p class="cc-indice-actions">${x.source_url ? `<a class="bouton petit-bouton secondaire" href="${esc(x.source_url)}" target="_blank" rel="noopener noreferrer">Voir la source</a>` : ""}
+        ${OUVERTS.includes(x.statut) && x.concurrent_id ? `<button class="bouton petit-bouton" data-indice-ecart="${x.id}">En faire un écart</button>` : ""}
+        ${OUVERTS.includes(x.statut) && x.code === "nouvel_entrant" ? `<button class="bouton petit-bouton" data-indice-suivre="${x.id}">Ajouter aux concurrents</button>` : ""}
+        ${OUVERTS.includes(x.statut) ? `<button class="bouton petit-bouton secondaire" data-indice-ecarter="${x.id}">Écarter</button>` : ""}</p>
+    </article>`).join("")}</div>` : `<p class="muet">${etat.dernierPassage ? "Aucun indice ouvert." : "Lancez la veille pour un premier passage : les résultats arrivent en une à deux minutes."}</p>`}`;
+}
+
+function brancherVeille() {
+  const v = etat.vue, info = v.querySelector("#cc-veille-etat");
+  // Les indices affichés ne sont plus « nouveaux » au prochain passage.
+  const neufs = (etat.alertes || []).filter(x => x.statut === "nouvelle").map(x => x.id);
+  if (neufs.length) supabase.from("concurrent_alertes").update({ statut: "vue" }).in("id", neufs).then(() => null, () => null);
+  v.querySelector("#cc-veille-lancer")?.addEventListener("click", async e => {
+    e.target.disabled = true; info.textContent = "Lancement…";
+    const { data, error } = await supabase.rpc("veille_lancer");
+    info.textContent = error ? "La veille n'a pas pu être lancée. Réessayez dans un instant." : `Veille lancée sur ${pl(data || 0, "concurrent")} et le marché : cliquez sur « Actualiser » dans une à deux minutes.`;
+    e.target.disabled = false;
+  });
+  v.querySelector("#cc-veille-maj")?.addEventListener("click", recharger);
+  v.querySelector("#cc-veille-filtre")?.addEventListener("change", e => { etat.filtreVeille = e.target.value; accueil(); });
+  v.querySelector("#cc-veille-tout")?.addEventListener("change", e => { etat.voirTout = e.target.checked; accueil(); });
+  const indice = id => etat.alertes.find(x => x.id === id);
+  v.querySelectorAll("[data-indice-ecarter]").forEach(b => b.onclick = async () => {
+    b.disabled = true; await supabase.from("concurrent_alertes").update({ statut: "ecartee" }).eq("id", b.dataset.indiceEcarter); recharger(); });
+  v.querySelectorAll("[data-indice-ecart]").forEach(b => b.onclick = async () => {
+    const x = indice(b.dataset.indiceEcart); if (!x) return; b.disabled = true;
+    // Le constat devient un fait daté et sourcé (capture à ajouter dans la fiche), puis un écart « à analyser » qui le cite.
+    const { data: fait } = await supabase.from("concurrent_faits").insert({ concurrent_id: x.concurrent_id, type: "juridique", titre: x.titre.slice(0, 200),
+      detail: [x.detail, x.extrait ? `Extrait : « ${x.extrait} »` : ""].filter(Boolean).join("\n"), source_url: x.source_url, constate_le: new Date().toISOString().slice(0, 10) }).select("id").single();
+    const { error } = await supabase.from("concurrent_ecarts").insert({ concurrent_id: x.concurrent_id, theme: THEMES[x.theme] ? x.theme : "autre",
+      description: `${x.titre}. ${x.detail || ""}`.slice(0, 1500), texte_vise: x.base_legale, gravite: Math.max(1, Math.min(5, x.gravite)), preuve: 2,
+      decision: "a_analyser", faits: fait?.id ? [fait.id] : [] });
+    if (!error) await supabase.from("concurrent_alertes").update({ statut: "ecart" }).eq("id", x.id);
+    recharger();
+  });
+  v.querySelectorAll("[data-indice-suivre]").forEach(b => b.onclick = async () => {
+    const x = indice(b.dataset.indiceSuivre); if (!x) return; b.disabled = true;
+    const siren = (x.cle.match(/\d{9}/) || [])[0] || null;
+    const { error } = await supabase.from("concurrents").insert({ nom: x.titre.replace(/^Nouvel entrant possible : /, "").slice(0, 120), siren, categorie: "Nouvel entrant", suivi: true });
+    if (!error) await supabase.from("concurrent_alertes").update({ statut: "vue", code: "nouvel_entrant_suivi" }).eq("id", x.id);
+    recharger();
+  });
 }
 const pl = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 const chiffre = (n, texte) => `<div class="cc-chiffre"><b>${esc(n)}</b><span>${esc(texte)}</span></div>`;
@@ -272,6 +352,14 @@ function styles() {
   .cc-chiffre b{display:block;font-size:28px;line-height:1.1;color:#7CE3C1;font-variant-numeric:tabular-nums}.cc-chiffre span{font-size:13px;color:#C9DDDC}
   .cc-ajout{grid-column:1/-1}
   .cc-h2{margin:26px 0 10px;font-size:20px}
+  .cc-veille-haut{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center}.cc-veille-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .cc-veille-filtres{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:4px 0 12px}
+  .cc-veille-filtres select{padding:8px 12px;border-radius:10px;background:rgba(2,16,20,.5);color:#E3F1F0;border:1px solid rgba(124,227,193,.3);font:inherit}
+  .cc-indices{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+  .cc-indice{padding:14px;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03)}.cc-indice.cc-neuf{border-color:rgba(124,227,193,.55);box-shadow:0 0 0 3px rgba(124,227,193,.08)}
+  .cc-indice-haut{display:flex;gap:10px;align-items:flex-start}.cc-indice p{margin:8px 0}
+  .cc-indice blockquote{margin:8px 0;padding:8px 10px;border-left:3px solid rgba(242,194,123,.6);background:rgba(242,194,123,.06);border-radius:0 8px 8px 0}
+  .cc-indice-actions{display:flex;flex-wrap:wrap;gap:6px}
   .cc-table{width:100%;border-collapse:collapse;font-size:14px}.cc-table th{text-align:left;font-size:12px;color:#9FB9BA;font-weight:600;padding:8px}
   .cc-table td{padding:10px 8px;border-top:1px solid rgba(255,255,255,.08);vertical-align:top}.cc-table tr[data-ecart]{cursor:pointer}.cc-table tr[data-ecart]:hover{background:rgba(124,227,193,.06)}
   .cc-degre{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;font-weight:800;color:#021014}
