@@ -49,6 +49,7 @@ export function htmlBulles(messages, { nom = "", cle = "" } = {}, maintenant = n
       ${cote(m) === "autre" ? (fin ? avatar(nom, cle, "petit") : `<span class="msgr-avatar-vide"></span>`) : ""}
       <div class="msgr-bloc">${debut && equipe ? `<small class="msgr-auteur">Équipe Cleaneroo</small>` : ""}
         <div class="msgr-bulle">${m.photo ? `<img alt="Photo envoyée" loading="lazy" data-photo-chemin="${esc(m.photo)}">` : ""}${m.texte ? `<p>${esc(m.texte)}</p>` : ""}</div>
+        ${m.de_moi && !m.photo && !etats?.[m.id]?.lu ? `<span class="msgr-actions"><button type="button" data-modifier="${esc(m.id)}">Modifier</button><button type="button" data-supprimer="${esc(m.id)}">Supprimer</button></span>` : ""}
         ${fin ? `<small class="msgr-heure">${new Date(m.cree_le).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}${cote(m) === "moi" ? " " + coches(etats?.[m.id]) : ""}</small>` : ""}</div></div>`;
   });
   // Sous le dernier message de l'équipe, s'il termine la conversation : envoyé, distribué ou lu (21/12/2026)
@@ -112,7 +113,49 @@ export function filConversation(boite, fil, personne, { apresLecture = () => {} 
     return data;
   };
   minuterie = setInterval(() => charger(), 10000);
+  brancherActions(boite, () => charger(true));
   return { charger, arreter: () => clearInterval(minuterie) };
+}
+
+/** Modifier ou supprimer son message tant que la personne ne l'a pas lu (24/12/2026). L'e-mail de notification, parti à
+ *  l'envoi, ne peut pas être rappelé : c'est dit avant la confirmation. */
+const REPONSES = { interdit: "Seul l'auteur du message peut le modifier.", deja_lu: "Trop tard : la personne a déjà lu ce message.",
+  introuvable: "Ce message n'existe plus.", vide: "Le message ne peut pas être vide.", photo: "Un message avec photo ne peut pas être supprimé ici." };
+function brancherActions(boite, recharger) {
+  if (boite.dataset.actions) return;
+  boite.dataset.actions = "1";
+  boite.addEventListener("click", async e => {
+    const mod = e.target.closest("[data-modifier]"), sup = e.target.closest("[data-supprimer]");
+    if (!mod && !sup) return;
+    const ligne = e.target.closest(".msgr-ligne"), bloc = ligne?.querySelector(".msgr-bloc");
+    if (!bloc || bloc.querySelector(".msgr-edition")) return;
+    const id = (mod || sup).dataset.modifier || (mod || sup).dataset.supprimer;
+    const texte = ligne.querySelector(".msgr-bulle p")?.textContent || "";
+    const zone = document.createElement("div");
+    zone.className = "msgr-edition";
+    zone.innerHTML = mod
+      ? `<textarea rows="4" maxlength="2000" aria-label="Nouveau texte du message">${esc(texte)}</textarea>
+         <p class="petit muet">L'e-mail de notification est déjà parti avec l'ancien texte ; la messagerie et la notification seront corrigées.</p>
+         <div><button type="button" class="bouton petit" data-ok>Enregistrer</button> <button type="button" class="bouton petit secondaire" data-non>Annuler</button></div>`
+      : `<p class="petit"><b>Supprimer ce message ?</b> La personne ne le verra plus dans sa messagerie. L'e-mail de notification, déjà parti, ne peut pas être rappelé.</p>
+         <div><button type="button" class="bouton petit danger" data-ok>Supprimer</button> <button type="button" class="bouton petit secondaire" data-non>Annuler</button></div>`;
+    bloc.appendChild(zone);
+    zone.querySelector("textarea")?.focus();
+    zone.querySelector("[data-non]").onclick = () => zone.remove();
+    zone.querySelector("[data-ok]").onclick = async ev => {
+      ev.currentTarget.disabled = true;
+      const { data, error } = mod
+        ? await supabase.rpc("modifier_message", { p_id: id, p_texte: zone.querySelector("textarea").value })
+        : await supabase.rpc("supprimer_message", { p_id: id });
+      if (error || data !== "ok") {
+        ev.currentTarget.disabled = false;
+        zone.querySelector(".msgr-erreur")?.remove();
+        zone.insertAdjacentHTML("beforeend", `<p class="erreur msgr-erreur">${esc(REPONSES[data] || error?.message || "Action impossible, réessayez.")}</p>`);
+        return;
+      }
+      recharger();
+    };
+  });
 }
 
 let filOuvert = null;   // conversation ouverte, gardée quand on revient dans « Support »
