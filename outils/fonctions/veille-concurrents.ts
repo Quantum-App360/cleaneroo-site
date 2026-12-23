@@ -46,7 +46,7 @@ const extrait = (t: string, re: RegExp, n = 220) => { const m = re.exec(t); if (
 type Indice = { code: string; theme: string; gravite: number; titre: string; detail: string; base_legale: string; source_url?: string | null; extrait?: string | null; cle?: string };
 
 async function concurrent(id: string) {
-  const { data: c } = await admin.from("concurrents").select("id, nom, site, siren").eq("id", id).maybeSingle();
+  const { data: c } = await admin.from("concurrents").select("id, nom, site, siren, categorie").eq("id", id).maybeSingle();
   if (!c) return { erreur: "inconnu" };
   const indices: Indice[] = [], verifies = new Set<string>();   // codes contrôlés ce passage (pour marquer « corrigé »)
   const pages: { url: string; nature: string; html: string; texte: string; lisible: boolean }[] = [];
@@ -96,13 +96,15 @@ async function concurrent(id: string) {
 
   // 2. Contrôle de conformité : seulement si les pages sont lisibles (sinon rien n'est affirmé).
   const ajoute = (cond: boolean, i: Indice) => { verifies.add(i.code); if (cond) indices.push(i); };
-  if (accueil?.lisible) {
+  // Éditeur de logiciel pour professionnels, souvent étranger : le droit de la consommation et la LCEN ne le visent pas (pas d'indice inventé).
+  const pro = /logiciel|b2b|saas/i.test(c.categorie || "");
+  if (accueil?.lisible && !pro) {
     const m = pages.find(p => p.nature === "mentions" && p.lisible);
     ajoute(!pages.some(p => p.nature === "mentions"), { code: "mentions_absentes", theme: "mentions_legales", gravite: 3,
       titre: "Aucune page de mentions légales trouvée depuis l'accueil", detail: "Aucun lien « mentions légales » dans la page d'accueil. À confirmer en parcourant le site à la main.",
       base_legale: "Loi n° 2004-575 (LCEN), article 1-1 (ex-art. 6 III) : identité de l'éditeur, directeur de la publication et hébergeur accessibles facilement.", source_url: accueil.url });
     if (m) {
-      const manque = [[/capital/i, "capital social"], [/\b(rcs|siren|siret)\b|\b\d{3} ?\d{3} ?\d{3}\b/i, "immatriculation (RCS ou SIREN)"],
+      const manque = [[/capital/i, "capital social"], [/\b(rcs|siren|siret|registre du commerce|CHE-?\s?\d{3}|IDE|UID)\b|\b\d{3} ?\d{3} ?\d{3}\b/i, "immatriculation (RCS, SIREN ou registre étranger)"],
         [/(directeur|directrice|responsable)\s+(de\s+(la\s+)?)?publication/i, "directeur de la publication"], [/h[ée]berg/i, "hébergeur"],
         [/(si[èe]ge|adresse)/i, "adresse du siège"], [/(t[ée]l[ée]phone|\+33|\b0[1-9](\s?\d{2}){4}\b)/i, "téléphone"]].filter(([r]) => !(r as RegExp).test(m.texte)).map(x => x[1]);
       ajoute(manque.length > 0, { code: "mentions_incompletes", theme: "mentions_legales", gravite: manque.length >= 3 ? 3 : 2,
@@ -131,15 +133,15 @@ async function concurrent(id: string) {
         detail: "Les conditions ne désignent pas de point de contact pour les autorités et les utilisateurs.", base_legale: "Règlement (UE) 2022/2065 (DSA), articles 11 et 12.", source_url: url("cgu") });
       ajoute(!/(signal|notifi).{0,80}(contenu|annonce|illicite)/i.test(tout), { code: "dsa_signalement", theme: "autre", gravite: 2, titre: "Pas de moyen de signaler un contenu illicite (DSA)",
         detail: "Aucune procédure de signalement des contenus ou annonces illicites n'est décrite.", base_legale: "Règlement (UE) 2022/2065 (DSA), article 16.", source_url: url("cgu") });
-      const court = /(\d{1,3})\s*(h\b|heures?)[^.]{0,120}(r[ée]clamation|contestation|signaler|r[ée]clamer)|(r[ée]clamation|contestation)[^.]{0,120}(\d{1,3})\s*(h\b|heures?)/i.exec(tout);
+      const court = /\b(\d{1,3})\s*(h\b|heures?)[^.]{0,120}?(r[ée]clamation|contestation|signaler|r[ée]clamer)|(r[ée]clamation|contestation)[^.]{0,120}?\b(\d{1,3})\s*(h\b|heures?)/i.exec(tout);
       const heures = court ? Number(court[1] || court[5]) : 0;
       ajoute(heures > 0 && heures <= 72, { code: "clause_reclamation_courte", theme: "cgv", gravite: 2, titre: `Délai de réclamation très court (${heures} h)`,
         detail: "Un délai aussi court pour se plaindre peut être jugé abusif s'il prive le client de son droit d'agir.",
         base_legale: "Code de la consommation L212-1 et R212-2 (clauses présumées abusives) ; la clause est alors réputée non écrite.", source_url: url("cgu"),
-        extrait: extrait(tout, /(\d{1,3})\s*(h\b|heures?)[^.]{0,120}(r[ée]clamation|contestation)|(r[ée]clamation|contestation)[^.]{0,120}(\d{1,3})\s*(h\b|heures?)/i) });
-      ajoute(/(en aucun cas|aucunement|nullement)[^.]{0,60}responsab/i.test(tout), { code: "clause_exoneration", theme: "cgv", gravite: 2,
+        extrait: extrait(tout, /(r[ée]clamation|contestation)[^.]{0,120}?\b\d{1,3}\s*(h\b|heures?)|\b\d{1,3}\s*(h\b|heures?)[^.]{0,120}?(r[ée]clamation|contestation)/i) });
+      ajoute(/(en aucun cas|aucunement|nullement)[^.]{0,50}(tenue?s? (pour )?responsables?|engager?a? sa responsabilit|[êe]tre responsables?)/i.test(tout), { code: "clause_exoneration", theme: "cgv", gravite: 2,
         titre: "Clause d'exonération totale de responsabilité", detail: "Une clause écarte toute responsabilité : interdite envers un consommateur si elle supprime son droit à réparation.",
-        base_legale: "Code de la consommation R212-1, 6° (clause noire, réputée non écrite).", source_url: url("cgu"), extrait: extrait(tout, /(en aucun cas|aucunement|nullement)[^.]{0,60}responsab/i) });
+        base_legale: "Code de la consommation R212-1, 6° (clause noire, réputée non écrite).", source_url: url("cgu"), extrait: extrait(tout, /(en aucun cas|aucunement|nullement)[^.]{0,50}(tenue?s? (pour )?responsables?|engager?a? sa responsabilit|[êe]tre responsables?)/i) });
     }
     // Crédit d'impôt annoncé sans numéro de déclaration « services à la personne » visible.
     const credit = /cr[ée]dit d.imp[ôo]t|avance imm[ée]diate|50\s?%[^.]{0,40}(imp[ôo]t|d[ée]duct)/i;
