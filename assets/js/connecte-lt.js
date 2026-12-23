@@ -277,7 +277,8 @@ function enrichirBiensLT(vue) {
   vue.querySelectorAll(".bien-particulier").forEach(carte => {
     const temoins = carte.querySelector("[data-temoins]"), actions = carte.querySelector(".actions-bien");
     if (!temoins || !actions || actions.querySelector("[data-lt-jumeau]")) return;
-    actions.insertAdjacentHTML("afterbegin", `<button type="button" class="bouton secondaire petit lt-btn-jumeau" data-lt-jumeau>${icone("plan")} ${tr("Jumeau numérique 3D")}</button>`);
+    const menuPlus = actions.querySelector(".plus-bien-menu");   // fiche d'un bien : rangé dans « Plus » (23/12/2026)
+    (menuPlus || actions).insertAdjacentHTML("afterbegin", `<button type="button" class="${menuPlus ? "" : "bouton secondaire petit "}lt-btn-jumeau" data-lt-jumeau>${icone("plan")} ${tr("Jumeau numérique 3D")}</button>`);
     actions.querySelector("[data-lt-jumeau]").onclick = async e => {
       const ouvert = carte.querySelector(".lt-jumeau");
       if (ouvert) { ouvert._scene?.detruire?.(); ouvert.remove(); e.currentTarget.classList.remove("actif"); return; }

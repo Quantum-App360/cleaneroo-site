@@ -1052,6 +1052,9 @@ const ongletDemande = d => d.statut === "ANNULEE" ? "annulees" : d.statut === "T
 /** « Mes biens » : catégorie affichée (une seule à la fois, la page reste légère). */
 let ongletBiens = null;
 export async function pageMesPrestations(vue, mode = "demandes", sous = null) {
+  // Espace Professionnel : un bien sans catégorie est un local (bureaux, commerce), pas un logement (audit du 23/12/2026).
+  const pro = profilMemorise()?.espace === "entreprise";
+  const categorieBien = l => { const c = (l && l.categorie) || "logement"; return pro && c === "logement" ? "local" : c; };
   const ici = location.hash;
   const s = await session();
   const [compte, locales, biens] = await Promise.all([
@@ -1086,10 +1089,11 @@ export async function pageMesPrestations(vue, mode = "demandes", sous = null) {
       return liste.length ? liste.map(l => { const c = ongletBiens; return `<div class="carte ligne-compte bien-particulier">${icone(iconeBien(l), { tuile: true })}
       <div class="corps"><b>${esc(nomDuBien(l))}</b><div class="petit">${c === "bateau" ? esc([l.port, l.place].filter(Boolean).join(", ") || l.ville) : `${esc(l.rue)}, ${esc(l.codePostal)} ${esc(l.ville)}`}${l.immatriculation ? ` · ${esc(l.immatriculation)}` : ""}${c === "logement" ? `${l.surface ? ` · ${l.surface} m²` : ""}${l.chambres ? ` · ${l.chambres} ${tr("ch.")}` : ""}${l.sdb ? ` · ${l.sdb} ${tr("sdb")}` : ""}` : ["loisirs", "bateau"].includes(c) && l.surface ? ` · ${l.surface} m` : ""}
         <div class="actions-bien"><button type="button" class="bouton petit" data-reserver-bien="${esc(l.id)}">${tr("Réserver")}</button>
-          <button type="button" class="bouton secondaire petit" data-besoin-bien="${esc(l.id)}">${icone("instantane")} ${tr("Décrire un besoin")}</button>
-          <button type="button" class="lien-bouton" data-modifier-bien="${esc(l.id)}">${tr("Modifier")}</button>
-          ${c === "logement" ? `<button type="button" class="lien-bouton" data-badge-bien="${esc(l.id)}">${tr("Badge « Logement contrôlé »")}</button>` : ""}
-          <button type="button" class="lien-bouton" style="color:var(--erreur)" data-retirer-bien="${esc(l.id)}">${tr("Retirer")}</button></div><div data-zone-badge></div>${c === "logement" ? editeurTemoins(l) : ""}</div></div></div>`; }).join("")
+          <details class="plus-bien"><summary class="bouton secondaire petit">${tr("Plus")} <span aria-hidden="true">▾</span></summary><div class="plus-bien-menu">
+          <button type="button" data-besoin-bien="${esc(l.id)}">${icone("instantane")} ${tr("Décrire un besoin")}</button>
+          <button type="button" data-modifier-bien="${esc(l.id)}">${tr("Modifier")}</button>
+          ${c === "logement" ? `<button type="button" data-badge-bien="${esc(l.id)}">${tr("Badge « Logement contrôlé »")}</button>` : ""}
+          <button type="button" class="plus-bien-retirer" data-retirer-bien="${esc(l.id)}">${tr("Retirer")}</button></div></details></div><div data-zone-badge></div>${c === "logement" ? editeurTemoins(l) : ""}</div></div></div>`; }).join("")
         : vide({ logement: "Aucun logement enregistré.", local: "Aucun local enregistré.", vehicule: "Aucune voiture enregistrée.", loisirs: "Aucun van, camping-car ou caravane enregistré.", bateau: "Aucun bateau enregistré." }[ongletBiens],
           "Enregistrez-le une fois : il sera proposé automatiquement pour les bonnes prestations."); })()}
     <details class="carte" style="margin-top:12px" id="ajout-bien"><summary style="cursor:pointer;font-weight:700" id="titre-form-bien">＋ ${tr({ logement: "Ajouter un logement", local: "Ajouter un local", vehicule: "Ajouter une voiture", loisirs: "Ajouter un van, un camping-car ou une caravane", bateau: "Ajouter un bateau" }[ongletBiens])}</summary>
@@ -1111,7 +1115,7 @@ export async function pageMesPrestations(vue, mode = "demandes", sous = null) {
         <button class="bouton plein" type="submit">Enregistrer ce bien</button></form></details>
     ${biens.length ? `<p style="margin-top:18px"><button type="button" class="lien-bouton" style="color:var(--erreur);padding:0" id="oublier">Oublier mes informations sur cet appareil</button></p>` : ""}
   </div></section>` : `<section class="bloc"><div class="etroit">
-    ${titre("Mes prestations")}
+    ${titre("Mes réservations")}
     <a class="bouton plein" href="#/reserver" data-choisir-prestation style="margin-bottom:10px">＋ Nouvelle demande</a>
     ${s ? "" : `<div class="note" style="margin:8px 0 6px"><span>Créez votre compte pour retrouver vos biens et vos prestations sur tous vos appareils et dans l'application. <a href="#/compte/creer">Créer mon compte</a> · <a href="#/compte">Se connecter</a></span></div>`}
     <nav class="onglets-compte onglets-demandes" aria-label="Mes prestations">${ONGLETS_DEMANDES.map(([id, nom, ico]) => `<a href="#/mes-demandes/${id}" class="${id === actif ? "actif" : ""}" ${id === actif ? 'aria-current="page"' : ""}>${icone(ico)}<span>${nom}</span>${parOnglet[id].length ? `<em>${parOnglet[id].length}</em>` : ""}</a>`).join("")}</nav>
@@ -1179,6 +1183,8 @@ export async function pageMesPrestations(vue, mode = "demandes", sous = null) {
     const d = vue.querySelector("#ajout-bien"); d.open = true; d.scrollIntoView({ behavior: "smooth", block: "start" });
   });
   vue.querySelectorAll("[data-reserver-bien]").forEach(b => b.onclick = () => reserverPourLogement(b.dataset.reserverBien));
+  // Menu « Plus » d'un bien : se referme après un choix ou un clic ailleurs.
+  vue.addEventListener("click", e => { vue.querySelectorAll(".plus-bien[open]").forEach(d => { if (!d.contains(e.target) || e.target.closest(".plus-bien-menu button")) d.open = false; }); });
   // Cleaneroo AI pour un bien : l'assistant s'ouvre avec ce bien, sa proposition reprend son adresse à la réservation.
   vue.querySelectorAll("[data-besoin-bien]").forEach(b => b.onclick = () => {
     const l = biens.find(x => x.id === b.dataset.besoinBien);

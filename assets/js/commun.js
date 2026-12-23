@@ -117,7 +117,8 @@ export const blocParcours = (actif = "particulier") => `<div class="parcours" da
 /** Les quatre parcours côte à côte (page Comment ça marche, 06/12/2026) : une colonne par profil, au lieu des onglets. */
 const PROFIL_PARCOURS_PLUS = { particulier: ["logement", "#/estimer", "Estimer mon prix"], entreprise: ["bureaux", "#/compte/entreprise", "Créer mon espace"],
   conciergerie: ["location", "#/compte/pro", "Créer mon espace"], cleaneur: ["cleaneurs", "#/devenir-cleaneur", "Devenir Cleaner"] };
-export const blocParcoursColonnes = () => `<div class="parcours-colonnes">${PROFILS_PARCOURS.map(([id, nom]) => {
+// premier : le parcours de l'espace ouvert passe en tête (un Cleaner voit d'abord le parcours Cleaner, audit du 23/12/2026).
+export const blocParcoursColonnes = (premier = "particulier") => `<div class="parcours-colonnes">${[...PROFILS_PARCOURS].sort((a, b) => (b[0] === premier) - (a[0] === premier)).map(([id, nom]) => {
   const [ic, lien, action] = PROFIL_PARCOURS_PLUS[id];
   return `<section class="carte parcours-col" data-profil-col="${id}"><header>${icone(ic, { tuile: true })}<h2>${nom}</h2></header>
     <ol>${PARCOURS[id].map(([, t, d], i) => `<li><span class="pc-num">${i + 1}</span><div><b>${t}</b><p>${d}</p></div></li>`).join("")}</ol>

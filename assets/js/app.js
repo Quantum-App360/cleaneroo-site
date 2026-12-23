@@ -38,7 +38,7 @@ import { transitionVitre } from "./vitre.js";
 import { compterPage } from "./compteur.js";
 import { suivreEnDirect, demoSuivi } from "./suivi-live.js";
 import { pageCompte, pageMesPrestations, arreterEcouteDemandes, retourEmail, majLienCompte, afficherAccesCleaneur, noterRetourConnexion } from "./compte.js";
-import { marquerActif, profilMemorise, rendreEntete, accueilDuCompte } from "./entete.js";
+import { marquerActif, profilMemorise, rendreEntete, accueilDuCompte, typeEspace } from "./entete.js";
 const rendreEnteteMemorise = () => rendreEntete(profilMemorise());
 window.addEventListener("cleaneroo-mode", () => rendreEnteteMemorise());
 import { icone, teinte, ICONES_RUBRIQUES, ICONES_INTERFACE } from "./icones.js";
@@ -528,7 +528,7 @@ function pageComment() {
   // Mise en page du 06/12/2026 : les quatre parcours côte à côte ; les garanties ont leur page (lien), plus de bloc répété ici.
   return `<section class="fond-cleaneroo page-tete">${decor([[90, 20, 90], [4, 60, 60]], [])}
     <div class="conteneur"><h1>Comment ça marche ?</h1><div class="trait-corail"></div><p>Un parcours simple pour chacun : trouvez le vôtre.</p></div></section>
-  <section class="bloc"><div class="conteneur">${blocParcoursColonnes()}
+  <section class="bloc"><div class="conteneur">${blocParcoursColonnes(({ cleaneur: "cleaneur", entreprise: "entreprise", pro: "conciergerie", hotellerie: "conciergerie" })[typeEspace(profilMemorise())] || "particulier")}
     <div class="comment-liens">
       <a class="carte ligne-compte" href="#/suivi-demo">${icone("position", { tuile: true })}
         <div class="corps"><h3 style="margin:0">Suivez votre Cleaneur en direct</h3><p class="muet" style="margin:2px 0 0">Sur une carte, jusqu'à chez vous, comme le suivi d'un colis. Voir la démonstration.</p></div><span class="aller" aria-hidden="true">›</span></a>

@@ -96,7 +96,9 @@ export async function pageAssistant(vue, sujetDepart) {
   </div></section>`;
   traduire(vue);
   const fil = vue.querySelector(".fil-assistant");
-  const bulle = (html, moi = false) => { const d = document.createElement("div"); d.className = `bulle-a ${moi ? "moi" : "bot"}`; d.innerHTML = html; fil.append(d); d.scrollIntoView({ block: "nearest", behavior: "smooth" }); return d; };
+  // Pas de défilement à l'ouverture de la page (titre et en-tête restent visibles, audit du 23/12/2026) : seulement pour les réponses suivantes.
+  let defiler = false; setTimeout(() => { defiler = true; }, 800);
+  const bulle = (html, moi = false) => { const d = document.createElement("div"); d.className = `bulle-a ${moi ? "moi" : "bot"}`; d.innerHTML = html; fil.append(d); if (defiler) d.scrollIntoView({ block: "nearest", behavior: "smooth" }); return d; };
   const montrer = id => {
     const x = SUJETS[id]; if (!x) return;
     historique.push({ de: "assistant", sujet: id });

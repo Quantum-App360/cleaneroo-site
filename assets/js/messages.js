@@ -9,6 +9,7 @@ import { esc } from "./commun.js";
 import { majCloche, groupeJour } from "./notifications.js";
 import { dateLongue, heure as heureFr } from "./regles.js";
 import { etatsMessages, coches, ligneEtat } from "./etat-message.js";
+import { profilMemorise, typeEspace } from "./entete.js";
 
 // Lot 7 du prompt 4 (25/11/2026) : en-tête de la conversation (prestation, date, statut, lien), séparateurs de jour,
 // « Lu » sous mon dernier message (infos_fil, outils/base-lot7.sql), messages rapides selon l'étape de la prestation
@@ -44,7 +45,9 @@ export function messagesRapides(moi, statut) {
 }
 /** Texte affiché : un message rapide est montré dans la langue du lecteur, les autres tels quels. */
 export const texteAffiche = t => TOUS_RAPIDES.has(t) ? tr(t) : t;
-const nomFil = c => c.fil.startsWith("support:") ? tr("Cleaneroo · Support") : `${c.avec || tr("Votre Cleaneur")} · ${rubrique(c.rubrique_id)?.nom || ""}`;
+// Côté de la personne connectée : le Cleaner parle à son client, le client à son Cleaner (audit du 23/12/2026).
+const coteCleaner = () => typeEspace(profilMemorise()) === "cleaneur";
+const nomFil = c => c.fil.startsWith("support:") ? tr("Cleaneroo · Support") : `${c.avec || (coteCleaner() ? tr("Votre client") : tr("Votre Cleaner"))} · ${rubrique(c.rubrique_id)?.nom || ""}`;
 let minuterie = null;
 
 /** Liste des conversations (#/messages). */
@@ -55,7 +58,7 @@ export async function pageMessages(vue, fil) {
   if (!session) { location.hash = "#/compte"; return; }
   const { data: liste } = await supabase.rpc("mes_conversations");
   vue.innerHTML = `<section class="bloc"><div class="etroit"><h1>${icone("message")} ${tr("Messages")}</h1><div class="trait-corail"></div>
-    <p class="petit">${tr("Une conversation s'ouvre avec votre Cleaneur (ou votre client) dès que la prestation est confirmée.")}</p>
+    <p class="petit">${coteCleaner() ? tr("Une conversation s'ouvre avec votre client dès que la prestation est confirmée.") : tr("Une conversation s'ouvre avec votre Cleaner dès que la prestation est confirmée.")}</p>
     <div class="liste-conversations"><a class="carte conversation" href="#/aide"><span class="avatar-conv">${icone("message")}</span>
       <span class="corps-conv"><b>${tr("Assistant Cleaneroo")}</b><span class="petit">${tr("Réponse immédiate · une demande à l'équipe si besoin (48 h)")}</span></span><span class="droite-conv">›</span></a>
     ${(liste || []).map(c => `<a class="carte conversation${c.non_lus ? " non-lue" : ""}" href="#/messages/${encodeURIComponent(c.fil)}">

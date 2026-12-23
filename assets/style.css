@@ -2102,6 +2102,15 @@ body.mode-cleaneur .bulle-decor { opacity: .6; }
 /* Espace Particulier refondu (13 novembre 2026) */
 .bien-particulier .corps { flex: 1; min-width: 0; }
 .actions-bien { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 8px; }
+/* Fiche d'un bien : « Réserver » en avant, le reste dans « Plus » (audit du 23/12/2026) */
+.plus-bien { position: relative; }
+.carte:has(.plus-bien[open]) { position: relative; z-index: 30; }   /* le menu passe au-dessus des cartes suivantes */
+.plus-bien > summary { list-style: none; cursor: pointer; }
+.plus-bien > summary::-webkit-details-marker { display: none; }
+.plus-bien-menu { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; min-width: 220px; display: grid; padding: 6px; border-radius: 14px; background: var(--surface, #fff); box-shadow: 0 12px 32px rgba(0,0,0,.18); border: 1px solid rgba(0,0,0,.08); }
+.plus-bien-menu button { display: flex; align-items: center; gap: 8px; text-align: left; background: none !important; border: 0; padding: 10px 12px; border-radius: 10px; font: inherit; font-weight: 600; color: var(--texte, #13262C) !important; cursor: pointer; box-shadow: none !important; }
+.plus-bien-menu button:hover, .plus-bien-menu button:focus-visible { background: rgba(10,155,214,.08); }
+.plus-bien-menu .plus-bien-retirer { color: var(--erreur) !important; }
 .logements-suivi { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
 .logement-suivi { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
 .logement-suivi .corps { flex: 1; display: flex; flex-direction: column; min-width: 0; }
@@ -3830,6 +3839,10 @@ body.avec-menu .sous-onglets:has([data-sous-onglet="aujourdhui"]), body.avec-men
   body.avec-menu .entete .marque, body.avec-menu .entete .actions-entete { display: none !important; }
   .haut-app-espace { display: inline-flex; align-items: center; gap: 9px; min-width: 0; min-height: 44px; text-decoration: none; }
   .haut-app-actions { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+  body.avec-menu .lancement { display: none; }   /* fusionné dans la barre du haut (audit du 23/12/2026) */
+  .haut-app-espace { flex: 1 1 auto; }
+  .haut-app-espace .nom-espace { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .haut-app-lancement { font-size: 10.5px; font-weight: 800; letter-spacing: .01em; color: var(--corail, #FA8C66); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .haut-app-bouton { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; color: var(--texte); }
   .haut-app-bouton .ico { width: 22px; height: 22px; }
   .haut-app-bouton:active { background: var(--creux); }

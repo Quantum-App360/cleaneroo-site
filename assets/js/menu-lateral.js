@@ -6,6 +6,7 @@
 // Historique : menu latéral du 26/11/2026 (retours de Michael), sous-onglets des espaces depuis le 12/11/2026.
 import { tr, traduire } from "./langue.js";
 import { icone } from "./icones.js";
+import { reservationsFermees } from "./regles.js";
 
 /** Les espaces, comme dans l'app : nom, couleur, icône de la tuile. */
 export const ESPACES_APP = {
@@ -22,7 +23,7 @@ const MESSAGES = ["#/messages", "Messages", "message"];
 export function entreesMenu(type, societe = aUneSociete()) {
   switch (type) {
     // Refonte de l'espace Particulier (06/12/2026) : mêmes rubriques que la maquette ; 5 onglets au plus pour la barre du téléphone.
-    case "particulier": return [["#/tableau", "Accueil", "logement"], ["#/mes-demandes", "Mes réservations", "calendrier"], ["#/mes-biens", "Mes logements", "cle"], MESSAGES,
+    case "particulier": return [["#/tableau", "Accueil", "logement"], ["#/mes-demandes", "Mes réservations", "calendrier"], ["#/mes-biens", "Mes biens", "cle"], MESSAGES,
       ["#/compte/particulier", "Mon compte", "equipe"]];
     case "entreprise": return [["#/compte/entreprise", "Accueil", "logement", "accueil"], ["#/mes-demandes", "Réservations", "calendrier"], MESSAGES,
       ["#/compte/entreprise", "Mon compte", "equipe", "compte"]];
@@ -82,8 +83,17 @@ export function entreeActive(entrees, hash, sous) {
 
 /** Guide micro-entreprise (01/12/2026) : dans la navigation tant que le SIRET du dossier est vide (profil mémorisé par entete.js). */
 export const sansSiret = () => { try { const m = JSON.parse(localStorage.getItem("cleaneroo-moi") || "{}"); return m.aSiret === false; } catch { return false; } };
-const aUneSociete = () => !!document.querySelector('.sous-onglets [data-sous-onglet="societe"]:not([hidden])') ||
-  (() => { try { return JSON.parse(localStorage.getItem("cleaneroo-moi") || "{}").societeCleaneur === true; } catch { return false; } })();
+// La page de l'espace (onglets visibles) fait foi ; sur les autres pages (Aide, Notifications, Comment ça marche…), on garde ce qu'elle
+// a montré pendant la session, pour que l'en-tête reste « Société de nettoyage » (audit du 23/12/2026).
+const aUneSociete = () => {
+  const onglets = document.querySelector('.sous-onglets [data-sous-onglet]');
+  if (onglets) {
+    const oui = !!document.querySelector('.sous-onglets [data-sous-onglet="societe"]:not([hidden])');
+    try { sessionStorage.setItem("cleaneroo-societe-vue", oui ? "1" : "0"); } catch { /* stockage indisponible */ }
+    if (oui) return true;
+  } else { try { if (sessionStorage.getItem("cleaneroo-societe-vue") === "1") return true; } catch { /* stockage indisponible */ } }
+  try { return JSON.parse(localStorage.getItem("cleaneroo-moi") || "{}").societeCleaneur === true; } catch { return false; }
+};
 const espaceAffiche = type => type === "cleaneur" && aUneSociete() ? "societe" : type;
 
 let typeCourant = "visiteur";
@@ -168,7 +178,8 @@ export function rendreMenuLateral(type, nomEspace) {
   b.style.setProperty("--n-onglets", enBas.length);
   const actifBas = enBas.includes(actif) ? actif : enBas.find(e => actif && e[3] && e[3] === actif[3] && !e[4]) || null;
   b.innerHTML = enBas.map(e => lienOnglet(e, actifBas, "onglet")).join("");
-  h.innerHTML = `${tuileEspace(type, "haut-app-espace")}
+  // Téléphone : l'avis « Ouverture très bientôt » tient dans la barre du haut au lieu d'un bandeau en plus (audit du 23/12/2026).
+  h.innerHTML = `${reservationsFermees() ? tuileEspace(type, "haut-app-espace").replace(/<\/span><\/a>$/, `<small class="haut-app-lancement">${tr("Ouverture très bientôt")}</small></span></a>`) : tuileEspace(type, "haut-app-espace")}
     <span class="haut-app-actions"><a class="haut-app-bouton" href="#/notifications" aria-label="${tr("Notifications")}">${icone("cloche")}<b class="menu-compteur pastille-cloche-notifs" hidden></b></a>
     <a class="haut-app-bouton" href="#/" aria-label="${tr("Accueil Cleaneroo")}">${icone("logement")}</a></span>`;
   // Menu ☰ du téléphone : le menu secondaire, comme l'app (les onglets sont en bas).
