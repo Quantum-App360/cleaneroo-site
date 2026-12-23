@@ -405,6 +405,7 @@ export async function retirerDocument(doc) {
 }
 /** Lien temporaire (10 min) pour ouvrir un document (le Cleaneur pour les siens, l'administration pour tous). */
 export async function lienDocument(chemin) {
+  await supabase.rpc("coffre_ouvrir", { p_bucket: "documents-cleaneurs", p_chemin: chemin }).then(() => null, () => null);   // ouverture notée au journal du coffre quand c'est un administrateur (23/12/2026)
   const { data, error } = await supabase.storage.from("documents-cleaneurs").createSignedUrl(chemin, 600);
   if (error) throw new Error(error.message);
   return data.signedUrl;
