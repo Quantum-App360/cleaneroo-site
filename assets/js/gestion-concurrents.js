@@ -44,17 +44,19 @@ export async function ecranConcurrents(vue, titre, rebrancher = () => {}) {
   Object.assign(etat, { vue, titre, rebrancher });
   styles();
   vue.innerHTML = `${titre}<p class="bo-pied">Chargement du centre de veille…</p>`;
-  const [c, f, e, a, p] = await Promise.all([
+  const [c, f, e, a, p, rg] = await Promise.all([
     supabase.from("concurrents").select("*").order("nom"),
     supabase.from("concurrent_faits").select("*").order("constate_le", { ascending: false }),
     supabase.from("concurrent_ecarts").select("*"),
     supabase.from("concurrent_alertes").select("*").order("gravite", { ascending: false }).order("cree_le", { ascending: false }).limit(400).then(r => r, () => ({ error: {} })),
-    supabase.from("veille_passages").select("le").order("le", { ascending: false }).limit(1).then(r => r, () => ({ error: {} }))]);
+    supabase.from("veille_passages").select("le").order("le", { ascending: false }).limit(1).then(r => r, () => ({ error: {} })),
+    supabase.from("concurrent_pages").select("concurrent_id, texte, vu_le").eq("nature", "registre").then(r => r, () => ({ data: [] }))]);
   if (c.error) {
     vue.innerHTML = `${titre}<p class="erreur">${esc(/concurrents/.test(c.error.message) ? "La base du centre concurrents n'est pas encore installée (outils/base-concurrents.sql)." : "Le centre n'a pas pu être chargé. Réessayez dans un instant.")}</p>`;
     return rebrancher();
   }
-  Object.assign(etat, { concurrents: c.data || [], faits: f.data || [], ecarts: e.data || [], alertes: a.data || [], veilleOk: !a.error, dernierPassage: p.data?.[0]?.le || null });
+  Object.assign(etat, { concurrents: c.data || [], faits: f.data || [], ecarts: e.data || [], alertes: a.data || [], veilleOk: !a.error, dernierPassage: p.data?.[0]?.le || null,
+    registres: Object.fromEntries((rg.data || []).map(x => { try { return [x.concurrent_id, { ...JSON.parse(x.texte), vu_le: x.vu_le }]; } catch { return [x.concurrent_id, null]; } })) });
   etat.ouvert ? fiche(etat.ouvert) : accueil();
 }
 
@@ -133,11 +135,73 @@ function veille() {
       ${x.detail ? `<p class="petit">${esc(x.detail)}</p>` : ""}
       ${x.extrait ? `<blockquote class="petit">« ${esc(x.extrait)} »</blockquote>` : ""}
       ${x.base_legale ? `<p class="petit muet"><b>Texte visé :</b> ${esc(x.base_legale)}</p>` : ""}
+      ${voie(x.code)}
       <p class="cc-indice-actions">${x.source_url ? `<a class="bouton petit-bouton secondaire" href="${esc(x.source_url)}" target="_blank" rel="noopener noreferrer">Voir la source</a>` : ""}
         ${OUVERTS.includes(x.statut) && x.concurrent_id ? `<button class="bouton petit-bouton" data-indice-ecart="${x.id}">En faire un écart</button>` : ""}
         ${OUVERTS.includes(x.statut) && x.code === "nouvel_entrant" ? `<button class="bouton petit-bouton" data-indice-suivre="${x.id}">Ajouter aux concurrents</button>` : ""}
         ${OUVERTS.includes(x.statut) ? `<button class="bouton petit-bouton secondaire" data-indice-ecarter="${x.id}">Écarter</button>` : ""}</p>
     </article>`).join("")}</div>` : `<p class="muet">${etat.dernierPassage ? "Aucun indice ouvert." : "Lancez la veille pour un premier passage : les résultats arrivent en une à deux minutes."}</p>`}`;
+}
+
+/* Que faire de chaque indice : la voie la moins chère d'abord, et ce que Cleaneroo peut honnêtement en attendre. Estimations à valider par l'avocate. */
+const SIGNALCONSO = "Signalement gratuit à la DGCCRF (signal.conso.gouv.fr), qui peut contrôler et sanctionner";
+const SANS_PREJUDICE = "Pas de dommages et intérêts tant que Cleaneroo n'a pas de clients à faire valoir : le gain, c'est que l'administration les oblige à se mettre en règle comme nous.";
+export const VOIES = {
+  credit_impot_sans_sap: { faire: `Vérifier sur NOVA qui est déclaré, puis ${SIGNALCONSO.toLowerCase()}.`, cout: "0 € (signalement) ; mise en demeure par l'avocate 300 à 800 € ; action en concurrence déloyale 5 000 à 15 000 €",
+    gain: "Si la promesse est fausse et nous prend des clients après le lancement : dommages et intérêts possibles (concurrence déloyale, Code civil 1240), préjudice à prouver. Avant le lancement : signalement seulement." },
+  mediateur_absent: { faire: SIGNALCONSO + ".", cout: "0 €", gain: SANS_PREJUDICE },
+  retractation_absente: { faire: SIGNALCONSO + ".", cout: "0 €", gain: SANS_PREJUDICE },
+  classement_absent: { faire: SIGNALCONSO + ".", cout: "0 €", gain: SANS_PREJUDICE },
+  avis_controle_absent: { faire: SIGNALCONSO + " ; si des avis semblent faux, garder des captures datées.", cout: "0 €", gain: "Faux avis prouvés et clients détournés : concurrence déloyale possible plus tard. Aujourd'hui : signalement." },
+  prix_ht: { faire: SIGNALCONSO + ".", cout: "0 €", gain: SANS_PREJUDICE },
+  clause_reclamation_courte: { faire: SIGNALCONSO + " (clause abusive) ; la Commission des clauses abusives peut aussi être informée.", cout: "0 €", gain: SANS_PREJUDICE },
+  clause_exoneration: { faire: SIGNALCONSO + " (clause abusive).", cout: "0 €", gain: SANS_PREJUDICE },
+  mentions_absentes: { faire: SIGNALCONSO + ".", cout: "0 €", gain: SANS_PREJUDICE },
+  mentions_incompletes: { faire: SIGNALCONSO + ".", cout: "0 €", gain: SANS_PREJUDICE },
+  rgpd_absente: { faire: "Plainte gratuite à la CNIL (cnil.fr/plaintes).", cout: "0 €", gain: "La CNIL peut sanctionner (jusqu'à 4 % du chiffre d'affaires). Aucun gain direct pour Cleaneroo." },
+  cookies_sans_bandeau: { faire: "Confirmer dans un navigateur vierge, captures à l'appui, puis plainte gratuite à la CNIL.", cout: "0 €", gain: "Sanctions CNIL fréquentes sur les cookies. Aucun gain direct pour Cleaneroo." },
+  dsa_contact: { faire: "Signalement gratuit à l'Arcom (coordinateur français du règlement sur les services numériques).", cout: "0 €", gain: SANS_PREJUDICE },
+  dsa_signalement: { faire: "Signalement gratuit à l'Arcom.", cout: "0 €", gain: SANS_PREJUDICE },
+  comptes_non_publies: { faire: "Simple information : vérifier s'ils ont choisi la confidentialité des comptes (permise aux petites sociétés).", cout: "0 €", gain: "Aucun : un signal de santé financière." },
+  societe_cessee: { faire: "Chercher qui exploite le site, puis " + SIGNALCONSO.toLowerCase() + ".", cout: "0 €", gain: SANS_PREJUDICE },
+  bodacc: { faire: "Opportunité : leurs Cleaners et leurs clients peuvent chercher une autre solution. Rien à attaquer.", cout: "0 €", gain: "Commercial, pas judiciaire." },
+  domaine_proche: { faire: "Voir ce que le site affiche. S'il imite Cleaneroo : SYRELI (.fr) ou UDRP (.com). Déposer d'abord la marque « Cleaneroo » à l'INPI renforce tout recours.",
+    cout: "SYRELI environ 250 € ; UDRP environ 1 300 € ; marque INPI 190 € (une classe)", gain: "Récupérer le domaine et empêcher la confusion ; dommages et intérêts seulement si une confusion réelle nous nuit." },
+  nouvel_entrant: { faire: "L'ajouter aux concurrents pour qu'il soit scruté chaque lundi.", cout: "0 €", gain: "Connaître le marché." },
+  page_modifiee: { faire: "Relire le passage nouveau : il peut créer un écart, ou en corriger un.", cout: "0 €", gain: "—" },
+};
+function voie(code) {
+  const v = VOIES[code]; if (!v) return "";
+  return `<div class="cc-voie"><p class="petit"><b>Que faire :</b> ${esc(v.faire)}</p><p class="petit"><b>Coût :</b> ${esc(v.cout)}</p><p class="petit"><b>Ce que Cleaneroo peut gagner :</b> ${esc(v.gain)}</p></div>`;
+}
+
+const EFFECTIFS = { NN: "non renseigné", "00": "0 salarié", "01": "1 ou 2 salariés", "02": "3 à 5 salariés", "03": "6 à 9 salariés", "11": "10 à 19 salariés", "12": "20 à 49 salariés",
+  "21": "50 à 99 salariés", "22": "100 à 199 salariés", "31": "200 à 249 salariés", "32": "250 à 499 salariés", "41": "500 à 999 salariés", "42": "1 000 à 1 999 salariés", "51": "2 000 à 4 999 salariés" };
+const kEur = v => v == null ? "—" : `${Math.round(v / 1000).toLocaleString("fr-FR")} k€`;
+/** Fiche d'identité tirée du registre public (mise à jour par la veille du lundi). */
+function ficheRegistre(c) {
+  const r = etat.registres?.[c.id];
+  if (!r) return c.siren ? `<p class="petit muet">Fiche du registre : disponible après le prochain passage de la veille.</p>` : `<p class="petit muet">Ajoutez le SIREN dans « Modifier la fiche » pour obtenir la fiche du registre.</p>`;
+  const comptes = (r.comptes || []).filter(x => x.ca != null || x.resultat != null), max = Math.max(1, ...comptes.map(x => Math.abs(x.ca || 0)));
+  return `<section class="cc-registre"><h2 class="cc-h2">Fiche d'identité <span class="petit muet">registre public, vu le ${esc(jour(r.vu_le))}</span></h2>
+    <div class="cc-reg-grille">
+      <div><p><b>${esc(r.nom || "")}</b></p>
+        <p class="petit">${r.etat === "C" ? `<b class="cc-neg">Cessée</b>${r.ferme_le ? ` le ${esc(jour(r.ferme_le))}` : ""}` : "En activité"} · créée le ${esc(jour(r.cree_le))}</p>
+        <p class="petit">${esc(EFFECTIFS[r.effectif] || "Effectif non renseigné")}${r.annee_effectif ? ` (${esc(r.annee_effectif)})` : ""} · ${esc(r.etablissements ?? "?")} établissement(s) ouvert(s)</p>
+        <p class="petit">Siège : ${esc(r.siege || "—")} · activité ${esc(r.activite || "—")}</p>
+        ${r.dirigeants?.length ? `<p class="petit"><b>Dirigeants :</b> ${r.dirigeants.map(d => `${esc(d.nom)}${d.qualite ? ` <span class="muet">(${esc(d.qualite)})</span>` : ""}`).join(", ")}</p>` : ""}</div>
+      <div>${comptes.length ? `<table class="cc-comptes"><thead><tr><th>Année</th><th>Chiffre d'affaires</th><th>Résultat</th></tr></thead><tbody>
+        ${comptes.slice(-6).map(x => `<tr><td>${x.annee}</td><td><span class="cc-barre" style="width:${Math.round(Math.abs(x.ca || 0) / max * 100)}%"></span>${kEur(x.ca)}</td>
+          <td class="${x.resultat < 0 ? "cc-neg" : "cc-pos"}">${kEur(x.resultat)}</td></tr>`).join("")}</tbody></table>` : `<p class="petit muet">Aucun compte publié.</p>`}</div>
+    </div></section>`;
+}
+/** Indices de la veille pour un concurrent (fiche). */
+function indicesDe(id) {
+  const l = (etat.alertes || []).filter(x => x.concurrent_id === id && OUVERTS.includes(x.statut));
+  if (!l.length) return "";
+  return `<section><h2 class="cc-h2">Ce que la veille a trouvé <span class="muet">(${l.length})</span></h2>
+    <ul class="cc-liste-indices">${l.map(x => `<li><span class="cc-degre d${x.gravite}">${x.gravite}</span><div><b>${esc(x.titre)}</b>${voie(x.code)}</div></li>`).join("")}</ul>
+    <p class="petit muet">Pour en faire un écart ou l'écarter : partie « Veille automatique » de la page des concurrents.</p></section>`;
 }
 
 function brancherVeille() {
@@ -214,8 +278,11 @@ function fiche(id) {
     <div class="cc-identite">
       <div><h2>${esc(c.nom)}</h2><p class="muet">${esc([c.categorie, c.positionnement].filter(Boolean).join(" · "))}</p>
         ${c.site ? `<a href="${esc(c.site)}" target="_blank" rel="noopener noreferrer">${esc(c.site)}</a>` : ""}</div>
-      <div class="cc-jauges">${jauge("Menace pour Cleaneroo", c.menace)}${jauge("Fragilité", c.fragilite)}</div>
+      <div class="cc-jauges">${jauge("Menace pour Cleaneroo", c.menace)}${jauge("Fragilité", c.fragilite)}
+        ${etat.registres?.[c.id] ? `<span class="petit muet">Fragilité calculée chaque lundi sur les comptes et annonces publics.</span>` : ""}</div>
     </div>
+    ${ficheRegistre(c)}
+    ${indicesDe(c.id)}
     <details class="cc-plie"><summary>Modifier la fiche</summary>
       <form id="cc-fiche" class="cc-form">
         ${champ("nom", "Nom", c.nom, "required")}${champ("site", "Site", c.site)}${champ("siren", "SIREN", c.siren)}${champ("categorie", "Catégorie", c.categorie)}
@@ -360,6 +427,11 @@ function styles() {
   .cc-indice-haut{display:flex;gap:10px;align-items:flex-start}.cc-indice p{margin:8px 0}
   .cc-indice blockquote{margin:8px 0;padding:8px 10px;border-left:3px solid rgba(242,194,123,.6);background:rgba(242,194,123,.06);border-radius:0 8px 8px 0}
   .cc-indice-actions{display:flex;flex-wrap:wrap;gap:6px}
+  .cc-voie{margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(124,227,193,.06);border:1px solid rgba(124,227,193,.15)}.cc-voie p{margin:3px 0}
+  .cc-registre{margin:16px 0}.cc-reg-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;padding:14px;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03)}
+  .cc-reg-grille p{margin:4px 0}.cc-comptes{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}.cc-comptes th{text-align:left;color:#9FB9BA;font-weight:600;padding:4px 6px}
+  .cc-comptes td{padding:5px 6px;border-top:1px solid rgba(255,255,255,.07);position:relative}.cc-barre{display:inline-block;height:6px;border-radius:3px;background:#2EC4B6;margin-right:8px;vertical-align:middle;max-width:90px}
+  .cc-liste-indices{list-style:none;padding:0;margin:0;display:grid;gap:10px}.cc-liste-indices li{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.08)}
   .cc-table{width:100%;border-collapse:collapse;font-size:14px}.cc-table th{text-align:left;font-size:12px;color:#9FB9BA;font-weight:600;padding:8px}
   .cc-table td{padding:10px 8px;border-top:1px solid rgba(255,255,255,.08);vertical-align:top}.cc-table tr[data-ecart]{cursor:pointer}.cc-table tr[data-ecart]:hover{background:rgba(124,227,193,.06)}
   .cc-degre{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;font-weight:800;color:#021014}

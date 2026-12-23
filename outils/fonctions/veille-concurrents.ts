@@ -162,10 +162,30 @@ async function concurrent(id: string) {
   }
 
   // 3. Registre des entreprises et BODACC.
+  let fragilite: number | null = null;
   if (c.siren) {
     const r = await json(`https://recherche-entreprises.api.gouv.fr/search?q=${c.siren}&page=1&per_page=1`);
     const e = r?.results?.find((x: { siren: string }) => x.siren === c.siren);
     if (e) {
+      // Fiche d'identité publique (registre), gardée comme une page « registre » : dirigeants, création, effectif, comptes par année.
+      const fin = e.finances || {};
+      const fiche = { nom: e.nom_complet, cree_le: e.date_creation, ferme_le: e.date_fermeture || null, etat: e.etat_administratif, forme: e.nature_juridique,
+        activite: e.activite_principale, effectif: e.tranche_effectif_salarie, annee_effectif: e.annee_tranche_effectif_salarie, categorie: e.categorie_entreprise,
+        siege: [e.siege?.adresse, e.siege?.libelle_commune].filter(Boolean).join(", "), etablissements: e.nombre_etablissements_ouverts,
+        dirigeants: (e.dirigeants || []).slice(0, 12).map((d: Record<string, string>) => ({ nom: d.denomination || [d.prenoms, d.nom].filter(Boolean).join(" "), qualite: d.qualite || "" })),
+        comptes: Object.keys(fin).sort().map(a => ({ annee: +a, ca: fin[a]?.ca ?? null, resultat: fin[a]?.resultat_net ?? null })) };
+      const txt = JSON.stringify(fiche), em = await empreinte(txt), lien = `https://annuaire-entreprises.data.gouv.fr/entreprise/${c.siren}`;
+      const { data: avantR } = await admin.from("concurrent_pages").select("empreinte").eq("concurrent_id", c.id).eq("url", lien).maybeSingle();
+      await admin.from("concurrent_pages").upsert({ concurrent_id: c.id, url: lien, nature: "registre", empreinte: em, texte: txt, lisible: true, vu_le: new Date().toISOString(),
+        ...(avantR && avantR.empreinte !== em ? { change_le: new Date().toISOString() } : {}) }, { onConflict: "concurrent_id,url" });
+      // Indice de fragilité calculé (0 à 100) sur des faits publics : pertes, chute du chiffre d'affaires, comptes cachés, procédures, cessation.
+      const cs = fiche.comptes.filter(x => x.ca != null || x.resultat != null), der = cs.at(-1), avd = cs.at(-2);
+      let f = 10;
+      if (der?.resultat != null && der.resultat < 0) f += 25 + (der.ca && Math.abs(der.resultat) > der.ca * 0.1 ? 10 : 0);
+      if (der?.ca && avd?.ca && der.ca < avd.ca * 0.8) f += 20;
+      if (!der || der.annee < new Date().getFullYear() - 2) f += 15;
+      if (e.etat_administratif === "C") f += 50;
+      fragilite = f;
       ajoute(e.etat_administratif === "C", { code: "societe_cessee", theme: "statut", gravite: 4, titre: "Entreprise indiquée cessée au registre",
         detail: `${e.nom_complet} (SIREN ${c.siren}) est cessée${e.date_fermeture ? " depuis le " + e.date_fermeture : ""} alors que le site est toujours en ligne. Qui l'exploite vraiment ?`,
         base_legale: "LCEN art. 1-1 (identité exacte de l'éditeur) ; Code de commerce L123-1 (immatriculation).", source_url: `https://annuaire-entreprises.data.gouv.fr/entreprise/${c.siren}` });
@@ -177,6 +197,7 @@ async function concurrent(id: string) {
     }
     const b = await json(`https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/annonces-commerciales/records?where=${encodeURIComponent(`registre like "${c.siren}"`)}&order_by=dateparution%20desc&limit=10`);
     for (const a of b?.results || []) {
+      if (fragilite != null && /collective/i.test(String(a.familleavis_lib || "")) && new Date(a.dateparution) > new Date(Date.now() - 2 * 365 * 864e5)) fragilite += 40;
       const fam = String(a.familleavis_lib || a.familleavis || "");
       if (!/collective|radiation|vente|cession/i.test(fam)) continue;
       indices.push({ code: "bodacc", cle: `${c.id}|bodacc|${a.id || a.numeroannonce}|${a.dateparution}`, theme: "statut", gravite: /collective/i.test(fam) ? 2 : 1,
@@ -185,7 +206,8 @@ async function concurrent(id: string) {
         source_url: a.url_complete || `https://www.bodacc.fr/` });
     }
   }
-  return enregistrer(c.id, indices, verifies, { pages: pages.length, lisibles: pages.filter(p => p.lisible).length });
+  if (fragilite != null) await admin.from("concurrents").update({ fragilite: Math.min(100, fragilite) }).eq("id", c.id);
+  return enregistrer(c.id, indices, verifies, { fragilite, pages: pages.length, lisibles: pages.filter(p => p.lisible).length });
 }
 
 async function enregistrer(id: string | null, indices: Indice[], verifies: Set<string>, extra: Record<string, unknown>) {
