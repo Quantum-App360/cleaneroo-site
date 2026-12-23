@@ -1360,6 +1360,7 @@ body.accueil-globe #lancement { display: none; }
 .lt .glb-france.posee .glbf-legende { opacity: 1; transform: none; }
 .lt .glbf-legende span { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
 .lt .glbf-legende i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); border: 2px solid #fff; box-shadow: 0 0 0 3px color-mix(in srgb, var(--h) 45%, transparent); flex: none; }
+.lt .glbf-legende em { font-style: normal; } .lt .glbf-legende .glbf-court { display: none; }
 .lt .glbf-legende b { margin-left: auto; padding-left: 8px; color: #0B2F33; font-variant-numeric: tabular-nums; }
 @media (hover: none) { .lt .glbf-gl .maplibregl-ctrl-top-right { display: none; } .lt .glbf-tete { max-width: calc(100% - 100px); left: auto; right: 10px; translate: none; white-space: normal; text-align: center; }
   .lt .glbf-tete b { white-space: normal; line-height: 1.2; } }
@@ -1376,3 +1377,17 @@ body.accueil-globe #lancement { display: none; }
 .lt .glbf-retour { border: 1px solid rgba(11,47,51,.14); background: #fff; color: #0B2F33; border-radius: 999px; padding: 9px 16px; font: 700 13.5px/1 inherit; cursor: pointer;
   box-shadow: 0 8px 22px -14px rgba(11,47,51,.45); }
 .lt .glbf-retour:hover { background: #F1F7F6; }
+
+/* Carte de l'accueil sur téléphone (23/12/2026, Vincent) : textes plus petits pour laisser voir la carte. */
+@media (max-width: 640px) {
+  .lt .glbf-retour { top: 8px; left: 8px; padding: 6px 10px; font-size: 12px; }
+  .lt .glbf-tete { top: 8px; right: 8px; left: auto; translate: none; max-width: calc(100% - 92px); padding: 4px 9px; border-radius: 10px; gap: 0; white-space: nowrap; }
+  .lt .glbf-tete b { font-size: 12px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .lt .glbf-tete span { display: none; }
+  .lt .glbf-legende .glbf-long { display: none; } .lt .glbf-legende .glbf-court { display: inline; }
+  .lt .glbf-legende { bottom: 40px; left: 8px; gap: 2px; padding: 4px 8px; border-radius: 9px; font-size: 10px; }
+  .lt .glbf-legende i { width: 7px; height: 7px; border-width: 1.5px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--h) 45%, transparent); }
+  .lt .glbf-legende b { padding-left: 6px; }
+  .lt .glbf-vues { bottom: 8px; left: 8px; padding: 2px; }
+  .lt .glbf-vues button { padding: 5px 9px; font-size: 11px; }
+}
