@@ -981,6 +981,17 @@
   },
   {
    "id": "n90",
+   "source": "outils/base-rapport-mensuel.sql",
+   "fonction": "envoyer_rapports_mensuels",
+   "moment": "",
+   "espace": "client",
+   "type": "info",
+   "niveau": "info",
+   "titre": "Votre bilan Cleaneroo de Démo",
+   "texte": ""
+  },
+  {
+   "id": "n91",
    "source": "outils/base-recap-annuel.sql",
    "fonction": "envoyer_recaps_annuels",
    "moment": "",
@@ -991,7 +1002,7 @@
    "texte": "3 prestation3s……, … perçus au total (commissions Cleaneroo : 65,00 €). Ces sommes sont à déclarer à l'URSSAF et aux impôts ; Cleaneroo les déclare aussi à l'administration fiscale (article 242 bis du Code général des impôts). Le détail par trimestre est dans votre espace, onglet Gains."
   },
   {
-   "id": "n91",
+   "id": "n92",
    "source": "outils/base-releves-proprietaires.sql",
    "fonction": "publier_releve",
    "moment": "",
@@ -1002,7 +1013,7 @@
    "texte": "Votre conciergerie a partagé le relevé de 11/2026 : retrouvez-le dans « Équipe et propriétaires »."
   },
   {
-   "id": "n92",
+   "id": "n93",
    "source": "outils/base-sante-site.sql",
    "fonction": "veille_sante",
    "moment": "",
@@ -1013,7 +1024,7 @@
    "texte": ""
   },
   {
-   "id": "n93",
+   "id": "n94",
    "source": "outils/base-societe-equipe.sql",
    "fonction": "rejoindre_equipe",
    "moment": "",
@@ -1024,7 +1035,7 @@
    "texte": "Sa pièce d'identité est en cours de vérification par Cleaneroo."
   },
   {
-   "id": "n94",
+   "id": "n95",
    "source": "outils/base-societe-equipe.sql",
    "fonction": "decider_salarie",
    "moment": "",
@@ -1035,7 +1046,7 @@
    "texte": "Votre employeur peut vous attribuer des missions."
   },
   {
-   "id": "n95",
+   "id": "n96",
    "source": "outils/base-tese-embauche.sql",
    "fonction": "cesu_candidater",
    "moment": "",
@@ -1046,7 +1057,7 @@
    "texte": "Une personne a répondu à votre offre. Ouvrez votre espace employeur pour voir son profil."
   },
   {
-   "id": "n96",
+   "id": "n97",
    "source": "outils/base-tese-embauche.sql",
    "fonction": "cesu_proposer_contrat",
    "moment": "",
@@ -1057,7 +1068,7 @@
    "texte": "Un employeur vous propose un contrat de travail. Lisez-le et signez-le dans votre espace Emploi CESU."
   },
   {
-   "id": "n97",
+   "id": "n98",
    "source": "outils/base-tese-embauche.sql",
    "fonction": "cesu_declarer_mois",
    "moment": "",
@@ -1068,7 +1079,7 @@
    "texte": "Votre employeur indique avoir déclaré le mois de 11/2026…TESE… au TESE. Votre bulletin de salaire est établi par l'Urssaf.… au Cesu. Votre bulletin arrive de l'Urssaf.…"
   },
   {
-   "id": "n98",
+   "id": "n99",
    "source": "outils/base-tese-embauche.sql",
    "fonction": "cesu_frais_mois_resultat",
    "moment": "",
@@ -1079,7 +1090,7 @@
    "texte": "Le prélèvement des frais de service du mois n'a pas pu se faire. Mettez à jour votre carte dans votre espace employeur."
   },
   {
-   "id": "n99",
+   "id": "n100",
    "source": "outils/base-tese-embauche.sql",
    "fonction": "cesu_signer_contrat",
    "moment": "",
@@ -1090,7 +1101,7 @@
    "texte": "Le contrat est signé par les deux. Faites la déclaration préalable à l'embauche sur letese.urssaf.fr avant le premier jour de travail."
   },
   {
-   "id": "n100",
+   "id": "n101",
    "source": "outils/base-voyage-2.sql",
    "fonction": "proposer_renfort",
    "moment": "",
@@ -1101,7 +1112,7 @@
    "texte": "Un Cleaner vérifié propose ses services pour « … ». Retrouvez sa réponse dans votre espace."
   },
   {
-   "id": "n101",
+   "id": "n102",
    "source": "outils/base-voyage-2.sql",
    "fonction": "decider_renfort",
    "moment": "",
@@ -1112,7 +1123,7 @@
    "texte": ""
   },
   {
-   "id": "n102",
+   "id": "n103",
    "source": "outils/base-voyage.sql",
    "fonction": "confier_pendant_voyage",
    "moment": "",

@@ -8720,4 +8720,7 @@ export const T = [
   ["Quelques étapes, et vos ménages se programment tout seuls.", "A few steps, and your cleanings schedule themselves.", "Pochi passaggi, e le tue pulizie si programmano da sole.", "Unos pasos, y sus limpiezas se programan solas."],
   ["dès l'ouverture", "as soon as we open", "dall'apertura", "desde la apertura"],
   ["Besoin d'aide pour importer vos logements ou régler le pilote ? Écrivez-nous depuis la messagerie : nous le faisons avec vous.", "Need help importing your properties or setting up autopilot? Write to us from the messaging: we'll do it with you.", "Hai bisogno di aiuto per importare i tuoi alloggi o impostare il pilota? Scrivici dalla messaggistica: lo facciamo insieme.", "¿Necesita ayuda para importar sus alojamientos o configurar el piloto? Escríbanos desde la mensajería: lo hacemos con usted."],
+  ["Bilan de", "Summary for", "Bilancio di", "Balance de"],
+  ["facture", "invoice", "fattura", "factura"],
+  ["factures", "invoices", "fatture", "facturas"],
 ];

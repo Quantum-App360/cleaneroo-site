@@ -324,6 +324,11 @@ export function brancherSociete(vue, majProfil, recharger) {
 }
 
 export function brancherPro(vue, p, biens, demandes, { majProfil, recharger }) {
+  // Bilan du mois (25/12/2026, envoyer_rapports_mensuels) : le dernier rapport, sous les chiffres de l'espace.
+  supabase.rpc("mes_rapports").then(({ data }) => { const r = (data || [])[0], ici = vue.querySelector("#chiffres-pro"); if (!r || !ici) return;
+    const c = r.chiffres || {}, mois = new Date(`${r.mois}T12:00:00`).toLocaleDateString(LOCALE, { month: "long", year: "numeric" });
+    ici.insertAdjacentHTML("afterend", `<div class="carte bilan-mois"><b>${tr("Bilan de")} ${esc(mois)}</b>
+      <p class="petit" style="margin:4px 0 0">${c.menages} ${tr(c.menages > 1 ? "ménages" : "ménage")} · ${c.logements} ${tr(c.logements > 1 ? "logements" : "logement")} · ${String(Math.round((c.minutes || 0) / 6) / 10).replace(".", ",")} h · ${c.photos} ${tr("photos")} · ${c.factures} ${tr(c.factures > 1 ? "factures" : "facture")} · ${euros(c.montant_c || 0)}</p></div>`); }).catch(() => null);
   // Mise en route : « Compléter » ouvre directement le formulaire de la société (replié par défaut).
   vue.querySelectorAll('.demarrage-pro a[href="#form-societe"]').forEach(x => x.onclick = e => { e.preventDefault();
     const d = vue.querySelector("#form-societe")?.closest("details"); if (d) { d.open = true; d.scrollIntoView({ behavior: "smooth", block: "center" }); } });
