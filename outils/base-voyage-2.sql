@@ -1,5 +1,5 @@
 -- Mode Voyage, étapes 2 et 3 (19/12/2026) : renforts de saison, Cleaners de passage, demande par zone, voyages passés.
--- À appliquer dans Supabase (non appliqué le 19/12 : la confirmation n'a pas pu s'afficher pendant que Michael dormait).
+-- Appliqué le 24/12/2026 (migration voyage_partie_2).
 -- Tant qu'il n'est pas appliqué, le site cache simplement ces parties (appels en erreur = rien d'affiché).
 create table if not exists public.renforts_saison (
   id uuid primary key default gen_random_uuid(),
@@ -104,3 +104,15 @@ $$;
 grant execute on function public.proposer_renfort(uuid, text), public.decider_renfort(uuid, boolean), public.reponses_mes_renforts(),
   public.cleaneurs_de_passage(double precision, double precision, integer), public.demande_par_zone(), public.mes_voyages_tous() to authenticated;
 grant execute on function public.cleaneurs_de_passage(double precision, double precision, integer) to anon;
+
+-- Conservation (24/12/2026, décision de Michael) : renforts effacés 1 an après leur fin, avec les réponses (appliqué : purge_renforts_2412).
+create or replace function public.purge_renforts() returns integer
+language plpgsql security definer set search_path to '' as $$
+declare n integer;
+begin
+  delete from public.renforts_saison where fin < current_date - interval '1 year';
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke all on function public.purge_renforts() from public, anon, authenticated;
+select cron.schedule('purge-renforts', '31 2 * * *', 'select public.purge_renforts()');
