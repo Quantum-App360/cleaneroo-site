@@ -117,6 +117,7 @@ export async function ecranAccueil(vue, { aller, actif = () => true, ouvrirAlert
         </details>
         ${blocObjectifs(p.objectifs)}
         ${blocInterrupteurs(inter)}
+        <div data-file-attente></div>
       </div>
       <section class="bo-verre bo-afaire" aria-labelledby="titre-afaire">
         <h2 id="titre-afaire">À faire${actions.length ? `<span class="bo-pastille-corail">${actions.length}</span>` : ""}</h2>
@@ -132,6 +133,7 @@ export async function ecranAccueil(vue, { aller, actif = () => true, ouvrirAlert
     </section>
   </div>`;
   vue.querySelectorAll("[data-aller]").forEach(b => b.onclick = e => { e.preventDefault(); aller(b.dataset.aller, b.dataset.filtre || null); });
+  import("./gestion-file.js").then(m => m.blocFileAttente(vue.querySelector("[data-file-attente]"), (o, f) => aller(o, f || null))).catch(() => null);   // 25/12/2026
   vue.querySelector("[data-chercher]")?.addEventListener("click", () => chercher());
   // Objectifs manuels : la case est enregistrée en base (date et compte qui a coché), puis la carte est relue.
   vue.querySelectorAll("[data-case-objectif]").forEach(b => b.onchange = async () => {

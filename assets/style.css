@@ -5852,3 +5852,7 @@ tr.stock-bas td { color: var(--erreur, #e5484d); }
 .etape-journee .corps { flex: 1; min-width: 0; }
 .numero-etape { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: color-mix(in srgb, var(--accent, #14c79a) 25%, transparent); }
 .note-discrete { color: var(--accent, #14c79a); }
+.orientation { margin-bottom: 14px; border: 1px solid color-mix(in srgb, var(--accent, #14c79a) 45%, transparent); }
+.orientation-chemins { display: grid; gap: 8px; }
+.orientation-chemins .ligne-compte { margin: 0; text-decoration: none; color: inherit; }
+.note-travailler { margin: 0 0 12px; }

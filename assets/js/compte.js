@@ -203,6 +203,7 @@ export async function pageCompte(vue, param) {
   if (onglet === "cleaneur" && cleaneur) { brancherDossier(vue, p); brancherDossierEnAvant(vue); brancherMissions(vue, p); brancherFormulesCleaneur(vue, p, () => pageCompte(vue, "cleaneur")); brancherCodeInvitation(vue); blocActivite(vue.querySelector("#mon-activite"), p); import("./niveaux.js").then(m => m.badgesDuCleaneur(vue.querySelector("[data-badges-moi]"), p)).catch(() => null); }
   if (onglet === "entreprise") brancherSociete(vue, majProfil, () => pageCompte(vue, "entreprise"));
   brancherVitrine(vue, p, () => pageCompte(vue, onglet));   // vitrine des professionnels (23/11/2026)
+  if (!admin && onglet !== "cleaneur") import("./orientation.js").then(m => m.blocOrientation(vue.querySelector(".contenu-onglet"))).catch(() => null);   // bon espace (25/12/2026)
   if (vue.querySelector("[data-espace-cesu]")) import("./emploi-cesu.js").then(m => m.brancherEspaceCesu(vue)).catch(() => {});   // Emploi CESU (01/12/2026), aperçu
   if (onglet === "hotellerie") { brancherPro(vue, p, biens.filter(l => categorieBien(l) === "logement"), demandes, { majProfil, recharger: () => pageCompte(vue, "hotellerie") }); brancherRotation(vue); brancherHubHotellerie(vue, p); }
   if (onglet === "pro") { brancherPro(vue, p, biens.filter(l => categorieBien(l) === "logement"), demandes, { majProfil, recharger: () => pageCompte(vue) }); brancherInvitationsPro(vue); brancherAbonnementPro(vue, () => { majLienCompte(); pageCompte(vue, "pro"); }); }
@@ -304,7 +305,8 @@ const PHOTO_CHOIX = { "#/compte/particulier": "/assets/img/espaces/client-partic
   "#/devenir-cleaneur/inscription/societe": "/assets/img/espaces/cleaner-societe-640.webp" };
 /** Mode Cleaner (02/12/2026, Vincent) : « Créer un compte » ne propose que les façons de travailler comme Cleaner. */
 const CHOIX_CLEANER = [["#/devenir-cleaneur/inscription/independant", "Cleaner indépendant", "cleaneurs", "Je travaille à mon compte, en auto-entrepreneur (SIRET)."],
-  ["#/devenir-cleaneur/inscription/societe", "Société de nettoyage", "bureaux", "J'ai une entreprise avec des salariés."]];
+  ["#/devenir-cleaneur/inscription/societe", "Société de nettoyage", "bureaux", "J'ai une entreprise avec des salariés."],
+  ["#/sans-siret", "Salarié(e) sans SIRET", "valise", "Je n'ai pas de SIRET : je travaille comme salarié(e) CESU ou TESE."]];
 /**
  * Page « Espace Particulier » avant connexion (refonte du 06/12/2026, maquette de Vincent) : deux zones côte à côte,
  * la présentation (accroche, cinq avantages, photo) et le formulaire, visible sans défiler sur ordinateur.
@@ -519,7 +521,7 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
     <div class="segments" style="margin:6px 0 14px"><button type="button" data-mode="connexion" class="${creer ? "" : "choisi"}">Se connecter</button>
       <button type="button" data-mode="creer" class="${creer ? "choisi" : ""}">Créer un compte</button></div>
     ${choixEspace ? `<p style="margin:0 0 4px;font-weight:700">${tr("Vous êtes :")}</p><p class="petit" style="margin:0 0 10px">${tr("Choisissez votre profil : le bon formulaire s'ouvre. Vous pourrez ajouter un autre espace plus tard, depuis votre compte.")}</p>
-      <div class="statuts-inscription avec-photos">${(modeCleaneur() ? CHOIX_CLEANER : Object.entries(NOMS_STATUTS).map(([v, [, t, ico, d]]) => [`#/compte/${v === "cleaneur" ? "cleaneur/independant" : v}`, t, ico, d]))
+      <div class="statuts-inscription avec-photos">${(modeCleaneur() ? CHOIX_CLEANER : [...Object.entries(NOMS_STATUTS).map(([v, [, t, ico, d]]) => [`#/compte/${v === "cleaneur" ? "cleaneur/independant" : v}`, t, ico, d]), CHOIX_CLEANER[2]])
         .map(([href, t, ico, d]) => `<a class="carte statut-choix" href="${href}">${PHOTO_CHOIX[href] ? `<span class="statut-photo" style="background-image:url('${PHOTO_CHOIX[href]}')" aria-hidden="true"></span>` : ""}${icone(ico, { tuile: true })}
         <span><b>${tr(t)}</b><small>${tr(d)}</small></span><i class="aller" aria-hidden="true">›</i></a>`).join("")}</div>
       ${modeCleaneur() ? `<p class="petit" style="margin:10px 0 0">${tr("Vous cherchez plutôt un ménage ?")} <button type="button" class="lien-bouton" data-mode-client>${tr("Passer en mode Client")}</button></p>` : ""}` : `
@@ -528,6 +530,8 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
       ${creer && espaceForm ? `<input type="hidden" name="statut" value="${espaceForm}">
         <p class="petit" style="margin:0 0 10px">${roleDefaut === "salarie" ? tr("Votre accès pour intervenir avec votre employeur.") : `${tr("Création de votre")} <b>${tr(NOMS_STATUTS[espaceForm][0] === "Particulier" ? "espace Particulier" : `espace ${NOMS_STATUTS[espaceForm][0]}`)}</b>.`}
           ${roleDefaut === "salarie" ? "" : `<a href="#/compte/creer">${tr("Ce n'est pas votre cas ? Changer d'espace")}</a>`}</p>
+        ${espaceForm === "particulier" && roleDefaut !== "salarie" ? `<p class="note note-travailler"><b>${tr("Vous cherchez du travail ?")}</b> ${tr("Ce formulaire sert à réserver des ménages. Pour travailler avec Cleaneroo :")}
+          <a href="#/devenir-cleaneur/inscription/independant">${tr("avec un SIRET")}</a> · <a href="#/sans-siret">${tr("sans SIRET (salarié(e) CESU)")}</a></p>` : ""}
         ${["pro", "entreprise", "hotellerie"].includes(espaceForm) ? `<div class="grille-2">
           <label class="champ">${tr("SIRET ou SIREN")}<input name="siretSociete" inputmode="numeric" maxlength="17"></label>
           <label class="champ">${tr("Raison sociale")}<input name="societe" maxlength="120" autocomplete="organization"></label></div><p class="petit" data-fiche-siret></p>` : ""}
