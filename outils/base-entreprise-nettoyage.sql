@@ -1,4 +1,5 @@
 -- Espace « Entreprise de nettoyage » (24/12/2026, Michael : « un espace vraiment pro »), en plus de base-societe-equipe.sql.
+-- Appliqué le 24/12/2026 à 18 h 30 (migration entreprise_nettoyage_2412).
 -- 1. Absences des intervenants (congés, absences) : le gérant les note ; les missions concernées sont signalées et un
 --    remplaçant est proposé. Aucun motif de santé n'est demandé ni gardé (seulement « congé » ou « absence »).
 -- 2. Intervenant habituel d'un client : le dernier intervenant de la société chez ce client, proposé en premier.
