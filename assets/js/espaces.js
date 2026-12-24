@@ -111,9 +111,9 @@ export function ongletEntreprise(p, biens, demandes) {
 /* ------------------------------------------------------------------ Hôtels et campings (16 novembre 2026) */
 const RACCOURCIS_HOTELLERIE = [["camping", "Rotation des mobil-homes", "location", "Le samedi, entre deux séjours"], ["hotel", "Chambres d'hôtel", "logement", "Départs, recouches, renforts"],
   ["communs", "Sanitaires et espaces communs", "valide", "Blocs sanitaires, piscine, accueil"]];
-export function ongletHotellerie(p, biens) {
+export function ongletHotellerie(p, biens, demandes = []) {
   const rot = lireRotation();
-  return `${calculateurRotation(rot)}${ongletPro(p, biens, true)}`;
+  return `${calculateurRotation(rot)}${ongletPro(p, biens, true, demandes)}`;
 }
 
 /* Calculateur de rotation (16 novembre 2026) : nombre de chaque logement, options → prix, temps de travail et Cleaneurs nécessaires.
@@ -211,7 +211,7 @@ async function sejoursDes(biens) {
 
 /** Prestation des ménages programmés depuis l'agenda : location saisonnière (Conciergerie) ou hôtels et campings. */
 let rubriqueMenage = "rental";
-export function ongletPro(p, biens, hotellerie = false) {
+export function ongletPro(p, biens, hotellerie = false, demandes = []) {
   rubriqueMenage = hotellerie ? "hospitality" : "rental";
   const relies = biens.filter(l => (l.calendriers || []).some(c => c.url)).length;
   return `${guideVideo("client", hotellerie ? "hotellerie" : "conciergerie")}<div class="entete-pro carte">
@@ -221,7 +221,7 @@ export function ongletPro(p, biens, hotellerie = false) {
           : "Vos biens, les séjours de vos voyageurs et chaque ménage entre deux départs, pilotés d'un seul écran."}</p></div>
       ${formulaireSociete(p)}
     </div>
-    ${reservationsFermees() ? carteDemarragePro(biens, hotellerie) : ""}
+    ${carteDemarragePro(biens, hotellerie, p, demandes, reservationsFermees())}
     <div class="tuiles-chiffres tuiles-conciergerie" id="chiffres-pro">
       <div class="tuile-chiffre"><b>${biens.length}</b><span>Biens gérés</span></div>
       <div class="tuile-chiffre"><b>${relies}/${biens.length}</b><span>Calendriers reliés</span></div>
@@ -324,6 +324,9 @@ export function brancherSociete(vue, majProfil, recharger) {
 }
 
 export function brancherPro(vue, p, biens, demandes, { majProfil, recharger }) {
+  // Mise en route : « Compléter » ouvre directement le formulaire de la société (replié par défaut).
+  vue.querySelectorAll('.demarrage-pro a[href="#form-societe"]').forEach(x => x.onclick = e => { e.preventDefault();
+    const d = vue.querySelector("#form-societe")?.closest("details"); if (d) { d.open = true; d.scrollIntoView({ behavior: "smooth", block: "center" }); } });
   brancherSociete(vue, majProfil, recharger);
   verifierSecteurs(vue, p, biens);
   blocCourses(vue.querySelector("#pro-courses"), { biens, nomBien, recharger });   // liste de courses (24/11/2026)

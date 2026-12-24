@@ -150,9 +150,9 @@ export async function pageCompte(vue, param) {
   if (location.hash !== ici) return;
   const demande = !admin && voulu && !statuts.includes(voulu) ? voulu : null;
   const contenu = demande ? vitrineEspace(demande) + `<button type="button" class="bouton plein" data-ajouter-statut="${demande}" style="margin-top:14px">Ajouter cet espace à mon compte</button>`
-    : onglet === "hotellerie" ? hubHotellerie(p) + ongletHotellerie(p, biens.filter(l => categorieBien(l) === "logement")) + blocVitrine(p) + `<details class="carte" style="margin-top:14px"><summary>Mes informations</summary>${formulaireProfil(p, false)}</details>`
+    : onglet === "hotellerie" ? hubHotellerie(p) + ongletHotellerie(p, biens.filter(l => categorieBien(l) === "logement"), demandes) + blocVitrine(p) + `<details class="carte" style="margin-top:14px"><summary>Mes informations</summary>${formulaireProfil(p, false)}</details>`
     : onglet === "entreprise" ? ongletEntreprise(p, biens, demandes) + blocVitrine(p) + `<details class="carte" style="margin-top:14px"><summary>Mes informations</summary>${formulaireProfil(p, false)}</details>`
-    : onglet === "pro" ? ongletPro(p, biens.filter(l => categorieBien(l) === "logement")) + `<h2 class="titre-section">${icone("paiement", { tuile: true })}${tr("Mon abonnement")}</h2>${blocAbonnementPro(p, biens)}` + blocInvitationsPro() + blocVitrine(p)
+    : onglet === "pro" ? ongletPro(p, biens.filter(l => categorieBien(l) === "logement"), false, demandes) + `<h2 class="titre-section">${icone("paiement", { tuile: true })}${tr("Mon abonnement")}</h2>${blocAbonnementPro(p, biens)}` + blocInvitationsPro() + blocVitrine(p)
       + `<details class="carte" style="margin-top:14px"><summary>Mes informations</summary>${formulaireProfil(p, false)}</details>`
     : onglet === "cleaneur" ? ongletCleaneur(p, docs, { dossier: cleaneur ? blocDossier(p, docs) : "", profil: cleaneur ? formulaireProfil(p, true) : "" }) + (cleaneur ? blocCodeInvitation() : "")
       + (cleaneur && (p.societe_equipe || (p.societe && p.siret_societe)) ? blocVitrine(p) : "")

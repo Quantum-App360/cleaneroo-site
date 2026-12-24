@@ -92,21 +92,36 @@ export function carteMonLogement(biens, nomLogement) {
       <a class="bouton secondaire" href="#/reserver" data-choisir-prestation>${tr("Voir les prix")}</a></div>`;
 }
 
-/** Conciergerie et Hôtel : trois étapes pour démarrer, tant que les logements et les calendriers ne sont pas en place. */
-export function carteDemarragePro(biens, hotellerie = false) {
-  const logements = biens || [];
-  const relies = logements.filter(l => (l.calendriers || []).some(c => c.url)).length;
-  const etapes = [
-    [hotellerie ? "Ajoutez ou importez vos hébergements" : "Ajoutez ou importez vos logements", logements.length > 0,
-      `<a class="lien-bouton" href="#liste-biens">${tr("Ajouter")} ›</a><a class="lien-bouton" href="#/importer-biens">${tr("Importer un tableau")} ›</a>`],
-    ["Reliez vos calendriers (Airbnb, Booking, logiciel de gestion)", relies > 0, `<a class="lien-bouton" href="#liste-biens">${tr("Relier")} ›</a>`],
-    ["Invitez vos Cleaners habituels (facultatif)", false, `<a class="lien-bouton" href="#liste-invitations">${tr("Inviter")} ›</a>`],
+/**
+ * Mise en route guidée (25/12/2026, Michael : « c'est le levier du plan ambitieux ») : conciergerie et hôtel, du profil au premier
+ * ménage validé, avec une barre d'avancement. Affichée tant que la mise en route n'est pas terminée ; avant l'ouverture, les deux
+ * dernières étapes attendent l'ouverture des réservations (cadenas). Calcul dans etapesMiseEnRoute (testé).
+ */
+export function etapesMiseEnRoute({ p = {}, biens = [], demandes = [], hotellerie = false, ferme = false } = {}) {
+  const logements = biens || [], relies = logements.filter(l => (l.calendriers || []).some(c => c.url)).length;
+  const pilote = logements.some(l => ["auto", "propose"].includes(l.pilote?.mode));
+  const acces = logements.some(l => l.acces && Object.values(l.acces).some(v => v)) || logements.some(l => l.accueil);
+  const reserves = (demandes || []).filter(d => d.statut !== "ANNULEE"), valides = reserves.filter(d => ["TERMINEE", "A_VALIDER"].includes(d.statut));
+  return [
+    { id: "profil", texte: hotellerie ? "Votre établissement : raison sociale et SIRET" : "Votre conciergerie : raison sociale et SIRET", fait: !!(p.societe && (p.siret_societe || p.siret)), liens: [["#form-societe", "Compléter"]] },
+    { id: "logements", texte: hotellerie ? "Ajoutez ou importez vos hébergements" : "Ajoutez ou importez vos logements", fait: logements.length > 0, liens: [["#liste-biens", "Ajouter"], ["#/importer-biens", "Importer un tableau"]] },
+    { id: "calendriers", texte: "Reliez vos calendriers (Airbnb, Booking, logiciel de gestion)", fait: relies > 0, liens: [["#liste-biens", "Relier"]] },
+    { id: "pilote", texte: "Réglez le pilote automatique : les ménages se programment seuls à chaque départ", fait: pilote, liens: [["#liste-biens", "Régler"]] },
+    { id: "acces", texte: "Indiquez l'accès de vos logements (boîte à clés, code, accueil)", fait: acces, liens: [["#liste-biens", "Indiquer"]] },
+    { id: "premier", texte: "Premier ménage programmé", fait: reserves.length > 0, attente: ferme, liens: [[`#/reserver/${hotellerie ? "hospitality" : "rental"}`, "Programmer"]] },
+    { id: "valide", texte: "Premier ménage fait et validé", fait: valides.length > 0, attente: ferme || !reserves.length, liens: [] },
   ];
-  if (etapes[0][1] && etapes[1][1]) return "";
-  const obligatoires = etapes.slice(0, 2);
-  return `<section class="carte demarrage-pro"><div class="demarrage-pro-haut"><b>${tr("Pour bien démarrer")}</b>
-      <span class="petit muet">${tr("Préparez tout maintenant : vos ménages seront programmés dès l'ouverture des réservations.")}</span></div>
-    ${jauge(obligatoires)}
-    <ol class="etapes-demarrage">${etapes.map(([e, ok, liens], i) => `<li class="${ok ? "fait" : ""}"><span class="num">${ok ? "✓" : i + 1}</span><span class="texte-etape">${tr(e)}</span>
-      ${ok ? "" : `<span class="liens-etape">${liens}</span>`}</li>`).join("")}</ol></section>`;
+}
+export function carteDemarragePro(biens, hotellerie = false, p = {}, demandes = [], ferme = false) {
+  const etapes = etapesMiseEnRoute({ p, biens, demandes, hotellerie, ferme });
+  if (etapes.every(e => e.fait)) return "";
+  const n = etapes.filter(e => e.fait).length, pct = Math.round(n / etapes.length * 100);
+  const prochaine = etapes.find(e => !e.fait && !e.attente);
+  return `<section class="carte demarrage-pro"><div class="demarrage-pro-haut"><b>${tr("Mise en route")}</b>
+      <span class="petit muet">${tr(ferme ? "Préparez tout maintenant : vos ménages seront programmés dès l'ouverture des réservations." : "Quelques étapes, et vos ménages se programment tout seuls.")}</span></div>
+    <div class="demarrage-jauge"><div class="jauge"><span style="width:${pct}%"></span></div><b>${n}/${etapes.length}</b></div>
+    ${prochaine ? `<p class="petit" style="margin:6px 0 0"><b>${tr("Prochaine étape :")}</b> ${tr(prochaine.texte)}</p>` : ""}
+    <ol class="etapes-demarrage">${etapes.map((e, i) => `<li class="${e.fait ? "fait" : e.attente ? "attente" : ""}"><span class="num">${e.fait ? "✓" : e.attente ? icone("cadenas") : i + 1}</span><span class="texte-etape">${tr(e.texte)}${e.attente && !e.fait && ferme ? ` <span class="petit muet">(${tr("dès l'ouverture")})</span>` : ""}</span>
+      ${e.fait || e.attente ? "" : `<span class="liens-etape">${e.liens.map(([h, l]) => `<a class="lien-bouton" href="${h}">${tr(l)} ›</a>`).join("")}</span>`}</li>`).join("")}</ol>
+    <p class="petit muet" style="margin:8px 0 0">${tr("Besoin d'aide pour importer vos logements ou régler le pilote ? Écrivez-nous depuis la messagerie : nous le faisons avec vous.")}</p></section>`;
 }

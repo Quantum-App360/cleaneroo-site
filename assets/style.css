@@ -5856,3 +5856,6 @@ tr.stock-bas td { color: var(--erreur, #e5484d); }
 .orientation-chemins { display: grid; gap: 8px; }
 .orientation-chemins .ligne-compte { margin: 0; text-decoration: none; color: inherit; }
 .note-travailler { margin: 0 0 12px; }
+.etapes-demarrage li.attente { opacity: .6; }
+.etapes-demarrage li.attente .num { background: color-mix(in srgb, currentColor 25%, transparent); }
+.etapes-demarrage li.attente .num svg { width: 14px; height: 14px; }
