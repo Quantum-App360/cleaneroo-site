@@ -1888,7 +1888,8 @@ async function envoyer() {
     const acces = { TIERS: { nom: b.tiersNom, telephone: b.tiersTel }, BOITE: { emplacement: b.boiteEmplacement, code: b.code }, AUTONOME: { code: b.code } }[b.accueil] || {};
     if (b.rubriqueId === "car") Object.assign(acces, accesVehicule(b));
     const details = { ...b }; ["prenom", "nom", "email", "telephone", "rue", "codePostal", "ville", "code", "tiersNom", "tiersTel", "boiteEmplacement", "cgv", "etape", "passagesEnvoyes", "groupePaiement",
-      "vehRepere", "vehAccesParking", "vehModele", "vehImmat", "vehLat", "vehLon", "accueilRestitution"].forEach(k => delete details[k]);
+      "vehRepere", "vehAccesParking", "vehModele", "vehImmat", "vehLat", "vehLon", "accueilRestitution",
+      "prochePrenom", "procheEmail", "procheTel"].forEach(k => delete details[k]);   // le proche : seulement dans proches_demande (jamais lu par le Cleaner, effacé après 6 mois)
     details.lignes = est.lignes;
     details.photosAvantExigees = photosAvantObligatoires(b.rubriqueId) || !!b.photosAvantExigees;
     if (b.rubriqueId === "rental") details.etapesInclusesLinge = etapesIncluses(b);   // étapes incluses d'office (lavage du linge) : visibles du Cleaneur   // prompt 2, partie 6
