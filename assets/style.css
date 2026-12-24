@@ -5837,3 +5837,18 @@ body.avec-menu .cz-page-nuit .czo { display: none; }
 .champ-ligne { display: inline-flex; align-items: center; gap: 6px; margin-right: 12px; }
 .champ-ligne select { padding: 4px 8px; border-radius: 8px; }
 .groupe-chef { margin-top: 14px; }
+.occupation-societe { display: grid; gap: 8px; }
+.ligne-occupation { display: grid; grid-template-columns: minmax(80px, 140px) 1fr auto; gap: 10px; align-items: center; }
+.barre-occupation { height: 8px; border-radius: 4px; background: color-mix(in srgb, currentColor 12%, transparent); overflow: hidden; }
+.barre-occupation i { display: block; height: 100%; background: var(--accent, #14c79a); }
+.barre-occupation i.trop { background: var(--erreur, #e5484d); }
+.barre-occupation i.peu { background: #e0a526; }
+.ligne-remplacement { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent); flex-wrap: wrap; }
+.ligne-remplacement select { min-width: 160px; }
+.remplacement-societe { margin-bottom: 14px; }
+tr.stock-bas td { color: var(--erreur, #e5484d); }
+.ma-journee { margin-top: 14px; }
+.etape-journee { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
+.etape-journee .corps { flex: 1; min-width: 0; }
+.numero-etape { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: color-mix(in srgb, var(--accent, #14c79a) 25%, transparent); }
+.note-discrete { color: var(--accent, #14c79a); }

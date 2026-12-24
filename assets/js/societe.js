@@ -11,9 +11,10 @@ import { icone } from "./icones.js";
 import { urlLogo } from "./vitrine.js";
 import { tr, traduire, LOCALE } from "./langue.js";
 import { esc, chargeur } from "./commun.js";
+import { boutonGuidage } from "./guidage.js";
 import { chargerFormations, textes } from "./formations.js";
 import { MODULES_EXIGES_PAR_LA_LOI } from "./regles.js";
-import { absenceDe, missionsAReattribuer, suggererIntervenants, DOCUMENTS_ENTREPRISE, etatDocument, lectureQualite } from "./entreprise.js";
+import { absenceDe, missionsAReattribuer, suggererIntervenants, DOCUMENTS_ENTREPRISE, etatDocument, lectureQualite, remplacements, prevision30, occupation, versCsv, centimesEnEuros, POINTS_CONTROLE, stockBas } from "./entreprise.js";
 import { TYPES_PERIODE, aujourdhuiParis, bornesActivite, decalerActivite, joursDe, resumeActivite, evolutionPct, parMois, jourParis, heureParis } from "./activite-societe.js";
 
 const appel = (nom, args) => supabase.rpc(nom, args).then(r => { if (r.error) throw new Error(r.error.message); return r.data; });
@@ -24,6 +25,8 @@ const ETATS = { CONFIRMEE: "Confirmée", EN_ROUTE: "En route", SUR_PLACE: "Sur p
 const STATUTS_SALARIE = { INVITE: ["Invité", "gris"], A_VERIFIER: ["Identité à vérifier", ""], ACTIF: ["Actif", "vert"], REFUSE: ["Identité refusée", "rouge"] };
 /** Raison d'une suggestion d'intervenant (entreprise.js), traduite ; « 2 autres missions ce jour-là » : le nombre reste devant. */
 const trRaison = r => /^\d+ /.test(r) ? r.replace(/^(\d+) (.*)$/, (_, n, t) => `${n} ${tr(t)}`) : tr(r);
+const remplir = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
+const alerteDiscrete = (el, texte) => { const n = document.createElement("span"); n.className = "petit note-discrete"; n.textContent = ` ${texte}`; el.after(n); setTimeout(() => n.remove(), 5000); };
 const LIEN = code => `https://cleaneroo.fr/#/rejoindre/${code}`;
 /** Cleaneurs nécessaires pour une mission : 2 au-delà de 6 h, plus pour une rotation d'hôtel ou de camping. */
 const besoin = m => Math.max(m.nombre_cleaneurs || 1, m.rubrique_id === "hospitality" ? cleaneursRotation(m.duree_min || 0) : 1);
@@ -88,6 +91,11 @@ export async function brancherEspaceSociete(vue, p) {
     supabase.from("documents_cleaneur").select("type, statut, expire_le, cree_le").eq("cleaneur_id", p.id).order("cree_le", { ascending: false }).then(r => r.data || [], () => []),
     // Chefs d'équipe et qualité (base-entreprise-chefs-qualite.sql)
     appel("roles_equipe").catch(() => []), appel("qualite_societe", { p_jours: 90 }).catch(() => [])]);
+  // Suite (24/12/2026, base-entreprise-plus.sql) : secteurs et heures, formations proposées, contrôles internes, stock.
+  const [profilsEq, proposees, aControler, stock] = await Promise.all([appel("profils_equipe").catch(() => []), appel("formations_proposees_societe").catch(() => []),
+    appel("missions_a_controler").catch(() => []), supabase.from("stock_societe").select("id, nom, quantite, seuil, unite, signale_le").eq("societe_id", p.id).order("nom").then(r => r.data || [], () => [])]);
+  const profilDe = id => (profilsEq || []).find(x => x.membre_id === id) || {};
+  const secteurs = Object.fromEntries((profilsEq || []).filter(x => x.secteur).map(x => [x.membre_id, x.secteur]));
   const roleDe = id => (roles || []).find(r => r.id === id) || { role: "intervenant", chef_groupe: null };
   const habituelDe = ref => (habitues || []).find(h => h.reference === ref)?.membre_id || null;
   const titreModule = id => { const m = catalogue.find(x => x.id === id); return m ? textes(m).titre : id; };
@@ -110,7 +118,7 @@ export async function brancherEspaceSociete(vue, p) {
         <p class="petit">${icone("cleaneurs")} ${qui(m)} · ${tr("Besoin")} : ${besoin(m)} ${tr(besoin(m) > 1 ? "Cleaneurs" : "Cleaneur")}</p></div>
       ${attribuer && m.statut === "CONFIRMEE" ? `<button type="button" class="bouton petit" data-attribuer="${esc(m.reference)}">${tr(m.chef_id ? "Modifier" : "Attribuer")}</button>` : ""}</div>`; };
 
-  const RUBRIQUES = [["tableau", "Tableau de bord", "instantane"], ["planning", "Planning", "calendrier"], ["missions", "Missions", "termine"], ["equipe", "Équipe", "cleaneurs"], ["absences", "Absences", "horloge"], ["documents", "Documents", "document"], ["qualite", "Qualité", "avis"], ["activite", "Activité", "paiement"], ["vitrine", "Ma vitrine", "commerce"]];
+  const RUBRIQUES = [["tableau", "Tableau de bord", "instantane"], ["planning", "Planning", "calendrier"], ["missions", "Missions", "termine"], ["equipe", "Équipe", "cleaneurs"], ["absences", "Absences", "horloge"], ["documents", "Documents", "document"], ["qualite", "Qualité", "avis"], ["stock", "Stock", "stock"], ["activite", "Activité", "paiement"], ["vitrine", "Ma vitrine", "commerce"]];
   const nomDe = id => id === p.id ? tr("Moi (gérant)") : (salaries.find(s => s.membre_id === id)?.prenom || "");
   const aReattribuer = missionsAReattribuer(missions, absences);
   const etatsPieces = DOCUMENTS_ENTREPRISE.map(([type, nom, jours]) => ({ type, nom, ...etatDocument(pieces.find(d => d.type === type), jours) }));
@@ -121,9 +129,11 @@ export async function brancherEspaceSociete(vue, p) {
       <div class="tuile-chiffre"><b>${actifs.length}</b><span>${tr(actifs.length > 1 ? "Salariés actifs" : "Salarié actif")}</span></div>
       <div class="tuile-chiffre"><b>${actifs.filter(s => ["A_VERIFIER", "VALIDE"].includes(s.selfie_du_jour)).length}/${actifs.length}</b><span>${tr("Photos de vérification du jour")}</span></div>
       <div class="tuile-chiffre"><b>${euros(caMois)}</b><span>${tr("Chiffre d'affaires du mois")}</span></div>
+      <div class="tuile-chiffre"><b>${euros(prevision30(missions))}</b><span>${tr("Prévu sur 30 jours")}</span></div>
       <div class="tuile-chiffre"><b>${tableau?.note_moyenne ? `★ ${String(tableau.note_moyenne).replace(".", ",")}` : "—"}</b><span>${tr("Note de l'équipe")}</span></div>
     </div>
     ${alertes()}
+    ${occupationBloc()}
     <h3 class="sous-titre-societe">${tr("Aujourd'hui")}</h3>
     ${missions.filter(m => duJour(m) && ACTIVES.includes(m.statut)).map(m => ligneMission(m)).join("") || `<p class="muet">${tr("Aucune mission aujourd'hui.")}</p>`}
     <h3 class="sous-titre-societe">${tr("Prochaines missions")}</h3>
@@ -135,6 +145,8 @@ export async function brancherEspaceSociete(vue, p) {
     const aVerifier = salaries.filter(s => s.statut === "A_VERIFIER");
     aReattribuer.forEach(x => l.push(`${tr("À réattribuer")} : ${esc(rubrique(x.mission.rubrique_id)?.nom || "")} · ${quand(x.mission)} · ${esc(x.absents.map(nomDe).join(", "))} ${tr(x.absents.length > 1 ? "absents" : "absent")}`));
     etatsPieces.filter(d => d.etat !== "valable").forEach(d => l.push(`${tr(d.nom)} : ${tr(d.etat === "manquant" ? "à déposer" : d.etat === "expire" ? "expirée, à renouveler" : "à renouveler bientôt")}`));
+    stockBas(stock).forEach(a => l.push(`${tr("Stock bas")} : ${esc(a.nom)} (${String(a.quantite).replace(".", ",")}${a.unite ? ` ${esc(a.unite)}` : ""})`));
+    aControler.filter(m => m.controle?.resultat === "a_reprendre").slice(0, 3).forEach(m => l.push(`${tr("Contrôle : point à reprendre")} · ${esc(rubrique(m.rubrique_id)?.nom || "")} · ${esc(m.ville || "")}`));
     if (aVerifier.length) l.push(`${aVerifier.length} ${tr(aVerifier.length > 1 ? "salariés en attente de vérification d'identité" : "salarié en attente de vérification d'identité")}`);
     salaries.filter(s => s.statut === "A_VERIFIER" && !s.identite).forEach(s => l.push(`${esc(s.prenom)} : ${tr("pièce d'identité à envoyer depuis son accès")}`));
     return l.length ? `<div class="carte alerte-societe">${l.map(x => `<p>${icone("alerte")} ${x}</p>`).join("")}</div>` : "";
@@ -167,6 +179,7 @@ export async function brancherEspaceSociete(vue, p) {
         <p class="erreur" id="erreur-inviter"></p><button class="bouton plein" type="submit">${tr("Créer le lien d'invitation")}</button></form>
       <div id="lien-invitation"></div></div>
     <p class="petit">${tr("Vous êtes garant de la formation de vos salariés. Chacun peut suivre les formations Cleaneroo depuis son accès et y déposer ses attestations ; une prestation réglementée (Certibiocide) n'est attribuée qu'à un salarié qui l'a.")}</p>
+    <div class="carte"><b>${tr("Moi (gérant)")}</b> <span class="petit muet">· ${tr("si vous intervenez aussi")}</span><div class="actions-bien">${controlesProfil({ id: "gerant", membre_id: p.id })}</div></div>
     <h3 class="sous-titre-societe">${tr("Mon équipe")} (${salaries.length})</h3>
     ${salaries.map(s => { const [lib, teinte] = STATUTS_SALARIE[s.statut] || [s.statut, ""];
       return `<div class="carte ligne-compte salarie">${`<span class="avatar-favori grand">${esc((s.prenom || "?").charAt(0).toUpperCase())}</span>`}
@@ -177,7 +190,7 @@ export async function brancherEspaceSociete(vue, p) {
             ${formationsDe(s).map(id => `<span class="tampon ${MODULES_EXIGES_PAR_LA_LOI.includes(id) ? "" : "vert"}">${esc(titreModule(id))}</span>`).join(" ")}</p>` : ""}
           ${s.statut === "REFUSE" && s.motif ? `<p class="petit erreur">${esc(s.motif)}</p>` : ""}
           <div class="actions-bien">${s.statut === "INVITE" ? `<button type="button" class="lien-bouton" data-renvoyer="${esc(s.code)}" data-prenom="${esc(s.prenom)}">${tr("Renvoyer le lien")}</button>` : ""}
-            ${s.statut === "ACTIF" ? controlesRole(s) : ""}
+            ${s.statut === "ACTIF" ? controlesRole(s) + controlesProfil(s) : ""}
             <button type="button" class="lien-bouton" style="color:var(--erreur)" data-retirer-salarie="${esc(s.id)}">${tr("Retirer de l'équipe")}</button></div></div></div>`; }).join("")
       || `<p class="muet">${tr("Aucun salarié pour l'instant : invitez le premier ci-dessus.")}</p>`}`;
   const activite = () => `
@@ -192,7 +205,12 @@ export async function brancherEspaceSociete(vue, p) {
     <h3 class="sous-titre-societe">${tr("Par salarié")}</h3>
     <div class="carte"><table class="tableau-simple"><thead><tr><th>${tr("Salarié")}</th><th>${tr("Terminées")}</th><th>${tr("À venir")}</th><th>${tr("Note")}</th></tr></thead>
       <tbody>${actifs.map(s => `<tr><td>${esc(s.prenom)} ${esc(s.nom)}</td><td>${s.missions_terminees}</td><td>${s.missions_a_venir}</td><td>${s.note ? `★ ${String(s.note).replace(".", ",")}` : "—"}</td></tr>`).join("") || `<tr><td colspan="4" class="muet">${tr("Aucun salarié actif.")}</td></tr>`}</tbody></table></div>
-    <p class="petit">${tr("Les factures sont émises au nom de votre société (rubrique « Activité » de votre espace). Vous restez l'employeur de vos salariés : contrats, salaires et déclarations restent à votre charge.")}</p>`;
+    <p class="petit">${tr("Les factures sont émises au nom de votre société (rubrique « Activité » de votre espace). Vous restez l'employeur de vos salariés : contrats, salaires et déclarations restent à votre charge.")}</p>
+    <div class="carte"><b>${tr("Export pour votre comptable")}</b>
+      <p class="petit" style="margin:4px 0 8px">${tr("Missions terminées du mois, montants payés par les clients, versements et numéros de facture, dans un fichier qui s'ouvre avec Excel. Ce n'est pas une fiche de paie.")}</p>
+      <div class="boutons"><select id="mois-export">${[...Array(12)].map((_, i) => { const d = new Date(auj.getFullYear(), auj.getMonth() - i, 1);
+        return `<option value="${iso(d)}">${esc(majuscule(d.toLocaleDateString(LOCALE, { month: "long", year: "numeric" })))}</option>`; }).join("")}</select>
+      <button type="button" class="bouton" data-export-comptable>${icone("document")} ${tr("Télécharger le fichier")}</button></div><p class="erreur" id="erreur-export"></p></div>`;
   // « Ma vitrine » (09/12/2026, Vincent : « en onglet, pas dans le défilement de la page ») : l'éditeur de vitrine de la page
   // (#vitrine-pro, compte.js) ne s'affiche que dans cet onglet.
   // Chef d'équipe (24/12/2026) : rôle et rattachement, choisis par le gérant dans « Équipe ».
@@ -202,6 +220,10 @@ export async function brancherEspaceSociete(vue, p) {
         <option value="chef"${r.role === "chef" ? " selected" : ""}>${tr("Chef d'équipe")}</option></select></label>
       ${r.role !== "chef" && chefs.some(c => c.id !== s.id) ? `<label class="champ-ligne petit">${tr("Chef")} <select data-chef-salarie="${esc(s.id)}"><option value="">${tr("Aucun")}</option>
         ${chefs.filter(c => c.id !== s.id).map(c => `<option value="${esc(c.membre_id)}"${r.chef_groupe === c.membre_id ? " selected" : ""}>${esc(c.prenom)}</option>`).join("")}</select></label>` : ""}`; };
+  // Secteur (villes ou débuts de codes postaux) et heures habituelles par semaine : suggestion et taux d'occupation.
+  const controlesProfil = s => { const pr = profilDe(s.membre_id);
+    return `<label class="champ-ligne petit">${tr("Secteur")} <input data-secteur="${esc(s.id)}" maxlength="300" placeholder="${esc(tr("Ex. : Gap, Tallard, 05"))}" value="${esc(pr.secteur || "")}" size="18"></label>
+      <label class="champ-ligne petit">${tr("Heures par semaine")} <input data-heures="${esc(s.id)}" type="number" min="0" max="60" step="0.5" value="${pr.heures_semaine ?? ""}" style="width:70px"></label>`; };
   // Qualité (24/12/2026, qualite_societe) : 90 derniers jours, par intervenant ; le gérant repère qui accompagner.
   const qualiteOnglet = () => { const lignes = [{ membre_id: p.id, prenom: tr("Moi (gérant)"), nom: "" }, ...actifs].map(s => ({ s, q: (qualite || []).find(x => x.membre_id === s.membre_id) }))
       .filter(x => x.q);
@@ -210,9 +232,47 @@ export async function brancherEspaceSociete(vue, p) {
       <tbody>${lignes.map(({ s, q }) => { const l = lectureQualite(q);
         return `<tr><td>${esc(s.prenom)} ${esc(s.nom || "")}</td><td>${q.missions}</td><td>${q.note != null ? `★ ${String(q.note).replace(".", ",")} <span class="petit muet">(${q.nb_avis})</span>` : "—"}</td>
           <td>${q.avis_bas}</td><td>${q.reclamations}</td><td>${l.ponctualite != null ? `${l.ponctualite} %` : "—"}</td>
-          <td>${l.accompagner ? `<span class="tampon" title="${esc(l.raisons.map(r => tr(r)).join(" · "))}">${tr("À accompagner")}</span>` : `<span class="tampon vert">${tr("Bien")}</span>`}</td></tr>`; }).join("")}</tbody></table></div>
+          <td>${l.accompagner ? `<span class="tampon" title="${esc(l.raisons.map(r => tr(r)).join(" · "))}">${tr("À accompagner")}</span>` : `<span class="tampon vert">${tr("Bien")}</span>`}</td>
+          <td>${s.membre_id !== p.id ? choixFormation(s) : ""}</td></tr>`; }).join("")}</tbody></table></div>
       ${lignes.some(x => lectureQualite(x.q).accompagner) ? `<p class="petit">${tr("« À accompagner » : un échange ou une formation peut aider. Survolez l'étiquette pour voir pourquoi.")}</p>` : ""}`
-      : `<p class="muet">${tr("Pas encore de mission terminée sur les 90 derniers jours.")}</p>`}`; };
+      : `<p class="muet">${tr("Pas encore de mission terminée sur les 90 derniers jours.")}</p>`}
+    ${blocControles(aControler, "gerant")}`; };
+  // Formation ciblée : le gérant propose un module Cleaneroo à un intervenant (notification + e-mail).
+  const choixFormation = s => { const deja = (proposees || []).filter(f => f.membre_id === s.membre_id).map(f => f.module);
+    const modules = catalogue.filter(m => !(s.formations || []).includes(m.id));
+    return modules.length ? `<select data-formation-pour="${esc(s.membre_id)}" class="petit"><option value="">${tr("Proposer une formation")}</option>
+      ${modules.map(m => `<option value="${esc(m.id)}">${esc(textes(m).titre)}${deja.includes(m.id) ? ` (${tr("proposée")})` : ""}</option>`).join("")}</select>` : `<span class="petit muet">${tr("Tout est suivi")}</span>`; };
+  // Stock de produits et de matériel (gérant) ; les intervenants signalent un article presque vide depuis leur accès.
+  const stockOnglet = () => `
+    <div class="carte"><b>${tr("Ajouter un article")}</b>
+      <form id="form-stock" class="grille-absence" novalidate>
+        <label class="champ">${tr("Article")}<input name="nom" maxlength="80" required placeholder="${esc(tr("Ex. : Nettoyant multi-surfaces"))}"></label>
+        <label class="champ">${tr("Quantité")}<input name="quantite" type="number" min="0" step="0.5" value="0"></label>
+        <label class="champ">${tr("Alerte à partir de")}<input name="seuil" type="number" min="0" step="0.5" value="1"></label>
+        <label class="champ">${tr("Unité")}<input name="unite" maxlength="20" placeholder="${esc(tr("Ex. : bidons"))}"></label>
+        <p class="erreur" id="erreur-stock"></p><button class="bouton plein" type="submit">${tr("Ajouter")}</button></form></div>
+    <h3 class="sous-titre-societe">${tr("Mon stock")} (${stock.length})</h3>
+    ${stock.length ? `<div class="carte"><table class="tableau-simple"><thead><tr><th>${tr("Article")}</th><th>${tr("Quantité")}</th><th>${tr("Alerte à partir de")}</th><th></th></tr></thead><tbody>
+      ${stock.map(a => `<tr class="${Number(a.quantite) <= Number(a.seuil) ? "stock-bas" : ""}"><td>${esc(a.nom)}${a.signale_le && new Date(a.signale_le) > plusJours(auj, -7) ? ` <span class="tampon">${tr("Signalé presque vide")}</span>` : ""}</td>
+        <td><button type="button" class="lien-bouton" data-stock-moins="${esc(a.id)}" aria-label="${esc(tr("Retirer un"))}">−</button> <b>${String(a.quantite).replace(".", ",")}</b>${a.unite ? ` ${esc(a.unite)}` : ""} <button type="button" class="lien-bouton" data-stock-plus="${esc(a.id)}" aria-label="${esc(tr("Ajouter un"))}">+</button></td>
+        <td>${String(a.seuil).replace(".", ",")}</td><td><button type="button" class="lien-bouton" style="color:var(--erreur)" data-stock-suppr="${esc(a.id)}">${tr("Supprimer")}</button></td></tr>`).join("")}</tbody></table></div>`
+      : `<p class="muet">${tr("Aucun article pour l'instant : ajoutez vos produits et votre matériel ci-dessus.")}</p>`}
+    <p class="petit">${tr("Un article en rouge est arrivé à son seuil d'alerte : il apparaît aussi dans votre tableau de bord.")}</p>`;
+  // Taux d'occupation sur 7 jours (heures prévues ÷ heures habituelles, renseignées dans « Équipe »).
+  const occupationBloc = () => { const lignes = [{ membre_id: p.id, prenom: tr("Moi (gérant)") }, ...actifs].map(s => ({ s, o: occupation(s.membre_id === p.id ? null : s.membre_id, missions, profilDe(s.membre_id).heures_semaine) }))
+      .filter(x => x.s.membre_id !== p.id);
+    if (!lignes.length) return "";
+    return `<h3 class="sous-titre-societe">${tr("Occupation sur 7 jours")}</h3><div class="carte occupation-societe">${lignes.map(({ s, o }) => `<div class="ligne-occupation"><span>${esc(s.prenom)}</span>
+      <span class="barre-occupation"><i style="width:${Math.min(100, o.taux ?? 0)}%" class="${o.taux > 100 ? "trop" : o.taux != null && o.taux < 50 ? "peu" : ""}"></i></span>
+      <span class="petit">${String(o.heures).replace(".", ",")} h${o.taux != null ? ` · ${o.taux} %` : ` · <span class="muet">${tr("heures habituelles à renseigner")}</span>`}</span></div>`).join("")}</div>`; };
+  // Remplacement en un clic : un remplaçant conseillé pour chaque mission touchée par une absence ; le gérant valide.
+  const propositions = remplacements({ missions, absences, candidats: actifs, habitues, secteurs });
+  const remplacementBloc = () => !propositions.length ? "" : `<div class="carte remplacement-societe"><b>${tr("Remplacement en un clic")}</b>
+      <p class="petit" style="margin:4px 0 8px">${tr("Pour chaque mission, le remplaçant conseillé est déjà choisi : vérifiez, changez si besoin, puis validez tout.")}</p>
+      ${propositions.map((x, i) => `<div class="ligne-remplacement"><div><b>${esc(rubrique(x.mission.rubrique_id)?.nom || "")}</b> · ${quand(x.mission)} · ${esc(x.mission.ville)}
+          <p class="petit muet" style="margin:2px 0 0">${esc(x.absents.map(nomDe).join(", "))} ${tr(x.absents.length > 1 ? "absents" : "absent")}${x.remplacant ? ` · ${esc(x.remplacant.raisons.map(trRaison).join(" · "))}` : ""}</p></div>
+        <select data-remplacant="${i}"><option value="">${tr("Personne (à voir plus tard)")}</option>${actifs.filter(a => !x.absents.includes(a.membre_id)).map(a => `<option value="${esc(a.membre_id)}"${x.remplacant?.membre_id === a.membre_id ? " selected" : ""}>${esc(a.prenom)}</option>`).join("")}</select></div>`).join("")}
+      <p class="erreur" id="erreur-remplacement"></p><button type="button" class="bouton plein" data-valider-remplacements>${tr("Valider les remplacements")}</button></div>`;
   const absencesOnglet = () => `
     <div class="carte"><b>${tr("Noter une absence")}</b>
       <p class="petit" style="margin:4px 0 8px">${tr("Congé ou absence : les missions concernées sont signalées et un remplaçant vous est proposé. Aucun motif n'est demandé.")}</p>
@@ -222,6 +282,7 @@ export async function brancherEspaceSociete(vue, p) {
         <label class="champ">${tr("Au")}<input type="date" name="fin" min="${iso(auj)}" required></label>
         <label class="champ">${tr("Type")}<select name="type"><option value="conge">${tr("Congé")}</option><option value="absence">${tr("Absence")}</option></select></label>
         <p class="erreur" id="erreur-absence"></p><button class="bouton plein" type="submit">${tr("Enregistrer l'absence")}</button></form></div>
+    ${remplacementBloc()}
     <h3 class="sous-titre-societe">${tr("Missions à réattribuer")} (${aReattribuer.length})</h3>
     ${aReattribuer.map(x => ligneMission(x.mission)).join("") || `<p class="muet">${tr("Aucune mission touchée par une absence.")}</p>`}
     <h3 class="sous-titre-societe">${tr("Absences à venir")}</h3>
@@ -240,7 +301,7 @@ export async function brancherEspaceSociete(vue, p) {
       <tbody>${salaries.map(s => `<tr><td>${esc(s.prenom)} ${esc(s.nom || "")}</td><td>${s.identite ? "✓" : "—"}</td><td>${tr((STATUTS_SALARIE[s.statut] || [s.statut])[0])}</td></tr>`).join("")
         || `<tr><td colspan="3" class="muet">${tr("Aucun salarié pour l'instant.")}</td></tr>`}</tbody></table></div>
     <p class="petit">${tr("Vous restez l'employeur de vos intervenants : contrats, salaires, déclarations et documents sociaux sont tenus par votre entreprise, pas par Cleaneroo.")}</p>`;
-  const contenu = { tableau: tableauDeBord, planning, missions: missionsOnglet, equipe, absences: absencesOnglet, documents: documentsOnglet, qualite: qualiteOnglet, activite, vitrine: () => "" };
+  const contenu = { tableau: tableauDeBord, planning, missions: missionsOnglet, equipe, absences: absencesOnglet, documents: documentsOnglet, qualite: qualiteOnglet, stock: stockOnglet, activite, vitrine: () => "" };
   if (!contenu[rubriqueSociete]) rubriqueSociete = "tableau";
   // Logo de la vitrine en fond du bandeau (09/12/2026, Vincent).
   const logo = p.vitrine?.logo ? urlLogo(p.vitrine.logo) : "";
@@ -257,7 +318,7 @@ export async function brancherEspaceSociete(vue, p) {
   dispatchEvent(new CustomEvent("cleaneroo:rubrique-societe", { detail: { id: rubriqueSociete } }));
   // Attribuer une mission : chef d'équipe et équipiers
   boite.querySelectorAll("[data-attribuer]").forEach(b => b.onclick = () => fenetreAttribution(missions.find(m => m.reference === b.dataset.attribuer), actifs, p, recharger, titreModule,
-    { missions, absences, habituel: habituelDe(b.dataset.attribuer) }));
+    { missions, absences, habituel: habituelDe(b.dataset.attribuer), secteurs }));
   // Absences : noter, supprimer
   const fa = boite.querySelector("#form-absence");
   if (fa) fa.onsubmit = async e => {
@@ -272,6 +333,66 @@ export async function brancherEspaceSociete(vue, p) {
     await appel("definir_role_salarie", { p_id: sel.dataset.roleSalarie, p_role: sel.value, p_chef: null }).catch(() => null); recharger(); });
   boite.querySelectorAll("[data-chef-salarie]").forEach(sel => sel.onchange = async () => {
     await appel("definir_role_salarie", { p_id: sel.dataset.chefSalarie, p_role: "intervenant", p_chef: sel.value || null }).catch(() => null); recharger(); });
+  // Remplacements : validation groupée (attribuer_mission pour chacune).
+  boite.querySelector("[data-valider-remplacements]")?.addEventListener("click", async ev => {
+    ev.target.disabled = true;
+    let echecs = 0;
+    for (const [i, x] of propositions.entries()) {
+      const choisi = boite.querySelector(`[data-remplacant="${i}"]`)?.value || null;
+      const chefAbsent = x.absents.includes(x.mission.chef_id);
+      let chef = x.mission.chef_id, equipiers = (x.mission.equipiers || []).filter(id => !x.absents.includes(id));
+      if (chefAbsent) { chef = choisi || equipiers[0] || null; equipiers = equipiers.filter(id => id !== chef); }
+      else if (choisi && choisi !== chef && !equipiers.includes(choisi)) equipiers.push(choisi);
+      if (!chef) continue;
+      const r = await appel("attribuer_mission", { p_reference: x.mission.reference, p_chef: chef, p_equipiers: equipiers }).catch(() => "erreur");
+      if (r !== "ok") echecs++;
+    }
+    if (echecs) { boite.querySelector("#erreur-remplacement").textContent = remplir(tr("{n} mission(s) n'ont pas pu être réattribuées : faites-le une par une."), { n: echecs }); ev.target.disabled = false; return; }
+    recharger();
+  });
+  // Secteur et heures : enregistrés en quittant le champ.
+  const enregistrerProfil = async id => { const sec = boite.querySelector(`[data-secteur="${id}"]`)?.value || "", h = boite.querySelector(`[data-heures="${id}"]`)?.value;
+    const heures = h === "" || h == null ? null : Math.max(0, Math.min(60, Number(h)));
+    await (id === "gerant" ? appel("definir_profil_gerant", { p_secteur: sec, p_heures: heures }) : appel("definir_profil_salarie", { p_id: id, p_secteur: sec, p_heures: heures })).catch(() => null); };
+  boite.querySelectorAll("[data-secteur], [data-heures]").forEach(c => c.onchange = () => enregistrerProfil(c.dataset.secteur || c.dataset.heures));
+  // Formation proposée
+  boite.querySelectorAll("[data-formation-pour]").forEach(sel => sel.onchange = async () => {
+    if (!sel.value) return;
+    const titre = textes(catalogue.find(m => m.id === sel.value) || {}).titre || sel.value;
+    const r = await appel("proposer_formation", { p_membre: sel.dataset.formationPour, p_module: sel.value, p_titre: titre }).catch(() => "erreur");
+    alerteDiscrete(sel, tr(r === "ok" ? "Formation proposée : l'intervenant est prévenu." : r === "deja" ? "Déjà proposée cette semaine." : "Le service est momentanément indisponible. Réessayez dans quelques minutes."));
+    sel.value = "";
+  });
+  // Stock
+  const fs = boite.querySelector("#form-stock");
+  if (fs) fs.onsubmit = async e => {
+    e.preventDefault();
+    if (!fs.nom.value.trim()) { fs.querySelector("#erreur-stock").textContent = tr("Indiquez le nom de l'article."); return; }
+    const { error } = await supabase.from("stock_societe").insert({ societe_id: p.id, nom: fs.nom.value.trim(), quantite: Math.max(0, Number(fs.quantite.value) || 0),
+      seuil: Math.max(0, Number(fs.seuil.value) || 0), unite: fs.unite.value.trim() || null });
+    if (error) { fs.querySelector("#erreur-stock").textContent = tr("Le service est momentanément indisponible. Réessayez dans quelques minutes."); return; }
+    recharger();
+  };
+  const changerStock = async (id, delta) => { const a = stock.find(x => x.id === id); if (!a) return;
+    await supabase.from("stock_societe").update({ quantite: Math.max(0, Number(a.quantite) + delta), maj_le: new Date().toISOString(), ...(delta > 0 ? { signale_le: null } : {}) }).eq("id", id); recharger(); };
+  boite.querySelectorAll("[data-stock-plus]").forEach(b => b.onclick = () => changerStock(b.dataset.stockPlus, 1));
+  boite.querySelectorAll("[data-stock-moins]").forEach(b => b.onclick = () => changerStock(b.dataset.stockMoins, -1));
+  boite.querySelectorAll("[data-stock-suppr]").forEach(b => b.onclick = async () => { if (!confirm(tr("Supprimer cet article du stock ?"))) return;
+    await supabase.from("stock_societe").delete().eq("id", b.dataset.stockSuppr); recharger(); });
+  // Export pour le comptable
+  boite.querySelector("[data-export-comptable]")?.addEventListener("click", async () => {
+    const mois = boite.querySelector("#mois-export").value, err = boite.querySelector("#erreur-export");
+    const lignes = await appel("export_societe", { p_mois: mois }).catch(() => null);
+    if (!lignes) { err.textContent = tr("Le service est momentanément indisponible. Réessayez dans quelques minutes."); return; }
+    if (!lignes.length) { err.textContent = tr("Aucune mission terminée ce mois-là."); return; }
+    const csv = versCsv([tr("Référence"), tr("Date"), tr("Prestation"), tr("Ville"), tr("Intervenant"), tr("Payé par le client (€)"), tr("Versé à l'entreprise (€)"), tr("Versement"), tr("Facture")],
+      lignes.map(l => [l.reference, l.date_mission, rubrique(l.prestation)?.nom || l.prestation, l.ville, l.intervenant || "", centimesEnEuros(l.montant_client_c), centimesEnEuros(l.verse_c), l.statut_versement || "", l.numero_facture || ""]));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = `cleaneroo-${mois.slice(0, 7)}.csv`; document.body.appendChild(a); a.click(); a.remove();
+    err.textContent = "";
+  });
+  brancherControles(boite, aControler, recharger);
   boite.querySelectorAll("[data-supprimer-absence]").forEach(b => b.onclick = async () => { await appel("supprimer_absence", { p_id: b.dataset.supprimerAbsence }).catch(() => null); recharger(); });
   boite.querySelectorAll("[data-aller-dossier]").forEach(a => a.onclick = e => { e.preventDefault(); document.querySelector('.sous-onglets [data-sous-onglet="compte"]')?.click(); setTimeout(() => document.getElementById("dossier")?.scrollIntoView({ block: "start" }), 120); });
   // Inviter, renvoyer le lien, retirer
@@ -415,7 +536,7 @@ function fenetreAttribution(m, actifs, p, recharger, titreModule = id => id, con
   if (!m) return;
   // Suggestion d'intervenant (24/12/2026, entreprise.js) : habituel du client, disponible, sans absence ni autre mission au même moment.
   const suggestions = suggererIntervenants({ mission: m, candidats: [{ membre_id: p.id, prenom: tr("Moi-même"), formations: m.formations_exigees || [] }, ...actifs],
-    missions: contexte.missions || [], absences: contexte.absences || [], habituel: contexte.habituel || null });
+    missions: contexte.missions || [], absences: contexte.absences || [], habituel: contexte.habituel || null, secteurs: contexte.secteurs || {} });
   const conseil = suggestions.find(x => x.possible);
   const pourquoi = id => suggestions.find(x => x.membre_id === id);
   const n = besoin(m);
@@ -473,12 +594,100 @@ export async function brancherSalarie(vue, p, recharger) {
       <p class="petit"><a href="#/formation/socle">${icone("formation")} ${tr("Mes formations")}</a> · ${tr("conseillées par Cleaneroo ; votre employeur peut vous en demander d'autres.")}</p>
       ${e.telephone ? `<p class="petit">${tr("Une question ?")} <a href="tel:${esc(e.telephone)}">${tr("Appeler")} ${esc(e.prenom || "")}</a></p>` : ""}</div>`;
   traduire(boite);
-  if (e.statut === "ACTIF") blocGroupe(boite);
+  if (e.statut === "ACTIF") { blocGroupe(boite); blocMaJournee(boite); }
   boite.querySelector("[data-identite-salarie]")?.addEventListener("change", async ev => {
     const fichier = ev.target.files?.[0]; if (!fichier) return;
     try { analyserDocument(await deposerDocument("identite", fichier)); recharger(); }
     catch { boite.querySelector("#erreur-identite").textContent = tr("Le document n'a pas pu être envoyé. Réessayez."); }
   });
+}
+
+/* ------------------------------------------------------------------ Contrôle interne des missions (24/12/2026, controler_mission)
+ * Le chef d'équipe (missions de son groupe) ou le gérant relit le compte rendu (photos avant / après, tâches) et coche les points.
+ * Contrôle interne à l'entreprise : le client n'en est pas informé, rien n'est bloqué ni retenu. */
+function blocControles(liste, qui) {
+  const titre = `<h3 class="sous-titre-societe">${tr("Contrôle des missions (14 derniers jours)")}</h3>`;
+  if (!liste?.length) return `${titre}<p class="muet">${tr(qui === "chef" ? "Aucune mission terminée par votre groupe ces 14 derniers jours." : "Aucune mission terminée ces 14 derniers jours.")}</p>`;
+  const faits = liste.filter(m => m.controle).length;
+  return `${titre}<p class="petit" style="margin-top:0">${remplir(tr("{f} sur {n} contrôlées. Relisez le compte rendu et ses photos, puis cochez ce qui est conforme."), { f: faits, n: liste.length })}</p>
+    ${liste.map(m => `<div class="carte ligne-compte mission-societe">${icone(m.controle ? (m.controle.resultat === "conforme" ? "valide" : "alerte") : "photo", { tuile: true })}<div class="corps">
+      <div class="haut"><h3>${esc(rubrique(m.rubrique_id)?.nom || "")}</h3><span class="tampon ${m.controle ? (m.controle.resultat === "conforme" ? "vert" : "rouge") : "gris"}">${tr(m.controle ? (m.controle.resultat === "conforme" ? "Conforme" : "À reprendre") : "À contrôler")}</span></div>
+      <p class="muet">${m.creneau ? esc(dateLongue(new Date(m.creneau))) : ""} · ${esc(m.ville || "")} · ${esc([m.chef_prenom, ...(m.equipiers_prenoms || [])].filter(Boolean).join(", "))}</p>
+      ${m.controle?.commentaire ? `<p class="petit">« ${esc(m.controle.commentaire)} » · ${esc(m.controle.controleur || "")}</p>` : ""}</div>
+      <button type="button" class="bouton petit ${m.controle ? "secondaire" : ""}" data-controler="${esc(m.reference)}">${tr(m.controle ? "Revoir" : "Contrôler")}</button></div>`).join("")}`;
+}
+function brancherControles(boite, liste, apres) {
+  boite.querySelectorAll("[data-controler]").forEach(b => b.onclick = () => fenetreControle(liste.find(m => m.reference === b.dataset.controler), apres));
+}
+async function fenetreControle(m, apres) {
+  if (!m) return;
+  const lien = async chemin => chemin ? (await supabase.storage.from("photos-controles").createSignedUrl(chemin, 3600).catch(() => ({})))?.data?.signedUrl || "" : "";
+  const fond = document.createElement("div");
+  fond.className = "fenetre-fond";
+  fond.innerHTML = `<div class="fenetre carte" role="dialog" aria-modal="true"><h2 style="margin-top:0">${tr("Contrôle de la mission")}</h2>
+    <p class="muet">${esc(rubrique(m.rubrique_id)?.nom || "")} · ${m.creneau ? esc(dateLongue(new Date(m.creneau))) : ""} · ${esc(m.ville || "")}</p>
+    <div data-pieces-controle>${chargeur("Chargement des photos…", { petit: true })}</div>
+    <p class="petit" style="margin:12px 0 4px"><b>${tr("Points vérifiés")}</b></p>
+    ${POINTS_CONTROLE.map(([id, lib]) => `<label class="case"><input type="checkbox" name="point" value="${id}" ${m.controle?.points?.[id] ? "checked" : ""}><span>${tr(lib)}</span></label>`).join("")}
+    <label class="champ">${tr("Commentaire pour l'équipe (facultatif)")}<textarea name="commentaire" maxlength="1000" rows="2">${esc(m.controle?.commentaire || "")}</textarea></label>
+    <p class="petit muet">${tr("Contrôle interne à votre entreprise : le client n'en est pas informé.")}</p>
+    <p class="erreur" id="erreur-controle"></p>
+    <div class="boutons"><button type="button" class="bouton plein" data-resultat="conforme">${tr("Conforme")}</button><button type="button" class="bouton secondaire" data-resultat="a_reprendre">${tr("À reprendre")}</button><button type="button" class="bouton secondaire" data-fermer>${tr("Annuler")}</button></div></div>`;
+  document.body.appendChild(fond); traduire(fond);
+  const fermer = () => fond.remove();
+  fond.querySelector("[data-fermer]").onclick = fermer;
+  fond.onclick = e => { if (e.target === fond) fermer(); };
+  const lignes = await Promise.all((m.pieces || []).map(async x => { const t = x.taches || [], [av, ap] = await Promise.all([lien(x.photo_avant), lien(x.photo_apres)]);
+    return `<div class="piece-cr"><b>${esc(tr(x.nom || ""))}</b> <span class="muet">· ${t.filter(y => y.fait).length}/${t.length} ${tr("tâches")}</span>
+      <div class="photos-cr">${[[av, "Avant"], [ap, "Après"]].filter(([u]) => u).map(([u, n]) => `<figure><img src="${esc(u)}" alt="${esc(tr(n))}" loading="lazy"><figcaption>${tr(n)}</figcaption></figure>`).join("")}</div>
+      ${x.justification ? `<p class="petit muet">« ${esc(x.justification)} »</p>` : ""}</div>`; }));
+  const zone = fond.querySelector("[data-pieces-controle]");
+  if (zone) zone.innerHTML = lignes.join("") || `<p class="petit muet">${tr("Aucune pièce enregistrée pour cette mission.")}</p>`;
+  fond.querySelectorAll("[data-resultat]").forEach(b => b.onclick = async () => {
+    const points = Object.fromEntries([...fond.querySelectorAll("[name=point]")].map(c => [c.value, c.checked]));
+    const r = await appel("controler_mission", { p_reference: m.reference, p_points: points, p_resultat: b.dataset.resultat, p_commentaire: fond.querySelector("[name=commentaire]").value }).catch(() => "erreur");
+    if (r === "ok") { fermer(); apres(); return; }
+    fond.querySelector("#erreur-controle").textContent = tr("Le service est momentanément indisponible. Réessayez dans quelques minutes.");
+  });
+}
+
+/* ------------------------------------------------------------------ « Ma journée » d'un intervenant (24/12/2026, ma_journee_salarie)
+ * Ses missions du jour dans l'ordre : heure, adresse, itinéraire, accès, équipe. Jamais de prix. Les étapes (J'arrive, compte rendu)
+ * se font sur la fiche de la mission, dans « Missions ». Plus : formations proposées par l'employeur, signaler un produit presque vide. */
+async function blocMaJournee(boite) {
+  const [jour, proposees, stock, catalogue] = await Promise.all([appel("ma_journee_salarie").catch(() => null), appel("mes_formations_proposees").catch(() => []),
+    appel("stock_equipe").catch(() => []), chargerFormations().catch(() => [])]);
+  if (!boite.isConnected) return;
+  const zone = document.createElement("div");
+  zone.className = "carte ma-journee";
+  const missions = jour || [];
+  const accesTexte = m => { const a = m.acces || {};
+    return m.accueil === "BOITE" ? `${tr("Boîte à clés :")} ${esc(a.emplacement || "")}${a.code ? ` · ${tr("Code :")} ${esc(a.code)}` : ""}`
+      : m.accueil === "TIERS" ? `${tr("Accueil par :")} ${esc(a.nom || "")}` : m.accueil === "AUTONOME" ? `${tr("Accès autonome :")} ${esc(a.code || "")}` : tr("Le client sera présent."); };
+  zone.innerHTML = `<span class="surtitre">${esc(majuscule(new Date().toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long" })))}</span>
+    <h3 style="margin:6px 0 8px">${tr("Ma journée")} (${missions.length})</h3>
+    ${missions.map((m, i) => `<div class="etape-journee"><span class="numero-etape">${i + 1}</span><div class="corps">
+        <div class="haut"><b>${m.creneau ? heure(new Date(m.creneau).getHours()) : ""} · ${esc(rubrique(m.rubrique_id)?.nom || "")}</b><span class="tampon ${["A_VALIDER", "TERMINEE"].includes(m.statut) ? "vert" : ""}">${tr(ETATS[m.statut] || m.statut)}</span></div>
+        <p style="margin:2px 0">${esc(m.rue || "")}, ${esc(m.code_postal || "")} ${esc(m.ville || "")}${m.duree_min ? ` · ${duree(m.duree_min)}` : ""}</p>
+        <p class="petit" style="margin:2px 0">${icone("cle")} ${accesTexte(m)}</p>
+        ${m.remarque ? `<p class="petit" style="margin:2px 0">${icone("message")} ${esc(m.remarque)}</p>` : ""}
+        <p class="petit muet" style="margin:2px 0">${tr(m.role === "chef" ? "Vous êtes chef d'équipe" : "Équipier")}${m.role === "chef" ? (m.equipiers_prenoms?.length ? ` · ${tr("avec")} ${esc(m.equipiers_prenoms.join(", "))}` : "") : ` · ${tr("Chef")} : ${esc(m.chef_prenom || "")}`}</p>
+        ${["CONFIRMEE", "EN_ROUTE", "SUR_PLACE", "EN_COURS"].includes(m.statut) ? `<div class="boutons" style="margin-top:6px">${boutonGuidage({ rue: m.rue, cp: m.code_postal, ville: m.ville, ...(Number.isFinite(m.lat) && Number.isFinite(m.lon) ? { lat: m.lat, lon: m.lon } : {}) }, { classe: "bouton secondaire petit" })}
+          ${m.role === "chef" ? `<a class="bouton plein petit" href="#mes-missions-a-venir" data-ouvrir-mission="${esc(m.reference)}">${tr("Ouvrir la mission")}</a>` : ""}</div>` : ""}</div></div>`).join("")
+      || `<p class="muet">${tr("Aucune mission aujourd'hui.")}</p>`}
+    ${(proposees || []).length ? `<p class="petit" style="margin:12px 0 4px"><b>${icone("formation")} ${tr("Formations proposées par votre employeur")}</b></p>
+      ${proposees.map(f => { const mod = catalogue.find(x => x.id === f.module); return `<p class="petit" style="margin:2px 0"><a href="#/formation/${esc(f.module)}">${esc(mod ? textes(mod).titre : f.module)}</a></p>`; }).join("")}` : ""}
+    ${(stock || []).length ? `<p class="petit" style="margin:12px 0 4px"><b>${icone("stock")} ${tr("Un produit presque vide ?")}</b></p>
+      <div class="boutons"><select data-stock-signal><option value="">${tr("Choisir l'article")}</option>${stock.map(a => `<option value="${esc(a.id)}">${esc(a.nom)}${a.bas ? ` (${tr("déjà bas")})` : ""}</option>`).join("")}</select>
+        <button type="button" class="bouton secondaire petit" data-signaler-stock>${tr("Prévenir mon employeur")}</button></div>` : ""}`;
+  traduire(zone);
+  boite.after(zone);
+  zone.querySelector("[data-signaler-stock]")?.addEventListener("click", async ev => {
+    const id = zone.querySelector("[data-stock-signal]").value; if (!id) return;
+    const r = await appel("signaler_stock", { p_id: id }).catch(() => "erreur");
+    alerteDiscrete(ev.target, tr(r === "ok" ? "Votre employeur est prévenu." : r === "deja" ? "Déjà signalé aujourd'hui." : "Le service est momentanément indisponible. Réessayez dans quelques minutes."));
+  });
+  zone.querySelectorAll("[data-ouvrir-mission]").forEach(a => a.onclick = () => setTimeout(() => document.querySelector(`[data-mission="${CSS.escape(a.dataset.ouvrirMission)}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 150));
 }
 
 /* ------------------------------------------------------------------ Chef d'équipe : son groupe (24/12/2026, mon_groupe)
@@ -507,6 +716,8 @@ async function blocGroupe(boite) {
           ${x.statut === "CONFIRMEE" ? `<button type="button" class="bouton petit" data-reaffecter="${esc(x.reference)}">${tr("Réaffecter")}</button>` : ""}</div>`).join("")
         || `<p class="muet">${tr("Aucune mission pour le groupe dans les 14 prochains jours.")}</p>`}`;
     traduire(zone);
+    appel("missions_a_controler").then(liste => { if (!zone.isConnected) return; const c = document.createElement("div"); c.innerHTML = blocControles(liste, "chef"); traduire(c); zone.appendChild(c);
+      brancherControles(c, liste, () => { c.remove(); dessiner(); }); }).catch(() => {});
     zone.querySelectorAll("[data-reaffecter]").forEach(b => b.onclick = () => reaffecter(missions.find(x => x.reference === b.dataset.reaffecter)));
   };
   const reaffecter = m => {
