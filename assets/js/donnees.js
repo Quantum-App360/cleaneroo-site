@@ -33,6 +33,29 @@ export async function reduirePhoto(fichier, taille = 1280, qualite = 0.6) {
   return new Promise(ok => c.toBlob(ok, "image/jpeg", qualite));
 }
 
+/** Retire d'un JPEG ses informations cachées (EXIF : position GPS, modèle du téléphone, date ; IPTC) sans toucher à l'image.
+ *  Renvoie null pour un autre format, qu'on ne sait pas nettoyer (24/12/2026, protection des données). */
+export async function sansExif(fichier) {
+  const o = new Uint8Array(await fichier.arrayBuffer());
+  if (o[0] !== 0xFF || o[1] !== 0xD8) return null;
+  const morceaux = [o.subarray(0, 2)];
+  let i = 2;
+  while (i + 4 <= o.length && o[i] === 0xFF) {
+    const m = o[i + 1];
+    if (m === 0xDA) break;                                  // début de l'image : tout le reste est gardé tel quel
+    const long = (o[i + 2] << 8) | o[i + 3];
+    if (m !== 0xE1 && m !== 0xED) morceaux.push(o.subarray(i, i + 2 + long));   // APP1 (EXIF, XMP) et APP13 (IPTC) retirés
+    i += 2 + long;
+  }
+  morceaux.push(o.subarray(i));
+  return new Blob(morceaux, { type: "image/jpeg" });
+}
+/** Photo prête à l'envoi : réduite (ce qui efface déjà les informations cachées) ; si le navigateur ne sait pas la lire,
+ *  JPEG nettoyé de ses informations cachées ; null pour un format qu'on ne sait ni lire ni nettoyer (jamais envoyé brut). */
+export async function photoPropre(fichier, taille = 1280, qualite = 0.6) {
+  try { return await reduirePhoto(fichier, taille, qualite); } catch { return sansExif(fichier).catch(() => null); }
+}
+
 /** Ancienne offre (500 places) : compteur conservé pour l'historique, plus affiché depuis l'offre « 3 mois offerts » du 7 novembre 2026. */
 export async function placesRestantes() {
   const { data, error } = await supabase.rpc("places_offre_restantes");

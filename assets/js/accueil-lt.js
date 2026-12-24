@@ -245,7 +245,11 @@ function brancherGlobe(racine) {
   const acces = racine.querySelector("[data-glb-acces]");
   if (barre && acces) { const io = new IntersectionObserver(([e]) => barre.classList.toggle("visible", !e.isIntersecting), { threshold: 0 }); io.observe(acces);
     addEventListener("hashchange", () => io.disconnect(), { once: true }); }
-  import("./globe-accueil.js").then(async m => {
+  // Vitesse sur téléphone (24/12/2026) : le globe 3D (bibliothèque de 675 Ko) se charge une fois la page affichée et au repos,
+  // pour ne pas retarder le premier affichage ; la fiche du territoire est déjà visible sans lui.
+  const auRepos = () => new Promise(ok => { const go = () => (window.requestIdleCallback ? requestIdleCallback(() => ok(), { timeout: 2500 }) : setTimeout(ok, 600));
+    document.readyState === "complete" ? go() : addEventListener("load", go, { once: true }); });
+  auRepos().then(() => import("./globe-accueil.js")).then(async m => {
     if (!m.globePossible() || !boite.isConnected) return;
     boite.classList.add("glb-3d");
     globe = await m.globeAccueil(boite, { surChoix: (t, o) => { montrer(t.id); if (o?.clic) ouvrirFrance(t.id); } });

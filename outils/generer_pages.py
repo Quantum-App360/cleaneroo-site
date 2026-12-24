@@ -8,7 +8,7 @@
 #   - les traductions des textes locaux des villes dans assets/js/traductions.js (bloc <villes-textes>).
 import io, json, os, re, html
 
-VERSION = "2026122402"
+VERSION = "2026122403"
 DATE_PLAN = "2026-11-06"        # date des pages dans sitemap.xml
 SITE = "https://cleaneroo.fr"
 
@@ -87,7 +87,20 @@ def chargement(entree=None):
             f'  <script type="importmap">{texte}</script>\n'
             f'  <link rel="stylesheet" href="/assets/style.css?v={VERSION}">\n'
             + (f'  <script type="module" src="/assets/js/{entree}?v={VERSION}"></script>\n' if entree else "")
+            + "".join(f'  <link rel="modulepreload" href="/assets/js/{m}?v={VERSION}">\n' for m in graphe_statique(entree))
             + "  <!-- /chargement -->")
+# Vitesse sur téléphone (24/12/2026) : les modules importés d'office au démarrage sont annoncés tous ensemble (modulepreload),
+# au lieu d'être découverts l'un après l'autre (une attente réseau par niveau d'import).
+IMPORT_STATIQUE = re.compile(r"""^\s*import\s+(?:[^"';]*?\s+from\s+)?["']\./([\w-]+\.js)["']""", re.M)
+def graphe_statique(entree):
+    if not entree: return []
+    vus, a_voir = [], [entree]
+    while a_voir:
+        m = a_voir.pop(0)
+        if m in vus or not os.path.exists(f"assets/js/{m}"): continue
+        vus.append(m)
+        a_voir += IMPORT_STATIQUE.findall(lire(f"assets/js/{m}"))
+    return [m for m in vus if m != entree]
 BLOC = re.compile(r"<!-- chargement .*?<!-- /chargement -->", re.S)
 def poser_chargement(p, entree, ancien=None):
     s = lire(p)
@@ -108,8 +121,10 @@ import catalogue_messages; catalogue_messages.generer()   # messages automatique
 # ------------------------------------------------------------------ Gabarit commun des pages statiques
 MENU = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
 
-def gabarit(chemin, titre, description, corps, attrs="", indexer=True, og_type="website", image="partage-client.jpg"):
+def gabarit(chemin, titre, description, corps, attrs="", indexer=True, og_type="website", image="partage-client.jpg", ld=None):
     url = SITE + chemin
+    # Données structurées pour les moteurs de recherche (24/12/2026) : seulement ce que la page montre vraiment.
+    donnees = "".join(f'\n  <script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in (ld or []))
     autres = "".join(f'<a href="/menage/{v["slug"]}/">{e(v["nom"])}</a>' for v in VILLES)
     return f"""<!doctype html>
 <html lang="fr" data-theme="light">
@@ -127,7 +142,7 @@ def gabarit(chemin, titre, description, corps, attrs="", indexer=True, og_type="
   <meta property="og:url" content="{url}">
   <meta property="og:type" content="{og_type}">
   <meta property="og:locale" content="fr_FR">
-  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:card" content="summary_large_image">{donnees}
   <link rel="icon" href="/favicon.png?v=4">
   <link rel="apple-touch-icon" href="/assets/img/icone-apple-180.png?v=3">
   <link rel="icon" type="image/svg+xml" href="/assets/img/favicon-onglet.svg?v=4">
@@ -240,7 +255,10 @@ for v in VILLES:
     titre = f"Ménage à {v['nom']} · Cleaner vérifié · Cleaneroo"
     desc = (f"Ménage à domicile et location saisonnière à {v['nom']}{' (' + v['departement'] + ')' if v['departement'] else ''} et alentours : prix affiché tout de suite, "
             f"Cleaners vérifiés, compte rendu photo, paiement sécurisé à la réservation.")
-    ecrire(chemin.strip("/") + "/index.html", gabarit(chemin, titre, desc, corps, f' data-ville="{v["slug"]}"'))
+    service = {"@context": "https://schema.org", "@type": "Service", "name": f"Ménage à {v['nom']}", "serviceType": "Ménage à domicile et location saisonnière",
+               "description": desc, "url": SITE + chemin, "areaServed": {"@type": "City", "name": v["nom"]},
+               "provider": {"@type": "Organization", "name": "Cleaneroo", "url": SITE + "/"}}
+    ecrire(chemin.strip("/") + "/index.html", gabarit(chemin, titre, desc, corps, f' data-ville="{v["slug"]}"', ld=[service]))
     plan.append(chemin)
 
 # ------------------------------------------------------------------ Calculateur

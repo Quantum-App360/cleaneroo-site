@@ -4,7 +4,7 @@
 // Données : tables unites, unites_jour, equipements_etablissement, signalements_unite, objets_trouves (outils/base-hotellerie.sql) ;
 // fonction hotellerie-ia (traduction des signalements, contrôle photo). Les prix viennent du catalogue (jamais calculés par l'IA).
 // Même contenu dans l'appli (Hotellerie.kt).
-import { supabase, reduirePhoto } from "./donnees.js";
+import { supabase, reduirePhoto, photoPropre } from "./donnees.js";
 import { REGLES, euros, cleaneursRotation, reservationsFermees, MESSAGE_LANCEMENT } from "./regles.js";
 import { ELEMENTS_TEXTILES } from "./catalogue.js";
 import { icone } from "./icones.js";
@@ -347,7 +347,8 @@ if (typeof window !== "undefined") window.addEventListener("online", () => vider
 async function garderPhotos(input) {
   const cles = [];
   for (const f of [...(input?.files || [])].slice(0, 4)) { const cle = `p-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    await photoGarder(cle, await reduirePhoto(f, 1600, 0.7).catch(() => f)); cles.push(cle); }
+    const propre = await photoPropre(f, 1600, 0.7); if (!propre) continue;   // format illisible : jamais gardé brut (informations cachées)
+    await photoGarder(cle, propre); cles.push(cle); }
   return cles;
 }
 const nombreOuNul = v => { const n = Number(String(v ?? "").replace(",", ".")); return String(v ?? "").trim() !== "" && Number.isFinite(n) && n >= 0 ? n : null; };
@@ -1022,7 +1023,8 @@ export async function brancherHubHotellerie(vue, p) {
       D.unite = b.dataset.htUnite; rendre(); });
     // Plan du camping importé : envoi de l'image, placement des logements (pour mille de la largeur et de la hauteur).
     zone.querySelector("[data-ht-plan-fichier]")?.addEventListener("change", async ev => { const f = ev.target.files?.[0]; if (!f) return;
-      const chemin = `${moi}/plan-camping.jpg`, img = await reduirePhoto(f, 2400, 0.8).catch(() => f);
+      const chemin = `${moi}/plan-camping.jpg`, img = await photoPropre(f, 2400, 0.8);
+      if (!img) { ev.target.value = ""; ev.target.insertAdjacentHTML("afterend", `<p class="erreur">${tr("Ce format d'image n'est pas pris en charge : choisissez une photo en JPG ou PNG.")}</p>`); return; }
       const { error } = await supabase.storage.from("photos-unites").upload(chemin, img, { contentType: "image/jpeg", upsert: true });
       if (!error && await majArticles({ plan: chemin })) { D.placer = true; await charger(); } rendre(); });
     zone.querySelector("[data-ht-placer]")?.addEventListener("click", () => { D.placer = !D.placer; D.aPlacer = D.placer ? (mesUnites().find(x => x.x === null || x.x === undefined)?.id || null) : null; rendre(); });
@@ -1394,7 +1396,8 @@ export async function pageTourneeEtablissement(vue, chemin) {
     vue.querySelector("[data-ht-photo]")?.addEventListener("change", async ev => {
       const f = ev.target.files?.[0]; if (!f) return; const msg = vue.querySelector("[data-ht-ia]"); msg.textContent = tr("Envoi de la photo…");
       const chemin = `${etab}/${courante.id}/${jourIso()}-${Date.now()}.jpg`;
-      const photo = await reduirePhoto(f, 1600, 0.7).catch(() => f);
+      const photo = await photoPropre(f, 1600, 0.7);
+      if (!photo) { msg.textContent = tr("Ce format d'image n'est pas pris en charge : choisissez une photo en JPG ou PNG."); return; }
       const { error } = horsLigne() ? { error: { message: "network" } } : await supabase.storage.from("photos-unites").upload(chemin, photo, { contentType: "image/jpeg", upsert: true });
       if (error && erreurReseau(error)) {   // pas de réseau : photo gardée sur l'appareil, envoyée (et contrôlée) au retour du réseau
         const cle = `p-${Date.now()}`; await photoGarder(cle, photo);

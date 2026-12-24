@@ -785,7 +785,33 @@ async function ecranOuverture() {
     if (err || data !== "ok") { vue.querySelector("#erreur-ouverture").textContent = data?.startsWith?.("manque") ? "Il manque encore des informations (voir ci-dessus)." : "Échec : réessayez."; return; }
     ecranOuverture();
   };
+  if (ouvertes) blocAnnonceOuverture(vue.querySelector(".carte"));
   brancherOnglets();
+}
+
+/* Annonce de l'ouverture (24/12/2026, base-annonce-ouverture.sql) : prévenir tous les inscrits en une fois, après relecture.
+   Jamais automatique ; une seule fois. */
+async function blocAnnonceOuverture(apres) {
+  const { data: e, error } = await supabase.rpc("annonce_ouverture_etat");
+  if (error || !e || !apres?.isConnected) return;
+  const t = e.textes || {};
+  const boite = document.createElement("div");
+  boite.className = "carte";
+  boite.innerHTML = e.annoncee_le
+    ? `<b>Annonce de l'ouverture</b><p class="petit">${icone("valide")} Envoyée le ${esc(new Date(e.annoncee_le).toLocaleString("fr-FR"))} à tous les inscrits.</p>`
+    : `<b>Prévenir les inscrits de l'ouverture</b>
+      <p class="petit">Une notification et un e-mail à ${e.clients} client(s) et ${e.cleaners} Cleaner(s). Relisez les textes avant d'envoyer : l'envoi se fait une seule fois.</p>
+      <div class="carte" style="background:var(--fond-doux,#F2F5F7)"><b>${esc(t.client_titre)}</b><p class="petit" style="margin:4px 0 0">${esc(t.client_texte)}</p></div>
+      <div class="carte" style="background:var(--fond-doux,#F2F5F7)"><b>${esc(t.cleaner_titre)}</b><p class="petit" style="margin:4px 0 0">${esc(t.cleaner_texte)}</p></div>
+      <p class="erreur" data-annonce-erreur></p>
+      <button type="button" class="bouton plein" data-annoncer>Envoyer l'annonce à tous les inscrits</button>`;
+  apres.after(boite);
+  boite.querySelector("[data-annoncer]")?.addEventListener("click", async () => {
+    if (!await confirmer({ titre: "Envoyer l'annonce ?", texte: `${e.clients + e.cleaners} personnes vont recevoir une notification et un e-mail. Ce n'est pas annulable.`, bouton: "Envoyer" })) return;
+    const { data, error: er } = await supabase.rpc("annoncer_ouverture");
+    if (er || !String(data || "").startsWith("ok")) { boite.querySelector("[data-annonce-erreur]").textContent = data === "deja" ? "L'annonce a déjà été envoyée." : data === "fermees" ? "Ouvrez d'abord les réservations." : "Échec : réessayez."; return; }
+    annoncer(`Annonce envoyée (${String(data).split(":")[1]} personnes)`); ecranOuverture();
+  });
 }
 
 /* Visites du site et ouvertures de l'appli (table « visites », sans donnée personnelle). */

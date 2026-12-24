@@ -46,6 +46,16 @@ export function chiffreAffaires({ factures = [], pourboires = [], periode = "moi
     missions: ici.missions, avantC: avant.ca, evolutionPct: avant.ca ? Math.round((ici.ca - avant.ca) * 100 / avant.ca) : null, graphe,
     caAnneeC: caAnnee, plafondPct: Math.min(100, Math.round(100 * caAnnee / REGLES.PLAFOND_MICRO_SERVICES_C)) };
 }
+/** Récapitulatif annuel (article 242 bis du CGI, directive DAC7 ; 24/12/2026) : pour l'année donnée, nombre de transactions,
+ *  montant total brut perçu (prestations + pourboires) et commissions retenues par Cleaneroo, en tout et par trimestre. */
+export function recapAnnuel({ factures = [], pourboires = [], annee }) {
+  const l = lignesCA(factures, pourboires).filter(x => x.jour.slice(0, 4) === String(annee));
+  const vide = () => ({ transactions: 0, brutC: 0, commissionsC: 0 });
+  const ajouter = (t, x) => { t.transactions += x.mission; t.brutC += x.ca; t.commissionsC += x.com; };
+  const total = vide(), trimestres = [vide(), vide(), vide(), vide()];
+  for (const x of l) { ajouter(total, x); ajouter(trimestres[Math.floor((+x.jour.slice(5, 7) - 1) / 3)], x); }
+  return { annee, ...total, netC: total.brutC - total.commissionsC, trimestres };
+}
 /** Montant à déclarer à l'URSSAF : période précédente (mois ou trimestre) et date limite (fin du mois suivant). */
 export function aDeclarer({ factures = [], pourboires = [], rythme = "mois", maintenant = new Date() }) {
   const l = lignesCA(factures, pourboires), an = maintenant.getFullYear(), m = maintenant.getMonth();
@@ -159,6 +169,7 @@ export async function blocActivite(boite, profil) {
         <div class="ligne-activite total"><span>${tr("Net de l'année")}</span><b>${euros(netPortefeuille(portefeuille))}</b></div>
         <p class="petit">${tr("Prochain virement de vos paiements clients :")} ${dateLongue(dateVersement(new Date()))}.</p>
       </div>
+      ${blocRecap(factures, avis, reglages)}
       <div class="carte" id="versements"><b>${icone("carte-bancaire")} ${tr("Mes versements")}</b><p class="petit">…</p></div>
       <div class="carte">
         <b>${tr("Documents")}</b>
@@ -176,6 +187,7 @@ export async function blocActivite(boite, profil) {
     boite.querySelector("[data-rythme]").onchange = e => { reglages.rythme = e.target.value; garder(reglages); afficher(); };
     const obj = boite.querySelector("[data-objectif]");
     if (obj) obj.onchange = () => { reglages.objectifC = Math.max(0, Math.round(Number(obj.value) || 0)) * 100; garder(reglages); afficher(); };
+    boite.querySelector("[data-recap-annee]")?.addEventListener("change", e => { reglages.recapAnnee = +e.target.value; garder(reglages); afficher(); });
     boite.querySelector("[data-export]").onclick = () => exporter(factures, avis);
     boite.querySelector("[data-devis]").onclick = () => devis(boite.querySelector(".devis-activite"), profil);
     boite.querySelector("[data-releve-ca]").onclick = async e => {
@@ -203,6 +215,27 @@ export async function blocActivite(boite, profil) {
 
 /** Versements (Stripe Connect, 22/11/2026) : identité et IBAN saisis sur la page sécurisée de Stripe, jamais chez Cleaneroo.
  *  Chaque prestation validée est versée au Cleaneur (prestation − commission + pourboire), puis virée sur son IBAN le vendredi. */
+/** Carte « Récapitulatif annuel » : obligation d'information des plateformes (CGI, art. 242 bis, 1° et 2° ; DAC7). */
+function blocRecap(factures, pourboires, reglages) {
+  const cette = new Date().getFullYear();
+  const annees = [cette, cette - 1];
+  const annee = annees.includes(reglages.recapAnnee) ? reglages.recapAnnee : (new Date().getMonth() === 0 ? cette - 1 : cette);
+  const r = recapAnnuel({ factures, pourboires, annee });
+  return `<div class="carte" id="recap-annuel">
+    <b>${icone("document")} ${tr("Récapitulatif annuel des sommes perçues")}</b>
+    <label class="champ" style="margin:8px 0 0"><span>${tr("Année")}</span><select data-recap-annee>${annees.map(a => `<option value="${a}"${a === annee ? " selected" : ""}>${a}</option>`).join("")}</select></label>
+    <div class="ligne-activite"><span>${tr("Nombre de prestations")}</span><span>${r.transactions}</span></div>
+    <div class="ligne-activite"><span>${tr("Montant total brut perçu")}</span><span>${euros(r.brutC)}</span></div>
+    <div class="ligne-activite"><span>${tr("Commissions retenues par Cleaneroo")}</span><span>−${euros(r.commissionsC)}</span></div>
+    <div class="ligne-activite total"><span>${tr("Net")}</span><b>${euros(r.netC)}</b></div>
+    <details style="margin-top:8px"><summary class="petit">${tr("Détail par trimestre")}</summary>
+      ${r.trimestres.map((t, i) => `<div class="ligne-activite"><span>T${i + 1} · ${t.transactions} ${tr(t.transactions > 1 ? "prestations" : "prestation")}</span><span>${euros(t.brutC)} · −${euros(t.commissionsC)}</span></div>`).join("")}</details>
+    <p class="petit" style="margin:10px 0 4px">${tr("Comme le prévoit l'article 242 bis du Code général des impôts, Cleaneroo vous informe de vos obligations : les sommes perçues grâce à Cleaneroo sont à déclarer à l'URSSAF et aux impôts. Cleaneroo les déclare aussi à l'administration fiscale chaque année.")}</p>
+    <div class="actions-activite"><a class="bouton secondaire" href="https://www.impots.gouv.fr" target="_blank" rel="noopener">impots.gouv.fr ↗</a>
+      <a class="bouton secondaire" href="https://www.urssaf.fr" target="_blank" rel="noopener">urssaf.fr ↗</a></div>
+  </div>`;
+}
+
 async function blocVersements(el) {
   if (!el) return;
   const appeler = async action => {
