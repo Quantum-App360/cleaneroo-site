@@ -5802,3 +5802,29 @@ h1 .glossaire-i { width: 22px; height: 22px; font-size: 14px; vertical-align: 6p
 /* Espace « Salarié à domicile » (23/12/2026) : les rubriques sont dans les onglets de l'espace, plus dans la page */
 body.avec-menu .cz-page-nuit .czo { display: none; }
 .menu-lateral[data-espace="salarie"] { --couleur-espace: #4F6BED; }
+
+/* « Pour un proche » (24/12/2026, proche.js) : encadré du suivi client, mot de passe du jour, page du proche en gros caractères. */
+.proche-tete { display: flex; gap: 12px; align-items: flex-start; }
+.proche-tete .surtitre { display: block; }
+.proche-mot { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: #E8F8F1; border: 1px solid #BFE9D6; }
+.proche-mot strong { font-size: 24px; letter-spacing: .06em; color: #04202A; }
+.proche-mot.cleaner { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+.proche-mot.cleaner strong { font-size: 18px; }
+.proche-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.proche-retours { list-style: none; padding: 0; margin: 12px 0 0; font-size: 14px; }
+.proche-retours li { padding: 4px 0; }
+.proche-page { font-size: 19px; line-height: 1.5; }
+.proche-page h1 { font-size: clamp(28px, 6vw, 38px); margin: 4px 0 10px; }
+.proche-page .proche-intro { font-size: 19px; }
+.proche-page .carte { display: flex; gap: 14px; align-items: center; margin: 14px 0; }
+.proche-page .carte > div { display: flex; flex-direction: column; }
+.proche-page .carte b { font-size: 22px; }
+.proche-page .photo-identite { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; flex: none; display: grid; place-items: center; font-size: 32px; font-weight: 700; background: #E3EAED; }
+.proche-mot.grand { margin: 18px 0; padding: 18px; font-size: 18px; }
+.proche-mot.grand strong { font-size: clamp(30px, 8vw, 40px); }
+.proche-boutons { display: grid; gap: 12px; margin: 18px 0; }
+.proche-page .bouton.grand { font-size: 20px; padding: 18px 22px; width: 100%; justify-content: center; }
+.proche-page .proche-appel { margin-top: 6px; }
+.proche-page textarea { font-size: 18px; }
+.proche-page .proche-souci { flex-direction: column; align-items: stretch; }
+.proche-page [hidden] { display: none !important; }

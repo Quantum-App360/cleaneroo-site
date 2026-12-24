@@ -23,6 +23,7 @@ import { blocCreneaux, scoresMissions, distances } from "./creneaux.js";
 import { blocVoyage, bandeauVoyage, mesVoyages, etapeA, filtrerMoments } from "./voyage-cleaneur.js";
 import { icone } from "./icones.js";
 import { remplirChezQui } from "./vitrine.js";
+import { remplirMotsProche } from "./proche.js";
 import { traduire, tr, LOCALE } from "./langue.js";
 import { missionsDisponibles, mesMissions, prendreMission, avancerMission, envoyerPosition, lienPhotoDemande,
   selfieDuJour, deposerSelfie, quitterLogement, selfiesAVerifier, deciderSelfie, lienSelfie, lienDocument,
@@ -491,6 +492,7 @@ function carteMission(m) {
     <p style="margin:10px 0 0"><b>${esc(m.rue)}, ${esc(m.code_postal)} ${esc(m.ville)}</b></p>
     <p class="petit" style="margin:2px 0 0">${tr("Client :")} ${esc(m.prenom)} · ${m.sur_devis ? tr("Sur devis") : euros(m.estimation_c)}</p>
     <div data-chez-qui="${esc(m.reference)}"></div>
+    ${["CONFIRMEE", "EN_ROUTE", "SUR_PLACE", "EN_COURS"].includes(m.statut) ? `<div data-mot-proche="${esc(m.reference)}"></div>` : ""}
     ${["EN_ROUTE", "SUR_PLACE", "EN_COURS"].includes(m.statut) || (m.statut === "CONFIRMEE" && m.creneau && new Date(m.creneau).toDateString() === new Date().toDateString()) ? `<div class="boutons boutons-acces" style="margin-top:8px">
       <button type="button" class="bouton secondaire petit-bouton" data-signaler="devant" data-ref="${esc(m.reference)}">${icone("position")} ${tr(m.rubrique_id === "car" ? "Je suis devant le véhicule" : "Je suis devant le logement")}</button>
       <button type="button" class="bouton secondaire petit-bouton" data-signaler="acces" data-ref="${esc(m.reference)}">${icone("cle")} ${tr(m.rubrique_id === "car" ? "Je ne trouve pas le véhicule" : "Je ne trouve pas l'accès")}</button></div>
@@ -873,6 +875,7 @@ ${p.employeur_id ? "" : `    <h2 class="titre-section" id="missions-disponibles"
   brancherGuidesMissions(boite);
   // Vitrine du client professionnel et « Je suis devant le logement / Je ne trouve pas l'accès » (23/11/2026).
   remplirChezQui(boite);
+  remplirMotsProche(boite);   // « Pour un proche » : mot de passe du jour à donner en arrivant (proche.js)
   brancherGuidage(boite);
   brancherChoixGuidage(boite, () => brancherMissions(vue, p));
   boite.querySelectorAll("[data-signaler]").forEach(b => b.onclick = async () => {

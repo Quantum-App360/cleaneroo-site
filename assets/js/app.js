@@ -911,6 +911,15 @@ async function afficherPage() {
   if (route === "affichette" && param) { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); document.body.classList.add("mode-affichette"); const { pageAffichette } = await import("./badge.js"); await pageAffichette(vue, param); return; }
   document.body.classList.remove("mode-affichette");
   if (route === "controle" && param) { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageBadge } = await import("./badge.js"); await pageBadge(vue, param); return; }
+  // « Pour un proche » (24/12/2026) : page du proche, sans compte (proche.js).
+  document.body.classList.remove("page-proche");
+  if (route === "proche") {
+    const [, ref, jeton] = chemin.split("/");
+    window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue);
+    const { pageProche } = await import("./proche.js");
+    await pageProche(vue, decodeURIComponent(ref || ""), decodeURIComponent(jeton || ""));
+    return;
+  }
   if (route === "demande") {
     const [, ref, jeton] = chemin.split("/");
     vue.innerHTML = pageChargement("Recherche de votre demande…"); traduire(vue);
@@ -950,6 +959,8 @@ async function afficherPage() {
     // Qui vient (23/11/2026) : photo d'identité vérifiée du Cleaneur et vitrine de sa société, sans aucune coordonnée.
     if (document.getElementById("paiement-client")) import("./vitrine.js").then(m => m.blocQuiVient(document.getElementById("paiement-client"), decodeURIComponent(ref || ""))).catch(() => null);
     if (document.getElementById("paiement-client")) import("./prix-libre.js").then(m => m.blocPrixDemande(document.getElementById("paiement-client"), decodeURIComponent(ref || ""))).catch(() => null);
+    // « Pour un proche » (24/12/2026) : proche, mot de passe du jour, envoi du lien, retours du proche.
+    if (document.getElementById("paiement-client")) import("./proche.js").then(m => m.blocProcheSuivi(document.getElementById("paiement-client"), decodeURIComponent(ref || ""), decodeURIComponent(jeton || ""), demandeAffichee || {})).catch(() => null);
     blocRemplacementClient(document.getElementById("remplacement-client"), decodeURIComponent(ref || ""), decodeURIComponent(jeton || ""));
     blocConsommablesClient(document.getElementById("consommables-client"), decodeURIComponent(ref || ""), decodeURIComponent(jeton || ""));
     blocPropositionsClient(document.getElementById("propositions-client"), decodeURIComponent(ref || ""), decodeURIComponent(jeton || ""));

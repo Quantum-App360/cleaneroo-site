@@ -23,6 +23,7 @@ import { monParrainage } from "./parrainage.js";
 import { mettreEnAttente, blocInscrit, prioriteSecteur, mesAttentes, blocMesAttentes } from "./attente.js";
 import { lancerPaiement } from "./paiement.js";
 import { session, monProfil, majProfil, supabase } from "./donnees.js";
+import { blocPourQui, procheValide, enregistrerProche } from "./proche.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CLE_BROUILLON = "cleaneroo-brouillon";
@@ -168,6 +169,7 @@ function vierge(rubriqueId, espace, r, lieux) {
     // Véhicules : formule Standard présélectionnée (prompt 2, partie 7).
     taches: rubriqueId === "car" ? [...(r?.packs?.find(p => p.id === "confort")?.tacheIds || [])] : [], tachesPerso: [], animaux: false, etapesLocation: 8, consommables: true, remarque: "",
     accueil: "", tiersNom: "", tiersTel: "", boiteEmplacement: "", code: "",
+    pourQui: "moi", procheLien: "parent", prochePrenom: "", procheEmail: "", procheTel: "",   // « Pour un proche » (proche.js)
     rue: "", codePostal: "", ville: "", jour: "", heure: -1, flexible: false, engagementMois: 0,
     choixCleaneur: "candidatures", prenom: "", nom: "", email: "", telephone: "", cgv: false, logementId: "",
     panier: [], elementTextile: "", tailleCanape: "t15", quantitePanier: 1, surfaceMoquette: 10,
@@ -829,6 +831,7 @@ function questionnaire(enTete = true) {
 /** Téléphone : au moins 10 chiffres (Validation.telephoneValide dans l'appli). */
 const telephoneValide = t => (t || "").replace(/\D/g, "").length >= 10;
 function accueilValide(b) {
+  if (b.pourQui === "proche" && !procheValide({ prenom: b.prochePrenom, email: b.procheEmail, tel: b.procheTel })) return false;
   if (b.rubriqueId === "car") return clesValides(b);
   return !!b.accueil && ({ TIERS: b.tiersNom.trim() && telephoneValide(b.tiersTel), BOITE: b.boiteEmplacement.trim() && b.code.trim(), AUTONOME: b.code.trim(), PRESENT: true }[b.accueil]);
 }
@@ -887,7 +890,9 @@ function blocCles() {
 }
 /** « Accueil du Cleaneur » : mêmes choix, champs et textes que l'appli (fin de l'étape 2). */
 function blocAccueil() {
-  if (b.rubriqueId === "car") return blocCles();
+  // « Pour un proche » (24/12/2026) : espace personnel seulement ; le client reste le payeur.
+  const pourQui = b.espace === "personnel" ? blocPourQui(b) : "";
+  if (b.rubriqueId === "car") return pourQui + blocCles();
   const interdit = accueilAutonomeInterdit(b.rubriqueId, b.typeLieuId);
   const options = Object.entries(ACCUEIL).filter(([k]) => (b.rubriqueId === "special" ? k === "PRESENT" : !interdit || ["PRESENT", "TIERS"].includes(k)));
   let acces = "";
@@ -897,7 +902,7 @@ function blocAccueil() {
     + photoBoiteHtml()
     + `<p class="petit">Le code et la photo ne sont transmis au Cleaneur qu'une fois la mission confirmée.</p>`;
   if (b.accueil === "AUTONOME") acces = champTexte("Consignes et code d'arrivée", "code", b.code, "text", 'maxlength="120" autocomplete="off"');
-  return titre("Accueil du Cleaneur")
+  return pourQui + titre("Accueil du Cleaneur")
     + (interdit ? `<div class="note" style="margin-bottom:10px">Accueil par une personne sur place, sans accès autonome.</div>` : "")
     + choix(options, b.accueil, "accueil")
     + (acces ? `<div class="carte" style="margin-top:10px">${acces}</div>` : "");
@@ -1935,6 +1940,7 @@ async function envoyer() {
     sauver();
     }
     const { reference, jeton } = premiere;
+    await enregistrerProche(b, b.passagesEnvoyes);
     const aPayer = !est.devisObligatoire;
     // Réservation préparée par Cleaneroo AI : l'analyse est rattachée à la demande, avec les options retirées et l'avertissement lu.
     if (b.diagnosticIa?.analyseId) await supabase.rpc("lier_analyse_ia", { p_analyse: b.diagnosticIa.analyseId, p_reference: reference, p_jeton: jeton,
