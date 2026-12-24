@@ -39,7 +39,7 @@ export function entreesMenu(type, societe = aUneSociete()) {
     case "cleaneur": if (societe) return [["#/compte/cleaneur", "Tableau de bord", "instantane", "societe", "tableau"],
       ["#/compte/cleaneur", "Planning", "calendrier", "societe", "planning"], ["#/compte/cleaneur", "Missions", "termine", "societe", "missions"],
       ["#/compte/cleaneur", "Équipe", "cleaneurs", "societe", "equipe"], ["#/compte/cleaneur", "Absences", "horloge", "societe", "absences", "ordinateur"],
-      ["#/compte/cleaneur", "Documents", "document", "societe", "documents", "ordinateur"], ["#/compte/cleaneur", "Activité", "paiement", "societe", "activite", "ordinateur"],
+      ["#/compte/cleaneur", "Documents", "document", "societe", "documents", "ordinateur"], ["#/compte/cleaneur", "Qualité", "avis", "societe", "qualite", "ordinateur"], ["#/compte/cleaneur", "Activité", "paiement", "societe", "activite", "ordinateur"],
       ["#/compte/cleaneur", "Trouver des missions", "position", "missions", null, "ordinateur"], [...MESSAGES, null, null, "ordinateur"],
       ["#/compte/cleaneur", "Mon compte", "cleaneurs", "compte"]];
       return [["#/compte/cleaneur", "Accueil", "logement", "aujourdhui"],

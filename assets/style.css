@@ -5834,3 +5834,6 @@ body.avec-menu .cz-page-nuit .czo { display: none; }
 .planning-societe td.absent-societe .tampon { font-size: 11px; margin-bottom: 2px; }
 .grille-absence { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
 .grille-absence .erreur, .grille-absence .bouton { grid-column: 1 / -1; }
+.champ-ligne { display: inline-flex; align-items: center; gap: 6px; margin-right: 12px; }
+.champ-ligne select { padding: 4px 8px; border-radius: 8px; }
+.groupe-chef { margin-top: 14px; }

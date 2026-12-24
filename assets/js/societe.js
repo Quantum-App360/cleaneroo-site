@@ -13,7 +13,7 @@ import { tr, traduire, LOCALE } from "./langue.js";
 import { esc, chargeur } from "./commun.js";
 import { chargerFormations, textes } from "./formations.js";
 import { MODULES_EXIGES_PAR_LA_LOI } from "./regles.js";
-import { absenceDe, missionsAReattribuer, suggererIntervenants, DOCUMENTS_ENTREPRISE, etatDocument } from "./entreprise.js";
+import { absenceDe, missionsAReattribuer, suggererIntervenants, DOCUMENTS_ENTREPRISE, etatDocument, lectureQualite } from "./entreprise.js";
 import { TYPES_PERIODE, aujourdhuiParis, bornesActivite, decalerActivite, joursDe, resumeActivite, evolutionPct, parMois, jourParis, heureParis } from "./activite-societe.js";
 
 const appel = (nom, args) => supabase.rpc(nom, args).then(r => { if (r.error) throw new Error(r.error.message); return r.data; });
@@ -82,10 +82,13 @@ export async function brancherEspaceSociete(vue, p) {
   let [salaries, missions, tableau, portefeuille, catalogue] = await Promise.all([appel("mes_salaries").catch(() => []), appel("missions_societe").catch(() => []),
     appel("tableau_cleaneur").catch(() => null), appel("mon_portefeuille").catch(() => null), chargerFormations().catch(() => [])]);
   // Espace Entreprise (24/12/2026) : absences, intervenant habituel de chaque client, pièces de l'entreprise (base-entreprise-nettoyage.sql).
-  const [absences, habitues, pieces] = await Promise.all([
+  const [absences, habitues, pieces, roles, qualite] = await Promise.all([
     supabase.from("absences_salaries").select("id, membre_id, debut, fin, type").eq("societe_id", p.id).gte("fin", iso(new Date())).order("debut").then(r => r.data || [], () => []),
     appel("habitues_societe").catch(() => []),
-    supabase.from("documents_cleaneur").select("type, statut, expire_le, cree_le").eq("cleaneur_id", p.id).order("cree_le", { ascending: false }).then(r => r.data || [], () => [])]);
+    supabase.from("documents_cleaneur").select("type, statut, expire_le, cree_le").eq("cleaneur_id", p.id).order("cree_le", { ascending: false }).then(r => r.data || [], () => []),
+    // Chefs d'équipe et qualité (base-entreprise-chefs-qualite.sql)
+    appel("roles_equipe").catch(() => []), appel("qualite_societe", { p_jours: 90 }).catch(() => [])]);
+  const roleDe = id => (roles || []).find(r => r.id === id) || { role: "intervenant", chef_groupe: null };
   const habituelDe = ref => (habitues || []).find(h => h.reference === ref)?.membre_id || null;
   const titreModule = id => { const m = catalogue.find(x => x.id === id); return m ? textes(m).titre : id; };
   const formationsDe = s => (s.formations || []).filter(id => id !== "socle");
@@ -107,7 +110,7 @@ export async function brancherEspaceSociete(vue, p) {
         <p class="petit">${icone("cleaneurs")} ${qui(m)} · ${tr("Besoin")} : ${besoin(m)} ${tr(besoin(m) > 1 ? "Cleaneurs" : "Cleaneur")}</p></div>
       ${attribuer && m.statut === "CONFIRMEE" ? `<button type="button" class="bouton petit" data-attribuer="${esc(m.reference)}">${tr(m.chef_id ? "Modifier" : "Attribuer")}</button>` : ""}</div>`; };
 
-  const RUBRIQUES = [["tableau", "Tableau de bord", "instantane"], ["planning", "Planning", "calendrier"], ["missions", "Missions", "termine"], ["equipe", "Équipe", "cleaneurs"], ["absences", "Absences", "horloge"], ["documents", "Documents", "document"], ["activite", "Activité", "paiement"], ["vitrine", "Ma vitrine", "commerce"]];
+  const RUBRIQUES = [["tableau", "Tableau de bord", "instantane"], ["planning", "Planning", "calendrier"], ["missions", "Missions", "termine"], ["equipe", "Équipe", "cleaneurs"], ["absences", "Absences", "horloge"], ["documents", "Documents", "document"], ["qualite", "Qualité", "avis"], ["activite", "Activité", "paiement"], ["vitrine", "Ma vitrine", "commerce"]];
   const nomDe = id => id === p.id ? tr("Moi (gérant)") : (salaries.find(s => s.membre_id === id)?.prenom || "");
   const aReattribuer = missionsAReattribuer(missions, absences);
   const etatsPieces = DOCUMENTS_ENTREPRISE.map(([type, nom, jours]) => ({ type, nom, ...etatDocument(pieces.find(d => d.type === type), jours) }));
@@ -174,6 +177,7 @@ export async function brancherEspaceSociete(vue, p) {
             ${formationsDe(s).map(id => `<span class="tampon ${MODULES_EXIGES_PAR_LA_LOI.includes(id) ? "" : "vert"}">${esc(titreModule(id))}</span>`).join(" ")}</p>` : ""}
           ${s.statut === "REFUSE" && s.motif ? `<p class="petit erreur">${esc(s.motif)}</p>` : ""}
           <div class="actions-bien">${s.statut === "INVITE" ? `<button type="button" class="lien-bouton" data-renvoyer="${esc(s.code)}" data-prenom="${esc(s.prenom)}">${tr("Renvoyer le lien")}</button>` : ""}
+            ${s.statut === "ACTIF" ? controlesRole(s) : ""}
             <button type="button" class="lien-bouton" style="color:var(--erreur)" data-retirer-salarie="${esc(s.id)}">${tr("Retirer de l'équipe")}</button></div></div></div>`; }).join("")
       || `<p class="muet">${tr("Aucun salarié pour l'instant : invitez le premier ci-dessus.")}</p>`}`;
   const activite = () => `
@@ -191,6 +195,24 @@ export async function brancherEspaceSociete(vue, p) {
     <p class="petit">${tr("Les factures sont émises au nom de votre société (rubrique « Activité » de votre espace). Vous restez l'employeur de vos salariés : contrats, salaires et déclarations restent à votre charge.")}</p>`;
   // « Ma vitrine » (09/12/2026, Vincent : « en onglet, pas dans le défilement de la page ») : l'éditeur de vitrine de la page
   // (#vitrine-pro, compte.js) ne s'affiche que dans cet onglet.
+  // Chef d'équipe (24/12/2026) : rôle et rattachement, choisis par le gérant dans « Équipe ».
+  const chefs = actifs.filter(s => roleDe(s.id).role === "chef");
+  const controlesRole = s => { const r = roleDe(s.id);
+    return `<label class="champ-ligne petit">${tr("Rôle")} <select data-role-salarie="${esc(s.id)}"><option value="intervenant"${r.role !== "chef" ? " selected" : ""}>${tr("Intervenant")}</option>
+        <option value="chef"${r.role === "chef" ? " selected" : ""}>${tr("Chef d'équipe")}</option></select></label>
+      ${r.role !== "chef" && chefs.some(c => c.id !== s.id) ? `<label class="champ-ligne petit">${tr("Chef")} <select data-chef-salarie="${esc(s.id)}"><option value="">${tr("Aucun")}</option>
+        ${chefs.filter(c => c.id !== s.id).map(c => `<option value="${esc(c.membre_id)}"${r.chef_groupe === c.membre_id ? " selected" : ""}>${esc(c.prenom)}</option>`).join("")}</select></label>` : ""}`; };
+  // Qualité (24/12/2026, qualite_societe) : 90 derniers jours, par intervenant ; le gérant repère qui accompagner.
+  const qualiteOnglet = () => { const lignes = [{ membre_id: p.id, prenom: tr("Moi (gérant)"), nom: "" }, ...actifs].map(s => ({ s, q: (qualite || []).find(x => x.membre_id === s.membre_id) }))
+      .filter(x => x.q);
+    return `<p class="petit" style="margin-top:0">${tr("Les 90 derniers jours, par intervenant : missions terminées, avis des clients, réclamations et ponctualité (arrivée au plus tard 15 minutes après l'heure prévue).")}</p>
+    ${lignes.length ? `<div class="carte"><table class="tableau-simple"><thead><tr><th>${tr("Intervenant")}</th><th>${tr("Missions")}</th><th>${tr("Note")}</th><th>${tr("Avis de 3 ou moins")}</th><th>${tr("Réclamations")}</th><th>${tr("Ponctualité")}</th><th></th></tr></thead>
+      <tbody>${lignes.map(({ s, q }) => { const l = lectureQualite(q);
+        return `<tr><td>${esc(s.prenom)} ${esc(s.nom || "")}</td><td>${q.missions}</td><td>${q.note != null ? `★ ${String(q.note).replace(".", ",")} <span class="petit muet">(${q.nb_avis})</span>` : "—"}</td>
+          <td>${q.avis_bas}</td><td>${q.reclamations}</td><td>${l.ponctualite != null ? `${l.ponctualite} %` : "—"}</td>
+          <td>${l.accompagner ? `<span class="tampon" title="${esc(l.raisons.map(r => tr(r)).join(" · "))}">${tr("À accompagner")}</span>` : `<span class="tampon vert">${tr("Bien")}</span>`}</td></tr>`; }).join("")}</tbody></table></div>
+      ${lignes.some(x => lectureQualite(x.q).accompagner) ? `<p class="petit">${tr("« À accompagner » : un échange ou une formation peut aider. Survolez l'étiquette pour voir pourquoi.")}</p>` : ""}`
+      : `<p class="muet">${tr("Pas encore de mission terminée sur les 90 derniers jours.")}</p>`}`; };
   const absencesOnglet = () => `
     <div class="carte"><b>${tr("Noter une absence")}</b>
       <p class="petit" style="margin:4px 0 8px">${tr("Congé ou absence : les missions concernées sont signalées et un remplaçant vous est proposé. Aucun motif n'est demandé.")}</p>
@@ -218,7 +240,7 @@ export async function brancherEspaceSociete(vue, p) {
       <tbody>${salaries.map(s => `<tr><td>${esc(s.prenom)} ${esc(s.nom || "")}</td><td>${s.identite ? "✓" : "—"}</td><td>${tr((STATUTS_SALARIE[s.statut] || [s.statut])[0])}</td></tr>`).join("")
         || `<tr><td colspan="3" class="muet">${tr("Aucun salarié pour l'instant.")}</td></tr>`}</tbody></table></div>
     <p class="petit">${tr("Vous restez l'employeur de vos intervenants : contrats, salaires, déclarations et documents sociaux sont tenus par votre entreprise, pas par Cleaneroo.")}</p>`;
-  const contenu = { tableau: tableauDeBord, planning, missions: missionsOnglet, equipe, absences: absencesOnglet, documents: documentsOnglet, activite, vitrine: () => "" };
+  const contenu = { tableau: tableauDeBord, planning, missions: missionsOnglet, equipe, absences: absencesOnglet, documents: documentsOnglet, qualite: qualiteOnglet, activite, vitrine: () => "" };
   if (!contenu[rubriqueSociete]) rubriqueSociete = "tableau";
   // Logo de la vitrine en fond du bandeau (09/12/2026, Vincent).
   const logo = p.vitrine?.logo ? urlLogo(p.vitrine.logo) : "";
@@ -246,6 +268,10 @@ export async function brancherEspaceSociete(vue, p) {
     if (r === "ok") { recharger(); return; }
     err.textContent = tr(r === "passe" ? "Cette absence est déjà passée." : r === "dates" ? "Indiquez des dates valables : la fin ne peut pas être avant le début." : "Le service est momentanément indisponible. Réessayez dans quelques minutes.");
   };
+  boite.querySelectorAll("[data-role-salarie]").forEach(sel => sel.onchange = async () => {
+    await appel("definir_role_salarie", { p_id: sel.dataset.roleSalarie, p_role: sel.value, p_chef: null }).catch(() => null); recharger(); });
+  boite.querySelectorAll("[data-chef-salarie]").forEach(sel => sel.onchange = async () => {
+    await appel("definir_role_salarie", { p_id: sel.dataset.chefSalarie, p_role: "intervenant", p_chef: sel.value || null }).catch(() => null); recharger(); });
   boite.querySelectorAll("[data-supprimer-absence]").forEach(b => b.onclick = async () => { await appel("supprimer_absence", { p_id: b.dataset.supprimerAbsence }).catch(() => null); recharger(); });
   boite.querySelectorAll("[data-aller-dossier]").forEach(a => a.onclick = e => { e.preventDefault(); document.querySelector('.sous-onglets [data-sous-onglet="compte"]')?.click(); setTimeout(() => document.getElementById("dossier")?.scrollIntoView({ block: "start" }), 120); });
   // Inviter, renvoyer le lien, retirer
@@ -447,11 +473,75 @@ export async function brancherSalarie(vue, p, recharger) {
       <p class="petit"><a href="#/formation/socle">${icone("formation")} ${tr("Mes formations")}</a> · ${tr("conseillées par Cleaneroo ; votre employeur peut vous en demander d'autres.")}</p>
       ${e.telephone ? `<p class="petit">${tr("Une question ?")} <a href="tel:${esc(e.telephone)}">${tr("Appeler")} ${esc(e.prenom || "")}</a></p>` : ""}</div>`;
   traduire(boite);
+  if (e.statut === "ACTIF") blocGroupe(boite);
   boite.querySelector("[data-identite-salarie]")?.addEventListener("change", async ev => {
     const fichier = ev.target.files?.[0]; if (!fichier) return;
     try { analyserDocument(await deposerDocument("identite", fichier)); recharger(); }
     catch { boite.querySelector("#erreur-identite").textContent = tr("Le document n'a pas pu être envoyé. Réessayez."); }
   });
+}
+
+/* ------------------------------------------------------------------ Chef d'équipe : son groupe (24/12/2026, mon_groupe)
+ * Planning du groupe sur 7 jours et missions des 14 prochains jours ; il peut réaffecter une mission confirmée entre les membres
+ * de son groupe. Jamais de prix ni de chiffre d'affaires. Le gérant est prévenu de chaque réaffectation. */
+async function blocGroupe(boite) {
+  const g = await appel("mon_groupe").catch(() => null);
+  if (!g || !boite.isConnected) return;
+  const membres = g.membres || [], missions = g.missions || [], absences = g.absences || [];
+  const nom = id => membres.find(m => m.membre_id === id)?.prenom || "";
+  const auj = new Date(); auj.setHours(0, 0, 0, 0);
+  const jours = [...Array(7)].map((_, i) => plusJours(auj, i));
+  const zone = document.createElement("div");
+  zone.className = "carte groupe-chef";
+  const dessiner = () => {
+    zone.innerHTML = `<span class="surtitre">${tr("Chef d'équipe")}</span><h3 style="margin:6px 0 4px">${tr("Mon groupe")} (${membres.length})</h3>
+      <div class="planning-societe"><table><thead><tr><th></th>${jours.map(j => `<th>${esc(j.toLocaleDateString(LOCALE, { weekday: "short", day: "numeric" }))}</th>`).join("")}</tr></thead>
+      <tbody>${membres.map(m => `<tr><th>${esc(m.prenom)}</th>${jours.map(j => { const a = absenceDe(m.membre_id, iso(j), absences);
+        const ms = missions.filter(x => x.creneau && iso(new Date(x.creneau)) === iso(j) && (x.chef_id === m.membre_id || (x.equipiers || []).includes(m.membre_id)));
+        return `<td${a ? ' class="absent-societe"' : ""}>${a ? `<span class="tampon gris">${tr(a.type === "conge" ? "Congé" : "Absent")}</span>` : ""}${ms.map(x => `<span class="creneau-societe ${x.chef_id === m.membre_id ? "chef" : ""}" title="${esc(rubrique(x.rubrique_id)?.nom || "")} · ${esc(x.ville || "")}">${heure(new Date(x.creneau).getHours())}</span>`).join("")}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>
+      <h3 class="sous-titre-societe">${tr("Missions du groupe")}</h3>
+      ${missions.map(x => `<div class="carte ligne-compte mission-societe">${icone(rubrique(x.rubrique_id)?.icone || "termine", { tuile: true })}<div class="corps">
+          <div class="haut"><h3>${esc(rubrique(x.rubrique_id)?.nom || "")}</h3><span class="tampon">${tr(ETATS[x.statut] || x.statut)}</span></div>
+          <p class="muet">${x.creneau ? `${esc(dateLongue(new Date(x.creneau)))} · ${heure(new Date(x.creneau).getHours())}` : ""} · ${esc(x.ville || "")}</p>
+          <p class="petit">${icone("cleaneurs")} ${esc(nom(x.chef_id) || tr("Hors groupe"))}${(x.equipiers || []).length ? ` + ${esc(x.equipiers.map(nom).filter(Boolean).join(", "))}` : ""}</p></div>
+          ${x.statut === "CONFIRMEE" ? `<button type="button" class="bouton petit" data-reaffecter="${esc(x.reference)}">${tr("Réaffecter")}</button>` : ""}</div>`).join("")
+        || `<p class="muet">${tr("Aucune mission pour le groupe dans les 14 prochains jours.")}</p>`}`;
+    traduire(zone);
+    zone.querySelectorAll("[data-reaffecter]").forEach(b => b.onclick = () => reaffecter(missions.find(x => x.reference === b.dataset.reaffecter)));
+  };
+  const reaffecter = m => {
+    const exigees = m.formations_exigees || [];
+    const forme = id => exigees.every(f => ((g.formations || {})[id] || []).includes(f));
+    const sugg = suggererIntervenants({ mission: m, candidats: membres.map(x => ({ ...x, formations: (g.formations || {})[x.membre_id] || [] })), missions, absences });
+    const pourquoi = id => sugg.find(x => x.membre_id === id);
+    const fond = document.createElement("div");
+    fond.className = "fenetre-fond";
+    fond.innerHTML = `<div class="fenetre carte" role="dialog" aria-modal="true"><h2 style="margin-top:0">${tr("Réaffecter la mission")}</h2>
+      <p class="muet">${esc(rubrique(m.rubrique_id)?.nom || "")} · ${m.creneau ? `${esc(dateLongue(new Date(m.creneau)))} · ${heure(new Date(m.creneau).getHours())}` : ""} · ${esc(m.ville || "")}</p>
+      <p class="petit" style="margin:12px 0 4px"><b>${tr("Chef de la mission")}</b></p>
+      ${membres.map(x => { const sg = pourquoi(x.membre_id); return `<label class="case ${forme(x.membre_id) && sg?.possible !== false ? "" : "desactive"}"><input type="radio" name="chef" value="${esc(x.membre_id)}" ${forme(x.membre_id) ? "" : "disabled"} ${m.chef_id === x.membre_id ? "checked" : ""}>
+        <span>${esc(x.prenom)}${sg?.raisons?.length ? ` · <span class="petit">${esc(sg.raisons.map(trRaison).join(" · "))}</span>` : ""}</span></label>`; }).join("")}
+      <p class="petit" style="margin:12px 0 4px"><b>${tr("Équipiers")}</b></p>
+      ${membres.map(x => `<label class="case ${forme(x.membre_id) ? "" : "desactive"}"><input type="checkbox" name="equipier" value="${esc(x.membre_id)}" ${forme(x.membre_id) ? "" : "disabled"} ${(m.equipiers || []).includes(x.membre_id) ? "checked" : ""}><span>${esc(x.prenom)}</span></label>`).join("")}
+      <p class="erreur" id="erreur-reaffecter"></p>
+      <div class="boutons"><button type="button" class="bouton plein" data-valider>${tr("Réaffecter")}</button><button type="button" class="bouton secondaire" data-fermer>${tr("Annuler")}</button></div></div>`;
+    document.body.appendChild(fond); traduire(fond);
+    const fermer = () => fond.remove();
+    fond.querySelector("[data-fermer]").onclick = fermer;
+    fond.onclick = ev => { if (ev.target === fond) fermer(); };
+    fond.querySelector("[data-valider]").onclick = async () => {
+      const chef = fond.querySelector("[name=chef]:checked")?.value;
+      const err = fond.querySelector("#erreur-reaffecter");
+      if (!chef) { err.textContent = tr("Choisissez le chef de la mission."); return; }
+      const eq = [...fond.querySelectorAll("[name=equipier]:checked")].map(c => c.value).filter(id => id !== chef);
+      const r = await appel("reaffecter_groupe", { p_reference: m.reference, p_chef: chef, p_equipiers: eq }).catch(() => "erreur");
+      if (r === "ok") { fermer(); const n = await appel("mon_groupe").catch(() => null); if (n) { missions.splice(0, missions.length, ...(n.missions || [])); } dessiner(); return; }
+      err.textContent = tr(r === "formation" ? "Un intervenant choisi n'a pas la formation exigée par la loi pour cette prestation." : r === "statut" ? "La mission a déjà commencé : elle ne peut plus être réattribuée."
+        : "Le service est momentanément indisponible. Réessayez dans quelques minutes.");
+    };
+  };
+  dessiner();
+  boite.after(zone);
 }
 
 /* ------------------------------------------------------------------ Page « Rejoindre l'équipe » (lien d'invitation) */

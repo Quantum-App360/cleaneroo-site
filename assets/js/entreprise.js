@@ -67,3 +67,14 @@ export function etatDocument(doc, dureeJours, aujourdhui = new Date()) {
   const reste = Math.floor((fin - aujourdhui) / 864e5);
   return { etat: reste < 0 ? "expire" : reste <= 30 ? "bientot" : "valable", fin: jourDe(fin), reste };
 }
+
+/** Qualité d'un intervenant (ligne de qualite_societe) : ponctualité en %, et s'il mérite d'être accompagné (formation, échange). */
+export function lectureQualite(l) {
+  const ponctualite = l.avec_arrivee ? Math.round(l.a_l_heure * 100 / l.avec_arrivee) : null;
+  const raisons = [];
+  if (l.note != null && Number(l.note) < 4) raisons.push("Note moyenne sous 4");
+  if ((l.avis_bas || 0) >= 2) raisons.push("Plusieurs avis de 3 ou moins");
+  if ((l.reclamations || 0) > 0) raisons.push("Réclamation de client");
+  if (ponctualite != null && ponctualite < 80) raisons.push("Arrivées en retard");
+  return { ponctualite, accompagner: raisons.length > 0, raisons };
+}
