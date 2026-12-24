@@ -457,5 +457,46 @@
    "Leaflet",
    "adresses IGN"
   ]
+ },
+ {
+  "date": "2026-12-24T02:24:55+00:00",
+  "controles": 1020,
+  "problemes": 84,
+  "sains": 936,
+  "parType": {
+   "erreur": 84
+  },
+  "parEspace": {
+   "cleaneur": 36,
+   "societe": 48
+  },
+  "duree": 352,
+  "complet": true,
+  "corrections": [],
+  "cartesRemplacees": [
+   "fonds de carte OpenFreeMap",
+   "fonds OpenStreetMap",
+   "Leaflet",
+   "adresses IGN"
+  ]
+ },
+ {
+  "date": "2026-12-24T02:33:54+00:00",
+  "controles": 1020,
+  "problemes": 0,
+  "sains": 1020,
+  "parType": {},
+  "parEspace": {},
+  "duree": 355,
+  "complet": true,
+  "corrections": [
+   "Cartes des espaces Cleaner et Société rétablies : Leaflet est maintenant hébergé sur le site, car la nouvelle politique de sécurité bloquait sa copie extérieure"
+  ],
+  "cartesRemplacees": [
+   "fonds de carte OpenFreeMap",
+   "fonds OpenStreetMap",
+   "Leaflet",
+   "adresses IGN"
+  ]
  }
 ]

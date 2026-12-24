@@ -14,7 +14,7 @@ const localeCarte = () => ({
   "Map.Title": tr("Carte"),   // nom de la carte lu par les lecteurs d'écran (MapLibre écrit « Map » sinon)
 });
 
-const LEAFLET = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/";
+const LEAFLET = "/assets/vendor/leaflet/";   // hébergé sur le site (24/12/2026) : la politique de sécurité du contenu bloque cdnjs
 const GEO = "https://data.geopf.fr/geocodage";
 let chargement = null;
 

@@ -1,0 +1,2 @@
+Leaflet 1.9.4 (https://leafletjs.com, licence BSD-2, voir LICENSE.txt), hébergé sur le site depuis le 24/12/2026 :
+la politique de sécurité du contenu (script-src self) bloquait la copie de cdnjs. Fichiers dist/leaflet.js et dist/leaflet.css du paquet npm leaflet@1.9.4.

@@ -1,5 +1,5 @@
 {
- "maj": "2026-12-23",
+ "maj": "2026-12-24",
  "explication": "Mémoire du robot de contrôle : chaque type de défaut déjà rencontré, sa cause, la règle retenue et la prévention. Lue au début de chaque passage, complétée à la fin.",
  "lecons": [
   {"id": "trad-manquante", "depuis": "2026-12-10", "vu": 72, "probleme": "Texte affiché dans une autre langue (non traduit)",
@@ -37,6 +37,10 @@
   {"id": "geocodage-fictif", "depuis": "2026-12-23", "vu": 1, "probleme": "Fausse alerte : épingles « Bureaux du centre », « Chalet Orcières » et « Studio Serre-Ponçon » qui se chevauchent sur la carte des logements (pro et hôtellerie), signalée à chaque passage depuis des jours.",
    "cause": "Le robot remplaçait les adresses de l'IGN par une adresse fictive toujours à Fréjus : les chambres de Gap (sans coordonnées dans demo.js) partaient à Fréjus, la carte se dézoomait pour tout montrer et les épingles des Alpes se recouvraient. Sur le vrai site, elles sont bien à Gap.",
    "regle": "Le géocodage fictif de controle_ecrans.py place l'adresse dans la commune de son code postal (COMMUNES_FICTIVES) ; ajouter toute nouvelle commune des données de démo à cette liste.",
-   "prevention": "Quand un chevauchement d'épingles revient sans changement du site, vérifier d'abord que les données de démo ont des coordonnées ou que leur code postal figure dans COMMUNES_FICTIVES (outils/controle_ecrans.py)."}
+   "prevention": "Quand un chevauchement d'épingles revient sans changement du site, vérifier d'abord que les données de démo ont des coordonnées ou que leur code postal figure dans COMMUNES_FICTIVES (outils/controle_ecrans.py)."},
+  {"id": "csp-bibliotheque-externe", "depuis": "2026-12-24", "vu": 1, "probleme": "Cartes absentes dans les espaces Cleaner et Société (« Fichier non chargé : …cdnjs…/leaflet.min.js », 84 écrans)",
+   "cause": "La politique de sécurité du contenu ajoutée le 23/12/2026 (script-src 'self') n'autorise que les scripts du site ; cartes.js chargeait encore Leaflet depuis cdnjs, bloqué aussi sur le vrai site.",
+   "regle": "Toute bibliothèque de script est hébergée dans assets/vendor (Leaflet : assets/vendor/leaflet) ; aucune adresse de script extérieure dans assets/js.",
+   "prevention": "Au début de chaque passage, chercher « unpkg », « jsdelivr », « cdnjs » dans assets/js (hors commentaires) : toute adresse de script extérieure sera bloquée par la politique de sécurité."}
  ]
 }
