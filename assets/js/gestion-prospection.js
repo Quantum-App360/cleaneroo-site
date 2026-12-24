@@ -40,9 +40,10 @@ const ETAPES = { a_contacter: ["À contacter", ""], contacte: ["Contacté", "ble
 /** Lignes collées « nom ; téléphone ou e-mail ; ville » (séparateur ; , ou tabulation). */
 export function lireCollage(texte, { type, zone }) {
   return String(texte || "").split(/\r?\n/).map(l => l.split(/[;\t]|,(?=\s*\S)/).map(x => x.trim())).filter(c => c[0]).map(c => {
-    const contact = c.slice(1).find(x => /@|\d{6,}/.test(x)) || "", tel = contact.replace(/[\s.\-]/g, "").replace(/^\+33/, "0");
+    const estContact = x => /@/.test(x) || /\d{6,}/.test(x.replace(/[\s.\-]/g, ""));
+    const contact = c.slice(1).find(estContact) || "", tel = contact.replace(/[\s.\-]/g, "").replace(/^\+33/, "0");
     return { type, zone, nom: c[0], telephone: /^0[67]\d{8}$/.test(tel) ? tel : null, email: /@/.test(contact) ? contact.toLowerCase() : null,
-      ville: c.slice(1).find(x => x && x !== contact && !/\d{6,}|@/.test(x)) || null };
+      ville: c.slice(1).find(x => x && x !== contact && !estContact(x)) || null };
   }).filter(p => p.telephone || p.email);
 }
 
