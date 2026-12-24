@@ -50,7 +50,8 @@ export function synthese(p) {
     pointMort: pm?.k || null, creux: Math.min(0, ...p.map(x => x.tresorerie)) };
 }
 
-const etat = { vue: null, titre: "", rebrancher: () => {}, mvts: [], missions: [], h: null, hEnBase: null, installe: true, inscrits: 0, cleaners: 0, minuterie: null };
+const etat = { vue: null, titre: "", rebrancher: () => {}, mvts: [], missions: [], h: null, hEnBase: null, installe: true, inscrits: 0, cleaners: 0, minuterie: null,
+  plan: [], jalons: [], planReel: [], compteurs: null, planInstalle: true };
 
 export async function ecranAffaires(vue, titre, rebrancher = () => {}) {
   Object.assign(etat, { vue, titre, rebrancher });
@@ -63,6 +64,10 @@ export async function ecranAffaires(vue, titre, rebrancher = () => {}) {
     lire(supabase.from("demandes").select("reference, creneau, cree_le, statut, paiement_statut, paiement_c, versement_c, paiement_test").not("paiement_c", "is", null).limit(5000)),
     lire(supabase.from("inscriptions").select("id", { count: "exact", head: true })),
     lire(supabase.from("profils").select("dossier").eq("role", "cleaneur").limit(10000))]);
+  // Plan ambitieux (24/12/2026, base-plan-ambitieux.sql) : objectifs et actions en base, réel recalculé à chaque ouverture.
+  const [pl, ja, pr, co] = await Promise.all([lire(supabase.from("affaires_plan").select("*").order("mois")), lire(supabase.from("affaires_jalons").select("*").order("phase").order("ordre")),
+    lire(supabase.rpc("plan_reel")), lire(supabase.rpc("plan_compteurs"))]);
+  Object.assign(etat, { planInstalle: !pl.error, plan: pl.data || [], jalons: ja.data || [], planReel: pr.data || [], compteurs: co.data || null });
   const enBase = h.data?.valeurs && Object.keys(h.data.valeurs).length ? h.data.valeurs : null;
   Object.assign(etat, { installe: !m.error, mvts: m.data || [], hEnBase: enBase, h: { ...hypothesesParDefaut(), ...(enBase || {}) }, inscrits: i.count || 0, cleaners: (c.data || []).length, cleanersValides: (c.data || []).filter(x => x.dossier === "VALIDE").length,
     missions: (d.data || []).filter(x => !x.paiement_test && x.statut !== "ANNULEE" && PAYE.includes(x.paiement_statut)).map(x => {
@@ -104,6 +109,7 @@ function dessiner() {
         ${kpi("Sorties du mois", -mois.sorties, nomMois(ce))}${kpi(`Résultat ${an}`, annee, "entrées − sorties depuis janvier")}
       </div>
       ${pilote(r, scen)}
+      ${planAmbitieux()}
       <section class="af-bloc af-bp">
         <div class="af-bp-entete"><h2>Business plan en temps réel</h2>
           ${h.exemple && !etat.hEnBase ? `<span class="af-exemple">Exemple : volumes inventés, à ajuster avec vos propres hypothèses</span>` : `<span class="af-exemple af-vos">Vos hypothèses</span>`}</div>
@@ -216,6 +222,35 @@ function prevuReel(central, r) {
   </tbody></table></div></section>`;
 }
 
+/* ------------------------------------------------------------------ plan ambitieux : objectifs, réel, actions (feuille de route) */
+const PHASES = { "2027-01": "Janvier et février : préparer l'ouverture", "2027-03": "Mars : ouvrir les réservations", "2027-04": "Avril et mai : accélérer", "2027-06": "Juin : consolider, préparer une levée" };
+const STATUTS = { a_faire: "À faire", en_cours: "En cours", fait: "Fait", abandonne: "Abandonné" };
+export function avancementPlan(objectif, reel) { return objectif > 0 ? Math.round(reel * 100 / objectif) : null; }
+function planAmbitieux() {
+  const lien = `<a href="https://claude.ai/artifact/CujWX9zQHGbtBdr8h1RSoJ" target="_blank" rel="noopener">feuille de route</a>`;
+  if (!etat.planInstalle) return `<section class="af-bloc"><h2>Plan ambitieux</h2><p class="af-alerte">La base du plan ambitieux n'est pas encore installée (outils/base-plan-ambitieux.sql). Objectifs et actions sont dans la ${lien}.</p></section>`;
+  const ce = cleMois(new Date()), reelDe = k => etat.planReel.find(x => x.mois === k) || { menages: 0, conciergeries: 0, cleaners_actifs: 0, revenu_c: 0 };
+  const co = etat.compteurs || {}, cellule = (obj, re, f = x => x) => { const a = avancementPlan(obj, re);
+    return `<td>${f(re)} <span class="muet">/ ${f(obj)}</span>${a != null ? ` <span class="${a >= 100 ? "af-vert" : a >= 70 ? "" : "af-rouge"}">${a} %</span>` : ""}</td>`; };
+  const lignes = etat.plan.map(o => { const re = reelDe(o.mois), passe = o.mois <= ce, futur = o.mois > ce;
+    const inscrits = o.mois === ce ? co.cleaners_verifies ?? 0 : null, pro = o.mois === ce ? co.cleaners_pro ?? 0 : null;
+    return `<tr class="${o.mois === ce ? "af-encours" : ""}"><td>${esc(nomMois(o.mois))}${o.note ? `<br><span class="petit muet">${esc(o.note)}</span>` : ""}</td>
+      ${futur ? `<td class="muet">${o.menages}</td><td class="muet">${o.conciergeries}</td><td class="muet">${o.cleaners_inscrits}</td><td class="muet">${o.cleaners_pro}</td><td class="muet">${eur(o.revenu_c)}</td>`
+        : `${cellule(o.menages, re.menages)}${cellule(o.conciergeries, re.conciergeries)}${inscrits != null ? cellule(o.cleaners_inscrits, inscrits) : `<td class="muet">${o.cleaners_inscrits}</td>`}${pro != null ? cellule(o.cleaners_pro, pro) : `<td class="muet">${o.cleaners_pro}</td>`}${cellule(o.revenu_c, re.revenu_c, eur)}`}</tr>`; }).join("");
+  const faits = etat.jalons.filter(j => j.statut === "fait").length, total = etat.jalons.filter(j => j.statut !== "abandonne").length;
+  const bloquants = etat.jalons.filter(j => j.bloquant && !["fait", "abandonne"].includes(j.statut));
+  const parPhase = Object.entries(PHASES).map(([k, n]) => { const js = etat.jalons.filter(j => j.phase === k); if (!js.length) return "";
+    return `<details class="af-phase"${k <= ce || (k === "2027-01" && ce < k) ? " open" : ""}><summary><b>${esc(n)}</b> <span class="muet">· ${js.filter(j => j.statut === "fait").length}/${js.filter(j => j.statut !== "abandonne").length} fait</span></summary>
+      ${js.map(j => `<div class="af-jalon ${j.statut}"><select data-jalon="${j.id}" aria-label="Statut">${Object.entries(STATUTS).map(([v, l]) => `<option value="${v}"${j.statut === v ? " selected" : ""}>${l}</option>`).join("")}</select>
+        <span>${esc(j.action)}${j.bloquant ? ` <span class="af-badge">bloquant pour ouvrir</span>` : ""}</span><span class="muet petit">${esc(j.qui)}</span></div>`).join("")}</details>`; }).join("");
+  return `<section class="af-bloc"><div class="af-bp-entete"><h2>Plan ambitieux : objectifs et réel</h2><span class="petit muet">Objectif : 400 ménages en juin 2027 · ${lien}</span></div>
+    <p class="petit muet" style="margin-top:0">Le réel se met à jour tout seul : missions payées, conciergeries clientes et revenu du mois, Cleaners vérifiés et Pro aujourd'hui. Réel / objectif, en vert à 100 % et plus, en rouge sous 70 %.</p>
+    <div class="bo-defile"><table class="af-table"><thead><tr><th>Mois</th><th>Ménages payés</th><th>Conciergeries</th><th>Cleaners vérifiés</th><th>Cleaners Pro</th><th>Revenu Cleaneroo</th></tr></thead><tbody>${lignes}</tbody></table></div>
+    <h2 style="margin-top:16px">Actions de la feuille de route <span class="petit muet">${faits}/${total} faites</span></h2>
+    ${bloquants.length ? `<p class="af-alerte">${bloquants.length} action${bloquants.length > 1 ? "s" : ""} bloquante${bloquants.length > 1 ? "s" : ""} avant d'ouvrir les réservations : ${bloquants.map(j => esc(j.action)).join(" · ")}</p>` : ""}
+    ${parPhase}<span class="petit" id="af-etat-j" role="status"></span></section>`;
+}
+
 function formulaire() {
   const opts = sens => Object.entries(CATEGORIES[sens]).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
   return `<details class="af-ajout"><summary>Saisir une dépense, une recette ou un apport</summary>
@@ -244,6 +279,13 @@ function tableMouvements() {
 
 function brancher() {
   const v = etat.vue;
+  v.querySelectorAll("[data-jalon]").forEach(sel => sel.onchange = async () => {
+    const { error } = await supabase.from("affaires_jalons").update({ statut: sel.value, maj_le: new Date().toISOString() }).eq("id", sel.dataset.jalon);
+    const info = v.querySelector("#af-etat-j");
+    if (error) { if (info) info.textContent = "Pas enregistré. Réessayez dans un instant."; return; }
+    const j = etat.jalons.find(x => x.id === sel.dataset.jalon); if (j) j.statut = sel.value;
+    dessiner();
+  });
   v.querySelectorAll("[data-h]").forEach(i => i.oninput = () => {
     etat.h = { ...etat.h, [i.dataset.h]: Number(i.value), exemple: false };
     v.querySelector(`#af-v-${i.dataset.h}`).textContent = `${Number(i.value).toLocaleString("fr-FR")}${i.dataset.u}`;
@@ -400,6 +442,9 @@ function styles() {
   .af-trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
   .af-scen{padding:12px;border-radius:12px;background:#020B0D;border:1px solid rgba(255,255,255,.07);display:grid;gap:3px}.af-scen.af-central{border-color:rgba(61,220,151,.45)}
   .af-scen span{font-size:12px;color:#9FB9BA;font-weight:700}.af-scen b{font-size:22px;font-family:ui-monospace,Menlo,Consolas,monospace}.af-scen small{font-size:12px;color:#9FB9BA}
+  .af-encours td{background:rgba(20,199,154,.07)}.af-phase{margin:6px 0;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.03)}.af-phase summary{cursor:pointer}
+  .af-jalon{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid rgba(255,255,255,.06);font-size:13px}.af-jalon.fait span:first-of-type{opacity:.6}
+  .af-jalon select{background:#06191c;color:inherit;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:3px 6px}.af-badge{font-size:11px;padding:1px 6px;border-radius:6px;background:rgba(229,72,77,.18);color:#ff9a9d}
   .af-table{width:100%;border-collapse:collapse;font-size:13px}.af-table th{text-align:left;color:#9FB9BA;font-weight:600;padding:7px 8px;font-size:12px}
   .af-table td{padding:8px;border-top:1px solid rgba(255,255,255,.06)}.af-d{text-align:right;font-family:ui-monospace,Menlo,Consolas,monospace}
   .af-tag{font-size:11px;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.08);color:#9FB9BA}
