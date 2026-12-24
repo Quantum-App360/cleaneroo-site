@@ -5828,3 +5828,9 @@ body.avec-menu .cz-page-nuit .czo { display: none; }
 .proche-page textarea { font-size: 18px; }
 .proche-page .proche-souci { flex-direction: column; align-items: stretch; }
 .proche-page [hidden] { display: none !important; }
+
+/* Espace « Entreprise de nettoyage » (24/12/2026, societe.js / entreprise.js) : absences dans le planning, formulaire d'absence. */
+.planning-societe td.absent-societe { background: repeating-linear-gradient(135deg, rgba(120,140,150,.10) 0 6px, transparent 6px 12px); }
+.planning-societe td.absent-societe .tampon { font-size: 11px; margin-bottom: 2px; }
+.grille-absence { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
+.grille-absence .erreur, .grille-absence .bouton { grid-column: 1 / -1; }

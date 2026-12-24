@@ -490,7 +490,7 @@ function carteMission(m) {
       <div class="corps"><div class="haut"><h3>${r.nom}</h3><span class="tampon${m.statut === "A_VALIDER" ? " gris" : ""}">${etat}</span></div>
       <p class="muet" style="margin:2px 0 0">${quand(m)} · ${duree(m.duree_min)}</p></div></div>
     <p style="margin:10px 0 0"><b>${esc(m.rue)}, ${esc(m.code_postal)} ${esc(m.ville)}</b></p>
-    <p class="petit" style="margin:2px 0 0">${tr("Client :")} ${esc(m.prenom)} · ${m.sur_devis ? tr("Sur devis") : euros(m.estimation_c)}</p>
+    <p class="petit" style="margin:2px 0 0">${tr("Client :")} ${esc(m.prenom)}${m.sur_devis ? ` · ${tr("Sur devis")}` : m.estimation_c ? ` · ${euros(m.estimation_c)}` : ""}</p>
     <div data-chez-qui="${esc(m.reference)}"></div>
     ${["CONFIRMEE", "EN_ROUTE", "SUR_PLACE", "EN_COURS"].includes(m.statut) ? `<div data-mot-proche="${esc(m.reference)}"></div>` : ""}
     ${["EN_ROUTE", "SUR_PLACE", "EN_COURS"].includes(m.statut) || (m.statut === "CONFIRMEE" && m.creneau && new Date(m.creneau).toDateString() === new Date().toDateString()) ? `<div class="boutons boutons-acces" style="margin-top:8px">
@@ -793,7 +793,7 @@ export async function brancherMissions(vue, p) {
         <span aria-hidden="true">›</span></a>`).join("")}</div>` : ""}
     ${plusTard.length ? `<div class="liste-a-venir">${plusTard.slice(0, 4).map(m => `<a class="ligne-a-venir" href="#mes-missions-a-venir" data-segment-aller="a_venir">
         <span class="quand-a-venir"><b>${m.creneau ? esc(dateCourte(new Date(m.creneau))) : tr("Date flexible")}</b>${m.creneau ? `<span>${heure(new Date(m.creneau).getHours(), new Date(m.creneau).getMinutes())}</span>` : ""}</span>
-        <span class="corps">${icone(rubrique(m.rubrique_id)?.icone || "termine")} <span><b>${esc(rubrique(m.rubrique_id)?.nom || "")}</b><span class="petit">${esc(m.ville || "")} · ${duree(m.duree_min)} · ${m.sur_devis ? tr("Sur devis") : euros(m.estimation_c)}</span></span></span>
+        <span class="corps">${icone(rubrique(m.rubrique_id)?.icone || "termine")} <span><b>${esc(rubrique(m.rubrique_id)?.nom || "")}</b><span class="petit">${esc(m.ville || "")} · ${duree(m.duree_min)}${m.sur_devis ? ` · ${tr("Sur devis")}` : m.estimation_c ? ` · ${euros(m.estimation_c)}` : ""}</span></span></span>
         <span aria-hidden="true">›</span></a>`).join("")}
       ${plusTard.length > 4 ? `<a class="lien-bouton" href="#mes-missions-a-venir" data-segment-aller="a_venir">${tr("Voir mes")} ${plusTard.length} ${tr("missions à venir")} ›</a>` : ""}</div>`
       : `<p class="petit muet" style="margin:0">${tr("Aucune mission à venir pour l'instant.")}</p>`}
@@ -916,7 +916,7 @@ ${p.employeur_id ? "" : `    <h2 class="titre-section" id="missions-disponibles"
   });
   brancherTournee(boite.querySelector("#tournee-jour"), etapesJour, p.zone_lat != null && p.zone_lon != null ? { lat: Number(p.zone_lat), lon: Number(p.zone_lon) } : null);
   brancherListeCarte(boite.querySelector('[data-segment="disponibles"]'), dispo, miennes,
-    { libelle: m => rubrique(m.rubrique_id)?.nom || "", quand, prix: m => m.sur_devis ? tr("Sur devis") : euros(m.estimation_c) });
+    { libelle: m => rubrique(m.rubrique_id)?.nom || "", quand, prix: m => m.sur_devis ? tr("Sur devis") : m.estimation_c ? euros(m.estimation_c) : "" });
   const recharger = () => brancherMissions(vue, p);
   boite.querySelector("#autoriser-geoloc")?.addEventListener("click", async () => { await demanderGeoloc(); recharger(); });
   // « Passer à N km » : le périmètre du profil est agrandi, la liste se recharge.

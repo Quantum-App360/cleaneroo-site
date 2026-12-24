@@ -15,7 +15,7 @@ export const ESPACES_APP = {
   pro: { nom: "Conciergerie", couleur: "#0FA396", icone: "cle" },
   hotellerie: { nom: "Hôtel ou camping", couleur: "#DE8200", icone: "location" },
   cleaneur: { nom: "Indépendant", couleur: "#12A234", icone: "cleaneurs" },
-  societe: { nom: "Société de nettoyage", couleur: "#7A5CF0", icone: "equipe" },
+  societe: { nom: "Mon entreprise", couleur: "#7A5CF0", icone: "equipe" },
   // Salarié à domicile, sans SIRET (CESU et TESE), 23/12/2026 : Cleaneroo met en relation, n'est jamais l'employeur.
   salarie: { nom: "Salarié à domicile", couleur: "#4F6BED", icone: "cleaneurs" },
 };
@@ -34,7 +34,15 @@ export function entreesMenu(type, societe = aUneSociete()) {
     case "hotellerie": return [["#/compte/hotellerie", "Pilotage", "horloge", "aujourdhui"], ["#/compte/hotellerie", "Rotation", "repeter", "menages"],
       ["#/compte/hotellerie", "Hébergements", "location", "biens"], ["#/compte/hotellerie", "Qualité", "bouclier-coche", "qualite"], ["#/compte/hotellerie", "Gestion", "document", "gestion"]];
     // « Mes effectifs » (09/12/2026, Vincent) : la rubrique « Équipe » de la société, directement depuis le menu de gauche (ordinateur).
-    case "cleaneur": return [...(societe ? [["#/compte/cleaneur", "Société", "equipe", "societe"], ["#/compte/cleaneur", "Mes effectifs", "cleaneurs", "societe", "equipe", "ordinateur"]] : []), ["#/compte/cleaneur", "Accueil", "logement", "aujourdhui"],
+    // Espace « Entreprise de nettoyage » (24/12/2026, Michael : « un espace vraiment pro ») : le gérant a son propre menu ;
+    // ses missions à lui (s'il intervient) et la recherche de missions restent accessibles sur ordinateur et dans le menu ☰.
+    case "cleaneur": if (societe) return [["#/compte/cleaneur", "Tableau de bord", "instantane", "societe", "tableau"],
+      ["#/compte/cleaneur", "Planning", "calendrier", "societe", "planning"], ["#/compte/cleaneur", "Missions", "termine", "societe", "missions"],
+      ["#/compte/cleaneur", "Équipe", "cleaneurs", "societe", "equipe"], ["#/compte/cleaneur", "Absences", "horloge", "societe", "absences", "ordinateur"],
+      ["#/compte/cleaneur", "Documents", "document", "societe", "documents", "ordinateur"], ["#/compte/cleaneur", "Activité", "paiement", "societe", "activite", "ordinateur"],
+      ["#/compte/cleaneur", "Trouver des missions", "position", "missions", null, "ordinateur"], [...MESSAGES, null, null, "ordinateur"],
+      ["#/compte/cleaneur", "Mon compte", "cleaneurs", "compte"]];
+      return [["#/compte/cleaneur", "Accueil", "logement", "aujourdhui"],
       ["#/compte/cleaneur", "Agenda", "calendrier", "missions"], MESSAGES, ["#/compte/cleaneur", "Mon compte", "cleaneurs", "compte"]];
     // Rubriques de la page #/emploi-cesu (emploi-cesu.js, boutons data-onglet) : mêmes noms, mêmes ordres.
     case "salarie": return [["#/emploi-cesu", "Aujourd'hui", "horloge", "aujourdhui"], ["#/emploi-cesu", "Planning", "calendrier", "planning"],
@@ -232,7 +240,8 @@ addEventListener("cleaneroo:sous-onglet", e => {
   const actif = entreeActive(entrees, location.hash, sous);
   document.querySelectorAll(".menu-lateral nav:not(.menu-secondaire) a, .barre-onglets a").forEach(l => {
     const dansBarre = !!l.closest(".barre-onglets");   // en bas, pas de « Mes effectifs » : « Société » reste allumé
-    const oui = !!actif && l.getAttribute("href") === actif[0] && (l.dataset.sousMenu || "") === (actif[3] || "") && (dansBarre || (l.dataset.rubriqueMenu || "") === (actif[4] || ""));
+    const oui = !!actif && l.getAttribute("href") === actif[0] && (l.dataset.sousMenu || "") === (actif[3] || "")
+      && ((dansBarre && !l.dataset.rubriqueMenu) || (l.dataset.rubriqueMenu || "") === (actif[4] || ""));
     l.classList.toggle("actif", oui); oui ? l.setAttribute("aria-current", "page") : l.removeAttribute("aria-current");
   });
 });

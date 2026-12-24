@@ -133,7 +133,8 @@ export function installerSousOnglets(vue, espace) {
   tout();
   let memorise = null; try { memorise = localStorage.getItem(CLE(espace)); } catch { /* rien */ }
   if (memorise) actif = alias(memorise);
-  if (!memorise && c.querySelector("#espace-societe")) actif = "societe";
+  // Entreprise de nettoyage (24/12/2026) : son accueil est le tableau de bord de la société, pas l'accueil d'un Cleaner seul.
+  if (c.querySelector("#espace-societe") && (!memorise || alias(memorise) === "aujourdhui")) actif = "societe";
   if (barre.querySelector(`[data-sous-onglet="${actif}"]`)?.hidden) actif = g.defaut;
   choisir(actif);
   new MutationObserver(() => { clearTimeout(attente); attente = setTimeout(tout, 60); }).observe(c, { childList: true, subtree: true });
