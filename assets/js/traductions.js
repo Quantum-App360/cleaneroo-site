@@ -8734,4 +8734,5 @@ export const T = [
   ["Confirmez : nous ne vous contacterons plus, ni par e-mail ni par WhatsApp.", "Confirm: we will no longer contact you, by e-mail or WhatsApp.", "Conferma: non ti contatteremo più, né per e-mail né su WhatsApp.", "Confirme: no volveremos a contactarle, ni por correo ni por WhatsApp."],
   ["C'est fait : vous ne recevrez plus de message de Cleaneroo.", "Done: you will no longer receive messages from Cleaneroo.", "Fatto: non riceverai più messaggi da Cleaneroo.", "Hecho: ya no recibirá mensajes de Cleaneroo."],
   ["Ce lien n'est plus valable. Écrivez-nous à contact@cleaneroo.fr et nous vous retirons tout de suite.", "This link is no longer valid. Write to contact@cleaneroo.fr and we will remove you right away.", "Questo link non è più valido. Scrivici a contact@cleaneroo.fr e ti rimuoviamo subito.", "Este enlace ya no es válido. Escríbanos a contact@cleaneroo.fr y le retiramos de inmediato."],
+  ["Salarié d'entreprise", "Company employee", "Dipendente d'impresa", "Empleado de empresa"],
 ];

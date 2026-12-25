@@ -18,6 +18,8 @@ export const ESPACES_APP = {
   societe: { nom: "Mon entreprise", couleur: "#7A5CF0", icone: "equipe" },
   // Salarié à domicile, sans SIRET (CESU et TESE), 23/12/2026 : Cleaneroo met en relation, n'est jamais l'employeur.
   salarie: { nom: "Salarié à domicile", couleur: "#4F6BED", icone: "cleaneurs" },
+  // Salarié d'une entreprise de nettoyage (25/12/2026) : espace simple (ses missions, son employeur), jamais « Indépendant ».
+  equipe: { nom: "Salarié d'entreprise", couleur: "#7A5CF0", icone: "cleaneurs" },
 };
 
 const MESSAGES = ["#/messages", "Messages", "message"];
@@ -42,6 +44,8 @@ export function entreesMenu(type, societe = aUneSociete()) {
       ["#/compte/cleaneur", "Documents", "document", "societe", "documents", "ordinateur"], ["#/compte/cleaneur", "Qualité", "avis", "societe", "qualite", "ordinateur"], ["#/compte/cleaneur", "Stock", "stock", "societe", "stock", "ordinateur"], ["#/compte/cleaneur", "Activité", "paiement", "societe", "activite", "ordinateur"],
       ["#/compte/cleaneur", "Trouver des missions", "position", "missions", null, "ordinateur"], [...MESSAGES, null, null, "ordinateur"],
       ["#/compte/cleaneur", "Mon compte", "cleaneurs", "compte"]];
+      if (salarieSociete()) return [["#/compte/cleaneur", "Aujourd'hui", "horloge", "aujourdhui"],
+      ["#/compte/cleaneur", "Mes missions", "calendrier", "missions"], MESSAGES, ["#/compte/cleaneur", "Mon compte", "cleaneurs", "compte"]];
       return [["#/compte/cleaneur", "Accueil", "logement", "aujourdhui"],
       ["#/compte/cleaneur", "Agenda", "calendrier", "missions"], MESSAGES, ["#/compte/cleaneur", "Mon compte", "cleaneurs", "compte"]];
     // Rubriques de la page #/emploi-cesu (emploi-cesu.js, boutons data-onglet) : mêmes noms, mêmes ordres.
@@ -101,7 +105,8 @@ export function entreeActive(entrees, hash, sous) {
 }
 
 /** Guide micro-entreprise (01/12/2026) : dans la navigation tant que le SIRET du dossier est vide (profil mémorisé par entete.js). */
-export const sansSiret = () => { try { const m = JSON.parse(localStorage.getItem("cleaneroo-moi") || "{}"); return m.aSiret === false; } catch { return false; } };
+export const salarieSociete = () => { try { return JSON.parse(localStorage.getItem("cleaneroo-moi") || "{}").salarieSociete === true; } catch { return false; } };
+export const sansSiret = () => { try { const m = JSON.parse(localStorage.getItem("cleaneroo-moi") || "{}"); return m.aSiret === false && m.salarieSociete !== true; } catch { return false; } };
 // La page de l'espace (onglets visibles) fait foi ; sur les autres pages (Aide, Notifications, Comment ça marche…), on garde ce qu'elle
 // a montré pendant la session, pour que l'en-tête reste « Société de nettoyage » (audit du 23/12/2026).
 const aUneSociete = () => {
@@ -113,7 +118,7 @@ const aUneSociete = () => {
   } else { try { if (sessionStorage.getItem("cleaneroo-societe-vue") === "1") return true; } catch { /* stockage indisponible */ } }
   try { return JSON.parse(localStorage.getItem("cleaneroo-moi") || "{}").societeCleaneur === true; } catch { return false; }
 };
-const espaceAffiche = type => type === "cleaneur" && aUneSociete() ? "societe" : type;
+const espaceAffiche = type => type === "cleaneur" && salarieSociete() ? "equipe" : type === "cleaneur" && aUneSociete() ? "societe" : type;
 
 let typeCourant = "visiteur";
 /** Rubrique affichée dans « Ma société » (societe.js), pour allumer « Société » ou « Mes effectifs ». */
