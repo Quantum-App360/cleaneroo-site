@@ -64,11 +64,96 @@ function lignesPro(o) {
   return { f, lignes, refs };
 }
 
+/* ------------------------------------------------------------------ Remplissage automatique des onglets professionnels
+ * (25/12/2026, Michael : « remplis le dossier Sheet avec tout ce que tu trouves »). Chaque mois, et à l'installation, le script
+ * ajoute les nouveaux établissements des zones de départ (réglées dans l'espace Prospection ; Hautes-Alpes et Var par défaut),
+ * à partir de sources publiques officielles :
+ *  - Hôtels et campings : liste des hébergements classés d'Atout France (data.gouv.fr) — nom, adresse, site, chambres/emplacements ;
+ *  - Conciergeries : annuaire des entreprises de l'État (recherche-entreprises.api.gouv.fr), entreprises actives « conciergerie » ;
+ *  - Clients pro : même annuaire, syndics de copropriété actifs (entretien des parties communes).
+ * Ces sources ne donnent pas de téléphone : l'équipe le complète (site internet, appel) et la ligne part alors vers Cleaneroo.
+ * Jamais de doublon (repère « Réf. » dans les Notes), et aucune ligne existante n'est modifiée. */
+const ATOUT_FRANCE_CSV = "https://www.data.gouv.fr/api/1/datasets/r/3ce290bf-07ec-4d63-b12b-d0496193a535";
+const ANNUAIRE = "https://recherche-entreprises.api.gouv.fr/search";
+const ZONES_PAR_DEFAUT = ["05 Hautes-Alpes", "83 Var"];
+const codeDep = z => { const m = String(z || "").match(/^(\d{2,3}|2[AB])/i); return m ? m[1].toUpperCase() : ""; };
+const prefixeCP = code => /^2[AB]$/.test(code) ? "20" : code;
+
+function zonesDepart() {
+  try { const z = appeler({ action: "reglages" }).zones || []; if (z.length) return z; } catch (e) { console.log("Zones : " + e); }
+  return ZONES_PAR_DEFAUT;
+}
+
+/** Ajoute des lignes à un onglet professionnel, sans doublon (repère dans les Notes). */
+function ajouterLignes(o, nouvelles) {
+  const f = ongletPro(o), v = f.getDataRange().getValues();
+  const deja = new Set(v.slice(1).map(l => (String(l[10] || "").match(/Réf\. ([^·]+)/) || [])[1]).filter(Boolean).map(x => x.trim()));
+  const nomsVilles = new Set(v.slice(1).map(l => (String(l[1]) + "|" + String(l[4])).toLowerCase()));
+  let max = v.slice(1).reduce((m, l) => Math.max(m, Number(l[0]) || 0), 0);
+  const aEcrire = nouvelles.filter(n => !deja.has(n.ref) && !nomsVilles.has((n.nom + "|" + n.ville).toLowerCase()))
+    .map(n => [++max, n.nom, "", "", n.ville, n.departement, n.taille || "", "À contacter", "", "", n.notes + " · Réf. " + n.ref, ""]);
+  if (aEcrire.length) f.getRange(f.getLastRow() + 1, 1, aEcrire.length, 12).setValues(aEcrire);
+  return aEcrire.length;
+}
+
+function remplirHotels(zones) {
+  const codes = zones.map(z => ({ zone: z, cp: prefixeCP(codeDep(z)) })).filter(z => z.cp);
+  const texte = UrlFetchApp.fetch(ATOUT_FRANCE_CSV, { followRedirects: true }).getContentText("UTF-8");
+  const sep = (texte.split("\n")[0].match(/;/g) || []).length > (texte.split("\n")[0].match(/,/g) || []).length ? ";" : ",";
+  const lignes = Utilities.parseCsv(texte, sep), e = lignes[0].map(x => String(x).trim().toUpperCase());
+  const c = nom => e.findIndex(x => x.startsWith(nom));
+  const iNom = c("NOM COMMERCIAL"), iCP = c("CODE POSTAL"), iVille = c("COMMUNE"), iAdr = c("ADRESSE"), iSite = c("SITE INTERNET"), iType = c("TYPOLOGIE"),
+    iClas = c("CLASSEMENT"), iCh = c("NOMBRE DE CHAMBRES"), iEmp = c("NOMBRE D'EMPLACEMENTS"), iUn = c("NOMBRE D'UNITES"), iLog = c("NOMBRE DE LOGEMENTS");
+  const nombre = x => /^\d+$/.test(String(x || "").trim()) ? String(x).trim() : "";
+  const nouvelles = [];
+  for (const l of lignes.slice(1)) {
+    const cp = String(l[iCP] || "").trim(), z = codes.find(z => cp.startsWith(z.cp));
+    if (!z || !String(l[iNom] || "").trim()) continue;
+    const type = String(l[iType] || "").trim();
+    nouvelles.push({ ref: "AF " + (String(l[iNom]).trim() + " " + cp).toUpperCase(), nom: String(l[iNom]).trim(), ville: String(l[iVille] || "").trim(), departement: z.zone,
+      taille: nombre(l[iCh]) || nombre(l[iEmp]) || nombre(l[iUn]) || nombre(l[iLog]),
+      notes: [type ? type.charAt(0) + type.slice(1).toLowerCase() : "", l[iClas] && l[iClas] !== "-" ? l[iClas] : "", l[iAdr] ? l[iAdr] + " " + cp : "", l[iSite] && l[iSite] !== "-" ? "Site : " + l[iSite] : "", "Source : Atout France"].filter(Boolean).join(" · ") });
+  }
+  return ajouterLignes(ONGLETS_PRO[1], nouvelles);
+}
+
+function chercherAnnuaire(requete, zones, o) {
+  const nouvelles = [];
+  for (const z of zones) {
+    const code = codeDep(z); if (!code) continue;
+    for (let page = 1; page <= 20; page++) {
+      const r = UrlFetchApp.fetch(ANNUAIRE + "?q=" + encodeURIComponent(requete) + "&departement=" + code + "&etat_administratif=A&per_page=25&page=" + page, { muteHttpExceptions: true });
+      if (r.getResponseCode() !== 200) break;
+      const j = JSON.parse(r.getContentText());
+      for (const x of j.results || []) {
+        const s = x.siege || {};
+        if (x.etat_administratif !== "A" || !String(s.code_postal || "").startsWith(prefixeCP(code))) continue;
+        nouvelles.push({ ref: "SIRET " + (s.siret || x.siren), nom: x.nom_complet, ville: s.libelle_commune || "", departement: z, taille: "",
+          notes: [s.adresse || "", "SIRET " + (s.siret || ""), "Source : annuaire des entreprises"].filter(Boolean).join(" · ") });
+      }
+      if (page >= (j.total_pages || 1)) break;
+      Utilities.sleep(200);
+    }
+  }
+  return ajouterLignes(o, nouvelles);
+}
+
+/** Remplit les trois onglets professionnels (à l'installation, puis chaque mois). */
+function remplirOnglets() {
+  const zones = zonesDepart();
+  const h = remplirHotels(zones);
+  const c = chercherAnnuaire("conciergerie", zones, ONGLETS_PRO[0]);
+  const p = chercherAnnuaire("syndic de copropriete", zones, ONGLETS_PRO[2]);
+  console.log("Onglets remplis (" + zones.join(", ") + ") : " + h + " hôtels et campings, " + c + " conciergeries, " + p + " clients pro.");
+}
+
 /** À lancer une fois : crée la synchronisation toutes les heures, puis fait un premier envoi. */
 function installer() {
-  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === "synchroniser").forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.getProjectTriggers().filter(t => ["synchroniser", "remplirOnglets"].includes(t.getHandlerFunction())).forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger("synchroniser").timeBased().everyHours(1).create();
+  ScriptApp.newTrigger("remplirOnglets").timeBased().onMonthDay(1).atHour(6).create();
   ONGLETS_PRO.forEach(ongletPro);
+  remplirOnglets();
   synchroniser();
 }
 
