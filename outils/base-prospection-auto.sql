@@ -7,6 +7,10 @@
 -- 3. Contacts du jour : la liste priorisée pour l'envoi WhatsApp à un clic (premier message, relance à 3 jours, dernière à 10 jours).
 -- 4. Vrais chiffres de demande : clients inscrits dans le département, ajoutés au message seulement s'ils sont au moins 3.
 
+-- Types (25/12/2026, Michael : onglets Conciergeries, Hôtels et campings, Clients) : hôtel et client professionnel en plus ; taille = logements, chambres ou salariés.
+alter table public.prospects drop constraint if exists prospects_type_check;
+alter table public.prospects add constraint prospects_type_check check (type in ('cleaner', 'sans_siret', 'conciergerie', 'entreprise', 'hotel', 'client_pro'));
+alter table public.prospects add column if not exists taille integer check (taille is null or taille between 0 and 100000);
 alter table public.prospects add column if not exists jeton uuid not null default gen_random_uuid();
 create unique index if not exists prospects_jeton on public.prospects (jeton);
 alter table public.prospects add column if not exists email_envoye_le timestamptz;
@@ -25,11 +29,11 @@ insert into public.prospection_reglages (id) values (1) on conflict do nothing;
 -- Clients inscrits dans un département (code à 2 ou 3 chiffres), pour un message honnête : nul en dessous de 3.
 create or replace function public.demande_departement(p_dep text)
 returns integer language sql stable security definer set search_path = '' as $$
+  with c as (select case when upper(coalesce(p_dep, '')) ~ '^2[AB]' then '20' else regexp_replace(coalesce(p_dep, ''), '\D', '', 'g') end as code)
   select case when n >= 3 then n else 0 end from (
-    select count(*)::int n from public.profils p
-    where p.role = 'client' and not coalesce(p.compte_test, false) and coalesce(p.code_postal, '') <> ''
-      and left(p.code_postal, length(regexp_replace(coalesce(p_dep, ''), '\D', '', 'g'))) = regexp_replace(coalesce(p_dep, ''), '\D', '', 'g')
-      and regexp_replace(coalesce(p_dep, ''), '\D', '', 'g') <> '') t;
+    select count(*)::int n from public.profils p, c
+    where c.code <> '' and p.role = 'client' and not coalesce(p.compte_test, false) and coalesce(p.code_postal, '') <> ''
+      and left(p.code_postal, length(c.code)) = c.code) t;
 $$;
 revoke all on function public.demande_departement(text) from public, anon;
 grant execute on function public.demande_departement(text) to authenticated;
@@ -70,9 +74,9 @@ language sql stable security definer set search_path = '' as $$
          or (x.relances_wa = 0 and x.contacte_le < now() - interval '3 days')
          or (x.relances_wa = 1 and x.contacte_le < now() - interval '10 days'))
     and (p_zone is null or p_zone = '' or x.departement = p_zone or x.zone = p_zone
-         or (p_zone = 'zones' and x.departement = any ((select r.zones from public.prospection_reglages r where r.id = 1))))
+         or (p_zone = 'zones' and exists (select 1 from public.prospection_reglages r where r.id = 1 and x.departement = any (r.zones))))
     and not exists (select 1 from public.profils p where right(regexp_replace(coalesce(p.telephone, ''), '\D', '', 'g'), 9) = right(x.telephone, 9))
-  order by (x.departement = any ((select r.zones from public.prospection_reglages r where r.id = 1))) desc,
+  order by exists (select 1 from public.prospection_reglages r where r.id = 1 and x.departement = any (r.zones)) desc,
     (x.statut = 'contacte') desc,                                   -- relances d'abord : elles sont dues
     (coalesce(x.note, '') ilike '%franchise%' or coalesce(x.note, '') ilike '%Métier à confirmer%') asc,
     (x.type = 'cleaner') desc, x.cree_le
@@ -107,6 +111,7 @@ begin
   if cle is null or cle = '' then return 0; end if;
   for x in select p.* from public.prospects p
            where p.email is not null and p.statut in ('a_contacter', 'contacte') and p.clique_le is null
+             and p.type <> 'sans_siret'
              and ((p.email_envoye_le is null and p.statut = 'a_contacter')
                   or (p.email_envoye_le < now() - interval '7 days' and p.email_relance_le is null))
              and not exists (select 1 from public.profils q join auth.users u on u.id = q.id where lower(u.email) = lower(p.email))
@@ -119,11 +124,15 @@ begin
     sujet := case when relance then 'Votre accès Cleaneroo vous attend'
                   when x.type = 'conciergerie' then 'Vos ménages entre deux voyageurs, programmés tout seuls'
                   when x.type = 'entreprise' then 'Des missions de ménage pour votre équipe, près de chez vous'
+                  when x.type = 'hotel' then 'Vos rotations et vos renforts de ménage, sans recruter'
+                  when x.type = 'client_pro' then 'L''entretien de vos locaux, simplement'
                   else 'Des missions de ménage près de chez vous' end;
     corps := case when relance then 'Je me permets de revenir vers vous : votre accès à Cleaneroo est prêt, l''inscription prend une minute et reste gratuite et sans engagement.'
       when x.type = 'conciergerie' then 'Cleaneroo met en relation les conciergeries avec des Cleaners vérifiés' || coalesce(' autour de ' || nullif(x.ville, ''), '') || '. Vos calendriers Airbnb ou Booking sont lus automatiquement, les ménages se programment à chaque départ, avec photos avant et après et factures au même endroit.'
+      when x.type = 'hotel' then 'Cleaneroo met en relation les hôtels et campings avec des Cleaners vérifiés' || coalesce(' autour de ' || nullif(x.ville, ''), '') || ' : rotations des chambres et des mobil-homes, renforts de saison et parties communes, réservés en quelques clics, avec photos et factures au même endroit.'
+      when x.type = 'client_pro' then 'Cleaneroo met en relation les entreprises avec des Cleaners vérifiés' || coalesce(' autour de ' || nullif(x.ville, ''), '') || ' : bureaux, commerces et parties communes, au rythme que vous choisissez, avec le prix connu à l''avance, des photos à chaque passage et les factures au même endroit.'
       else 'Cleaneroo met en relation des professionnels du ménage avec des particuliers, des conciergeries et des entreprises' || coalesce(' autour de ' || nullif(x.ville, ''), '') || '. L''inscription est gratuite et sans engagement : vous choisissez vos missions, vos horaires et votre zone, et le paiement est sécurisé.' end
-      || case when dem > 0 then E'\n\n' || dem || ' clients sont déjà inscrits dans votre département.' else '' end
+      || case when dem > 0 and x.type in ('cleaner', 'entreprise') then E'\n\n' || dem || ' clients sont déjà inscrits dans votre département.' else '' end
       || E'\n\n' || 'Les réservations ouvrent très bientôt : votre accès personnel est prêt, vos coordonnées sont déjà remplies.';
     e := replace(replace(replace(corps, '&', '&amp;'), '<', '&lt;'), '>', '&gt;');
     e := replace(replace(e, E'\n\n', '</p><p style="margin:0 0 14px;font-size:17px;line-height:1.5;color:#3A4E55">'), E'\n', '<br>');

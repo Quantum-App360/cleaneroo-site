@@ -6,7 +6,12 @@
  * remplacer CLE ci-dessous par la clé donnée par Claude, enregistrer, choisir « installer » puis Exécuter (et accepter les autorisations).
  * Ensuite tout est automatique : toutes les heures, les lignes de l'onglet « Contacts » partent vers Cleaneroo, et la colonne
  * « Cleaneroo » (ajoutée à droite) reçoit l'étape vue par Cleaneroo : Contacté, A répondu, Inscrit, Vérifié, Ne plus contacter.
- * Le script ne modifie aucune autre colonne du Sheet.
+ * Le script ne modifie aucune autre colonne de l'onglet « Contacts ».
+ *
+ * Onglets « Conciergeries », « Hôtels et campings » et « Clients pro » (25/12/2026) : créés par le script s'ils n'existent pas,
+ * avec leurs colonnes et la liste « Suivi ». Remplir une ligne par contact (au moins le nom et un téléphone ou un e-mail) :
+ * le N° se met tout seul, la ligne arrive dans l'espace Prospection dans l'heure, et la colonne « Cleaneroo » se remplit en retour.
+ * Uniquement des professionnels (pas de particuliers dans « Clients pro »).
  */
 const URL_CLEANEROO = "https://wmxrmnujuqkdgvdtlnai.supabase.co/functions/v1/sync-prospects";
 const CLE = "COLLER_LA_CLE_ICI";
@@ -16,10 +21,54 @@ const PAQUET = 1500;
 const SUIVI = { "À contacter": "a_contacter", "Message envoyé": "contacte", "Pas de réponse": "contacte", "À rappeler": "contacte", "Inscrit": "contacte",
   "Intéressé": "repondu", "Hors cible": "refus", "Pas intéressé": "refus", "Ne plus contacter": "stop", "Opposé au démarchage": "stop" };
 
+const ONGLETS_PRO = [
+  { nom: "Conciergeries", type: "conciergerie", prefixe: "C-", taille: "Logements gérés" },
+  { nom: "Hôtels et campings", type: "hotel", prefixe: "H-", taille: "Chambres ou emplacements" },
+  { nom: "Clients pro", type: "client_pro", prefixe: "P-", taille: "Salariés ou sites" }];
+const ENTETE_PRO = taille => ["N°", "Nom", "Téléphone", "E-mail", "Ville", "Département", taille, "Suivi", "Date contact", "Contacté par", "Notes", "Cleaneroo"];
+const CHOIX_SUIVI = ["À contacter", "Message envoyé", "À rappeler", "Pas de réponse", "Intéressé", "Inscrit", "Pas intéressé", "Ne plus contacter"];
+
+/** Crée un onglet professionnel s'il manque (en-tête, largeurs, liste « Suivi »), et renvoie la feuille. */
+function ongletPro(o) {
+  const classeur = SpreadsheetApp.getActive();
+  let f = classeur.getSheetByName(o.nom);
+  if (f) return f;
+  f = classeur.insertSheet(o.nom);
+  const entete = ENTETE_PRO(o.taille);
+  f.getRange(1, 1, 1, entete.length).setValues([entete]).setFontWeight("bold").setBackground("#0B3D47").setFontColor("#FFFFFF");
+  f.setFrozenRows(1);
+  f.getRange(2, 8, 999, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(CHOIX_SUIVI, true).setAllowInvalid(true).build());
+  f.getRange(2, 9, 999, 1).setNumberFormat("dd/mm/yyyy");
+  f.setColumnWidth(2, 220); f.setColumnWidth(11, 260);
+  return f;
+}
+
+/** Lignes d'un onglet professionnel : N° complété si vide ; renvoie les lignes à envoyer et de quoi écrire le retour. */
+function lignesPro(o) {
+  const f = ongletPro(o), v = f.getDataRange().getValues();
+  if (v.length < 2) return { f, lignes: [], refs: [] };
+  let max = v.slice(1).reduce((m, l) => Math.max(m, Number(l[0]) || 0), 0);
+  const nouveauxN = [], lignes = [], refs = [];
+  for (let i = 1; i < v.length; i++) {
+    const l = v[i];
+    if (!String(l[1] || "").trim()) { refs.push(""); continue; }
+    if (!l[0]) { max += 1; l[0] = max; nouveauxN.push([i + 1, max]); }
+    const ref = o.prefixe + l[0]; refs.push(ref);
+    const tel = telephone(l[2]), date = l[8];
+    lignes.push({ ref, type: o.type, nom: String(l[1]), telephone: tel, email: String(l[3] || ""), ville: String(l[4] || ""), departement: String(l[5] || ""),
+      taille: String(l[6] || "").replace(/\D/g, ""), statut: SUIVI[String(l[7] || "")] || "a_contacter",
+      note: [l[9] ? "Contacté par " + l[9] : "", l[10] ? String(l[10]) : ""].filter(Boolean).join(" · "),
+      source: "Sheet, onglet " + o.nom, contacte_le: date instanceof Date ? date.toISOString() : "" });
+  }
+  nouveauxN.forEach(([ligne, n]) => f.getRange(ligne, 1).setValue(n));
+  return { f, lignes, refs };
+}
+
 /** À lancer une fois : crée la synchronisation toutes les heures, puis fait un premier envoi. */
 function installer() {
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === "synchroniser").forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger("synchroniser").timeBased().everyHours(1).create();
+  ONGLETS_PRO.forEach(ongletPro);
   synchroniser();
 }
 
@@ -64,6 +113,9 @@ function synchroniser() {
       departement: dep, region: String(v("Région") || ""), source: "Fichier Vincent (" + String(v("Source") || "") + ")", statut, note: notes,
       contacte_le: date instanceof Date ? date.toISOString() : "" });
   }
+  // Onglets professionnels (conciergeries, hôtels, clients pro).
+  const pros = ONGLETS_PRO.map(lignesPro);
+  pros.forEach(p => lignes.push(...p.lignes));
   let creees = 0, maj = 0;
   for (let i = 0; i < lignes.length; i += PAQUET) {
     const r = appeler({ action: "lignes", lignes: lignes.slice(i, i + PAQUET) });
@@ -74,5 +126,6 @@ function synchroniser() {
   const sortie = [];
   for (let i = iEntete + 1; i < valeurs.length; i++) sortie.push([valeurs[i][0] ? (etapes["V2-" + valeurs[i][0]] || "") : ""]);
   if (sortie.length) feuille.getRange(iEntete + 2, cCleaneroo + 1, sortie.length, 1).setValues(sortie);
+  pros.forEach(p => { if (p.refs.length) p.f.getRange(2, 12, p.refs.length, 1).setValues(p.refs.map(r => [r ? (etapes[r] || "") : ""])); });
   console.log(lignes.length + " lignes envoyées : " + creees + " ajoutées, " + maj + " mises à jour.");
 }

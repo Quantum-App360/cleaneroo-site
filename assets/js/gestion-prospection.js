@@ -8,7 +8,9 @@ import { supabase } from "./donnees.js";
 import { annoncer } from "./gestion-dialogue.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-export const TYPES = { cleaner: "Cleaner ou entreprise individuelle", sans_siret: "Salarié(e) sans SIRET", conciergerie: "Conciergerie", entreprise: "Entreprise de nettoyage" };
+export const TYPES = { cleaner: "Cleaner ou entreprise individuelle", sans_siret: "Salarié(e) sans SIRET", entreprise: "Entreprise de nettoyage", conciergerie: "Conciergerie", hotel: "Hôtel ou camping", client_pro: "Client professionnel" };
+/** Sous-onglets de l'espace (25/12/2026, Michael : « onglets conciergerie, hôtel, clients ») ; « cleaners » regroupe indépendants, entreprises et salariés. */
+export const FAMILLES = [["cleaners", "Cleaners", ["cleaner", "entreprise", "sans_siret"]], ["conciergerie", "Conciergeries", ["conciergerie"]], ["hotel", "Hôtels et campings", ["hotel"]], ["client_pro", "Clients pro", ["client_pro"]]];
 export const STATUTS = { a_contacter: "À contacter", contacte: "Contacté", repondu: "A répondu", refus: "Pas intéressé", stop: "Ne plus contacter" };
 const ETAPES = { a_contacter: ["À contacter", ""], contacte: ["Contacté", "bleu"], repondu: ["A répondu", "bleu"], inscrit: ["Inscrit", "vert"], verifie: ["Vérifié", "vert"], refus: ["Pas intéressé", "gris"], stop: ["Ne plus contacter", "rouge"] };
 const SHEET = "https://docs.google.com/spreadsheets/d/1MAmLk2wMfSwyBfq-cY_g2XGR4ugPLxZ11lRoJZhBawg/edit";
@@ -23,6 +25,8 @@ export function messagePour(p, { demande = 0, motif = "premier" } = {}) {
   if (motif === "relance") return `Bonjour,\n\nJe me permets de revenir vers vous pour Cleaneroo : votre accès est prêt, vos coordonnées sont déjà remplies et l'inscription prend une minute (gratuite et sans engagement).${chiffre}\n\nMon accès : ${lien}${stop}\n\nL'équipe Cleaneroo`;
   if (motif === "derniere") return `Bonjour,\n\nDernier petit message de ma part : les réservations Cleaneroo ouvrent très bientôt${ville}. Si vous souhaitez recevoir des missions, votre accès reste ouvert ici : ${lien}\n\nSinon, pas de souci, je ne vous relancerai plus.\n\nL'équipe Cleaneroo`;
   if (p.type === "conciergerie") return `Bonjour,\n\nJe vous contacte de la part de Cleaneroo, qui met en relation les conciergeries avec des Cleaners vérifiés${ville}. Vos calendriers Airbnb ou Booking sont lus automatiquement et les ménages se programment à chaque départ, avec photos avant et après et factures au même endroit.${chiffre}\n\nVotre accès : ${lien}\nJe peux aussi vous appeler 10 minutes pour importer vos logements avec vous.${stop}\n\nL'équipe Cleaneroo`;
+  if (p.type === "hotel") return `Bonjour,\n\nJe vous contacte de la part de Cleaneroo, qui met en relation les hôtels et campings avec des Cleaners vérifiés${ville} : rotations des chambres et des mobil-homes, renforts de saison et parties communes, réservés en quelques clics, avec photos et factures au même endroit.\n\nVotre accès : ${lien}\nJe peux aussi vous appeler 10 minutes pour vous montrer comment préparer la saison.${stop}\n\nL'équipe Cleaneroo`;
+  if (p.type === "client_pro") return `Bonjour,\n\nJe vous contacte de la part de Cleaneroo, qui met en relation les entreprises avec des Cleaners vérifiés${ville} : bureaux, commerces et parties communes, au rythme que vous choisissez, avec le prix connu à l'avance, des photos à chaque passage et les factures au même endroit.\n\nVotre accès : ${lien}${stop}\n\nL'équipe Cleaneroo`;
   if (p.type === "sans_siret") return `Bonjour,\n\nJe vous contacte de la part de Cleaneroo. Vous faites du ménage sans SIRET ? Cleaneroo vous met en relation avec des particuliers qui vous emploient directement en CESU${ville} : contrat, salaire et déclarations simplifiés, rien ne vous est jamais facturé.${chiffre}\n\nVotre accès : ${lien}${stop}\n\nL'équipe Cleaneroo`;
   return `Bonjour,\n\nJe vous contacte de la part de Cleaneroo, une plateforme qui met en relation les professionnels du ménage avec des particuliers, des conciergeries et des entreprises${ville}. L'inscription est gratuite et sans engagement : vous choisissez vos missions, vos horaires et votre zone, et le paiement est sécurisé.${chiffre}\n\nLes réservations ouvrent très bientôt : votre accès personnel est prêt, vos coordonnées sont déjà remplies.\n${lien}${stop}\n\nL'équipe Cleaneroo`;
 }
@@ -44,7 +48,7 @@ export function lireCollage(texte, { type, zone }) {
   }).filter(p => p.telephone || p.email);
 }
 
-const etat = { onglet: "jour", zone: "", type: "", etape: "", recherche: "", page: 0, jour: [], liste: [], total: 0, compteurs: null, reglages: null, synchro: null, demandes: {}, v2: true };
+const etat = { famille: "cleaners", onglet: "jour", zone: "", type: "", etape: "", recherche: "", page: 0, jour: [], liste: [], total: 0, compteurs: null, reglages: null, synchro: null, demandes: {}, v2: true };
 
 export async function ecranProspection(vue, titre = "", rebrancher = () => {}) {
   vue.innerHTML = `${titre}<p class="bo-pied">Chargement de la prospection…</p>`;
@@ -55,20 +59,22 @@ export async function ecranProspection(vue, titre = "", rebrancher = () => {}) {
 async function charger() {
   const lire = q => q.then(r => r, () => ({ error: true }));
   const [co, re, sy, jo, li] = await Promise.all([
-    lire(supabase.rpc("prospects_compteurs", { p_zone: etat.zone || null })),
+    lire(supabase.rpc("prospects_compteurs", { p_zone: etat.zone || null, p_famille: etat.famille })),
     lire(supabase.from("prospection_reglages").select("*").eq("id", 1).maybeSingle()),
     lire(supabase.from("prospects_synchro").select("le, lues, creees, mises_a_jour, erreurs").order("le", { ascending: false }).limit(1)),
-    lire(supabase.rpc("prospects_du_jour", { p_zone: etat.zone || "zones", p_limite: 50 })),
-    lire(supabase.rpc("prospects_suivi", { p_zone: etat.zone || null, p_type: etat.type || null, p_etape: etat.etape || null, p_recherche: etat.recherche || null, p_limite: 100, p_decalage: etat.page * 100 }))]);
+    lire(supabase.rpc("prospects_du_jour", { p_zone: etat.zone || "zones", p_limite: 50, p_famille: etat.famille })),
+    lire(supabase.rpc("prospects_suivi", { p_zone: etat.zone || null, p_type: etat.type || null, p_etape: etat.etape || null, p_recherche: etat.recherche || null, p_limite: 100, p_decalage: etat.page * 100, p_famille: etat.famille }))]);
   etat.v2 = !jo.error && !re.error;
   Object.assign(etat, { compteurs: co.data || null, reglages: re.data || null, synchro: (sy.data || [])[0] || null, jour: jo.data || [], liste: li.data || [], total: (li.data || [])[0]?.total || 0 });
   // Rien dans les zones de départ (ou aucune zone choisie) : tous les départements.
-  if (etat.v2 && !etat.zone && !etat.jour.length) { const t = await lire(supabase.rpc("prospects_du_jour", { p_zone: null, p_limite: 50 })); etat.jour = t.data || []; }
+  if (etat.v2 && !etat.zone && !etat.jour.length) { const t = await lire(supabase.rpc("prospects_du_jour", { p_zone: null, p_limite: 50, p_famille: etat.famille })); etat.jour = t.data || []; }
   const deps = [...new Set(etat.jour.map(p => codeDepartement(p.departement)).filter(Boolean))].filter(d => !(d in etat.demandes));
   await Promise.all(deps.map(async d => { const r = await lire(supabase.rpc("demande_departement", { p_dep: d })); etat.demandes[d] = r.data || 0; }));
 }
 
 const STYLE = `<style>.pr{display:grid;gap:14px}.pr-bloc{padding:16px 18px;border-radius:16px;background:#031114;border:1px solid rgba(255,255,255,.08)}.pr-bloc h2{margin:0 0 10px;font-size:18px}
+  .pr-familles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.pr-familles button{all:unset;cursor:pointer;padding:12px 14px;border-radius:14px;background:#031114;border:1px solid rgba(255,255,255,.1);font-weight:700;display:flex;justify-content:space-between;gap:8px}
+  .pr-familles button.choisi{border-color:#2ED3B7;box-shadow:0 0 0 1px #2ED3B7 inset}.pr-familles span{opacity:.7;font-weight:500}
   .pr-onglets{display:flex;gap:6px;flex-wrap:wrap}.pr-onglets button{all:unset;cursor:pointer;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.06);font-weight:600}.pr-onglets button.choisi{background:#2ED3B7;color:#04202A}
   .pr-entonnoir{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}.pr-entonnoir button{all:unset;cursor:pointer;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);display:grid;gap:2px}
   .pr-entonnoir button.choisi{outline:2px solid #2ED3B7}.pr-entonnoir b{font-size:22px}.pr-entonnoir span{font-size:12px;opacity:.75}
@@ -86,6 +92,7 @@ function dessiner(vue, titre) {
   const onglets = [["jour", `Contacts du jour (${etat.jour.length})`], ["tous", `Tous les contacts${etat.compteurs ? ` (${(etat.compteurs.total || 0).toLocaleString("fr-FR")})` : ""}`], ["reglages", "E-mails et Sheet"]];
   vue.innerHTML = `${titre}<div class="pr">${STYLE}
     ${!etat.v2 ? `<p class="af-alerte">La base de la prospection automatique n'est pas encore installée : contacts du jour, e-mails automatiques et synchronisation du Sheet attendent son installation.</p>` : ""}
+    <nav class="pr-familles" aria-label="Qui prospecter">${FAMILLES.map(([k, l]) => `<button type="button" data-famille="${k}" class="${etat.famille === k ? "choisi" : ""}">${esc(l)}${etat.compteurs?.familles ? ` <span>${(etat.compteurs.familles[k] || 0).toLocaleString("fr-FR")}</span>` : ""}</button>`).join("")}</nav>
     <section class="pr-bloc"><div class="pr-filtres" style="justify-content:space-between">
       <div class="pr-onglets">${onglets.map(([k, l]) => `<button type="button" data-onglet="${k}" class="${etat.onglet === k ? "choisi" : ""}">${esc(l)}</button>`).join("")}</div>
       <label>Département<select data-zone><option value="">${etat.reglages?.zones?.length ? "Zones de départ" : "Tous"}</option>${zones.map(z => `<option value="${esc(z.zone)}"${z.zone === etat.zone ? " selected" : ""}>${esc(z.zone)} (${z.n})</option>`).join("")}</select></label></div>
@@ -109,22 +116,24 @@ function ongletJour() {
     <ul class="pr-liste">${etat.jour.slice(1, 8).map(x => `<li><div><b>${esc(x.nom)}</b> <small>${esc([x.ville, x.departement].filter(Boolean).join(" · "))}</small></div><span class="pr-etiq ${MOTIF[x.motif]?.[1] || ""}">${MOTIF[x.motif]?.[0] || ""}</span></li>`).join("")}</ul></section>`;
 }
 
+const typesFamille = () => (FAMILLES.find(f => f[0] === etat.famille) || FAMILLES[0])[2];
 function ongletTous() {
   const pages = Math.ceil(etat.total / 100);
   return `<section class="pr-bloc"><h2>Tous les contacts (${Number(etat.total).toLocaleString("fr-FR")})</h2>
     <div class="pr-filtres"><label>Rechercher<input data-recherche value="${esc(etat.recherche)}" placeholder="Nom, ville ou numéro"></label>
-      <label>Type<select data-type><option value="">Tous</option>${Object.entries(TYPES).map(([k, v]) => `<option value="${k}"${k === etat.type ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
+      ${typesFamille().length > 1 ? `<label>Type<select data-type><option value="">Tous</option>${typesFamille().map(k => `<option value="${k}"${k === etat.type ? " selected" : ""}>${esc(TYPES[k])}</option>`).join("")}</select></label>` : ""}
       ${etat.etape ? `<button type="button" class="pr-btn gris" data-filtre-etape="">Toutes les étapes</button>` : ""}</div>
     <ul class="pr-liste" style="margin-top:10px">${etat.liste.map(p => { const e = etape(p), wa = lienWhatsapp(p), bloque = ["stop", "refus"].includes(p.statut);
       return `<li><div><b>${esc(p.nom)}</b><span class="pr-etiq ${ETAPES[e]?.[1] || ""}">${ETAPES[e]?.[0] || e}</span><br>
-        <small>${esc(TYPES[p.type] || p.type)} · ${esc([p.ville, p.departement].filter(Boolean).join(" · "))}${p.telephone ? ` · ${esc(p.telephone)}` : ""}${p.telephone2 ? ` / ${esc(p.telephone2)}` : ""}${p.email ? ` · ${esc(p.email)}` : ""}${p.contacte_le ? ` · contacté le ${new Date(p.contacte_le).toLocaleDateString("fr-FR")}` : ""}</small></div>
+        <small>${esc(TYPES[p.type] || p.type)}${p.taille ? ` · ${p.taille} ${p.type === "hotel" ? "chambres" : p.type === "conciergerie" ? "logements" : "salariés"}` : ""} · ${esc([p.ville, p.departement].filter(Boolean).join(" · "))}${p.telephone ? ` · ${esc(p.telephone)}` : ""}${p.telephone2 ? ` / ${esc(p.telephone2)}` : ""}${p.email ? ` · ${esc(p.email)}` : ""}${p.contacte_le ? ` · contacté le ${new Date(p.contacte_le).toLocaleDateString("fr-FR")}` : ""}</small></div>
         <div class="pr-actions">${!bloque && wa ? `<a class="pr-btn" href="${esc(wa)}" target="_blank" rel="noopener" data-envoi="${p.id}">WhatsApp</a>` : ""}${!bloque && !wa && p.telephone ? `<a class="pr-btn gris" href="tel:${esc(p.telephone)}">Appeler</a>` : ""}
           <select data-statut="${p.id}" aria-label="Statut">${Object.entries(STATUTS).map(([k, v]) => `<option value="${k}"${p.statut === k ? " selected" : ""}>${v}</option>`).join("")}</select></div></li>`; }).join("")
       || `<li><div style="opacity:.8">Aucun contact avec ces filtres.</div></li>`}</ul>
     ${pages > 1 ? `<div class="pr-actions" style="margin-top:10px">${etat.page > 0 ? `<button type="button" class="pr-btn gris" data-page="-1">‹ Précédents</button>` : ""}<span style="opacity:.7">Page ${etat.page + 1} / ${pages}</span>${etat.page + 1 < pages ? `<button type="button" class="pr-btn gris" data-page="1">Suivants ›</button>` : ""}</div>` : ""}
     <details style="margin-top:14px"><summary><b>Ajouter des contacts</b></summary>
       <form class="pr-form" data-ajout style="margin-top:8px">
-        <label>Type<select name="type">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("")}</select></label>
+        <label>Type<select name="type">${typesFamille().map(k => `<option value="${k}">${esc(TYPES[k])}</option>`).join("")}</select></label>
+        ${etat.famille !== "cleaners" ? `<label>${etat.famille === "hotel" ? "Chambres ou emplacements" : etat.famille === "conciergerie" ? "Logements gérés" : "Salariés ou sites"}<input name="taille" type="number" min="0" max="100000" style="width:90px"></label>` : ""}
         <label>Département<input name="zone" maxlength="60" placeholder="Ex. : 83 Var" value="${esc(etat.zone)}"></label>
         <label>Nom<input name="nom" maxlength="120"></label><label>Téléphone<input name="telephone" inputmode="tel" maxlength="14"></label>
         <label>E-mail<input name="email" type="email" maxlength="200"></label><label>Ville<input name="ville" maxlength="100"></label>
@@ -151,6 +160,7 @@ function ongletReglages() {
 function brancher(vue, titre) {
   const recharger = async () => { await charger(); dessiner(vue, titre); };
   const maj = (id, champs) => supabase.from("prospects").update({ ...champs, maj_le: new Date().toISOString() }).eq("id", id);
+  vue.querySelectorAll("[data-famille]").forEach(b => b.onclick = () => { etat.famille = b.dataset.famille; etat.type = ""; etat.etape = ""; etat.page = 0; recharger(); });
   vue.querySelectorAll("[data-onglet]").forEach(b => b.onclick = () => { etat.onglet = b.dataset.onglet; dessiner(vue, titre); });
   vue.querySelector("[data-zone]").onchange = e => { etat.zone = e.target.value; etat.page = 0; recharger(); };
   vue.querySelectorAll("[data-filtre-etape]").forEach(b => b.onclick = () => { etat.etape = etat.etape === b.dataset.filtreEtape ? "" : b.dataset.filtreEtape; etat.onglet = "tous"; etat.page = 0; recharger(); });
@@ -186,7 +196,7 @@ function brancher(vue, titre) {
     if (tel && !/^0[1-9]\d{8}$/.test(tel)) return annoncer("Numéro à 10 chiffres.");
     if (!tel && !f.email.value.trim()) return annoncer("Indiquez un téléphone ou un e-mail.");
     await ajouter([{ type: f.type.value, zone: f.zone.value.trim(), departement: f.zone.value.trim() || null, nom: f.nom.value.trim(), telephone: tel || null,
-      email: f.email.value.trim().toLowerCase() || null, ville: f.ville.value.trim() || null, source: "Ajout manuel" }]); };
+      email: f.email.value.trim().toLowerCase() || null, ville: f.ville.value.trim() || null, source: "Ajout manuel", taille: f.taille?.value ? Number(f.taille.value) : null }]); };
   vue.querySelector("[data-importer]")?.addEventListener("click", async () => {
     const lignes = lireCollage(vue.querySelector("[data-collage]").value, { type: f.type.value, zone: f.zone.value.trim() });
     if (!lignes.length) return annoncer("Aucune ligne lisible : nom ; téléphone ou e-mail ; ville.");
