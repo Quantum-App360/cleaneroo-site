@@ -82,7 +82,7 @@ begin
       || case when dem > 0 and x.type in ('cleaner', 'entreprise') then E'\n\n' || dem || ' clients sont déjà inscrits dans votre département.' else '' end
       || case when not couvert then E'\n\n' || 'Aucun Cleaner vérifié n''intervient encore dans votre secteur : nous y recrutons en ce moment. '
               || 'Vous pouvez déjà créer votre accès, gratuitement et sans engagement, et nous vous préviendrons par e-mail dès qu''un Cleaner vérifié pourra intervenir près de chez vous.'
-              else E'\n\n' || 'Les réservations ouvrent très bientôt : votre accès personnel est prêt, vos coordonnées sont déjà remplies.' end;
+              else E'\n\n' || 'Nous préparons l''ouverture des réservations et nous vous préviendrons dès qu''elle aura lieu. Votre accès personnel est prêt, vos coordonnées sont déjà remplies.' end;
     perform net.http_post(url := 'https://api.resend.com/emails',
       headers := jsonb_build_object('Authorization', 'Bearer ' || cle, 'Content-Type', 'application/json'),
       body := jsonb_build_object('from', 'Cleaneroo <contact@cleaneroo.fr>', 'to', jsonb_build_array(x.email), 'reply_to', 'contact@cleaneroo.fr',

@@ -133,7 +133,7 @@ begin
       when x.type = 'client_pro' then 'Cleaneroo met en relation les entreprises avec des Cleaners vérifiés' || coalesce(' autour de ' || nullif(x.ville, ''), '') || ' : bureaux, commerces et parties communes, au rythme que vous choisissez, avec le prix connu à l''avance, des photos à chaque passage et les factures au même endroit.'
       else 'Cleaneroo met en relation des professionnels du ménage avec des particuliers, des conciergeries et des entreprises' || coalesce(' autour de ' || nullif(x.ville, ''), '') || '. L''inscription est gratuite et sans engagement : vous choisissez vos missions, vos horaires et votre zone, et le paiement est sécurisé.' end
       || case when dem > 0 and x.type in ('cleaner', 'entreprise') then E'\n\n' || dem || ' clients sont déjà inscrits dans votre département.' else '' end
-      || E'\n\n' || 'Les réservations ouvrent très bientôt : votre accès personnel est prêt, vos coordonnées sont déjà remplies.';
+      || E'\n\n' || 'Nous préparons l''ouverture des réservations et nous vous préviendrons dès qu''elle aura lieu. Votre accès personnel est prêt, vos coordonnées sont déjà remplies.';
     e := replace(replace(replace(corps, '&', '&amp;'), '<', '&lt;'), '>', '&gt;');
     e := replace(replace(e, E'\n\n', '</p><p style="margin:0 0 14px;font-size:17px;line-height:1.5;color:#3A4E55">'), E'\n', '<br>');
     html := '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>'

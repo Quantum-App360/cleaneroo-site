@@ -26,7 +26,7 @@ begin
       || case when cesu then 'Tout se fait depuis votre espace Emploi CESU, en quelques minutes. '
               else 'Tout se fait depuis votre espace Cleaner, rubrique « Mon dossier », en plusieurs fois si besoin. ' end
       || case when derniere then 'Nous ne vous enverrons plus de rappel à ce sujet.'
-              else 'L''ouverture aux clients arrive très bientôt : un dossier complet et vérifié vous permet de recevoir '
+              else 'Nous préparons l''ouverture aux clients et nous vous préviendrons dès qu''elle aura lieu : un dossier complet et vérifié vous permet de recevoir '
                    || case when cesu then 'les premières offres d''emploi' else 'les premières missions' end || ' de votre secteur.' end || E'\n\n'
       || 'L''inscription reste gratuite et sans engagement. Une question, ou vous ne souhaitez plus recevoir ces rappels ? Répondez simplement à ce message.' || E'\n\n'
       || 'L''équipe Cleaneroo';

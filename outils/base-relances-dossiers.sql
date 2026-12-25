@@ -67,7 +67,7 @@ begin
       || 'Votre dossier est presque prêt. Il manque encore :' || E'\n• ' || array_to_string(m, E'\n• ') || E'\n\n'
       || case when cesu then 'Tout se fait depuis votre espace Emploi CESU, en quelques minutes. '
               else 'Tout se fait depuis votre espace Cleaner, rubrique « Mon dossier », en plusieurs fois si besoin. ' end
-      || 'L''ouverture aux clients arrive très bientôt : un dossier complet et vérifié vous permet de recevoir '
+      || 'Nous préparons l''ouverture aux clients et nous vous préviendrons dès qu''elle aura lieu : un dossier complet et vérifié vous permet de recevoir '
       || case when cesu then 'les premières offres d''emploi' else 'les premières missions' end || ' de votre secteur.' || E'\n\n'
       || 'L''inscription reste gratuite et sans engagement. Une question, ou vous ne souhaitez plus recevoir ces rappels ? Répondez simplement à ce message.' || E'\n\n'
       || 'L''équipe Cleaneroo';

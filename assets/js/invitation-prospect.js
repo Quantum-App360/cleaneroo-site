@@ -20,7 +20,7 @@ export async function pageInvitation(vue, jeton) {
     <span class="surtitre">${tr("Votre accès Cleaneroo")}</span>
     <h1 style="margin:6px 0 10px">${data ? `${tr("Bonjour")}${data.type === "cleaner" || data.type === "sans_siret" ? "" : ` ${esc(data.nom)}`},` : tr("Bienvenue chez Cleaneroo")}</h1>
     <p>${tr("Votre accès est prêt : vos coordonnées sont déjà remplies, l'inscription prend une minute. Elle est gratuite et sans engagement.")}</p>
-    <p class="petit muet">${tr("Les réservations ouvrent très bientôt dans votre secteur.")}</p>
+    <p class="petit muet">${tr("Nous préparons l'ouverture dans votre secteur : vous serez prévenu(e) dès qu'elle aura lieu.")}</p>
     <a class="bouton plein" href="${aller}">${tr("Continuer mon inscription")}</a></div></section>`;
   traduire(vue);
 }
