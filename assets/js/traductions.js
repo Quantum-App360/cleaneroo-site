@@ -8737,4 +8737,8 @@ export const T = [
   ["Salarié d'entreprise", "Company employee", "Dipendente d'impresa", "Empleado de empresa"],
   ["Un proche ou un Cleaner", "Someone close to me or a Cleaner", "Una persona vicina o un Cleaner", "Un allegado o un Cleaner"],
   ["Une annonce ou une affiche", "An ad or a poster", "Un annuncio o un manifesto", "Un anuncio o un cartel"],
+  ["Besoin d'aide ?", "Need help?", "Serve aiuto?", "¿Necesitas ayuda?"],
+  ["Inscriptions ouvertes :", "Sign-ups are open:", "Iscrizioni aperte:", "Inscripciones abiertas:"],
+  ["créez votre compte dès maintenant.", "create your account now.", "crea subito il tuo account.", "crea tu cuenta ahora mismo."],
+  ["Les réservations ouvriront au lancement.", "Bookings will open at launch.", "Le prenotazioni apriranno al lancio.", "Las reservas se abrirán en el lanzamiento."],
 ];

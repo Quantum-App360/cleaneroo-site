@@ -12,6 +12,12 @@ import { recitAccueil, coffreAccueil, brancherRecitCoffre, friseLancementAccueil
 export { friseLancementAccueil, finaleAccueil };
 
 const IMG = "/assets/img/";
+/* Photo d'ambiance sous les deux boutons de l'accueil (25/12/2026, Vincent) : emplacement prêt, photo à venir.
+ * Quand la photo est prête, la déposer en deux tailles (WebP, 4:3, sans texte ni logo) et renseigner ces deux lignes :
+ *   /assets/img/accueil/ambiance-800.webp (800 × 600) et /assets/img/accueil/ambiance-1600.webp (1600 × 1200).
+ * Tant que PHOTO_AMBIANCE est vide, rien ne s'affiche et aucune image n'est demandée. */
+const PHOTO_AMBIANCE = "";            // ex. "/assets/img/accueil/ambiance"
+const PHOTO_AMBIANCE_ALT = "";        // description courte de la photo, à écrire quand elle sera choisie
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 export function chargerFeuilleLT() {
@@ -76,11 +82,17 @@ export function pageAccueilLT({ visiteur = true, fermees = false } = {}) {
           <a class="lt-btn lt-btn-plein glb-acces-client" href="#/compte/creer">${tr("Créer mon espace client")}</a>
           <a class="lt-btn glb-acces-cleaner" href="#/devenir-cleaneur/inscription">${tr("Devenir Cleaner")}</a>
         </div>
-        ${fermees ? `<p class="glb-etat"><span class="lt-point attente"></span>${tr("Inscriptions ouvertes. Réservations disponibles au lancement.")}</p>` : ""}
-        <div class="lt-ligne glb-raccourcis" style="gap:4px">
-          <button type="button" class="lt-btn lt-btn-fantome lt-voix-bouton" data-lt-voix>${icone("message")}<span>${tr((window.SpeechRecognition || window.webkitSpeechRecognition) ? "Réserver à la voix" : "Réserver en une phrase")}</span></button>
-          <button type="button" class="lt-btn lt-btn-fantome" data-assistant-ia>${icone("instantane")}<span>${tr("Décrire mon besoin")}</span></button>
-          <button type="button" class="lt-btn lt-btn-fantome" data-rappel>${icone("telephone")}<span>${tr("Être rappelé")}</span></button>
+        ${fermees ? `<p class="glb-etat"><span class="lt-point attente"></span><span><b>${tr("Inscriptions ouvertes :")}</b> ${tr("créez votre compte dès maintenant.")} ${tr("Les réservations ouvriront au lancement.")}</span></p>` : ""}
+        ${PHOTO_AMBIANCE ? `<figure class="glb-ambiance"><img src="${PHOTO_AMBIANCE}-800.webp" srcset="${PHOTO_AMBIANCE}-800.webp 800w, ${PHOTO_AMBIANCE}-1600.webp 1600w"
+          sizes="(max-width: 860px) calc(100vw - 40px), 560px" width="800" height="600" alt="${esc(tr(PHOTO_AMBIANCE_ALT))}" decoding="async" fetchpriority="high"></figure>` : ""}
+        <!-- 25/12/2026 (Vincent) : actions secondaires regroupées, moins mises en avant que les deux boutons.
+             « Être rappelé » n'y est plus : il est déjà dans l'en-tête (ordinateur) et dans la barre fixe du bas (téléphone). -->
+        <div class="glb-aide" role="group" aria-labelledby="glb-aide-titre">
+          <p class="glb-aide-titre" id="glb-aide-titre">${tr("Besoin d'aide ?")}</p>
+          <div class="glb-raccourcis">
+            <button type="button" class="glb-aide-btn lt-voix-bouton" data-lt-voix>${icone("message")}<span>${tr((window.SpeechRecognition || window.webkitSpeechRecognition) ? "Réserver à la voix" : "Réserver en une phrase")}</span></button>
+            <button type="button" class="glb-aide-btn" data-assistant-ia>${icone("instantane")}<span>${tr("Décrire mon besoin")}</span></button>
+          </div>
         </div>
       </div>
       <div class="glb-cote">

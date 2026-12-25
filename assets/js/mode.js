@@ -70,7 +70,7 @@ export function boutonMode() {
 export function basculeVisiteur() {
   const c = modeCleaneur();
   return `<button type="button" class="bascule-visiteur${c ? " actif" : ""}" data-bascule-mode aria-pressed="${c}" aria-label="${tr("Mode Cleaner")}"
-    title="${tr(c ? "Revenir au site client" : "Passer en mode Cleaner")}"><span class="cote-client">${tr("Client")}</span><span class="interrupteur" aria-hidden="true"><i></i></span><span class="cote-cleaner">${tr("Cleaner")}</span></button>`;
+    title="${tr(c ? "Revenir au site client" : "Passer en mode Cleaner")}"><span class="cote-client">${tr("Client")}</span><span class="interrupteur" aria-hidden="true"><i></i></span><span class="cote-cleaner">${tr("Espace Cleaner")}</span></button>`;
 }
 
 /** Transition de l'interrupteur des visiteurs (01/12/2026, refaite à la demande de Vincent, environ 1,1 s) :

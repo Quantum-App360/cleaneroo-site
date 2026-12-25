@@ -751,7 +751,7 @@ label.champ input:focus, label.champ select:focus, label.champ textarea:focus, i
   .rappel-mobile { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
     background: color-mix(in srgb, var(--canard-profond) 94%, transparent); backdrop-filter: blur(8px); }
   .rappel-mobile .bouton { width: 100%; min-height: 46px; background: var(--degrade-corail); }
-  body:not(.sans-rappel) { padding-bottom: 68px; }
+  body:not(.sans-rappel) { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }   /* 25/12/2026 : rien de caché sous la barre, encoche comprise */
   body.sans-rappel .rappel-mobile { display: none; }
 }
 .fenetre-rappel { width: min(460px, calc(100vw - 32px)); max-height: calc(100vh - 32px); border: 0; border-radius: var(--rayon-l); padding: 0; background: var(--surface); color: var(--texte); box-shadow: var(--ombre-forte); }
@@ -3766,6 +3766,10 @@ body.mode-cleaneur .bascule-visiteur { background: rgba(255,255,255,.08); color:
 @keyframes tm-sort { from { opacity: 1; transform: none; filter: none; } to { opacity: 0; transform: scale(1.06); filter: blur(6px); } }
 @keyframes tm-entree { from { opacity: 0; transform: translateY(14px) scale(.985); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
 @media (max-width: 520px) { .bascule-visiteur { padding-left: 9px !important; } .bascule-visiteur .cote-client { display: none; } }
+/* 25/12/2026 (Vincent) : « Espace Cleaner » lisible d'emblée sur téléphone, en-tête compact. */
+@media (max-width: 520px) { .bascule-visiteur { gap: 6px; padding-right: 11px; } .bascule-visiteur .cote-cleaner { opacity: 1; font-size: 13px; white-space: nowrap; }
+  .bascule-visiteur .interrupteur { width: 30px; height: 18px; } .bascule-visiteur .interrupteur i { width: 12px; height: 12px; } .bascule-visiteur.actif .interrupteur i { transform: translateX(12px); } }
+@media (max-width: 380px) { .bascule-visiteur { gap: 5px; padding: 4px 9px 4px 7px !important; min-height: 36px; } .bascule-visiteur .cote-cleaner { font-size: 12px; } }
 
 /* ================================================================================================
    Espaces façon app (01/12/2026, prompt « L'app web au plus près de l'app iPhone ») : dans les espaces connectés et la
