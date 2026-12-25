@@ -153,7 +153,7 @@ function ongletTous() {
 function ongletReglages() {
   const r = etat.reglages || {}, s = etat.synchro;
   return `<section class="pr-bloc"><h2>E-mails automatiques</h2>
-      <p style="margin-top:0;opacity:.85">Chaque matin en semaine, Cleaneroo écrit tout seul aux professionnels qui ont une adresse e-mail : un premier message avec leur accès personnel, puis une seule relance 7 jours après s'ils n'ont pas cliqué. Lien « Ne plus recevoir » dans chaque e-mail, respecté tout de suite. Offre gratuite d'e-mails : une centaine par jour en tout, inscriptions et paiements compris.</p>
+      <p style="margin-top:0;opacity:.85">Chaque matin en semaine, si l'envoi est activé, Cleaneroo écrit tout seul aux Cleaners et entreprises de nettoyage qui ont une adresse e-mail, dans les zones de départ seulement (partout si aucune zone n'est choisie). Les conciergeries, hôtels et clients pro attendent l'ouverture. Chacun reçoit un premier message avec son accès personnel, puis une seule relance 7 jours après s'il n'a pas cliqué. Lien « Ne plus recevoir » dans chaque e-mail, respecté tout de suite. Offre gratuite d'e-mails : une centaine par jour en tout, inscriptions et paiements compris.</p>
       <form class="pr-form" data-reglages><label><span><input type="checkbox" name="actifs"${r.emails_actifs !== false ? " checked" : ""}> Envoi automatique activé</span></label>
         <label>E-mails de prospection par jour (au plus 60)<input name="parjour" type="number" min="0" max="60" value="${r.emails_par_jour ?? 25}" style="width:90px"></label>
         <label>Zones de départ (départements, séparés par des virgules)<input name="zones" value="${esc((r.zones || []).join(", "))}" placeholder="Ex. : 83 Var, 05 Hautes-Alpes, 974 La Réunion" size="34"></label>
