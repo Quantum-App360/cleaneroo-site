@@ -3769,6 +3769,8 @@ body.mode-cleaneur .bascule-visiteur { background: rgba(255,255,255,.08); color:
 /* 25/12/2026 (Vincent) : « Espace Cleaner » lisible d'emblée sur téléphone, en-tête compact. */
 @media (max-width: 520px) { .bascule-visiteur { gap: 6px; padding-right: 11px; } .bascule-visiteur .cote-cleaner { opacity: 1; font-size: 13px; white-space: nowrap; }
   .bascule-visiteur .interrupteur { width: 30px; height: 18px; } .bascule-visiteur .interrupteur i { width: 12px; height: 12px; } .bascule-visiteur.actif .interrupteur i { transform: translateX(12px); } }
+/* 25/12/2026 (contrôle des écrans) : avec « Espace Cleaner » dans l'en-tête, le choix de langue dépassait de 6 à 12 px sur téléphone (390 px) : espaces resserrés. */
+@media (max-width: 520px) { .entete .conteneur { gap: 8px; } .entete .actions-entete { gap: 6px; } }
 @media (max-width: 380px) { .bascule-visiteur { gap: 5px; padding: 4px 9px 4px 7px !important; min-height: 36px; } .bascule-visiteur .cote-cleaner { font-size: 12px; } }
 
 /* ================================================================================================

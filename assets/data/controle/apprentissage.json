@@ -45,6 +45,10 @@
   {"id": "lien-coupe-chevauche", "depuis": "2026-12-25", "vu": 1, "probleme": "Deux liens côte à côte dans une phrase signalés comme se chevauchant (inscription Particulier : « avec un SIRET » · « sans SIRET (salarié(e) CESU) », 4 langues)",
    "cause": "Le second lien, coupé sur deux lignes, a une boîte qui couvre la largeur des deux lignes et recouvre donc le premier lien.",
    "regle": "Les liens courts placés côte à côte dans une phrase restent sur une seule ligne (white-space: nowrap).",
-   "prevention": "Pour un nouveau paragraphe avec plusieurs liens côte à côte, mettre white-space: nowrap sur les liens ; un chevauchement entre deux liens d'une même phrase = lien coupé sur deux lignes."}
+   "prevention": "Pour un nouveau paragraphe avec plusieurs liens côte à côte, mettre white-space: nowrap sur les liens ; un chevauchement entre deux liens d'une même phrase = lien coupé sur deux lignes."},
+  {"id": "entete-telephone-deborde", "depuis": "2026-12-25", "vu": 1, "probleme": "Sur téléphone (390 px), le choix de la langue (FR, ES…) et sa liste dépassaient à droite de l'en-tête, sur tous les écrans visiteur, surtout en espagnol (« Espacio Cleaner » plus long).",
+   "cause": "Un bouton « Espace Cleaner » a été ajouté dans l'en-tête téléphone sans réduire les espaces : logo, interrupteur, téléphone et langue ne tenaient plus dans la largeur.",
+   "regle": "Tout nouvel élément dans l'en-tête téléphone doit tenir à 390 px dans les 4 langues, en prenant la place sur les espaces (gap) ou le texte, jamais en poussant la langue hors de l'écran.",
+   "prevention": "Après un changement de l'en-tête, mesurer à 390 px en français et en espagnol (langue la plus longue) que #choix-langue finit avant 390 px ; espaces resserrés à 520 px et moins dans style.css (règle du 25/12/2026)."}
  ]
 }

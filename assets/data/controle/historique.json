@@ -555,5 +555,45 @@
    "Leaflet",
    "adresses IGN"
   ]
+ },
+ {
+  "date": "2026-12-25T14:24:57+00:00",
+  "controles": 1008,
+  "problemes": 62,
+  "sains": 978,
+  "parType": {
+   "debordement": 62
+  },
+  "parEspace": {
+   "visiteur": 62
+  },
+  "duree": 361,
+  "complet": true,
+  "corrections": [],
+  "cartesRemplacees": [
+   "fonds de carte OpenFreeMap",
+   "fonds OpenStreetMap",
+   "Leaflet",
+   "adresses IGN"
+  ]
+ },
+ {
+  "date": "2026-12-25T14:32:22+00:00",
+  "controles": 1008,
+  "problemes": 0,
+  "sains": 1008,
+  "parType": {},
+  "parEspace": {},
+  "duree": 358,
+  "complet": true,
+  "corrections": [
+   "Choix de la langue qui dépassait à droite de l'en-tête sur téléphone (depuis l'ajout d'« Espace Cleaner ») : espaces de l'en-tête resserrés"
+  ],
+  "cartesRemplacees": [
+   "fonds de carte OpenFreeMap",
+   "fonds OpenStreetMap",
+   "Leaflet",
+   "adresses IGN"
+  ]
  }
 ]
