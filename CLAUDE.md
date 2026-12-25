@@ -8,6 +8,7 @@ Rappels essentiels pour ce dépôt :
   En cas de conflit sur des fichiers générés (pages HTML, `tests.html`, `VERSION` de `outils/generer_pages.py`) : garder la version
   distante, prendre une `VERSION` plus grande que la distante, puis relancer `python3 outils/generer_pages.py`.
   Ne jamais écraser le travail des autres (pas de `push --force`).
+- **Décideurs** (Michael, 25/12/2026) : Michael et Vincent décident à égalité, chacun peut décider seul. Une décision demandée « à Michael » peut aussi être prise par Vincent, et inversement ; ne jamais écrire que seul l'un des deux décide.
 - Répondre en français, simplement. Messages d'enregistrement (commits) en français.
 - Site et application toujours ensemble ; prix et règles dans `assets/js/regles.js`, `catalogue.js`, `estimation.js` (et leurs copies Kotlin).
 - 4 langues (français, anglais, italien, espagnol), jamais de mélange sur un écran. Pas d'emoji sur le site.
