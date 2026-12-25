@@ -1410,3 +1410,14 @@ body.accueil-globe #lancement { display: none; }
   .lt .glb-ambiance { max-width: none; aspect-ratio: 16 / 10; border-radius: 20px; }
   .lt .glb-aide { max-width: none; }
 }
+
+/* 25/12/2026 (Vincent : « plus en fond, texte par-dessus ») : sur téléphone, la photo passe derrière le titre et les boutons,
+   sous un voile clair qui garde les couleurs et le contraste du texte, puis se fond dans la page ; la carte photo reste sur ordinateur. */
+@media (max-width: 860px) {
+  .lt .glb-texte-photo { position: relative; isolation: isolate; }
+  .lt .glb-texte-photo::before { content: ""; position: absolute; z-index: -1; top: calc(-1 * clamp(20px, 4vw, 48px)); left: calc(50% - 50vw); right: calc(50% - 50vw); height: 600px;
+    background: linear-gradient(90deg, rgba(244,250,250,.90) 0%, rgba(244,250,250,.80) 50%, rgba(244,250,250,.55) 100%), var(--fond-ambiance) 70% 0 / auto 100% no-repeat;
+    -webkit-mask-image: linear-gradient(180deg, #000 50%, transparent 88%); mask-image: linear-gradient(180deg, #000 50%, transparent 88%); }
+  .lt .glb-texte-photo .glb-ambiance { display: none; }
+  .lt .glb-texte-photo .alt-sous { color: #2F4A49; }
+}

@@ -72,7 +72,7 @@ export function pageAccueilLT({ visiteur = true, fermees = false } = {}) {
   <section class="alt-heros glb-heros">
     <div class="alt-aurore" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="alt-conteneur glb-grille">
-      <div class="lt-pile glb-texte" style="gap:16px">
+      <div class="lt-pile glb-texte${PHOTO_AMBIANCE ? " glb-texte-photo" : ""}" style="gap:16px${PHOTO_AMBIANCE ? `;--fond-ambiance:image-set(url(${PHOTO_AMBIANCE}-800.webp) 1x, url(${PHOTO_AMBIANCE}-1600.webp) 2x)` : ""}">
         <span class="lt-sur">${tr("Partout en France, outre-mer compris")}</span>
         <h1 class="lt-titre-1 alt-titre glb-titre">${tr("Le ménage,")} <span class="lt-brillant">${tr("100 % digitalisé,")}</span> ${tr("où que vous soyez.")}</h1>
         <p class="lt-texte alt-sous">${tr("Préparez vos prochaines prestations de ménage pour votre logement ou votre location saisonnière.")}</p>
