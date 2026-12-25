@@ -5856,6 +5856,7 @@ tr.stock-bas td { color: var(--erreur, #e5484d); }
 .orientation-chemins { display: grid; gap: 8px; }
 .orientation-chemins .ligne-compte { margin: 0; text-decoration: none; color: inherit; }
 .note-travailler { margin: 0 0 12px; }
+.note-travailler a { white-space: nowrap; }   /* robot de contrôle 25/12/2026 : un lien coupé sur deux lignes recouvrait le lien voisin */
 .etapes-demarrage li.attente { opacity: .6; }
 .etapes-demarrage li.attente .num { background: color-mix(in srgb, currentColor 25%, transparent); }
 .etapes-demarrage li.attente .num svg { width: 14px; height: 14px; }

@@ -515,5 +515,45 @@
    "Leaflet",
    "adresses IGN"
   ]
+ },
+ {
+  "date": "2026-12-25T02:26:12+00:00",
+  "controles": 1008,
+  "problemes": 8,
+  "sains": 1000,
+  "parType": {
+   "chevauchement": 8
+  },
+  "parEspace": {
+   "visiteur": 8
+  },
+  "duree": 432,
+  "complet": true,
+  "corrections": [],
+  "cartesRemplacees": [
+   "fonds de carte OpenFreeMap",
+   "fonds OpenStreetMap",
+   "Leaflet",
+   "adresses IGN"
+  ]
+ },
+ {
+  "date": "2026-12-25T02:33:51+00:00",
+  "controles": 1008,
+  "problemes": 0,
+  "sains": 1008,
+  "parType": {},
+  "parEspace": {},
+  "duree": 407,
+  "complet": true,
+  "corrections": [
+   "Inscription Particulier : les liens « avec un SIRET » et « sans SIRET » ne se chevauchent plus (liens gardés sur une seule ligne)"
+  ],
+  "cartesRemplacees": [
+   "fonds de carte OpenFreeMap",
+   "fonds OpenStreetMap",
+   "Leaflet",
+   "adresses IGN"
+  ]
  }
 ]

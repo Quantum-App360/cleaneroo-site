@@ -1,5 +1,5 @@
 {
- "maj": "2026-12-24",
+ "maj": "2026-12-25",
  "explication": "Mémoire du robot de contrôle : chaque type de défaut déjà rencontré, sa cause, la règle retenue et la prévention. Lue au début de chaque passage, complétée à la fin.",
  "lecons": [
   {"id": "trad-manquante", "depuis": "2026-12-10", "vu": 72, "probleme": "Texte affiché dans une autre langue (non traduit)",
@@ -41,6 +41,10 @@
   {"id": "csp-bibliotheque-externe", "depuis": "2026-12-24", "vu": 1, "probleme": "Cartes absentes dans les espaces Cleaner et Société (« Fichier non chargé : …cdnjs…/leaflet.min.js », 84 écrans)",
    "cause": "La politique de sécurité du contenu ajoutée le 23/12/2026 (script-src 'self') n'autorise que les scripts du site ; cartes.js chargeait encore Leaflet depuis cdnjs, bloqué aussi sur le vrai site.",
    "regle": "Toute bibliothèque de script est hébergée dans assets/vendor (Leaflet : assets/vendor/leaflet) ; aucune adresse de script extérieure dans assets/js.",
-   "prevention": "Au début de chaque passage, chercher « unpkg », « jsdelivr », « cdnjs » dans assets/js (hors commentaires) : toute adresse de script extérieure sera bloquée par la politique de sécurité."}
+   "prevention": "Au début de chaque passage, chercher « unpkg », « jsdelivr », « cdnjs » dans assets/js (hors commentaires) : toute adresse de script extérieure sera bloquée par la politique de sécurité."},
+  {"id": "lien-coupe-chevauche", "depuis": "2026-12-25", "vu": 1, "probleme": "Deux liens côte à côte dans une phrase signalés comme se chevauchant (inscription Particulier : « avec un SIRET » · « sans SIRET (salarié(e) CESU) », 4 langues)",
+   "cause": "Le second lien, coupé sur deux lignes, a une boîte qui couvre la largeur des deux lignes et recouvre donc le premier lien.",
+   "regle": "Les liens courts placés côte à côte dans une phrase restent sur une seule ligne (white-space: nowrap).",
+   "prevention": "Pour un nouveau paragraphe avec plusieurs liens côte à côte, mettre white-space: nowrap sur les liens ; un chevauchement entre deux liens d'une même phrase = lien coupé sur deux lignes."}
  ]
 }
