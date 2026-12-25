@@ -1,145 +1,200 @@
-// Back-office, Pilote > Prospection (25/12/2026, Michael : « kit de prospection, messages prêts par zone, suivi des contacts »).
-// Aucun envoi payant : le bouton WhatsApp ouvre WhatsApp sur l'appareil de l'administrateur avec le message déjà écrit,
-// le bouton e-mail ouvre sa messagerie. On marque le contact, et l'inscription puis la vérification se voient toutes seules
-// (même téléphone ou même e-mail qu'un compte). « Ne plus contacter » (STOP) est respecté. Base : outils/base-prospection.sql.
+// Back-office, espace Prospection (25/12/2026, Michael : « l'espace prospection avec le dossier Sheet régulièrement mis à jour ;
+// e-mails gérés automatiquement et gratuitement ; WhatsApp prêt, je l'envoie moi-même depuis l'espace »).
+// - Contacts du jour : liste priorisée (zones de départ, relances dues) ; un clic ouvre WhatsApp avec le message, le lien personnel
+//   et les vrais chiffres de demande ; on revient, le contact est noté et le suivant est prêt. Rien n'est envoyé sans l'administrateur.
+// - E-mails : envoyés tout seuls chaque matin aux professionnels qui ont une adresse (réglage : nombre par jour, marche/arrêt).
+// - Tous les contacts : par département, recherche, étapes ; synchronisés toutes les heures avec le Google Sheet de Vincent.
 import { supabase } from "./donnees.js";
 import { annoncer } from "./gestion-dialogue.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-export const TYPES = { cleaner: "Cleaner indépendant (SIRET)", sans_siret: "Salarié(e) sans SIRET", conciergerie: "Conciergerie", entreprise: "Entreprise de nettoyage" };
+export const TYPES = { cleaner: "Cleaner ou entreprise individuelle", sans_siret: "Salarié(e) sans SIRET", conciergerie: "Conciergerie", entreprise: "Entreprise de nettoyage" };
 export const STATUTS = { a_contacter: "À contacter", contacte: "Contacté", repondu: "A répondu", refus: "Pas intéressé", stop: "Ne plus contacter" };
-
-/** Messages prêts à envoyer, par type ; {prenom} et {ville} sont remplacés. Vrais et sans promesse : rien n'est garanti. */
-export const MESSAGES = {
-  cleaner: { sujet: "Des missions de ménage près de chez vous avec Cleaneroo",
-    texte: "Bonjour {prenom},\n\nJe vous contacte de la part de Cleaneroo, une plateforme qui met en relation des Cleaners indépendants avec des particuliers, des conciergeries et des entreprises{ville}.\n\nL'inscription est 100 % gratuite et sans engagement : vous choisissez vos missions, vos horaires et votre zone, et le paiement est sécurisé.\n\nLes réservations ouvrent très bientôt dans votre secteur : vous inscrire maintenant vous permet d'être prêt(e) dès les premières demandes.\nInscription : https://cleaneroo.fr/#/devenir-cleaneur\n\nSi vous ne souhaitez plus être contacté(e), répondez simplement STOP.\n\nL'équipe Cleaneroo" },
-  sans_siret: { sujet: "Des heures de ménage chez des particuliers, sans créer d'entreprise",
-    texte: "Bonjour {prenom},\n\nJe vous contacte de la part de Cleaneroo. Vous faites du ménage et vous n'avez pas de SIRET ? Cleaneroo vous met en relation avec des particuliers qui vous emploient directement en CESU{ville} : contrat, salaire et déclarations simplifiés.\n\nL'inscription est gratuite et sans engagement, rien ne vous est jamais facturé.\nInscription : https://cleaneroo.fr/#/sans-siret\n\nSi vous ne souhaitez plus être contacté(e), répondez simplement STOP.\n\nL'équipe Cleaneroo" },
-  conciergerie: { sujet: "Vos ménages entre deux voyageurs, programmés tout seuls",
-    texte: "Bonjour {prenom},\n\nJe vous contacte de la part de Cleaneroo, une plateforme de mise en relation avec des Cleaners vérifiés, pensée pour les conciergeries{ville}.\n\nVos calendriers Airbnb ou Booking sont lus automatiquement, les ménages se programment à chaque départ, avec photos avant et après et factures en un seul endroit. L'offre « Conciergerie fondatrice » est en cours.\n\nSeriez-vous d'accord pour un appel de 10 minutes cette semaine ? Je peux aussi importer vos logements avec vous.\nDécouvrir : https://cleaneroo.fr/#/compte/pro\n\nSi vous ne souhaitez plus être contacté(e), dites-le simplement : nous ne vous écrirons plus.\n\nL'équipe Cleaneroo" },
-  entreprise: { sujet: "Des missions pour votre équipe, sans démarchage",
-    texte: "Bonjour {prenom},\n\nJe vous contacte de la part de Cleaneroo, une plateforme qui met en relation des entreprises de nettoyage avec des particuliers, des conciergeries et des entreprises{ville}.\n\nVotre entreprise reçoit des missions et les répartit entre vos intervenants depuis un espace dédié : planning, absences et remplacements, contrôle qualité, documents, sans montrer les prix à vos salariés. L'inscription est gratuite et sans engagement.\n\nLes réservations ouvrent très bientôt dans votre secteur.\nInscription : https://cleaneroo.fr/#/devenir-cleaneur/inscription/societe\n\nSi vous ne souhaitez plus être contacté(e), dites-le simplement : nous ne vous écrirons plus.\n\nL'équipe Cleaneroo" },
-};
-export function messagePour(p) {
-  const m = MESSAGES[p.type] || MESSAGES.cleaner;
-  // Prénom seulement pour une personne (Cleaner, salarié) ; « Bonjour, » pour une conciergerie ou une entreprise.
-  const prenom = ["conciergerie", "entreprise"].includes(p.type) ? "" : String(p.nom || "").trim().split(/\s+/)[0] || "";
-  const texte = prenom ? m.texte.replace("{prenom}", prenom) : m.texte.replace(" {prenom},", ",");
-  return { sujet: m.sujet, texte: texte.replace("{ville}", p.ville ? ` à ${p.ville} et alentour` : "") };
-}
-/** Lien WhatsApp (numéro français 06/07 → +33) avec le message déjà écrit ; null sans téléphone. */
-export function lienWhatsapp(p) {
-  if (!/^0[67]\d{8}$/.test(p.telephone || "")) return null;
-  return `https://wa.me/33${p.telephone.slice(1)}?text=${encodeURIComponent(messagePour(p).texte)}`;
-}
-export const lienEmail = p => p.email ? `mailto:${encodeURIComponent(p.email)}?subject=${encodeURIComponent(messagePour(p).sujet)}&body=${encodeURIComponent(messagePour(p).texte)}` : null;
-/** Étape de suivi affichée : vérifié > inscrit > statut saisi. */
-export const etape = p => p.statut === "stop" ? "stop" : p.verifie ? "verifie" : p.inscrit ? "inscrit" : p.statut;
 const ETAPES = { a_contacter: ["À contacter", ""], contacte: ["Contacté", "bleu"], repondu: ["A répondu", "bleu"], inscrit: ["Inscrit", "vert"], verifie: ["Vérifié", "vert"], refus: ["Pas intéressé", "gris"], stop: ["Ne plus contacter", "rouge"] };
+const SHEET = "https://docs.google.com/spreadsheets/d/1MAmLk2wMfSwyBfq-cY_g2XGR4ugPLxZ11lRoJZhBawg/edit";
+export const lienPersonnel = jeton => `https://cleaneroo.fr/#/invitation/${jeton}`;
 
-/** Lignes collées « nom ; téléphone ou e-mail ; ville » (séparateur ; , ou tabulation). */
+/** Messages WhatsApp : premier contact, relance (3 jours), dernière relance (10 jours). Vrais et sans promesse. */
+export function messagePour(p, { demande = 0, motif = "premier" } = {}) {
+  const lien = p.jeton ? lienPersonnel(p.jeton) : "https://cleaneroo.fr/#/devenir-cleaneur";
+  const ville = p.ville ? ` autour de ${p.ville}` : "";
+  const chiffre = demande >= 3 ? `\n\n${demande} clients sont déjà inscrits dans votre département.` : "";
+  const stop = "\n\nSi vous ne souhaitez plus être contacté(e), répondez simplement STOP.";
+  if (motif === "relance") return `Bonjour,\n\nJe me permets de revenir vers vous pour Cleaneroo : votre accès est prêt, vos coordonnées sont déjà remplies et l'inscription prend une minute (gratuite et sans engagement).${chiffre}\n\nMon accès : ${lien}${stop}\n\nL'équipe Cleaneroo`;
+  if (motif === "derniere") return `Bonjour,\n\nDernier petit message de ma part : les réservations Cleaneroo ouvrent très bientôt${ville}. Si vous souhaitez recevoir des missions, votre accès reste ouvert ici : ${lien}\n\nSinon, pas de souci, je ne vous relancerai plus.\n\nL'équipe Cleaneroo`;
+  if (p.type === "conciergerie") return `Bonjour,\n\nJe vous contacte de la part de Cleaneroo, qui met en relation les conciergeries avec des Cleaners vérifiés${ville}. Vos calendriers Airbnb ou Booking sont lus automatiquement et les ménages se programment à chaque départ, avec photos avant et après et factures au même endroit.${chiffre}\n\nVotre accès : ${lien}\nJe peux aussi vous appeler 10 minutes pour importer vos logements avec vous.${stop}\n\nL'équipe Cleaneroo`;
+  if (p.type === "sans_siret") return `Bonjour,\n\nJe vous contacte de la part de Cleaneroo. Vous faites du ménage sans SIRET ? Cleaneroo vous met en relation avec des particuliers qui vous emploient directement en CESU${ville} : contrat, salaire et déclarations simplifiés, rien ne vous est jamais facturé.${chiffre}\n\nVotre accès : ${lien}${stop}\n\nL'équipe Cleaneroo`;
+  return `Bonjour,\n\nJe vous contacte de la part de Cleaneroo, une plateforme qui met en relation les professionnels du ménage avec des particuliers, des conciergeries et des entreprises${ville}. L'inscription est gratuite et sans engagement : vous choisissez vos missions, vos horaires et votre zone, et le paiement est sécurisé.${chiffre}\n\nLes réservations ouvrent très bientôt : votre accès personnel est prêt, vos coordonnées sont déjà remplies.\n${lien}${stop}\n\nL'équipe Cleaneroo`;
+}
+/** Lien WhatsApp (portable 06/07 → +33) avec le message ; null pour un fixe. */
+export function lienWhatsapp(p, options) {
+  if (!/^0[67]\d{8}$/.test(p.telephone || "")) return null;
+  return `https://wa.me/33${p.telephone.slice(1)}?text=${encodeURIComponent(messagePour(p, options))}`;
+}
+export const etape = p => p.statut === "stop" ? "stop" : p.verifie ? "verifie" : p.inscrit ? "inscrit" : p.statut;
+export const codeDepartement = d => (String(d || "").match(/^(\d+[AB]?)/) || [])[1] || "";
+
+/** Lignes collées « nom ; téléphone ou e-mail ; ville ». */
 export function lireCollage(texte, { type, zone }) {
   return String(texte || "").split(/\r?\n/).map(l => l.split(/[;\t]|,(?=\s*\S)/).map(x => x.trim())).filter(c => c[0]).map(c => {
     const estContact = x => /@/.test(x) || /\d{6,}/.test(x.replace(/[\s.\-]/g, ""));
     const contact = c.slice(1).find(estContact) || "", tel = contact.replace(/[\s.\-]/g, "").replace(/^\+33/, "0");
-    return { type, zone, nom: c[0], telephone: /^0[67]\d{8}$/.test(tel) ? tel : null, email: /@/.test(contact) ? contact.toLowerCase() : null,
+    return { type, zone, departement: zone || null, nom: c[0], telephone: /^0[1-9]\d{8}$/.test(tel) ? tel : null, email: /@/.test(contact) ? contact.toLowerCase() : null,
       ville: c.slice(1).find(x => x && x !== contact && !estContact(x)) || null };
   }).filter(p => p.telephone || p.email);
 }
 
-const etat = { liste: [], zone: "", type: "", statut: "" };
+const etat = { onglet: "jour", zone: "", type: "", etape: "", recherche: "", page: 0, jour: [], liste: [], total: 0, compteurs: null, reglages: null, synchro: null, demandes: {}, v2: true };
 
 export async function ecranProspection(vue, titre = "", rebrancher = () => {}) {
   vue.innerHTML = `${titre}<p class="bo-pied">Chargement de la prospection…</p>`;
-  const { data, error } = await supabase.rpc("prospects_suivi").then(r => r, () => ({ error: true }));
-  etat.liste = data || [];
-  dessiner(vue, titre, !!error);
-  rebrancher();
+  await charger();
+  dessiner(vue, titre); rebrancher();
 }
 
-function dessiner(vue, titre, erreur) {
-  const zones = [...new Set(etat.liste.map(p => p.zone).filter(Boolean))].sort();
-  const vus = etat.liste.filter(p => (!etat.zone || p.zone === etat.zone) && (!etat.type || p.type === etat.type) && (!etat.statut || etape(p) === etat.statut));
-  const compte = e => etat.liste.filter(p => (!etat.zone || p.zone === etat.zone) && etape(p) === e).length;
-  vue.innerHTML = `${titre}<div class="pr">
-    <style>.pr{display:grid;gap:14px}.pr-bloc{padding:16px 18px;border-radius:16px;background:#031114;border:1px solid rgba(255,255,255,.08)}.pr-bloc h2{margin:0 0 10px;font-size:18px}
-      .pr-entonnoir{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}.pr-entonnoir button{all:unset;cursor:pointer;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);display:grid;gap:2px}
-      .pr-entonnoir button.choisi{outline:2px solid #2ED3B7}.pr-entonnoir b{font-size:22px}.pr-entonnoir span{font-size:12px;opacity:.75}
-      .pr-filtres,.pr-form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.pr select,.pr input,.pr textarea{background:#06191c;color:inherit;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:6px 8px;font:inherit}
-      .pr label{display:grid;gap:4px;font-size:12px;opacity:.9}.pr-liste{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-      .pr-liste li{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04)}
-      .pr-liste small{opacity:.75}.pr-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.pr-btn{all:unset;cursor:pointer;padding:5px 10px;border-radius:8px;background:rgba(46,211,183,.15);font-size:13px}
-      .pr-btn.gris{background:rgba(255,255,255,.08)}.pr-etiq{font-size:11px;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.08);margin-left:6px}.pr-etiq.vert{background:rgba(46,211,183,.22)}
-      .pr-etiq.bleu{background:rgba(127,180,240,.22)}.pr-etiq.rouge{background:rgba(229,72,77,.22)}.pr-message{white-space:pre-wrap;font-size:13px;background:rgba(255,255,255,.04);padding:10px;border-radius:10px;margin:6px 0}</style>
-    ${erreur ? `<p class="af-alerte">La base de la prospection n'est pas encore installée (outils/base-prospection.sql).</p>` : ""}
-    <section class="pr-bloc"><h2>Suivi${etat.zone ? ` · ${esc(etat.zone)}` : ""}</h2>
-      <div class="pr-entonnoir">${["a_contacter", "contacte", "repondu", "inscrit", "verifie"].map(e => `<button type="button" data-filtre-etape="${e}" class="${etat.statut === e ? "choisi" : ""}"><b>${compte(e)}</b><span>${ETAPES[e][0]}</span></button>`).join("")}</div>
-      <div class="pr-filtres" style="margin-top:10px">
-        <label>Zone<select data-zone><option value="">Toutes</option>${zones.map(z => `<option${z === etat.zone ? " selected" : ""}>${esc(z)}</option>`).join("")}</select></label>
-        <label>Type<select data-type><option value="">Tous</option>${Object.entries(TYPES).map(([k, v]) => `<option value="${k}"${k === etat.type ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
-        ${etat.statut ? `<button type="button" class="pr-btn gris" data-filtre-etape="">Voir toutes les étapes</button>` : ""}</div></section>
-    <section class="pr-bloc"><h2>Ajouter des contacts</h2>
-      <form class="pr-form" data-ajout>
-        <label>Type<select name="type">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("")}</select></label>
-        <label>Zone<input name="zone" maxlength="60" placeholder="Ex. : Var" value="${esc(etat.zone)}" list="pr-zones"><datalist id="pr-zones">${zones.map(z => `<option value="${esc(z)}">`).join("")}</datalist></label>
-        <label>Nom<input name="nom" maxlength="120" placeholder="Ex. : Conciergerie du Port"></label>
-        <label>Portable (06/07)<input name="telephone" inputmode="tel" maxlength="14"></label>
-        <label>E-mail<input name="email" type="email" maxlength="200"></label>
-        <label>Ville<input name="ville" maxlength="100"></label>
-        <label>Source<input name="source" maxlength="120" placeholder="Ex. : Google Maps, annonce"></label>
-        <button class="pr-btn" type="submit">Ajouter</button></form>
-      <details style="margin-top:10px"><summary>Coller une liste (une personne par ligne : nom ; téléphone ou e-mail ; ville)</summary>
-        <textarea data-collage rows="5" style="width:100%;margin-top:8px" placeholder="Conciergerie du Port ; 0612345678 ; Toulon"></textarea>
-        <button type="button" class="pr-btn" data-importer style="margin-top:6px">Ajouter la liste (type et zone choisis ci-dessus)</button></details>
-      <p style="font-size:12px;opacity:.7;margin:8px 0 0">Seulement des coordonnées publiques ou professionnelles (annonces, sites, annuaires). Téléphones : portables 06/07 uniquement. Les contacts non inscrits sont effacés 12 mois après le dernier contact ; « Ne plus contacter » est définitif.</p></section>
-    <section class="pr-bloc"><h2>Contacts (${vus.length})</h2>
-      ${vus.length ? `<ul class="pr-liste">${vus.map(p => { const e = etape(p), wa = lienWhatsapp(p), ml = lienEmail(p), bloque = ["stop", "refus"].includes(p.statut);
-        return `<li><div><b>${esc(p.nom)}</b><span class="pr-etiq ${ETAPES[e][1]}">${ETAPES[e][0]}</span><br>
-          <small>${esc(TYPES[p.type] || p.type)} · ${esc([p.ville, p.zone].filter(Boolean).join(" · "))}${p.telephone ? ` · ${esc(p.telephone)}` : ""}${p.email ? ` · ${esc(p.email)}` : ""}${p.contacte_le ? ` · contacté le ${new Date(p.contacte_le).toLocaleDateString("fr-FR")}` : ""}${p.note ? ` · ${esc(p.note)}` : ""}</small></div>
-          <div class="pr-actions">${!bloque && wa ? `<a class="pr-btn" href="${esc(wa)}" target="_blank" rel="noopener" data-contacte="${p.id}">WhatsApp</a>` : ""}${!bloque && ml ? `<a class="pr-btn" href="${esc(ml)}" data-contacte="${p.id}">E-mail</a>` : ""}
-            <select data-statut="${p.id}" aria-label="Statut">${Object.entries(STATUTS).map(([k, v]) => `<option value="${k}"${p.statut === k ? " selected" : ""}>${v}</option>`).join("")}</select>
-            <button type="button" class="pr-btn gris" data-supprimer="${p.id}" aria-label="Supprimer">Supprimer</button></div></li>`; }).join("")}</ul>`
-        : `<p style="opacity:.75">Aucun contact${etat.zone || etat.type || etat.statut ? " avec ces filtres" : " pour l'instant : ajoutez les premiers ci-dessus"}.</p>`}</section>
-    <section class="pr-bloc"><h2>Messages prêts à envoyer</h2><p style="font-size:13px;opacity:.8;margin-top:0">Le prénom et la ville sont ajoutés tout seuls quand vous passez par les boutons WhatsApp ou E-mail.</p>
-      ${Object.entries(MESSAGES).map(([k, m]) => `<details><summary><b>${esc(TYPES[k])}</b> · ${esc(m.sujet)}</summary><div class="pr-message">${esc(m.texte.replace("{prenom}", "…").replace("{ville}", ""))}</div>
-        <button type="button" class="pr-btn gris" data-copier="${k}">Copier le message</button></details>`).join("")}</section></div>`;
+async function charger() {
+  const lire = q => q.then(r => r, () => ({ error: true }));
+  const [co, re, sy, jo, li] = await Promise.all([
+    lire(supabase.rpc("prospects_compteurs", { p_zone: etat.zone || null })),
+    lire(supabase.from("prospection_reglages").select("*").eq("id", 1).maybeSingle()),
+    lire(supabase.from("prospects_synchro").select("le, lues, creees, mises_a_jour, erreurs").order("le", { ascending: false }).limit(1)),
+    lire(supabase.rpc("prospects_du_jour", { p_zone: etat.zone || "zones", p_limite: 50 })),
+    lire(supabase.rpc("prospects_suivi", { p_zone: etat.zone || null, p_type: etat.type || null, p_etape: etat.etape || null, p_recherche: etat.recherche || null, p_limite: 100, p_decalage: etat.page * 100 }))]);
+  etat.v2 = !jo.error && !re.error;
+  Object.assign(etat, { compteurs: co.data || null, reglages: re.data || null, synchro: (sy.data || [])[0] || null, jour: jo.data || [], liste: li.data || [], total: (li.data || [])[0]?.total || 0 });
+  // Rien dans les zones de départ (ou aucune zone choisie) : tous les départements.
+  if (etat.v2 && !etat.zone && !etat.jour.length) { const t = await lire(supabase.rpc("prospects_du_jour", { p_zone: null, p_limite: 50 })); etat.jour = t.data || []; }
+  const deps = [...new Set(etat.jour.map(p => codeDepartement(p.departement)).filter(Boolean))].filter(d => !(d in etat.demandes));
+  await Promise.all(deps.map(async d => { const r = await lire(supabase.rpc("demande_departement", { p_dep: d })); etat.demandes[d] = r.data || 0; }));
+}
+
+const STYLE = `<style>.pr{display:grid;gap:14px}.pr-bloc{padding:16px 18px;border-radius:16px;background:#031114;border:1px solid rgba(255,255,255,.08)}.pr-bloc h2{margin:0 0 10px;font-size:18px}
+  .pr-onglets{display:flex;gap:6px;flex-wrap:wrap}.pr-onglets button{all:unset;cursor:pointer;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.06);font-weight:600}.pr-onglets button.choisi{background:#2ED3B7;color:#04202A}
+  .pr-entonnoir{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}.pr-entonnoir button{all:unset;cursor:pointer;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);display:grid;gap:2px}
+  .pr-entonnoir button.choisi{outline:2px solid #2ED3B7}.pr-entonnoir b{font-size:22px}.pr-entonnoir span{font-size:12px;opacity:.75}
+  .pr-filtres,.pr-form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.pr select,.pr input,.pr textarea{background:#06191c;color:inherit;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:6px 8px;font:inherit}
+  .pr label{display:grid;gap:4px;font-size:12px;opacity:.9}.pr-liste{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  .pr-liste li{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04)}
+  .pr-liste small{opacity:.75}.pr-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.pr-btn{all:unset;cursor:pointer;padding:6px 12px;border-radius:8px;background:rgba(46,211,183,.18);font-size:13px;font-weight:600}
+  .pr-btn.plein{background:#25D366;color:#04202A;padding:10px 16px;font-size:15px}.pr-btn.gris{background:rgba(255,255,255,.08);font-weight:500}.pr-etiq{font-size:11px;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.08);margin-left:6px}
+  .pr-etiq.vert{background:rgba(46,211,183,.22)}.pr-etiq.bleu{background:rgba(127,180,240,.22)}.pr-etiq.rouge{background:rgba(229,72,77,.22)}.pr-etiq.orange{background:rgba(242,194,123,.25)}
+  .pr-rafale{display:grid;gap:10px}.pr-carte{padding:14px;border-radius:14px;background:rgba(255,255,255,.05)}.pr-carte h3{margin:0 0 4px;font-size:20px}
+  .pr-message{white-space:pre-wrap;font-size:13px;background:rgba(255,255,255,.04);padding:10px;border-radius:10px;margin:8px 0;max-height:220px;overflow:auto}.pr-note{font-size:12px;opacity:.7;margin:8px 0 0}</style>`;
+
+function dessiner(vue, titre) {
+  const c = etat.compteurs?.etapes || {}, zones = etat.compteurs?.zones || [];
+  const onglets = [["jour", `Contacts du jour (${etat.jour.length})`], ["tous", `Tous les contacts${etat.compteurs ? ` (${(etat.compteurs.total || 0).toLocaleString("fr-FR")})` : ""}`], ["reglages", "E-mails et Sheet"]];
+  vue.innerHTML = `${titre}<div class="pr">${STYLE}
+    ${!etat.v2 ? `<p class="af-alerte">La base de la prospection automatique n'est pas encore installée : contacts du jour, e-mails automatiques et synchronisation du Sheet attendent son installation.</p>` : ""}
+    <section class="pr-bloc"><div class="pr-filtres" style="justify-content:space-between">
+      <div class="pr-onglets">${onglets.map(([k, l]) => `<button type="button" data-onglet="${k}" class="${etat.onglet === k ? "choisi" : ""}">${esc(l)}</button>`).join("")}</div>
+      <label>Département<select data-zone><option value="">${etat.reglages?.zones?.length ? "Zones de départ" : "Tous"}</option>${zones.map(z => `<option value="${esc(z.zone)}"${z.zone === etat.zone ? " selected" : ""}>${esc(z.zone)} (${z.n})</option>`).join("")}</select></label></div>
+      <div class="pr-entonnoir" style="margin-top:10px">${["a_contacter", "contacte", "repondu", "inscrit", "verifie"].map(e => `<button type="button" data-filtre-etape="${e}" class="${etat.etape === e && etat.onglet === "tous" ? "choisi" : ""}"><b>${(c[e] || 0).toLocaleString("fr-FR")}</b><span>${ETAPES[e][0]}</span></button>`).join("")}</div></section>
+    ${etat.onglet === "jour" ? ongletJour() : etat.onglet === "tous" ? ongletTous() : ongletReglages()}</div>`;
   brancher(vue, titre);
 }
 
+function ongletJour() {
+  if (!etat.jour.length) return `<section class="pr-bloc"><h2>Contacts du jour</h2><p style="opacity:.8">${etat.v2 ? "Personne à contacter aujourd'hui pour ce département : choisissez-en un autre, ou ajoutez des contacts." : "Disponible dès l'installation de la base."}</p></section>`;
+  const p = etat.jour[0], dem = etat.demandes[codeDepartement(p.departement)] || 0, wa = lienWhatsapp(p, { demande: dem, motif: p.motif });
+  const MOTIF = { premier: ["Premier message", ""], relance: ["Relance (3 jours)", "orange"], derniere: ["Dernière relance (10 jours)", "orange"] };
+  return `<section class="pr-bloc pr-rafale"><h2>Contacts du jour <span style="font-size:13px;opacity:.7;font-weight:400">· ${etat.jour.length} à faire, les zones de départ et les relances d'abord</span></h2>
+    <div class="pr-carte"><span class="pr-etiq ${MOTIF[p.motif]?.[1] || ""}" style="margin:0">${MOTIF[p.motif]?.[0] || ""}</span>
+      <h3 style="margin-top:8px">${esc(p.nom)}</h3><p style="margin:0;opacity:.8">${esc([p.ville, p.departement, p.telephone].filter(Boolean).join(" · "))}${p.note ? `<br><small>${esc(p.note)}</small>` : ""}</p>
+      <div class="pr-message">${esc(messagePour(p, { demande: dem, motif: p.motif }))}</div>
+      <div class="pr-actions"><a class="pr-btn plein" href="${esc(wa)}" target="_blank" rel="noopener" data-envoi="${p.id}">Ouvrir WhatsApp et envoyer</a>
+        <button type="button" class="pr-btn gris" data-passer="${p.id}">Passer (demain)</button>
+        <button type="button" class="pr-btn gris" data-stop="${p.id}">Ne plus contacter</button></div>
+      <p class="pr-note">Envoyez le message dans WhatsApp puis revenez ici : le contact est noté « Contacté » et le suivant s'affiche. Une réponse « STOP » : bouton « Ne plus contacter ».</p></div>
+    <ul class="pr-liste">${etat.jour.slice(1, 8).map(x => `<li><div><b>${esc(x.nom)}</b> <small>${esc([x.ville, x.departement].filter(Boolean).join(" · "))}</small></div><span class="pr-etiq ${MOTIF[x.motif]?.[1] || ""}">${MOTIF[x.motif]?.[0] || ""}</span></li>`).join("")}</ul></section>`;
+}
+
+function ongletTous() {
+  const pages = Math.ceil(etat.total / 100);
+  return `<section class="pr-bloc"><h2>Tous les contacts (${Number(etat.total).toLocaleString("fr-FR")})</h2>
+    <div class="pr-filtres"><label>Rechercher<input data-recherche value="${esc(etat.recherche)}" placeholder="Nom, ville ou numéro"></label>
+      <label>Type<select data-type><option value="">Tous</option>${Object.entries(TYPES).map(([k, v]) => `<option value="${k}"${k === etat.type ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
+      ${etat.etape ? `<button type="button" class="pr-btn gris" data-filtre-etape="">Toutes les étapes</button>` : ""}</div>
+    <ul class="pr-liste" style="margin-top:10px">${etat.liste.map(p => { const e = etape(p), wa = lienWhatsapp(p), bloque = ["stop", "refus"].includes(p.statut);
+      return `<li><div><b>${esc(p.nom)}</b><span class="pr-etiq ${ETAPES[e]?.[1] || ""}">${ETAPES[e]?.[0] || e}</span><br>
+        <small>${esc(TYPES[p.type] || p.type)} · ${esc([p.ville, p.departement].filter(Boolean).join(" · "))}${p.telephone ? ` · ${esc(p.telephone)}` : ""}${p.telephone2 ? ` / ${esc(p.telephone2)}` : ""}${p.email ? ` · ${esc(p.email)}` : ""}${p.contacte_le ? ` · contacté le ${new Date(p.contacte_le).toLocaleDateString("fr-FR")}` : ""}</small></div>
+        <div class="pr-actions">${!bloque && wa ? `<a class="pr-btn" href="${esc(wa)}" target="_blank" rel="noopener" data-envoi="${p.id}">WhatsApp</a>` : ""}${!bloque && !wa && p.telephone ? `<a class="pr-btn gris" href="tel:${esc(p.telephone)}">Appeler</a>` : ""}
+          <select data-statut="${p.id}" aria-label="Statut">${Object.entries(STATUTS).map(([k, v]) => `<option value="${k}"${p.statut === k ? " selected" : ""}>${v}</option>`).join("")}</select></div></li>`; }).join("")
+      || `<li><div style="opacity:.8">Aucun contact avec ces filtres.</div></li>`}</ul>
+    ${pages > 1 ? `<div class="pr-actions" style="margin-top:10px">${etat.page > 0 ? `<button type="button" class="pr-btn gris" data-page="-1">‹ Précédents</button>` : ""}<span style="opacity:.7">Page ${etat.page + 1} / ${pages}</span>${etat.page + 1 < pages ? `<button type="button" class="pr-btn gris" data-page="1">Suivants ›</button>` : ""}</div>` : ""}
+    <details style="margin-top:14px"><summary><b>Ajouter des contacts</b></summary>
+      <form class="pr-form" data-ajout style="margin-top:8px">
+        <label>Type<select name="type">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("")}</select></label>
+        <label>Département<input name="zone" maxlength="60" placeholder="Ex. : 83 Var" value="${esc(etat.zone)}"></label>
+        <label>Nom<input name="nom" maxlength="120"></label><label>Téléphone<input name="telephone" inputmode="tel" maxlength="14"></label>
+        <label>E-mail<input name="email" type="email" maxlength="200"></label><label>Ville<input name="ville" maxlength="100"></label>
+        <button class="pr-btn" type="submit">Ajouter</button></form>
+      <textarea data-collage rows="4" style="width:100%;margin-top:8px" placeholder="Une ligne par contact : nom ; téléphone ou e-mail ; ville"></textarea>
+      <button type="button" class="pr-btn" data-importer style="margin-top:6px">Ajouter la liste collée</button>
+      <p class="pr-note">Coordonnées publiques ou professionnelles uniquement. Les contacts non inscrits sont effacés 12 mois après le dernier contact ; « Ne plus contacter » est définitif.</p></details></section>`;
+}
+
+function ongletReglages() {
+  const r = etat.reglages || {}, s = etat.synchro;
+  return `<section class="pr-bloc"><h2>E-mails automatiques</h2>
+      <p style="margin-top:0;opacity:.85">Chaque matin en semaine, Cleaneroo écrit tout seul aux professionnels qui ont une adresse e-mail : un premier message avec leur accès personnel, puis une seule relance 7 jours après s'ils n'ont pas cliqué. Lien « Ne plus recevoir » dans chaque e-mail, respecté tout de suite. Offre gratuite d'e-mails : une centaine par jour en tout, inscriptions et paiements compris.</p>
+      <form class="pr-form" data-reglages><label><span><input type="checkbox" name="actifs"${r.emails_actifs !== false ? " checked" : ""}> Envoi automatique activé</span></label>
+        <label>E-mails de prospection par jour (au plus 60)<input name="parjour" type="number" min="0" max="60" value="${r.emails_par_jour ?? 25}" style="width:90px"></label>
+        <label>Zones de départ (départements, séparés par des virgules)<input name="zones" value="${esc((r.zones || []).join(", "))}" placeholder="Ex. : 83 Var, 05 Hautes-Alpes" size="34"></label>
+        <button class="pr-btn" type="submit">Enregistrer</button></form></section>
+    <section class="pr-bloc"><h2>Google Sheet de Vincent</h2>
+      <p style="margin-top:0;opacity:.85">Le Sheet « Cleaneroo - Prospection Cleaners France 2 » envoie ses lignes ici toutes les heures ; la colonne « Cleaneroo » du Sheet reçoit en retour Inscrit ou Vérifié. Un statut ne recule jamais, « Ne plus contacter » l'emporte toujours.</p>
+      <p>${s ? `Dernière synchronisation : <b>${new Date(s.le).toLocaleString("fr-FR")}</b> · ${s.lues} lignes lues, ${s.creees} ajoutées, ${s.mises_a_jour} mises à jour${s.erreurs ? `, ${s.erreurs} erreurs` : ""}` : "Pas encore de synchronisation : le script du Sheet n'a pas encore tourné."}</p>
+      <a class="pr-btn gris" href="${SHEET}" target="_blank" rel="noopener">Ouvrir le Sheet</a></section>`;
+}
+
 function brancher(vue, titre) {
-  const recharger = () => ecranProspection(vue, titre);
-  vue.querySelector("[data-zone]").onchange = e => { etat.zone = e.target.value; dessiner(vue, titre); };
-  vue.querySelector("[data-type]").onchange = e => { etat.type = e.target.value; dessiner(vue, titre); };
-  vue.querySelectorAll("[data-filtre-etape]").forEach(b => b.onclick = () => { etat.statut = etat.statut === b.dataset.filtreEtape ? "" : b.dataset.filtreEtape; dessiner(vue, titre); });
+  const recharger = async () => { await charger(); dessiner(vue, titre); };
+  const maj = (id, champs) => supabase.from("prospects").update({ ...champs, maj_le: new Date().toISOString() }).eq("id", id);
+  vue.querySelectorAll("[data-onglet]").forEach(b => b.onclick = () => { etat.onglet = b.dataset.onglet; dessiner(vue, titre); });
+  vue.querySelector("[data-zone]").onchange = e => { etat.zone = e.target.value; etat.page = 0; recharger(); };
+  vue.querySelectorAll("[data-filtre-etape]").forEach(b => b.onclick = () => { etat.etape = etat.etape === b.dataset.filtreEtape ? "" : b.dataset.filtreEtape; etat.onglet = "tous"; etat.page = 0; recharger(); });
+  vue.querySelector("[data-type]")?.addEventListener("change", e => { etat.type = e.target.value; etat.page = 0; recharger(); });
+  const rech = vue.querySelector("[data-recherche]");
+  if (rech) { let t; rech.oninput = () => { clearTimeout(t); t = setTimeout(() => { etat.recherche = rech.value.trim(); etat.page = 0; recharger().then(() => vue.querySelector("[data-recherche]")?.focus()); }, 500); }; }
+  vue.querySelectorAll("[data-page]").forEach(b => b.onclick = () => { etat.page = Math.max(0, etat.page + Number(b.dataset.page)); recharger(); });
+  // Envoi WhatsApp : le lien s'ouvre, on note l'envoi ; au retour sur l'onglet, le suivant est prêt.
+  vue.querySelectorAll("[data-envoi]").forEach(a => a.addEventListener("click", async () => {
+    const id = a.dataset.envoi;
+    const r = await supabase.rpc("prospect_whatsapp_envoye", { p_id: id }).then(x => x, () => ({ error: true }));
+    if (r.error) await maj(id, { statut: "contacte", contacte_le: new Date().toISOString() });
+    etat.jour = etat.jour.filter(x => x.id !== id);
+    setTimeout(() => dessiner(vue, titre), 400);
+  }));
+  vue.querySelectorAll("[data-passer]").forEach(b => b.onclick = async () => {
+    await maj(b.dataset.passer, { ignore_jusqu: new Date(Date.now() + 864e5).toISOString().slice(0, 10) });
+    etat.jour = etat.jour.filter(x => x.id !== b.dataset.passer); dessiner(vue, titre); });
+  vue.querySelectorAll("[data-stop]").forEach(b => b.onclick = async () => { if (!confirm("Ne plus jamais contacter ce contact ?")) return;
+    await maj(b.dataset.stop, { statut: "stop" }); etat.jour = etat.jour.filter(x => x.id !== b.dataset.stop); dessiner(vue, titre); });
+  vue.querySelectorAll("[data-statut]").forEach(s => s.onchange = async () => {
+    if (s.value === "stop" && !confirm("Ne plus jamais contacter ce contact ?")) { s.value = etat.liste.find(x => x.id === s.dataset.statut)?.statut || "a_contacter"; return; }
+    await maj(s.dataset.statut, { statut: s.value }); recharger(); });
   const f = vue.querySelector("[data-ajout]");
   const ajouter = async lignes => {
-    const { data: s } = await supabase.auth.getSession();
-    const { error } = await supabase.from("prospects").insert(lignes.map(l => ({ ...l, cree_par: s?.session?.user?.id || null })));
-    if (error) { annoncer(/duplicate|unique/i.test(error.message) ? "Ce contact est déjà dans la liste." : /prospects_contact|check/i.test(error.message) ? "Indiquez un portable 06/07 ou un e-mail valable." : "Pas enregistré. Réessayez dans un instant."); return false; }
-    etat.zone = lignes[0]?.zone || etat.zone; recharger(); return true;
+    const { error } = await supabase.from("prospects").insert(lignes);
+    if (error) return annoncer(/duplicate|unique/i.test(error.message) ? "Ce contact est déjà dans la liste." : "Indiquez un numéro à 10 chiffres ou un e-mail valable.");
+    annoncer(`${lignes.length} contact${lignes.length > 1 ? "s ajoutés" : " ajouté"}.`); recharger();
   };
-  f.onsubmit = async e => { e.preventDefault();
+  if (f) f.onsubmit = async e => { e.preventDefault();
     const tel = f.telephone.value.replace(/[\s.\-]/g, "").replace(/^\+33/, "0");
     if (!f.nom.value.trim()) return annoncer("Indiquez le nom.");
-    if (tel && !/^0[67]\d{8}$/.test(tel)) return annoncer("Portable 06 ou 07 uniquement (10 chiffres).");
-    if (!tel && !f.email.value.trim()) return annoncer("Indiquez un portable ou un e-mail.");
-    await ajouter([{ type: f.type.value, zone: f.zone.value.trim(), nom: f.nom.value.trim(), telephone: tel || null, email: f.email.value.trim().toLowerCase() || null,
-      ville: f.ville.value.trim() || null, source: f.source.value.trim() || null }]); };
-  vue.querySelector("[data-importer]").onclick = async () => {
+    if (tel && !/^0[1-9]\d{8}$/.test(tel)) return annoncer("Numéro à 10 chiffres.");
+    if (!tel && !f.email.value.trim()) return annoncer("Indiquez un téléphone ou un e-mail.");
+    await ajouter([{ type: f.type.value, zone: f.zone.value.trim(), departement: f.zone.value.trim() || null, nom: f.nom.value.trim(), telephone: tel || null,
+      email: f.email.value.trim().toLowerCase() || null, ville: f.ville.value.trim() || null, source: "Ajout manuel" }]); };
+  vue.querySelector("[data-importer]")?.addEventListener("click", async () => {
     const lignes = lireCollage(vue.querySelector("[data-collage]").value, { type: f.type.value, zone: f.zone.value.trim() });
-    if (!lignes.length) return annoncer("Aucune ligne lisible : nom ; portable 06/07 ou e-mail ; ville.");
-    await ajouter(lignes);
-  };
-  vue.querySelectorAll("[data-contacte]").forEach(a => a.addEventListener("click", async () => {
-    const p = etat.liste.find(x => x.id === a.dataset.contacte);
-    await supabase.from("prospects").update({ statut: p?.statut === "a_contacter" ? "contacte" : p?.statut, contacte_le: new Date().toISOString(), maj_le: new Date().toISOString() }).eq("id", a.dataset.contacte);
-    setTimeout(recharger, 800);
-  }));
-  vue.querySelectorAll("[data-statut]").forEach(s => s.onchange = async () => {
-    if (s.value === "stop" && !confirm("Ne plus jamais contacter cette personne ?")) { s.value = etat.liste.find(x => x.id === s.dataset.statut)?.statut || "a_contacter"; return; }
-    await supabase.from("prospects").update({ statut: s.value, maj_le: new Date().toISOString() }).eq("id", s.dataset.statut); recharger(); });
-  vue.querySelectorAll("[data-supprimer]").forEach(b => b.onclick = async () => { if (!confirm("Supprimer ce contact de la liste ?")) return;
-    await supabase.from("prospects").delete().eq("id", b.dataset.supprimer); recharger(); });
-  vue.querySelectorAll("[data-copier]").forEach(b => b.onclick = async () => {
-    try { await navigator.clipboard.writeText(MESSAGES[b.dataset.copier].texte.replace(" {prenom},", ",").replace("{ville}", "")); b.textContent = "Copié ✓"; } catch { annoncer("Copie impossible : sélectionnez le texte à la main."); } });
+    if (!lignes.length) return annoncer("Aucune ligne lisible : nom ; téléphone ou e-mail ; ville.");
+    await ajouter(lignes.map(l => ({ ...l, source: "Liste collée" })));
+  });
+  const fr = vue.querySelector("[data-reglages]");
+  if (fr) fr.onsubmit = async e => { e.preventDefault();
+    const zones = fr.zones.value.split(",").map(z => z.trim()).filter(Boolean).slice(0, 10);
+    const { error } = await supabase.from("prospection_reglages").update({ emails_actifs: fr.actifs.checked, emails_par_jour: Math.max(0, Math.min(60, Number(fr.parjour.value) || 0)), zones, maj_le: new Date().toISOString() }).eq("id", 1);
+    annoncer(error ? "Pas enregistré. Réessayez dans un instant." : "Réglages enregistrés."); if (!error) recharger(); };
 }

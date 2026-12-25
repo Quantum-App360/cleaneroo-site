@@ -920,6 +920,13 @@ async function afficherPage() {
     await pageProche(vue, decodeURIComponent(ref || ""), decodeURIComponent(jeton || ""));
     return;
   }
+  // Lien personnel de prospection et désinscription (25/12/2026, invitation-prospect.js).
+  if (route === "invitation" || route === "desinscription") {
+    window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue);
+    const m = await import("./invitation-prospect.js");
+    await (route === "invitation" ? m.pageInvitation : m.pageDesinscription)(vue, decodeURIComponent(param || ""));
+    return;
+  }
   if (route === "demande") {
     const [, ref, jeton] = chemin.split("/");
     vue.innerHTML = pageChargement("Recherche de votre demande…"); traduire(vue);

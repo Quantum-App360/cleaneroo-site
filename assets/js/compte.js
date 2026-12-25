@@ -566,6 +566,7 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
   else if (roleDefaut === "hotellerie") miseEnPageHotellerie(vue, creer);
   else if (roleDefaut === "pro") miseEnPageConciergerie(vue, creer);
   traduire(vue);
+  if (creer) import("./invitation-prospect.js").then(m => m.preremplir(vue)).catch(() => null);   // lien personnel (25/12/2026)
   brancherVitrineHotellerie(vue); brancherVitrinePro(vue);
   vue.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => ecranConnexion(vue, b.dataset.mode, "", false, roleDefaut));
   vue.querySelector("[data-mode-client]")?.addEventListener("click", () => { fixerMode(false); rendreEntete(profilMemorise()); ecranConnexion(vue, "creer", "", false, roleDefaut); });
