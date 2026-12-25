@@ -27,8 +27,10 @@ grant update (lu) on public.notifications to authenticated;
 
 create or replace function public.notifier(p_dest uuid, p_espace text, p_type text, p_niveau text, p_titre text, p_texte text, p_reference text)
 returns void language sql security definer set search_path to '' as $$
-  insert into public.notifications (destinataire, espace, type, niveau, titre, texte, reference)
-  select p_dest, p_espace, p_type, p_niveau, left(p_titre, 160), left(coalesce(p_texte, ''), 400), p_reference where p_dest is not null;
+  -- 25/12/2026 : « info » n'est pas un niveau admis par la table, il vaut « standard » ; texte long : la cloche est raccourcie, l'e-mail garde tout.
+  insert into public.notifications (destinataire, espace, type, niveau, titre, texte, reference, corps_email)
+  select p_dest, p_espace, p_type, case when p_niveau = 'info' then 'standard' else p_niveau end, left(p_titre, 160), left(coalesce(p_texte, ''), 400), p_reference,
+    case when length(p_texte) > 400 then regexp_replace(p_texte, E'^Bonjour[^\n]*,\n\n', '') end where p_dest is not null;
 $$;
 revoke execute on function public.notifier(uuid, text, text, text, text, text, text) from anon, public, authenticated;
 

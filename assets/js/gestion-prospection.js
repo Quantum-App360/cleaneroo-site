@@ -3,9 +3,11 @@
 // - Contacts du jour : liste priorisée (zones de départ, relances dues) ; un clic ouvre WhatsApp avec le message, le lien personnel
 //   et les vrais chiffres de demande ; on revient, le contact est noté et le suivant est prêt. Rien n'est envoyé sans l'administrateur.
 // - E-mails : envoyés tout seuls chaque matin aux professionnels qui ont une adresse (réglage : nombre par jour, marche/arrêt).
+// - Carte des manques : secteurs sans Cleaner, outre-mer compris (gestion-prospection-carte.js, base-prospection-carte.sql).
 // - Tous les contacts : par département, recherche, étapes ; synchronisés toutes les heures avec le Google Sheet de Vincent.
 import { supabase } from "./donnees.js";
 import { annoncer } from "./gestion-dialogue.js";
+import { dessinerCarteManques } from "./gestion-prospection-carte.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const TYPES = { cleaner: "Cleaner ou entreprise individuelle", sans_siret: "Salarié(e) sans SIRET", entreprise: "Entreprise de nettoyage", conciergerie: "Conciergerie", hotel: "Hôtel ou camping", client_pro: "Client professionnel" };
@@ -94,7 +96,7 @@ const STYLE = `<style>.pr{display:grid;gap:14px}.pr-bloc{padding:16px 18px;borde
 
 function dessiner(vue, titre) {
   const c = etat.compteurs?.etapes || {}, zones = etat.compteurs?.zones || [];
-  const onglets = [["jour", `Contacts du jour (${etat.jour.length})`], ["tous", `Tous les contacts${etat.compteurs ? ` (${(etat.compteurs.total || 0).toLocaleString("fr-FR")})` : ""}`], ["reglages", "E-mails et Sheet"]];
+  const onglets = [["jour", `Contacts du jour (${etat.jour.length})`], ["carte", "Carte des manques"], ["tous", `Tous les contacts${etat.compteurs ? ` (${(etat.compteurs.total || 0).toLocaleString("fr-FR")})` : ""}`], ["reglages", "E-mails et Sheet"]];
   vue.innerHTML = `${titre}<div class="pr">${STYLE}
     ${!etat.v2 ? `<p class="af-alerte">La base de la prospection automatique n'est pas encore installée : contacts du jour, e-mails automatiques et synchronisation du Sheet attendent son installation.</p>` : ""}
     <nav class="pr-familles" aria-label="Qui prospecter">${FAMILLES.map(([k, l]) => `<button type="button" data-famille="${k}" class="${etat.famille === k ? "choisi" : ""}">${esc(l)}${etat.compteurs?.familles ? ` <span>${(etat.compteurs.familles[k] || 0).toLocaleString("fr-FR")}</span>` : ""}</button>`).join("")}</nav>
@@ -102,7 +104,7 @@ function dessiner(vue, titre) {
       <div class="pr-onglets">${onglets.map(([k, l]) => `<button type="button" data-onglet="${k}" class="${etat.onglet === k ? "choisi" : ""}">${esc(l)}</button>`).join("")}</div>
       <label>Département<select data-zone><option value="">${etat.reglages?.zones?.length ? "Zones de départ" : "Tous"}</option>${zones.map(z => `<option value="${esc(z.zone)}"${z.zone === etat.zone ? " selected" : ""}>${esc(z.zone)} (${z.n})</option>`).join("")}</select></label></div>
       <div class="pr-entonnoir" style="margin-top:10px">${["a_contacter", "contacte", "repondu", "inscrit", "verifie"].map(e => `<button type="button" data-filtre-etape="${e}" class="${etat.etape === e && etat.onglet === "tous" ? "choisi" : ""}"><b>${(c[e] || 0).toLocaleString("fr-FR")}</b><span>${ETAPES[e][0]}</span></button>`).join("")}</div></section>
-    ${etat.onglet === "jour" ? ongletJour() : etat.onglet === "tous" ? ongletTous() : ongletReglages()}</div>`;
+    ${etat.onglet === "jour" ? ongletJour() : etat.onglet === "carte" ? `<section class="pr-bloc" data-carte><p>Chargement de la carte…</p></section>` : etat.onglet === "tous" ? ongletTous() : ongletReglages()}</div>`;
   brancher(vue, titre);
 }
 
@@ -162,8 +164,37 @@ function ongletReglages() {
       <a class="pr-btn gris" href="${SHEET}" target="_blank" rel="noopener">Ouvrir le Sheet</a></section>`;
 }
 
+let contours = null;
+/** Nom de zone tel qu'il est écrit dans les contacts (« 83 Var ») ; Saint-Barthélemy et Saint-Martin sont rangés dans la Guadeloupe. */
+export function zoneDuSecteur(code, nom, zones = []) {
+  const c = code === "977" || code === "978" ? "971" : code;
+  return zones.map(z => z.zone).find(z => codeDepartement(z) === c) || (c === code ? `${code} ${nom}` : "971 Guadeloupe");
+}
+async function ouvrirCarte(vue, titre, recharger) {
+  const boite = vue.querySelector("[data-carte]");
+  try {
+    const [geo, r] = await Promise.all([contours || fetch("/assets/geo/departements.json").then(x => { if (!x.ok) throw new Error("contours"); return x.json(); }), supabase.rpc("prospection_carte")]);
+    contours = geo;
+    if (r.error || !r.data) throw new Error("chiffres");
+    if (!boite.isConnected) return;
+    dessinerCarteManques(boite, geo, r.data, {
+      zones: (etat.reglages?.zones || []).map(codeDepartement),
+      prospecter: (code, nom) => {
+        if (r.data.origine !== "direct") return annoncer("Les contacts arriveront ici dès la première synchronisation du Sheet de Vincent.");
+        Object.assign(etat, { famille: "cleaners", onglet: "tous", zone: zoneDuSecteur(code, nom, etat.compteurs?.zones), type: "", etape: "", page: 0, recherche: code === "977" ? "Barth" : code === "978" ? "Martin" : "" });
+        recharger(); },
+      ajouterZone: async (code, nom) => {
+        const zones = etat.reglages?.zones || [], z = zoneDuSecteur(code, nom, etat.compteurs?.zones);
+        if (zones.includes(z)) return annoncer(`${z} est déjà dans les zones de départ.`);
+        if (zones.length >= 10) return annoncer("Dix zones de départ au plus : retirez-en une dans « E-mails et Sheet ».");
+        const { error } = await supabase.from("prospection_reglages").update({ zones: [...zones, z], maj_le: new Date().toISOString() }).eq("id", 1);
+        annoncer(error ? "Pas enregistré. Réessayez dans un instant." : `${z} ajouté aux zones de départ.`); if (!error) recharger(); } });
+  } catch { if (boite.isConnected) boite.innerHTML = `<h2>Carte des manques</h2><p style="opacity:.8">La carte ne peut pas s'afficher pour le moment. Réessayez dans un instant.</p>`; }
+}
+
 function brancher(vue, titre) {
   const recharger = async () => { await charger(); dessiner(vue, titre); };
+  if (etat.onglet === "carte") ouvrirCarte(vue, titre, recharger);
   const maj = (id, champs) => supabase.from("prospects").update({ ...champs, maj_le: new Date().toISOString() }).eq("id", id);
   vue.querySelectorAll("[data-famille]").forEach(b => b.onclick = () => { etat.famille = b.dataset.famille; etat.type = ""; etat.etape = ""; etat.page = 0; recharger(); });
   vue.querySelectorAll("[data-onglet]").forEach(b => b.onclick = () => { etat.onglet = b.dataset.onglet; dessiner(vue, titre); });
