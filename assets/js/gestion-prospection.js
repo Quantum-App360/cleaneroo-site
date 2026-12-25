@@ -31,9 +31,14 @@ export function messagePour(p, { demande = 0, motif = "premier" } = {}) {
   return `Bonjour,\n\nJe vous contacte de la part de Cleaneroo, une plateforme qui met en relation les professionnels du ménage avec des particuliers, des conciergeries et des entreprises${ville}. L'inscription est gratuite et sans engagement : vous choisissez vos missions, vos horaires et votre zone, et le paiement est sécurisé.${chiffre}\n\nLes réservations ouvrent très bientôt : votre accès personnel est prêt, vos coordonnées sont déjà remplies.\n${lien}${stop}\n\nL'équipe Cleaneroo`;
 }
 /** Lien WhatsApp (portable 06/07 → +33) avec le message ; null pour un fixe. */
+/** Indicatif international d'un mobile : outre-mer (Antilles, Guyane, Réunion, Mayotte) ou métropole. */
+export function indicatif(tel) {
+  const t = String(tel || "");
+  return /^069[01]/.test(t) ? "590" : /^069[67]/.test(t) ? "596" : /^0694/.test(t) ? "594" : /^069[23]|^0639/.test(t) ? "262" : "33";
+}
 export function lienWhatsapp(p, options) {
   if (!/^0[67]\d{8}$/.test(p.telephone || "")) return null;
-  return `https://wa.me/33${p.telephone.slice(1)}?text=${encodeURIComponent(messagePour(p, options))}`;
+  return `https://wa.me/${indicatif(p.telephone)}${p.telephone.slice(1)}?text=${encodeURIComponent(messagePour(p, options))}`;
 }
 export const etape = p => p.statut === "stop" ? "stop" : p.verifie ? "verifie" : p.inscrit ? "inscrit" : p.statut;
 export const codeDepartement = d => (String(d || "").match(/^(\d+[AB]?)/) || [])[1] || "";
@@ -149,7 +154,7 @@ function ongletReglages() {
       <p style="margin-top:0;opacity:.85">Chaque matin en semaine, Cleaneroo écrit tout seul aux professionnels qui ont une adresse e-mail : un premier message avec leur accès personnel, puis une seule relance 7 jours après s'ils n'ont pas cliqué. Lien « Ne plus recevoir » dans chaque e-mail, respecté tout de suite. Offre gratuite d'e-mails : une centaine par jour en tout, inscriptions et paiements compris.</p>
       <form class="pr-form" data-reglages><label><span><input type="checkbox" name="actifs"${r.emails_actifs !== false ? " checked" : ""}> Envoi automatique activé</span></label>
         <label>E-mails de prospection par jour (au plus 60)<input name="parjour" type="number" min="0" max="60" value="${r.emails_par_jour ?? 25}" style="width:90px"></label>
-        <label>Zones de départ (départements, séparés par des virgules)<input name="zones" value="${esc((r.zones || []).join(", "))}" placeholder="Ex. : 83 Var, 05 Hautes-Alpes" size="34"></label>
+        <label>Zones de départ (départements, séparés par des virgules)<input name="zones" value="${esc((r.zones || []).join(", "))}" placeholder="Ex. : 83 Var, 05 Hautes-Alpes, 974 La Réunion" size="34"></label>
         <button class="pr-btn" type="submit">Enregistrer</button></form></section>
     <section class="pr-bloc"><h2>Google Sheet de Vincent</h2>
       <p style="margin-top:0;opacity:.85">Le Sheet « Cleaneroo - Prospection Cleaners France 2 » envoie ses lignes ici toutes les heures ; la colonne « Cleaneroo » du Sheet reçoit en retour Inscrit ou Vérifié. Un statut ne recule jamais, « Ne plus contacter » l'emporte toujours.</p>

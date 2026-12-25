@@ -147,6 +147,61 @@ function remplirOnglets() {
   console.log("Onglets remplis (" + zones.join(", ") + ") : " + h + " hôtels et campings, " + c + " conciergeries, " + p + " clients pro.");
 }
 
+/* ------------------------------------------------------------------ Robot e-mails (25/12/2026)
+ * Pour les lignes sans e-mail dont le site internet est connu (Notes « Site : … »), le robot lit la page d'accueil du site et
+ * sa page contact, et recopie l'adresse de contact publiée par l'établissement lui-même dans la colonne E-mail. La ligne part
+ * alors dans Cleaneroo, qui envoie l'e-mail de présentation tout seul (professionnels uniquement, lien de désinscription).
+ * 30 sites par heure au plus ; un site déjà lu est marqué « Site lu » et n'est jamais relu. */
+const ROBOT_PAR_HEURE = 30;
+const MAUVAIS_MAIL = /(example|exemple|sentry|wixpress|domain\.|votre|your|nom@|email@|@2x|\.(png|jpe?g|gif|webp|svg)$)/i;
+function emailsDansPage(html, domaine) {
+  const brut = String(html || "").replace(/&#64;|&commat;|\s?\[at\]\s?|\s?\(at\)\s?/gi, "@");
+  const vus = (brut.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) || []).map(e => e.toLowerCase()).filter(e => !MAUVAIS_MAIL.test(e));
+  const uniques = [...new Set(vus)];
+  const memeDomaine = uniques.filter(e => domaine && e.split("@")[1].endsWith(domaine));
+  const rang = e => /^(contact|info|accueil|reception|reservation|booking|hello|bonjour)/.test(e) ? 0 : 1;
+  return (memeDomaine.length ? memeDomaine : uniques).sort((a, b) => rang(a) - rang(b))[0] || "";
+}
+function lireSite(url) {
+  try {
+    const r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true, validateHttpsCertificates: false, headers: { "User-Agent": "Mozilla/5.0 (Cleaneroo)" } });
+    return r.getResponseCode() < 400 ? r.getContentText().slice(0, 600000) : "";
+  } catch (e) { return ""; }
+}
+function trouverEmail(site) {
+  let url = String(site || "").trim();
+  if (!url) return "";
+  if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+  const domaine = (url.match(/^https?:\/\/(?:www\.)?([^\/?#]+)/i) || [])[1] || "";
+  const accueil = lireSite(url);
+  let mail = emailsDansPage(accueil, domaine);
+  if (mail) return mail;
+  const liens = (accueil.match(/href=["']([^"']*(contact|nous-joindre|coordonnees|acces|infos-pratiques)[^"']*)["']/gi) || []).slice(0, 2)
+    .map(l => l.replace(/^href=["']|["']$/g, ""))
+    .map(l => /^https?:/i.test(l) ? l : url.replace(/\/+$/, "").replace(/^(https?:\/\/[^\/]+).*$/, "$1") + (l.startsWith("/") ? l : "/" + l));
+  for (const l of liens.length ? liens : [url.replace(/\/+$/, "") + "/contact"]) {
+    mail = emailsDansPage(lireSite(l), domaine);
+    if (mail) return mail;
+  }
+  return "";
+}
+/** Le robot : cherche l'e-mail public des établissements sur leur propre site (lancé avant chaque synchronisation). */
+function robotEmails() {
+  let n = 0;
+  for (const o of ONGLETS_PRO) {
+    const f = ongletPro(o), v = f.getDataRange().getValues();
+    for (let i = 1; i < v.length && n < ROBOT_PAR_HEURE; i++) {
+      const notes = String(v[i][10] || ""), site = (notes.match(/Site : (\S+)/) || [])[1];
+      if (!site || v[i][3] || /Site lu/.test(notes) || /Ne plus contacter|Pas intéressé/.test(String(v[i][7]))) continue;
+      n++;
+      const mail = trouverEmail(site);
+      if (mail) f.getRange(i + 1, 4).setValue(mail);
+      f.getRange(i + 1, 11).setValue(notes + (mail ? " · Site lu : e-mail trouvé" : " · Site lu : pas d'e-mail"));
+    }
+  }
+  console.log("Robot e-mails : " + n + " sites lus.");
+}
+
 /** À lancer une fois : crée la synchronisation toutes les heures, puis fait un premier envoi. */
 function installer() {
   ScriptApp.getProjectTriggers().filter(t => ["synchroniser", "remplirOnglets"].includes(t.getHandlerFunction())).forEach(t => ScriptApp.deleteTrigger(t));
@@ -167,10 +222,12 @@ function appeler(corps) {
 function telephone(v) {
   let d = String(v || "").replace(/\D/g, "");
   if (d.startsWith("33") && d.length === 11) d = "0" + d.slice(2);
+  else if (/^(590|596|594|262)/.test(d) && d.length === 12) d = "0" + d.slice(3);  // outre-mer : +590 690…, +262 692…
   return /^0[1-9]\d{8}$/.test(d) ? d : "";
 }
 
 function synchroniser() {
+  try { robotEmails(); } catch (e) { console.log("Robot e-mails : " + e); }
   const feuille = SpreadsheetApp.getActive().getSheetByName(ONGLET);
   const valeurs = feuille.getDataRange().getValues();
   const iEntete = valeurs.findIndex(l => l[0] === "N°");
