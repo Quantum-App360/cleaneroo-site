@@ -53,7 +53,7 @@ export function chercher(q, { cleaners = [], comptes = [], demandes = [], formul
 const LIB_TYPE = { cleaner: ["cleaneurs", "Cleaner"], client: ["equipe", "Client"], demande: ["calendrier", "Demande"], formulaire: ["avis", "Formulaire"] };
 let ouverte = null;
 /** Fenêtre de recherche. ouvrir(resultat) affiche la fiche choisie. */
-export async function ouvrirRecherche({ q = "", ouvrir }) {
+export async function ouvrirRecherche({ q = "", ouvrir, absent = "" }) {
   if (ouverte) { ouverte.querySelector("input").value = q || ouverte.querySelector("input").value; ouverte.querySelector("input").dispatchEvent(new Event("input")); return; }
   const d = document.createElement("dialog");
   d.className = "bo-dialogue bo-recherche-globale";
@@ -74,7 +74,7 @@ export async function ouvrirRecherche({ q = "", ouvrir }) {
     resultats = chercher(v, sources);
     choisi = Math.min(choisi, Math.max(0, resultats.length - 1));
     zone.innerHTML = !v ? `<p class="bo-recherche-aide">Tapez un nom, une adresse e-mail, un téléphone, une ville, un SIRET ou une référence de demande (CLN-…).</p>`
-      : !resultats.length ? `<p class="bo-recherche-aide">Aucun résultat pour « ${esc(v)} ». Vérifiez l'orthographe, ou cherchez par e-mail ou téléphone.</p>`
+      : !resultats.length ? `<p class="bo-recherche-aide">${absent && v === q.trim() ? esc(absent) : `Aucun résultat pour « ${esc(v)} ». Vérifiez l'orthographe, ou cherchez par e-mail ou téléphone.`}</p>`
       : resultats.map((r, i) => `<button type="button" role="option" class="bo-resultat${i === choisi ? " choisi" : ""}" aria-selected="${i === choisi}" data-i="${i}">
           <span class="bo-resultat-ico ${r.type}">${icone(LIB_TYPE[r.type][0])}</span><span class="bo-resultat-texte"><b>${esc(r.titre)}</b><small>${esc(r.detail)}</small></span>
           <span class="bo-resultat-type">${LIB_TYPE[r.type][1]}</span></button>`).join("");

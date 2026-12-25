@@ -619,9 +619,12 @@ async function ouvrirAlerte(n) {
     return aller("cesu");
   }
   if (qui && qui.length >= 3 && /client|adresse|inscri|compte|rappel/i.test(titre)) {
-    const personnes = chercher(qui, await sourcesRecherche(), 20).filter(r => r.type === "client" || r.type === "cleaner");
+    const trouver = async force => chercher(qui, await sourcesRecherche(force), 20).filter(r => r.type === "client" || r.type === "cleaner");
+    let personnes = await trouver(false);
+    if (!personnes.length) personnes = await trouver(true);   // inscription toute récente : la liste en mémoire peut dater d'une minute
     if (personnes.length === 1) return ouvrirResultat(personnes[0]);
-    return ouvrirRecherche({ q: qui, ouvrir: ouvrirResultat });
+    // 25/12/2026 : personne trouvée nulle part → le compte a été supprimé depuis la notification ; on le dit au lieu de « Vérifiez l'orthographe ».
+    return ouvrirRecherche({ q: qui, ouvrir: ouvrirResultat, absent: personnes.length ? "" : `Aucun compte au nom de « ${qui} » : il a été supprimé depuis cette notification (par la personne ou depuis le back-office). Rien à faire.` });
   }
   const [rub] = rubriqueAlerte(n);
   return rub ? aller(rub) : aller("notifications");
