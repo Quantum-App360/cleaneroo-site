@@ -8741,4 +8741,5 @@ export const T = [
   ["Inscriptions ouvertes :", "Sign-ups are open:", "Iscrizioni aperte:", "Inscripciones abiertas:"],
   ["créez votre compte dès maintenant.", "create your account now.", "crea subito il tuo account.", "crea tu cuenta ahora mismo."],
   ["Les réservations ouvriront au lancement.", "Bookings will open at launch.", "Le prenotazioni apriranno al lancio.", "Las reservas se abrirán en el lanzamiento."],
+  ["Une Cleaner essuie une table basse dans un salon lumineux.", "A Cleaner wipes a coffee table in a bright living room.", "Una Cleaner pulisce un tavolino in un soggiorno luminoso.", "Una Cleaner limpia una mesa baja en un salón luminoso."],
 ];

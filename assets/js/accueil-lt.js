@@ -13,11 +13,10 @@ export { friseLancementAccueil, finaleAccueil };
 
 const IMG = "/assets/img/";
 /* Photo d'ambiance sous les deux boutons de l'accueil (25/12/2026, Vincent) : emplacement prêt, photo à venir.
- * Quand la photo est prête, la déposer en deux tailles (WebP, 4:3, sans texte ni logo) et renseigner ces deux lignes :
- *   /assets/img/accueil/ambiance-800.webp (800 × 600) et /assets/img/accueil/ambiance-1600.webp (1600 × 1200).
+ * Deux tailles WebP 16:10, sans texte ni logo : /assets/img/accueil/ambiance-800.webp (800 × 500) et -1600.webp (1600 × 1000).
  * Tant que PHOTO_AMBIANCE est vide, rien ne s'affiche et aucune image n'est demandée. */
-const PHOTO_AMBIANCE = "";            // ex. "/assets/img/accueil/ambiance"
-const PHOTO_AMBIANCE_ALT = "";        // description courte de la photo, à écrire quand elle sera choisie
+const PHOTO_AMBIANCE = "/assets/img/accueil/ambiance";   // photo reçue de Vincent le 25/12/2026 (16:10)
+const PHOTO_AMBIANCE_ALT = "Une Cleaner essuie une table basse dans un salon lumineux.";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 export function chargerFeuilleLT() {
@@ -84,7 +83,7 @@ export function pageAccueilLT({ visiteur = true, fermees = false } = {}) {
         </div>
         ${fermees ? `<p class="glb-etat"><span class="lt-point attente"></span><span><b>${tr("Inscriptions ouvertes :")}</b> ${tr("créez votre compte dès maintenant.")} ${tr("Les réservations ouvriront au lancement.")}</span></p>` : ""}
         ${PHOTO_AMBIANCE ? `<figure class="glb-ambiance"><img src="${PHOTO_AMBIANCE}-800.webp" srcset="${PHOTO_AMBIANCE}-800.webp 800w, ${PHOTO_AMBIANCE}-1600.webp 1600w"
-          sizes="(max-width: 860px) calc(100vw - 40px), 560px" width="800" height="600" alt="${esc(tr(PHOTO_AMBIANCE_ALT))}" decoding="async" fetchpriority="high"></figure>` : ""}
+          sizes="(max-width: 860px) calc(100vw - 40px), 560px" width="800" height="500" alt="${esc(tr(PHOTO_AMBIANCE_ALT))}" decoding="async" fetchpriority="high"></figure>` : ""}
         <!-- 25/12/2026 (Vincent) : actions secondaires regroupées, moins mises en avant que les deux boutons.
              « Être rappelé » n'y est plus : il est déjà dans l'en-tête (ordinateur) et dans la barre fixe du bas (téléphone). -->
         <div class="glb-aide" role="group" aria-labelledby="glb-aide-titre">
