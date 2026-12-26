@@ -78,8 +78,28 @@ export function fraisPaiement(missions, panierC) {
 export const partUtilisee = (v, limite) => limite > 0 ? Math.round(v * 100 / limite) : 0;
 const octets = o => o < 1024 * 1024 ? `${Math.round(o / 1024)} ko` : o < 1024 ** 3 ? `${Math.round(o / 1024 / 1024)} Mo` : `${(o / 1024 ** 3).toFixed(1).replace(".", ",")} Go`;
 
+/** Financements sans céder de parts (étape 4). Vérifiés le 26/12/2026 sur des pages officielles ou spécialisées (liens) :
+ * montants et conditions à reconfirmer auprès de l'organisme au moment du dossier. Aucun conseil : des faits et des dates. */
+export const FINANCEMENTS = [
+  { id: "initiative", nom: "Prêt d'honneur Initiative France", type: "Prêt personnel à 0 %, sans garantie",
+    montant: "Selon l'association locale : par exemple 2 000 à 10 000 €, ou 5 000 à 25 000 € ailleurs", quand: "Business plan prêt, au moment de la création",
+    conditions: "Toujours couplé à un prêt bancaire ; accompagnement gratuit. Tous secteurs sauf finance et immobilier. Associations locales, y compris en Guadeloupe et en Guyane.",
+    pour: "Oui, c'est le plus accessible pour démarrer.", source: "https://mesaidespubliques.infogreffe.fr/aides/pret-honneur-creation-reprise-entreprise" },
+  { id: "bft", nom: "Bourse French Tech (Bpifrance)", type: "Subvention", montant: "Au plus 70 % des dépenses ; plafond 30 000 € selon une source de 2026, 50 000 € selon une autre : à confirmer auprès de Bpifrance",
+    quand: "Dans l'année qui suit l'immatriculation : la date compte", conditions: "Projet innovant en phase de démarrage, société de moins d'un an, le reste financé par des fonds propres.",
+    pour: "Possible si Bpifrance juge le projet innovant (IA, plateforme). À tenter tôt.", source: "https://subventions.fr/insights/bourse-french-tech-guide/", delaiMois: 10 },
+  { id: "cii", nom: "Crédit d'impôt innovation (CII)", type: "Crédit d'impôt", montant: "20 % des dépenses en métropole, 60 % dans les départements d'outre-mer ; dépenses retenues jusqu'à 400 000 € par an",
+    quand: "Chaque année avec la déclaration fiscale, pour des dépenses faites jusqu'au 31/12/2027", conditions: "PME ; dépenses de conception de prototypes de produits nouveaux. Déclaré par l'expert-comptable.",
+    pour: "À étudier avec l'expert-comptable pour le développement de l'appli.", source: "https://entreprendre.service-public.gouv.fr/vosdroits/F35494" },
+  { id: "reseau-entreprendre", nom: "Prêt d'honneur Réseau Entreprendre", type: "Prêt personnel à 0 %, sans garantie", montant: "15 000 à 90 000 € selon le parcours",
+    quand: "Création ou croissance", conditions: "Projets qui créent des emplois : selon les antennes, au moins 5 ou 6 emplois à 2 à 5 ans ; accompagnement par des chefs d'entreprise pendant 2 ans.",
+    pour: "Plus tard, quand l'équipe grandira.", source: "https://les-aides.fr/aide/UBWP3w/reseau-entreprendre-vendee/pret-d-honneur-reseau-entreprendre-vendee.html" },
+  { id: "jei", nom: "Jeune entreprise innovante (JEI)", type: "Exonération de cotisations patronales", montant: "Selon les salaires des personnes qui font de la recherche",
+    quand: "Société de moins de 8 ans", conditions: "Au moins 20 % des charges en dépenses de recherche et développement.",
+    pour: "Peu probable au début : il faut que la recherche pèse 20 % des charges.", source: "https://bpifrance-creation.fr/encyclopedie/aides-a-creation-a-reprise-dentreprise/aides-a-linnovation/jei-jeune-entreprise" },
+];
 const etat = { vue: null, titre: "", rebrancher: () => {}, onglet: "documents", pieces: [], mvts: [], missions: [], envois: [], echeances: [], coffre: [],
-  installe: true, recherche: "", ouvert: null, mois: null, envoi: "", couts: null, usage: null, simu: { clients: 5, missions: 8, panier: 60 } };
+  installe: true, recherche: "", ouvert: null, mois: null, envoi: "", pages: [], couts: null, usage: null, simu: { clients: 5, missions: 8, panier: 60 } };
 
 export async function ecranSecretariat(vue, titre, rebrancher = () => {}) {
   Object.assign(etat, { vue, titre, rebrancher });
@@ -115,9 +135,9 @@ function dessiner() {
   const proches = etat.echeances.filter(x => x.statut === "a_faire" && x.le && (new Date(x.le) - new Date()) / 864e5 <= 10).length;
   v.innerHTML = `${etat.titre}<div class="se">
     <p class="se-intro">Claude prépare, vous vérifiez et vous envoyez. L'expert-comptable reste le professionnel qui tient et valide les comptes.</p>
-    <nav class="se-onglets" role="tablist">${[["documents", `Documents${aVerifier ? ` (${aVerifier} à vérifier)` : ""}`], ["mois", "Dossier du mois"], ["echeances", `Échéances${proches ? ` (${proches} proche${proches > 1 ? "s" : ""})` : ""}`], ["charges", "Charges"]]
+    <nav class="se-onglets" role="tablist">${[["documents", `Documents${aVerifier ? ` (${aVerifier} à vérifier)` : ""}`], ["mois", "Dossier du mois"], ["echeances", `Échéances${proches ? ` (${proches} proche${proches > 1 ? "s" : ""})` : ""}`], ["charges", "Charges"], ["financements", "Financements"]]
       .map(([k, l]) => `<button type="button" role="tab" aria-selected="${etat.onglet === k}" data-onglet="${k}">${esc(l)}</button>`).join("")}</nav>
-    <div id="se-contenu">${etat.onglet === "documents" ? vueDocuments() : etat.onglet === "mois" ? vueMois() : etat.onglet === "charges" ? vueCharges() : vueEcheances()}</div>
+    <div id="se-contenu">${etat.onglet === "documents" ? vueDocuments() : etat.onglet === "mois" ? vueMois() : etat.onglet === "charges" ? vueCharges() : etat.onglet === "financements" ? vueFinancements() : vueEcheances()}</div>
     <p class="se-etat" role="status" aria-live="polite"></p></div>`;
   v.querySelectorAll("[data-onglet]").forEach(b => b.onclick = () => { etat.onglet = b.dataset.onglet; dessiner(); });
   brancher();
@@ -128,20 +148,29 @@ const dire = t => { const e = etat.vue.querySelector(".se-etat"); if (e) e.textC
 /* ------------------------------------------------------------------ documents */
 function vueDocuments() {
   const liste = etat.pieces.filter(p => p.statut !== "archive" && correspond(p, etat.recherche));
-  const aVerifier = liste.filter(p => p.statut === "a_verifier");
+  const enLecture = liste.filter(p => p.statut === "a_verifier" && !p.ia_le && !p.date_doc), aVerifier = liste.filter(p => p.statut === "a_verifier");
   const arbre = {};
-  for (const p of liste.filter(p => p.statut === "classe")) { const [a, b, c] = rangement(p); ((arbre[a] ||= {})[b] ||= {})[c || ""] ||= []; arbre[a][b][c || ""].push(p); }
+  for (const p of liste.filter(p => !enLecture.includes(p))) { const [a, b, c] = rangement(p); ((arbre[a] ||= {})[b] ||= {})[c || ""] ||= []; arbre[a][b][c || ""].push(p); }
   const ordre = ["Dépenses", "Ventes", "Relevés bancaires", "Courriers", "Attestations", "Autres"];
   const coffre = etat.recherche ? etat.coffre.filter(d => correspond({ libelle: d.titre, fournisseur: d.categorie }, etat.recherche)) : [];
   const ligne = p => `<li><button type="button" class="se-doc${etat.ouvert === p.id ? " ouvert" : ""}" data-ouvrir="${esc(p.id)}"><span class="se-nom">${esc(nomDocument(p))}</span>
-    <small>${esc(TYPES[p.type] || "")}${p.categorie ? ` · ${esc(CAT_AFFAIRES.sortie[p.categorie] || p.categorie)}` : ""}${p.mouvement_id ? " · dans les comptes" : ""}</small></button>
+    <small>${esc(TYPES[p.type] || "")}${p.categorie ? ` · ${esc(CAT_AFFAIRES.sortie[p.categorie] || p.categorie)}` : ""}${p.mouvement_id ? " · dans les comptes" : ""}${p.statut === "a_verifier" ? ` · <b class="se-a-verifier">à vérifier</b>` : ""}</small></button>
     ${etat.ouvert === p.id ? fiche(p) : ""}</li>`;
-  return `<section class="bo-verre se-bloc"><div class="se-depot" id="se-depot" tabindex="0" role="button" aria-label="Déposer des documents">
-      <b>Déposer des factures, reçus ou courriers</b><span>Glissez les fichiers ici, ou touchez pour choisir ou prendre une photo. PDF, JPEG, PNG. Ils sont lus, nommés et rangés tout seuls.</span>
-      <input type="file" id="se-fichiers" accept="application/pdf,image/jpeg,image/png,image/webp" multiple hidden></div>
+  const tel = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+  return `<section class="bo-verre se-bloc"><div class="se-entree${tel ? " tel" : ""}">
+      <button type="button" class="se-scan" id="se-scan"><b>Numériser avec l'appareil photo</b><span>Photographiez la facture ou le courrier, page par page : un PDF propre est créé, lu, nommé et rangé tout seul.</span></button>
+      <input type="file" id="se-photo" accept="image/*" capture="environment" hidden>
+      <div class="se-depot" id="se-depot" tabindex="0" role="button" aria-label="Déposer des documents">
+        <b>${tel ? "Choisir un fichier" : "Glisser un document ici"}</b><span>${tel ? "PDF ou image déjà sur le téléphone." : "Ou cliquez pour choisir. PDF, JPEG, PNG : lus, nommés et rangés tout seuls."}</span>
+        <input type="file" id="se-fichiers" accept="application/pdf,image/jpeg,image/png,image/webp" multiple hidden></div></div>
+    ${etat.pages.length ? `<div class="se-pages"><p><b>${etat.pages.length} page${etat.pages.length > 1 ? "s" : ""} numérisée${etat.pages.length > 1 ? "s" : ""}</b></p>
+      <div class="se-vignettes">${etat.pages.map((u, i) => `<figure><img src="${u}" alt="Page ${i + 1}"><button type="button" class="se-btn" data-retirer-page="${i}" aria-label="Retirer la page ${i + 1}">Retirer</button></figure>`).join("")}</div>
+      <div class="se-actions"><button type="button" class="se-btn" id="se-page-plus">Ajouter une page</button><button type="button" class="se-btn se-plein" id="se-scan-fin">Terminer et ranger</button>
+        <button type="button" class="se-btn" id="se-scan-annuler">Annuler</button></div></div>` : ""}
     <label class="se-cherche"><span class="sr">Rechercher un document</span><input type="search" id="se-recherche" placeholder="Rechercher : fournisseur, objet, montant, mois…" value="${esc(etat.recherche)}" autocomplete="off"></label>
     ${etat.recherche ? `<p class="petit muet">${liste.length} document${liste.length > 1 ? "s" : ""}${coffre.length ? ` et ${coffre.length} dans le coffre-fort` : ""} pour « ${esc(etat.recherche)} ».</p>` : ""}
-    ${aVerifier.length ? `<h3>À vérifier (${aVerifier.length})</h3><p class="petit muet">Relisez ce que l'IA a lu, corrigez si besoin, puis « Classer ».</p><ul class="se-liste">${aVerifier.map(ligne).join("")}</ul>` : ""}
+    ${enLecture.length ? `<h3>Lecture en cours (${enLecture.length})</h3><p class="petit muet">Quelques secondes : le document se range tout seul ensuite.</p><ul class="se-liste">${enLecture.map(ligne).join("")}</ul>` : ""}
+    ${aVerifier.length ? `<p class="petit muet">${aVerifier.length} document${aVerifier.length > 1 ? "s rangés sont" : " rangé est"} « à vérifier » : un coup d'œil, puis « Classer » pour l'ajouter aux comptes.</p>` : ""}
     ${ordre.filter(a => arbre[a]).map(a => `<details class="se-dossier" ${etat.recherche || a === "Dépenses" ? "open" : ""}><summary>${esc(a)} <span class="muet">(${Object.values(arbre[a]).flatMap(x => Object.values(x)).flat().length})</span></summary>
       ${Object.keys(arbre[a]).sort().reverse().map(an => `<details class="se-dossier" ${etat.recherche || an === String(new Date().getFullYear()) ? "open" : ""}><summary>${esc(an)}</summary>
         ${Object.keys(arbre[a][an]).sort().reverse().map(m => `${m ? `<p class="se-mois">${esc(m)}</p>` : ""}<ul class="se-liste">${arbre[a][an][m].map(ligne).join("")}</ul>`).join("")}</details>`).join("")}</details>`).join("")}
@@ -186,6 +215,28 @@ async function deposer(fichiers) {
   dire(`${ok.length} document${ok.length > 1 ? "s" : ""} déposé${ok.length > 1 ? "s" : ""}. Lecture par l'IA en cours : quelques secondes.`);
   await rafraichir(false);
 }
+/* Numérisation au téléphone (26/12/2026) : photo redressée en taille (1600 px au plus), contraste renforcé pour un rendu « scanner »,
+ * plusieurs pages réunies en un seul PDF (pdf-lib), puis dépôt normal : lecture par l'IA, nom clair, rangement automatique. */
+const PDFLIB = new URL("../vendor/pdf-lib-1.17.1.js", import.meta.url).href;
+/** Taille de sortie d'une photo : côté le plus long ramené à max, proportions gardées. */
+export function tailleScan(l, h, max = 1600) { const r = Math.min(1, max / Math.max(l, h || 1)); return [Math.round(l * r), Math.round(h * r)]; }
+async function preparerPage(fichier) {
+  const img = await createImageBitmap(fichier, { imageOrientation: "from-image" }).catch(() => null);
+  if (!img) throw new Error("image");
+  const [l, h] = tailleScan(img.width, img.height), c = document.createElement("canvas"); c.width = l; c.height = h;
+  const x = c.getContext("2d"); x.filter = "contrast(1.3) brightness(1.08) saturate(0.85)"; x.drawImage(img, 0, 0, l, h);
+  return c.toDataURL("image/jpeg", 0.82);
+}
+async function pdfDesPages(pages) {
+  const { PDFDocument } = await import(PDFLIB), pdf = await PDFDocument.create();
+  for (const u of pages) {
+    const j = await pdf.embedJpg(Uint8Array.from(atob(u.split(",")[1]), c => c.charCodeAt(0)));
+    const portrait = j.height >= j.width, L = portrait ? 595 : 842, H = portrait ? 842 : 595, r = Math.min((L - 24) / j.width, (H - 24) / j.height);
+    pdf.addPage([L, H]).drawImage(j, { x: (L - j.width * r) / 2, y: (H - j.height * r) / 2, width: j.width * r, height: j.height * r });
+  }
+  return new File([await pdf.save()], `numerisation-${new Date().toISOString().slice(0, 10)}.pdf`, { type: "application/pdf" });
+}
+
 async function rafraichir(garderMessage = true) { const m = etat.vue.querySelector(".se-etat")?.textContent; await charger(); dessiner(); if (garderMessage && m) dire(m); }
 
 async function classer(form) {
@@ -307,6 +358,30 @@ function vueCharges() {
     <p class="petit muet">Calcul sur les tarifs publics de Stripe France (hors cartes premium et hors Europe). La mise en place se décide avec vous : voir la liste « ce qu'il me reste à faire ».</p></section>`;
 }
 
+/* ------------------------------------------------------------------ financements */
+function vueFinancements() {
+  const suivi = id => etat.echeances.find(x => x.titre.startsWith(`Financement : ${FINANCEMENTS.find(f => f.id === id)?.nom}`));
+  return `<section class="bo-verre se-bloc"><h3 style="margin-top:0">Trouver de l'argent sans céder de parts</h3>
+    <p class="petit muet">Vérifié le 26/12/2026. Les montants changent selon les années et les régions : chaque dossier se reconfirme auprès de l'organisme. Rien ici n'est un conseil financier.</p>
+    <div class="se-aides">${FINANCEMENTS.map(f => { const e = suivi(f.id); return `<article class="se-aide"><h4>${esc(f.nom)}</h4><p class="petit muet">${esc(f.type)}</p>
+      <dl><dt>Montant</dt><dd>${esc(f.montant)}</dd><dt>Quand</dt><dd>${esc(f.quand)}</dd><dt>Conditions</dt><dd>${esc(f.conditions)}</dd><dt>Pour Cleaneroo</dt><dd>${esc(f.pour)}</dd></dl>
+      <div class="se-actions"><a class="se-btn" href="${esc(f.source)}" target="_blank" rel="noopener">Source</a>
+        ${e ? `<span class="se-ok">Suivi : ${e.statut === "fait" ? "fait" : e.le ? `à faire avant le ${e.le.split("-").reverse().join("/")}` : "date à fixer"}</span>`
+          : `<button type="button" class="se-btn" data-suivre="${esc(f.id)}">Suivre ce dossier</button>`}</div></article>`; }).join("")}</div>
+    <h3>Fiche projet prête à coller</h3><p class="petit muet">Les vrais chiffres du jour, pour remplir un dossier ou préparer un rendez-vous. Le besoin de financement reste à écrire par vous.</p>
+    <button type="button" class="se-btn se-plein" id="se-fiche-projet">Copier la fiche projet</button></section>`;
+}
+async function ficheProjet() {
+  const { data: v } = await supabase.from("valeur_historique").select("details, centrale_c, jour").order("jour", { ascending: false }).limit(1).maybeSingle().then(r => r, () => ({ data: null }));
+  const d = v?.details || {};
+  return ["Cleaneroo — fiche projet", `Chiffres au ${new Date().toLocaleDateString("fr-FR")} (base de données du site)`, "",
+    "Activité : plateforme de mise en relation pour des interventions de ménage digitalisées (particuliers, conciergeries, hôtels et campings) avec des Cleaners indépendants vérifiés. Cleaneroo n'est pas l'employeur des Cleaners.",
+    "Territoires : France métropolitaine et outre-mer (Guadeloupe, Martinique, Guyane, La Réunion, Mayotte, Saint-Martin, Saint-Barthélemy).",
+    "Ouverture : les inscriptions des Cleaners sont ouvertes ; les réservations ouvriront secteur par secteur, quand il y aura assez de Cleaners vérifiés.", "",
+    `Cleaners inscrits : ${d.cleaners ?? "à compléter"} ; vérifiés : ${d.cleaners_verifies ?? "à compléter"}`, `Clients inscrits : ${d.clients ?? "à compléter"} ; conciergeries et hôtels : ${(d.conciergeries || 0) + (d.hotels || 0)}`,
+    `Inscriptions des 28 derniers jours : ${d.inscrits_28j ?? "à compléter"}`, "", "Besoin de financement : à compléter (montant, usage, calendrier).", "Contact : L'équipe Cleaneroo — contact@cleaneroo.fr"].join("\n");
+}
+
 /* ------------------------------------------------------------------ branchements */
 function brancher() {
   const v = etat.vue;
@@ -317,6 +392,15 @@ function brancher() {
     depot.ondragover = e => { e.preventDefault(); depot.classList.add("survol"); }; depot.ondragleave = () => depot.classList.remove("survol");
     depot.ondrop = e => { e.preventDefault(); depot.classList.remove("survol"); deposer(e.dataTransfer.files); };
   }
+  const photo = v.querySelector("#se-photo");
+  const prendre = () => photo?.click();
+  v.querySelector("#se-scan")?.addEventListener("click", prendre); v.querySelector("#se-page-plus")?.addEventListener("click", prendre);
+  if (photo) photo.onchange = async () => { const f = photo.files?.[0]; photo.value = ""; if (!f) return;
+    dire("Préparation de la page…"); try { etat.pages.push(await preparerPage(f)); dessiner(); dire("Page ajoutée. Ajoutez une autre page ou « Terminer et ranger »."); } catch { dire("Cette photo n'a pas pu être lue. Réessayez."); } };
+  v.querySelectorAll("[data-retirer-page]").forEach(b => b.onclick = () => { etat.pages.splice(Number(b.dataset.retirerPage), 1); dessiner(); });
+  const fin = v.querySelector("#se-scan-fin"); if (fin) fin.onclick = async () => { fin.disabled = true; fin.textContent = "Création du PDF…";
+    try { const f = await pdfDesPages(etat.pages); etat.pages = []; await deposer([f]); } catch { fin.disabled = false; fin.textContent = "Terminer et ranger"; dire("Le PDF n'a pas pu être créé. Réessayez."); } };
+  const ann = v.querySelector("#se-scan-annuler"); if (ann) ann.onclick = () => { etat.pages = []; dessiner(); };
   const rech = v.querySelector("#se-recherche");
   if (rech) { let t; rech.oninput = () => { clearTimeout(t); t = setTimeout(() => { etat.recherche = rech.value; const pos = rech.selectionStart; dessiner(); const r = etat.vue.querySelector("#se-recherche"); r.focus(); r.setSelectionRange(pos, pos); }, 200); }; }
   v.querySelectorAll("[data-ouvrir]").forEach(b => b.onclick = () => { etat.ouvert = etat.ouvert === b.dataset.ouvrir ? null : b.dataset.ouvrir; dessiner(); });
@@ -345,6 +429,10 @@ function brancher() {
   v.querySelectorAll("[data-cout]").forEach(i => i.onchange = async () => { const c = centimes(i.value); if (c == null || Number.isNaN(c)) return dire("Prix illisible : écrivez par exemple 20,00.");
     const { error } = await supabase.from("couts_services").update({ prix_mensuel_c: c, maj_le: new Date().toISOString() }).eq("id", i.dataset.cout); if (error) return dire("Pas enregistré."); await rafraichir(false); dire("Prix enregistré."); });
   v.querySelectorAll("[data-simu]").forEach(i => i.onchange = () => { etat.simu[i.dataset.simu] = Math.max(0, Number(i.value) || 0); dessiner(); });
+  v.querySelectorAll("[data-suivre]").forEach(b => b.onclick = async () => { const f = FINANCEMENTS.find(x => x.id === b.dataset.suivre);
+    const { error } = await supabase.from("secretariat_echeances").insert({ titre: `Financement : ${f.nom} — déposer le dossier`, detail: `${f.quand}. ${f.conditions} Source : ${f.source}`, famille: "banque", recurrence: "aucune", a_confirmer: true });
+    if (error) return dire("Pas enregistré."); await rafraichir(false); dire("Ajouté aux échéances : fixez la date dans l'onglet Échéances."); });
+  const fp = v.querySelector("#se-fiche-projet"); if (fp) fp.onclick = async () => { const t = await ficheProjet(); try { await navigator.clipboard.writeText(t); dire("Fiche projet copiée."); } catch { dire("Copie impossible sur cet appareil."); } };
   const nf = v.querySelector("#se-nouvelle"); if (nf) nf.onsubmit = async e => { e.preventDefault(); const f = new FormData(nf);
     const { error } = await supabase.from("secretariat_echeances").insert({ titre: String(f.get("titre")).trim(), le: f.get("le") || null, recurrence: f.get("recurrence"), famille: f.get("famille") });
     if (error) return dire("Pas enregistré."); await rafraichir(false); dire("Échéance ajoutée."); };
@@ -376,6 +464,14 @@ function styles() {
 .se-btn{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:inherit;border-radius:999px;padding:8px 14px;font:inherit;font-size:.9em;font-weight:700;cursor:pointer}
 .se-btn.se-plein{background:#7CE3C1;color:#06121A;border-color:#7CE3C1}.se-btn:disabled{opacity:.5;cursor:wait}
 .se-alerte{color:#ffcf7a}
+.se-entree{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media (max-width:700px){.se-entree{grid-template-columns:1fr}}
+.se-entree:not(.tel) .se-scan{order:2}.se-scan{all:unset;box-sizing:border-box;cursor:pointer;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:4px;text-align:center;background:rgba(124,227,193,.14);border:2px solid rgba(124,227,193,.5)}
+.se-scan span{opacity:.8;font-size:.92em}.se-scan:focus-visible{outline:2px solid #7CE3C1}
+.se-pages{margin-top:12px;padding:12px;border-radius:12px;background:rgba(0,0,0,.18)}.se-vignettes{display:flex;flex-wrap:wrap;gap:10px}
+.se-vignettes figure{margin:0;display:flex;flex-direction:column;gap:4px;align-items:center}.se-vignettes img{width:96px;height:128px;object-fit:cover;border-radius:6px;background:#fff}
+.se-a-verifier{color:#ffcf7a;font-weight:700}
+.se-aides{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}.se-aide{padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.se-aide h4{margin:0 0 2px}.se-aide dl{margin:8px 0;font-size:.9em}.se-aide dt{font-weight:700;margin-top:6px}.se-aide dd{margin:0;opacity:.85}
 .se-table{width:100%;border-collapse:collapse;font-size:.92em}.se-table th,.se-table td{text-align:left;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:top}
 .se-prix{width:5.5em;font:inherit;padding:4px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.2);color:inherit}
 .se-jauges{list-style:none;padding:0;margin:0}.se-jauges li{display:flex;flex-direction:column;gap:4px;margin:8px 0}
