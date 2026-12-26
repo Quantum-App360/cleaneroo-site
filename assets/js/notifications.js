@@ -14,6 +14,7 @@ import { profilMemorise } from "./entete.js";
 const ICONE_TYPE = { mission: "calendrier", confirmee: "valide", progression: "position", compte_rendu: "document", paiement: "paiement",
   alerte: "alerte", info: "cloche", avis: "avis", secteur: "position", prix: "paiement", message: "message" };
 const estMessage = n => n.titre === "Nouveau message";
+const estAmbassadeur = n => String(n.titre || "").startsWith("Créons ensemble le réseau Cleaneroo");   // invitation au programme (26/12/2026)
 /** Catégorie d'une notification pour les filtres. Fonction pure, testée. */
 export function categorieNotif(n) {
   if (estMessage(n)) return "messages";
@@ -81,8 +82,8 @@ export async function pageNotifications(vue, espaceVoulu) {
   const [{ data: liste }, demandes] = await Promise.all([supabase.rpc(archives ? "mes_notifications_archivees" : "mes_notifications", { p_espace: espace }),
     espace === "client" ? demandesDuCompte().catch(() => []) : []]);
   const jetons = Object.fromEntries((demandes || []).map(d => [d.reference, d.jeton]));
-  const lien = n => estMessage(n) && n.reference ? `#/messages/${encodeURIComponent(n.reference)}` : !n.reference ? "" : espace === "client" ? (jetons[n.reference] ? `#/demande/${encodeURIComponent(n.reference)}/${encodeURIComponent(jetons[n.reference])}` : "#/mes-demandes") : "#/compte/cleaneur";
-  const action = n => estMessage(n) ? "Répondre" : n.reference ? (espace === "client" ? "Voir la prestation" : "Voir la mission") : "";
+  const lien = n => estAmbassadeur(n) ? "#/ambassadeur" : estMessage(n) && n.reference ? `#/messages/${encodeURIComponent(n.reference)}` : !n.reference ? "" : espace === "client" ? (jetons[n.reference] ? `#/demande/${encodeURIComponent(n.reference)}/${encodeURIComponent(jetons[n.reference])}` : "#/mes-demandes") : "#/compte/cleaneur";
+  const action = n => estAmbassadeur(n) ? "Voir le programme" : estMessage(n) ? "Répondre" : n.reference ? (espace === "client" ? "Voir la prestation" : "Voir la mission") : "";
   const base = `#/notifications/${espace}`;
   const toutes = liste || [];
   const compte = f => toutes.filter(n => passeFiltre(n, f)).length;

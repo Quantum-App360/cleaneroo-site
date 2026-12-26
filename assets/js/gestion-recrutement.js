@@ -4,7 +4,7 @@
 // - L'atelier : visuel dessiné sur l'appareil (publication, story, carré), 3 accroches, texte prêt et lien suivi par réseau. Rien n'est publié tout seul.
 // - Ambassadeurs fondateurs : 3 places par territoire. Données : tableau_recrutement() (outils/base-recrutement.sql).
 import { supabase } from "./donnees.js";
-import { annoncer } from "./gestion-dialogue.js";
+import { annoncer, confirmer } from "./gestion-dialogue.js";
 import { ILES, REGIONS, TERRITOIRES, PLACES, nomTerritoire, estIle, lienPub } from "./territoires-recrutement.js";
 import { INFOS, BESOINS } from "./outre-mer.js";
 
@@ -65,7 +65,8 @@ export async function ecranRecrutement(vue, titre = "", rebrancher = () => {}, o
   await charger(); dessiner(vue, titre, rebrancher, ouvrirRubrique);
 }
 async function charger() {
-  const r = await supabase.rpc("tableau_recrutement").then(x => x, () => ({ error: true }));
+  const [r, e] = await Promise.all([supabase.rpc("tableau_recrutement").then(x => x, () => ({ error: true })), supabase.rpc("emails_ambassadeur").then(x => x.data, () => null)]);
+  S.emails = e || null;
   S.base = !r.error && !!r.data; S.d = r.data || { territoires: {}, pubs: [], historique: [], ambassadeurs: [], manques: {} };
 }
 const val = (id, k) => S.d.territoires?.[id]?.[k] || 0;
@@ -84,6 +85,7 @@ function dessiner(vue, titre, rebrancher, ouvrirRubrique) {
   vue.querySelectorAll("[data-agir]").forEach(b => b.onclick = () => { const a = b.dataset.agir; S.id = b.dataset.terr;
     if (["dossiers", "prospection"].includes(a) && ouvrirRubrique) return ouvrirRubrique(a); S.vue = a === "ambassadeurs" ? a : "atelier"; redessiner(); });
   if (S.vue === "atelier") brancherAtelier(vue, redessiner);
+  if (S.vue === "ambassadeurs") brancherEmails(vue, redessiner);
   rebrancher();
 }
 
@@ -134,11 +136,34 @@ async function brancherAtelier(vue, redessiner) {
     if (await A.partager(f, t) === "indisponible") { A.telecharger(f); annoncer("Image téléchargée et texte copié : collez-les dans votre publication."); } };
 }
 
+/** E-mail « programme Ambassadeur » (outils/base-emails-ambassadeur.sql) : éteint par défaut, une seule fois par Cleaner. */
+export const nbCleaners = n => `${n} Cleaner${n > 1 ? "s" : ""}`;
+function blocEmails(e) {
+  if (!e) return "";
+  return `<section class="rec-bloc"><h2>E-mail automatique aux Cleaners</h2>
+    <p style="margin-top:0"><b>${e.actif ? "Allumé" : "Éteint"}</b> · ${nbCleaners(e.envoyes)} déjà invité${e.envoyes > 1 ? "s" : ""} · ${nbCleaners(e.a_envoyer)} à inviter</p>
+    <p class="rec-note">Un seul e-mail par Cleaner, 40 par jour au plus. Les nouveaux inscrits le reçoivent 2 jours après avoir confirmé leur adresse. Jamais aux Cleaners qui ont coupé les e-mails.</p>
+    <div class="rec-act">${e.actif ? `<button type="button" class="rec-btn" data-mail="eteindre">Éteindre</button>` : `<button type="button" class="rec-btn" data-mail="allumer">Envoyer et allumer</button>`}<button type="button" class="rec-btn" data-mail="essai">M'envoyer un essai</button></div>
+    ${e.texte ? `<details><summary>Lire l'e-mail (avec votre lien)</summary><p><b>${esc(e.titre)}</b></p><p style="white-space:pre-line;overflow-wrap:anywhere">${esc(e.texte.replace(/^## /gm, ""))}</p></details>` : ""}</section>`;
+}
+function brancherEmails(vue, redessiner) {
+  vue.querySelectorAll("[data-mail]").forEach(b => b.onclick = async () => {
+    const a = b.dataset.mail, n = S.emails.a_envoyer;
+    if (a === "allumer" && !await confirmer({ titre: `Envoyer à ${nbCleaners(n)} ?`, texte: "L'e-mail part tout de suite (40 par jour au plus), puis automatiquement à chaque nouveau Cleaner. Un e-mail parti ne peut pas être repris.", bouton: "Envoyer et allumer" })) return;
+    b.disabled = true;
+    const { data, error } = await supabase.rpc("emails_ambassadeur", { p_action: a }).then(x => x, () => ({ error: true }));
+    if (error || !data) { b.disabled = false; return annoncer("L'action n'a pas abouti. Réessayez dans un instant."); }
+    S.emails = data; redessiner();
+    annoncer(a === "essai" ? "Essai envoyé à votre adresse." : a === "allumer" ? `E-mail envoyé à ${nbCleaners(data.partis)}. L'envoi automatique est allumé.` : "L'envoi automatique est éteint.");
+  });
+}
+
 function ambassadeurs() {
   const A = S.d.ambassadeurs || [];
   return `<section class="rec-bloc"><h2>Ambassadeurs fondateurs</h2>
     <p style="margin-top:0;opacity:.85">${PLACES} places par territoire, attribuées automatiquement au Cleaner validé qui a fait venir 3 Cleaners au dossier validé. Récompenses : missions sans commission et formule Pro offerte, jamais d'argent.</p>
     ${A.length ? `<div class="rec-def"><table><thead><tr><th>Ambassadeur</th><th>Territoire</th><th class="n">Filleuls validés</th><th>Depuis</th></tr></thead><tbody>${A.map(a => `<tr><td>${esc(a.prenom)} ${esc(a.initiale)}. · ${esc(a.ville || "")}</td><td>${esc(nomTerritoire(a.territoire))}</td><td class="n">${a.valides}</td><td>${new Date(a.le).toLocaleDateString("fr-FR")}</td></tr>`).join("")}</tbody></table></div>` : `<p class="rec-note">Pas encore d'ambassadeur.</p>`}</section>
+    ${blocEmails(S.emails)}
     <section class="rec-bloc"><h2>Places par territoire</h2><div class="rec-def"><table><tbody>${TERRITOIRES.map(t => `<tr><td>${esc(t.nom)}</td><td class="n">${val(t.id, "ambassadeurs")} / ${PLACES}</td></tr>`).join("")}</tbody></table></div>
     <div class="rec-act"><a class="rec-btn" href="/#/ambassadeur" target="_blank" rel="noopener">Voir la page du programme</a></div></section>`;
 }

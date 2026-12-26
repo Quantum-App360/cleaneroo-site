@@ -4708,6 +4708,8 @@ export const T = [
   ["Proposé : à chaque départ de voyageurs, je suis prévenu et je programme le ménage en un geste (rien n'est réservé sans moi)", "Suggested: at each guest departure, I'm notified and book the cleaning in one tap (nothing is booked without me)", "Proposto: a ogni partenza degli ospiti vengo avvisato e programmo la pulizia con un gesto (nulla viene prenotato senza di me)", "Propuesto: en cada salida de huéspedes recibo un aviso y programo la limpieza con un gesto (no se reserva nada sin mí)"],
   ["10 min d'avance sur les nouvelles missions jusqu'au", "10 min head start on new jobs until", "10 min di anticipo sulle nuove missioni fino al", "10 min de ventaja en las nuevas misiones hasta el"],
   ["Ambassadeur", "Ambassador", "Ambasciatore", "Embajador"],
+  ["Créons ensemble le réseau Cleaneroo près de chez vous", "Let's build the Cleaneroo network near you together", "Creiamo insieme la rete Cleaneroo vicino a te", "Creemos juntos la red Cleaneroo cerca de ti"],
+  ["Voir le programme", "See the programme", "Vedi il programma", "Ver el programa"],
   ["Aucuns frais de service jusqu'au", "No service fees until", "Nessuna commissione di servizio fino al", "Sin gastos de servicio hasta el"],
   ["Vous êtes déjà à 0 % de frais de service : vos avantages sont gardés pour plus tard.", "You already pay 0% service fees: your perks are kept for later.", "Hai già lo 0% di commissioni di servizio: i tuoi vantaggi restano per dopo.", "Ya tiene 0 % de gastos de servicio: sus ventajas se guardan para más adelante."],
   ["Valables 12 mois · prochaine échéance le", "Valid for 12 months · next expiry on", "Validi 12 mesi · prossima scadenza il", "Válidas 12 meses · próximo vencimiento el"],
