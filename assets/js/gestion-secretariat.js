@@ -110,14 +110,15 @@ export async function ecranSecretariat(vue, titre, rebrancher = () => {}) {
 }
 async function charger() {
   const lire = q => q.then(r => r, () => ({ data: null, error: { message: "réseau" } }));
-  const [p, m, e, ec, co, d, cs, us] = await Promise.all([
+  const [p, m, e, ec, co, d, cs, us, ve] = await Promise.all([
     lire(supabase.from("secretariat_pieces").select("*").order("date_doc", { ascending: false, nullsFirst: true }).order("cree_le", { ascending: false })),
     lire(supabase.from("affaires_mouvements").select("*").order("le", { ascending: false }).limit(3000)),
     lire(supabase.from("secretariat_envois").select("*")),
     lire(supabase.from("secretariat_echeances").select("*").order("le", { ascending: true, nullsFirst: false })),
     lire(supabase.from("coffre_documents").select("id, titre, categorie, ajoute_le").limit(500)),
     lire(supabase.from("demandes").select("reference, creneau, cree_le, statut, paiement_statut, paiement_c, versement_c, paiement_test").not("paiement_c", "is", null).limit(5000)),
-    lire(supabase.from("couts_services").select("*").order("ordre")), lire(supabase.rpc("usage_plateforme"))]);
+    lire(supabase.from("couts_services").select("*").order("ordre")), lire(supabase.rpc("usage_plateforme")), lire(supabase.from("veille_regles").select("*").order("ordre"))]);
+  etat.veille = ve.error ? null : ve.data || [];
   etat.couts = cs.error ? null : cs.data || []; etat.usage = us.error ? null : us.data;
   const PAYE = ["AUTORISE", "PAYEE", "PAYE", "RETENU", "VERSE", "CAPTURE"];
   Object.assign(etat, { installe: !p.error, pieces: p.data || [], mvts: m.data || [], envois: e.data || [], echeances: ec.data || [], coffre: co.data || [],
@@ -135,9 +136,9 @@ function dessiner() {
   const proches = etat.echeances.filter(x => x.statut === "a_faire" && x.le && (new Date(x.le) - new Date()) / 864e5 <= 10).length;
   v.innerHTML = `${etat.titre}<div class="se">
     <p class="se-intro">Claude prépare, vous vérifiez et vous envoyez. L'expert-comptable reste le professionnel qui tient et valide les comptes.</p>
-    <nav class="se-onglets" role="tablist">${[["documents", `Documents${aVerifier ? ` (${aVerifier} à vérifier)` : ""}`], ["mois", "Dossier du mois"], ["echeances", `Échéances${proches ? ` (${proches} proche${proches > 1 ? "s" : ""})` : ""}`], ["charges", "Charges"], ["financements", "Financements"]]
+    <nav class="se-onglets" role="tablist">${[["documents", `Documents${aVerifier ? ` (${aVerifier} à vérifier)` : ""}`], ["mois", "Dossier du mois"], ["echeances", `Échéances${proches ? ` (${proches} proche${proches > 1 ? "s" : ""})` : ""}`], ["charges", "Charges"], ["financements", "Financements"], ["veille", `Veille${(etat.veille || []).some(x => x.statut === "changement") ? " (à regarder)" : ""}`]]
       .map(([k, l]) => `<button type="button" role="tab" aria-selected="${etat.onglet === k}" data-onglet="${k}">${esc(l)}</button>`).join("")}</nav>
-    <div id="se-contenu">${etat.onglet === "documents" ? vueDocuments() : etat.onglet === "mois" ? vueMois() : etat.onglet === "charges" ? vueCharges() : etat.onglet === "financements" ? vueFinancements() : vueEcheances()}</div>
+    <div id="se-contenu">${etat.onglet === "documents" ? vueDocuments() : etat.onglet === "mois" ? vueMois() : etat.onglet === "charges" ? vueCharges() : etat.onglet === "financements" ? vueFinancements() : etat.onglet === "veille" ? vueVeille() : vueEcheances()}</div>
     <p class="se-etat" role="status" aria-live="polite"></p></div>`;
   v.querySelectorAll("[data-onglet]").forEach(b => b.onclick = () => { etat.onglet = b.dataset.onglet; dessiner(); });
   brancher();
@@ -382,6 +383,21 @@ async function ficheProjet() {
     `Inscriptions des 28 derniers jours : ${d.inscrits_28j ?? "à compléter"}`, "", "Besoin de financement : à compléter (montant, usage, calendrier).", "Contact : L'équipe Cleaneroo — contact@cleaneroo.fr"].join("\n");
 }
 
+/* ------------------------------------------------------------------ veille réglementaire */
+export const ETATS_VEILLE = { a_verifier: ["Pas encore vérifiée", ""], ok: ["À jour", "se-ok"], changement: ["Semble avoir changé", "se-alerte"], erreur: ["Vérification impossible", "muet"] };
+function vueVeille() {
+  if (!etat.veille) return `<section class="bo-verre se-bloc"><p>La base de la veille n'est pas encore installée (outils/base-veille.sql).</p></section>`;
+  return `<section class="bo-verre se-bloc"><h3 style="margin-top:0">Veille sur la loi</h3>
+    <p class="petit muet">Chaque lundi matin, l'IA cherche sur les sites officiels la valeur en vigueur de chaque règle que Cleaneroo utilise. Si une valeur semble avoir changé : e-mail à l'équipe et ligne dans « À décider ». Rien ne change tout seul : vérifiez la source, puis demandez à Claude de mettre à jour le site et l'appli.</p>
+    <ul class="se-ech">${etat.veille.map(x => { const [lib, cls] = ETATS_VEILLE[x.statut] || ["", ""]; return `<li><div><b>${esc(x.sujet)}</b>
+      <p class="petit" style="margin:2px 0">Nous utilisons : ${esc(x.valeur)}${x.trouve && x.statut === "changement" ? ` · <b class="se-alerte">trouvé : ${esc(x.trouve)}</b>` : ""}</p>
+      ${x.resume ? `<p class="petit muet" style="margin:2px 0">${esc(x.resume)}</p>` : ""}<p class="petit muet" style="margin:2px 0">Dans le code : ${esc(x.ou || "")}</p></div>
+      <div class="se-ech-act"><span class="${cls}">${esc(lib)}</span>${x.verifie_le ? `<small class="muet">le ${new Date(x.verifie_le).toLocaleDateString("fr-FR")}</small>` : ""}
+        ${x.lien || x.source ? `<a class="se-btn" href="${esc(x.lien || x.source)}" target="_blank" rel="noopener">Source</a>` : ""}
+        ${x.statut === "changement" ? `<button type="button" class="se-btn" data-veille-vu="${esc(x.id)}">C'est vérifié</button>` : ""}</div></li>`; }).join("")}</ul>
+    <div class="se-actions"><button type="button" class="se-btn se-plein" id="se-veille-lancer">Vérifier maintenant</button></div></section>`;
+}
+
 /* ------------------------------------------------------------------ branchements */
 function brancher() {
   const v = etat.vue;
@@ -433,6 +449,12 @@ function brancher() {
     const { error } = await supabase.from("secretariat_echeances").insert({ titre: `Financement : ${f.nom} — déposer le dossier`, detail: `${f.quand}. ${f.conditions} Source : ${f.source}`, famille: "banque", recurrence: "aucune", a_confirmer: true });
     if (error) return dire("Pas enregistré."); await rafraichir(false); dire("Ajouté aux échéances : fixez la date dans l'onglet Échéances."); });
   const fp = v.querySelector("#se-fiche-projet"); if (fp) fp.onclick = async () => { const t = await ficheProjet(); try { await navigator.clipboard.writeText(t); dire("Fiche projet copiée."); } catch { dire("Copie impossible sur cet appareil."); } };
+  const vl = v.querySelector("#se-veille-lancer"); if (vl) vl.onclick = async () => { vl.disabled = true;
+    const { data } = await supabase.functions.invoke("veille-regles", { body: {} }).catch(() => ({}));
+    dire(data?.lance ? "Vérification lancée : quelques minutes. Rouvrez l'onglet ensuite." : data?.erreur === "indisponible" ? "L'IA n'est pas disponible (clé absente côté serveur)." : "La vérification n'a pas pu être lancée."); };
+  v.querySelectorAll("[data-veille-vu]").forEach(b => b.onclick = async () => { const x = etat.veille.find(y => y.id === b.dataset.veilleVu);
+    if (!confirm(`La nouvelle valeur « ${x.trouve} » remplace « ${x.valeur} » dans la liste de veille. Pensez à demander à Claude de mettre à jour le site et l'appli (${x.ou}). Continuer ?`)) return;
+    const { error } = await supabase.from("veille_regles").update({ valeur: x.trouve, statut: "ok" }).eq("id", x.id); if (error) return dire("Pas enregistré."); await rafraichir(false); dire("Noté. N'oubliez pas la mise à jour du site et de l'appli."); });
   const nf = v.querySelector("#se-nouvelle"); if (nf) nf.onsubmit = async e => { e.preventDefault(); const f = new FormData(nf);
     const { error } = await supabase.from("secretariat_echeances").insert({ titre: String(f.get("titre")).trim(), le: f.get("le") || null, recurrence: f.get("recurrence"), famille: f.get("famille") });
     if (error) return dire("Pas enregistré."); await rafraichir(false); dire("Échéance ajoutée."); };
