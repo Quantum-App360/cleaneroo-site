@@ -5879,3 +5879,6 @@ tr.stock-bas td { color: var(--erreur, #e5484d); }
   background: linear-gradient(90deg, color-mix(in srgb, var(--fond) 86%, transparent) 0%, color-mix(in srgb, var(--fond) 70%, transparent) 55%, color-mix(in srgb, var(--fond) 50%, transparent) 100%),
     var(--photo-ambiance) 65% 30% / cover no-repeat;
   -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent 100%); mask-image: linear-gradient(180deg, #000 62%, transparent 100%); }
+
+/* Pages « Devenir Cleaner à … » (26/12/2026) */
+.etapes-simples{padding-left:1.2em;line-height:1.6}.etapes-simples li{margin:8px 0}

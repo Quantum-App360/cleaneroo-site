@@ -130,6 +130,8 @@ const lancement = () => { const z = document.getElementById("lancement"); z.inne
 lancement();
 import("./donnees.js").then(({ chargerOuverture }) => chargerOuverture()).then(lancement).catch(() => null);
 document.querySelectorAll("[data-exemples]").forEach(z => { z.innerHTML = blocExemples(); });
+// Pages « Devenir Cleaner à … » (26/12/2026) : jauge réelle du secteur, chargée seulement sur ces pages.
+document.querySelectorAll("[data-jauge-secteur]").forEach(z => { import("./jauge-secteur.js").then(m => m.blocJauge(z, z.dataset.cp, { cleaner: true })).catch(() => null); });
 document.querySelectorAll("[data-etapes]").forEach(z => { z.innerHTML = blocEtapes(ETAPES_COURTES); });
 document.querySelectorAll("[data-reassurance]").forEach(z => { z.innerHTML = blocReassurance(); });
 document.querySelectorAll("[data-logos-paiement]").forEach(z => { z.innerHTML = logosPaiement({ classe: "pied-logos" }); });

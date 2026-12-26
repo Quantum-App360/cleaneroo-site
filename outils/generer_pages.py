@@ -8,7 +8,7 @@
 #   - les traductions des textes locaux des villes dans assets/js/traductions.js (bloc <villes-textes>).
 import io, json, os, re, html
 
-VERSION = "2026122623"
+VERSION = "2026122624"
 DATE_PLAN = "2026-11-06"        # date des pages dans sitemap.xml
 SITE = "https://cleaneroo.fr"
 
@@ -259,6 +259,40 @@ for v in VILLES:
                "description": desc, "url": SITE + chemin, "areaServed": {"@type": "City", "name": v["nom"]},
                "provider": {"@type": "Organization", "name": "Cleaneroo", "url": SITE + "/"}}
     ecrire(chemin.strip("/") + "/index.html", gabarit(chemin, titre, desc, corps, f' data-ville="{v["slug"]}"', ld=[service]))
+    plan.append(chemin)
+
+# ------------------------------------------------------------------ Pages « Devenir Cleaner à … » (26/12/2026, étape 6 : croissance sans pub)
+# Une page de recrutement par ville, pour être trouvé sur Google par les professionnels du ménage du coin. Rien n'est promis :
+# inscriptions ouvertes, réservations secteur par secteur (phrase validée le 25/12/2026), jauge réelle du secteur (jauge_secteur).
+for v in VILLES:
+    n = e(v["nom"])
+    corps = f"""  <section class="fond-cleaneroo heros-page">
+    <div class="aurore" aria-hidden="true"><i></i><i></i></div>
+    <div class="conteneur">
+      <span class="surtitre-heros"><i></i>{e(v["departement"]) + " · " if v["departement"] else ""}{n} et alentours</span>
+      <h1>Devenir Cleaner à {n}</h1>
+      <p class="sous">Professionnel du ménage à {n} ? Inscrivez-vous gratuitement sur Cleaneroo : vous restez indépendant, vous choisissez vos missions et votre secteur.</p>
+      <div class="boutons"><a class="bouton corail" href="/#/devenir-cleaneur/inscription/independant">Je m'inscris (avec SIRET)</a><a class="bouton clair" href="/#/sans-siret">Je n'ai pas de SIRET</a></div>
+    </div>
+  </section>
+  <section class="bloc"><div class="conteneur etroit">
+    <h2>Où en est {n} ?</h2>
+    <div data-jauge-secteur data-cp="{e(v.get("codePostal") or "")}"></div>
+    <p class="muet">Les inscriptions des Cleaners sont ouvertes. Les réservations ouvriront secteur par secteur, quand il y aura assez de Cleaners vérifiés. Nous vous préviendrons.</p>
+  </div></section>
+  <section class="bloc bloc-doux"><div class="conteneur etroit">
+    <h2>Comment ça se passe ?</h2>
+    <ol class="etapes-simples"><li><b>Inscription en quelques minutes</b> : votre activité, votre secteur, vos disponibilités.</li>
+      <li><b>Vérification de votre dossier</b> : pièce d'identité, SIRET, attestation URSSAF et assurance RC Pro pour les indépendants.</li>
+      <li><b>Missions dans votre secteur</b> dès l'ouverture : vous acceptez celles qui vous conviennent, le paiement est sécurisé.</li></ol>
+    <p class="petit muet">Cleaneroo met en relation des clients et des Cleaners indépendants : Cleaneroo n'est pas votre employeur.</p>
+    <div class="boutons" style="margin-top:18px"><a class="bouton corail" href="/#/devenir-cleaneur/inscription/independant">Je m'inscris</a><a class="bouton secondaire" href="/#/creer-micro-entreprise">Créer ma micro-entreprise</a></div>
+  </div></section>"""
+    chemin = f"/devenir-cleaner/{v['slug']}/"
+    titre = f"Devenir Cleaner à {v['nom']} · Missions de ménage · Cleaneroo"
+    desc = (f"Professionnel du ménage à {v['nom']}{' (' + v['departement'] + ')' if v['departement'] else ''} : inscription gratuite sur Cleaneroo, "
+            "missions de ménage dans votre secteur, vous restez indépendant.")
+    ecrire(chemin.strip("/") + "/index.html", gabarit(chemin, titre, desc, corps, f' data-ville="{v["slug"]}"'))
     plan.append(chemin)
 
 # ------------------------------------------------------------------ Calculateur
