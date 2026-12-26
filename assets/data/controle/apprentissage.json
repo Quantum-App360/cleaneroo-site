@@ -1,54 +1,114 @@
 {
- "maj": "2026-12-25",
- "explication": "Mémoire du robot de contrôle : chaque type de défaut déjà rencontré, sa cause, la règle retenue et la prévention. Lue au début de chaque passage, complétée à la fin.",
- "lecons": [
-  {"id": "trad-manquante", "depuis": "2026-12-10", "vu": 72, "probleme": "Texte affiché dans une autre langue (non traduit)",
-   "cause": "Nouveau texte écrit avec tr(\"…\") sans sa ligne dans traductions.js (souvent dans la démo et les nouveaux espaces).",
-   "regle": "Chaque nouveau tr(\"…\") reçoit sa ligne dans traductions.js en 4 langues dans le même enregistrement. Le test « Démo : tous les textes existent en 4 langues » doit passer.",
-   "prevention": "outils/verifier_traductions.py lancé avant chaque contrôle visuel : liste les textes à vérifier, même sur des écrans non ouverts."},
-  {"id": "leaflet-anglais", "depuis": "2026-12-10", "vu": 2, "probleme": "Boutons « Zoom in / Zoom out » en anglais sur les cartes",
-   "cause": "Leaflet affiche ses propres textes en anglais.",
-   "regle": "Toute carte Leaflet passe par chargerLeaflet() de cartes.js, qui francise les boutons (franciserLeaflet). Ne jamais charger Leaflet à la main dans un autre fichier.",
-   "prevention": "Recherche de « leaflet » hors de cartes.js à chaque passage (12/12/2026 : suivi-live.js chargeait encore Leaflet à la main pour la carte de secours, corrigé)."},
-  {"id": "epingles-chevauchent", "depuis": "2026-12-10", "vu": 69, "probleme": "Épingles de carte qui se chevauchent",
-   "cause": "Plusieurs logements ou Cleaners à la même adresse ou très proches.",
-   "regle": "Passer les marqueurs par decalagesEpingles() de cartes.js, qui les écarte en cercle.",
-   "prevention": "Test « épingles voisines écartées » dans tests.html."},
-  {"id": "grille-deborde", "depuis": "2026-12-10", "vu": 1, "probleme": "Élément qui déborde sur téléphone (recherche rapide)",
-   "cause": "Colonne de grille CSS sans minmax(0, 1fr) : un texte long élargit la colonne au-delà de l'écran.",
-   "regle": "Toute grille CSS à une colonne flexible utilise minmax(0, 1fr).",
-   "prevention": "Recherche de « grid-template-columns: 1fr » sans minmax dans les nouveaux styles."},
-  {"id": "rapport-local-perime", "depuis": "2026-12-11", "vu": 1, "probleme": "La démo affichait un vieux rapport (141 problèmes déjà corrigés)",
-   "cause": "La page de contrôle de la démo ne lisait que le dernier contrôle lancé dans le navigateur.",
-   "regle": "La démo affiche le rapport le plus récent : celui du navigateur ou celui du robot (dernier.json).",
-   "prevention": "Le robot envoie toujours dernier.json, même sans correction."},
-  {"id": "demo-import-premier", "depuis": "2026-12-12", "vu": 1, "probleme": "Toute la démo restait en français dans les autres langues (30 480 textes signalés)",
-   "cause": "Un nouvel import (territoires.js, qui charge regles.js puis langue.js) placé avant import \"./demo.js\" dans app.js : la langue était lue avant que la démo isole le stockage.",
-   "regle": "Dans app.js, import \"./demo.js\" reste toujours la première ligne d'import ; tout nouvel import se place après.",
-   "prevention": "Au début de chaque passage, vérifier que le premier import de assets/js/app.js est demo.js (sinon le remettre en premier)."},
-  {"id": "decor-fixe-entree", "depuis": "2026-12-17", "vu": 1, "probleme": "Page élargie pendant la première seconde (1622 px sur téléphone) sur les écrans connectés du nouveau design",
-   "cause": "L'animation d'entrée de page (#vue.vue-entree, translateY) fait de #vue le cadre des décors en position fixed : la grille holographique en perspective (#vue::after) dépassait alors à droite.",
-   "regle": "Pas de transform dans l'animation d'entrée d'un conteneur qui porte des décors position: fixed ; dans le nouveau design, l'entrée de #vue se fait en fondu seul (lt-vue-entree).",
-   "prevention": "Débordement sans élément désigné (« 1622 px > 390 px » sans sélecteur) = décor ou pseudo-élément : regarder les ::before/::after animés et les transform des parents pendant la première seconde."},
-  {"id": "date-invalide", "depuis": "2026-12-19", "vu": 1, "probleme": "« Invalid Date » affiché à la place d'une heure (Espace Hôtels, bloc « En direct »)",
-   "cause": "Une donnée de démonstration n'avait pas de date (maj_le absent), et l'écran l'affichait sans vérifier.",
-   "regle": "Toute donnée de démo affichée comme date doit en avoir une ; à l'écran, vérifier la date avant toLocaleTimeString/toLocaleDateString et afficher « — » sinon.",
-   "prevention": "Chercher « new Date(…).toLocale… » sans vérification dans les nouveaux écrans, et vérifier que les données fictives de demo.js ont leurs champs de date."},
-  {"id": "geocodage-fictif", "depuis": "2026-12-23", "vu": 1, "probleme": "Fausse alerte : épingles « Bureaux du centre », « Chalet Orcières » et « Studio Serre-Ponçon » qui se chevauchent sur la carte des logements (pro et hôtellerie), signalée à chaque passage depuis des jours.",
-   "cause": "Le robot remplaçait les adresses de l'IGN par une adresse fictive toujours à Fréjus : les chambres de Gap (sans coordonnées dans demo.js) partaient à Fréjus, la carte se dézoomait pour tout montrer et les épingles des Alpes se recouvraient. Sur le vrai site, elles sont bien à Gap.",
-   "regle": "Le géocodage fictif de controle_ecrans.py place l'adresse dans la commune de son code postal (COMMUNES_FICTIVES) ; ajouter toute nouvelle commune des données de démo à cette liste.",
-   "prevention": "Quand un chevauchement d'épingles revient sans changement du site, vérifier d'abord que les données de démo ont des coordonnées ou que leur code postal figure dans COMMUNES_FICTIVES (outils/controle_ecrans.py)."},
-  {"id": "csp-bibliotheque-externe", "depuis": "2026-12-24", "vu": 1, "probleme": "Cartes absentes dans les espaces Cleaner et Société (« Fichier non chargé : …cdnjs…/leaflet.min.js », 84 écrans)",
-   "cause": "La politique de sécurité du contenu ajoutée le 23/12/2026 (script-src 'self') n'autorise que les scripts du site ; cartes.js chargeait encore Leaflet depuis cdnjs, bloqué aussi sur le vrai site.",
-   "regle": "Toute bibliothèque de script est hébergée dans assets/vendor (Leaflet : assets/vendor/leaflet) ; aucune adresse de script extérieure dans assets/js.",
-   "prevention": "Au début de chaque passage, chercher « unpkg », « jsdelivr », « cdnjs » dans assets/js (hors commentaires) : toute adresse de script extérieure sera bloquée par la politique de sécurité."},
-  {"id": "lien-coupe-chevauche", "depuis": "2026-12-25", "vu": 1, "probleme": "Deux liens côte à côte dans une phrase signalés comme se chevauchant (inscription Particulier : « avec un SIRET » · « sans SIRET (salarié(e) CESU) », 4 langues)",
-   "cause": "Le second lien, coupé sur deux lignes, a une boîte qui couvre la largeur des deux lignes et recouvre donc le premier lien.",
-   "regle": "Les liens courts placés côte à côte dans une phrase restent sur une seule ligne (white-space: nowrap).",
-   "prevention": "Pour un nouveau paragraphe avec plusieurs liens côte à côte, mettre white-space: nowrap sur les liens ; un chevauchement entre deux liens d'une même phrase = lien coupé sur deux lignes."},
-  {"id": "entete-telephone-deborde", "depuis": "2026-12-25", "vu": 1, "probleme": "Sur téléphone (390 px), le choix de la langue (FR, ES…) et sa liste dépassaient à droite de l'en-tête, sur tous les écrans visiteur, surtout en espagnol (« Espacio Cleaner » plus long).",
-   "cause": "Un bouton « Espace Cleaner » a été ajouté dans l'en-tête téléphone sans réduire les espaces : logo, interrupteur, téléphone et langue ne tenaient plus dans la largeur.",
-   "regle": "Tout nouvel élément dans l'en-tête téléphone doit tenir à 390 px dans les 4 langues, en prenant la place sur les espaces (gap) ou le texte, jamais en poussant la langue hors de l'écran.",
-   "prevention": "Après un changement de l'en-tête, mesurer à 390 px en français et en espagnol (langue la plus longue) que #choix-langue finit avant 390 px ; espaces resserrés à 520 px et moins dans style.css (règle du 25/12/2026)."}
- ]
+  "maj": "2026-12-26",
+  "explication": "Mémoire du robot de contrôle : chaque type de défaut déjà rencontré, sa cause, la règle retenue et la prévention. Lue au début de chaque passage, complétée à la fin.",
+  "lecons": [
+    {
+      "id": "trad-manquante",
+      "depuis": "2026-12-10",
+      "vu": 72,
+      "probleme": "Texte affiché dans une autre langue (non traduit)",
+      "cause": "Nouveau texte écrit avec tr(\"…\") sans sa ligne dans traductions.js (souvent dans la démo et les nouveaux espaces).",
+      "regle": "Chaque nouveau tr(\"…\") reçoit sa ligne dans traductions.js en 4 langues dans le même enregistrement. Le test « Démo : tous les textes existent en 4 langues » doit passer.",
+      "prevention": "outils/verifier_traductions.py lancé avant chaque contrôle visuel : liste les textes à vérifier, même sur des écrans non ouverts."
+    },
+    {
+      "id": "leaflet-anglais",
+      "depuis": "2026-12-10",
+      "vu": 2,
+      "probleme": "Boutons « Zoom in / Zoom out » en anglais sur les cartes",
+      "cause": "Leaflet affiche ses propres textes en anglais.",
+      "regle": "Toute carte Leaflet passe par chargerLeaflet() de cartes.js, qui francise les boutons (franciserLeaflet). Ne jamais charger Leaflet à la main dans un autre fichier.",
+      "prevention": "Recherche de « leaflet » hors de cartes.js à chaque passage (12/12/2026 : suivi-live.js chargeait encore Leaflet à la main pour la carte de secours, corrigé)."
+    },
+    {
+      "id": "epingles-chevauchent",
+      "depuis": "2026-12-10",
+      "vu": 69,
+      "probleme": "Épingles de carte qui se chevauchent",
+      "cause": "Plusieurs logements ou Cleaners à la même adresse ou très proches.",
+      "regle": "Passer les marqueurs par decalagesEpingles() de cartes.js, qui les écarte en cercle.",
+      "prevention": "Test « épingles voisines écartées » dans tests.html."
+    },
+    {
+      "id": "grille-deborde",
+      "depuis": "2026-12-10",
+      "vu": 1,
+      "probleme": "Élément qui déborde sur téléphone (recherche rapide)",
+      "cause": "Colonne de grille CSS sans minmax(0, 1fr) : un texte long élargit la colonne au-delà de l'écran.",
+      "regle": "Toute grille CSS à une colonne flexible utilise minmax(0, 1fr).",
+      "prevention": "Recherche de « grid-template-columns: 1fr » sans minmax dans les nouveaux styles."
+    },
+    {
+      "id": "rapport-local-perime",
+      "depuis": "2026-12-11",
+      "vu": 1,
+      "probleme": "La démo affichait un vieux rapport (141 problèmes déjà corrigés)",
+      "cause": "La page de contrôle de la démo ne lisait que le dernier contrôle lancé dans le navigateur.",
+      "regle": "La démo affiche le rapport le plus récent : celui du navigateur ou celui du robot (dernier.json).",
+      "prevention": "Le robot envoie toujours dernier.json, même sans correction."
+    },
+    {
+      "id": "demo-import-premier",
+      "depuis": "2026-12-12",
+      "vu": 1,
+      "probleme": "Toute la démo restait en français dans les autres langues (30 480 textes signalés)",
+      "cause": "Un nouvel import (territoires.js, qui charge regles.js puis langue.js) placé avant import \"./demo.js\" dans app.js : la langue était lue avant que la démo isole le stockage.",
+      "regle": "Dans app.js, import \"./demo.js\" reste toujours la première ligne d'import ; tout nouvel import se place après.",
+      "prevention": "Au début de chaque passage, vérifier que le premier import de assets/js/app.js est demo.js (sinon le remettre en premier)."
+    },
+    {
+      "id": "decor-fixe-entree",
+      "depuis": "2026-12-17",
+      "vu": 1,
+      "probleme": "Page élargie pendant la première seconde (1622 px sur téléphone) sur les écrans connectés du nouveau design",
+      "cause": "L'animation d'entrée de page (#vue.vue-entree, translateY) fait de #vue le cadre des décors en position fixed : la grille holographique en perspective (#vue::after) dépassait alors à droite.",
+      "regle": "Pas de transform dans l'animation d'entrée d'un conteneur qui porte des décors position: fixed ; dans le nouveau design, l'entrée de #vue se fait en fondu seul (lt-vue-entree).",
+      "prevention": "Débordement sans élément désigné (« 1622 px > 390 px » sans sélecteur) = décor ou pseudo-élément : regarder les ::before/::after animés et les transform des parents pendant la première seconde."
+    },
+    {
+      "id": "date-invalide",
+      "depuis": "2026-12-19",
+      "vu": 1,
+      "probleme": "« Invalid Date » affiché à la place d'une heure (Espace Hôtels, bloc « En direct »)",
+      "cause": "Une donnée de démonstration n'avait pas de date (maj_le absent), et l'écran l'affichait sans vérifier.",
+      "regle": "Toute donnée de démo affichée comme date doit en avoir une ; à l'écran, vérifier la date avant toLocaleTimeString/toLocaleDateString et afficher « — » sinon.",
+      "prevention": "Chercher « new Date(…).toLocale… » sans vérification dans les nouveaux écrans, et vérifier que les données fictives de demo.js ont leurs champs de date."
+    },
+    {
+      "id": "geocodage-fictif",
+      "depuis": "2026-12-23",
+      "vu": 1,
+      "probleme": "Fausse alerte : épingles « Bureaux du centre », « Chalet Orcières » et « Studio Serre-Ponçon » qui se chevauchent sur la carte des logements (pro et hôtellerie), signalée à chaque passage depuis des jours.",
+      "cause": "Le robot remplaçait les adresses de l'IGN par une adresse fictive toujours à Fréjus : les chambres de Gap (sans coordonnées dans demo.js) partaient à Fréjus, la carte se dézoomait pour tout montrer et les épingles des Alpes se recouvraient. Sur le vrai site, elles sont bien à Gap.",
+      "regle": "Le géocodage fictif de controle_ecrans.py place l'adresse dans la commune de son code postal (COMMUNES_FICTIVES) ; ajouter toute nouvelle commune des données de démo à cette liste.",
+      "prevention": "Quand un chevauchement d'épingles revient sans changement du site, vérifier d'abord que les données de démo ont des coordonnées ou que leur code postal figure dans COMMUNES_FICTIVES (outils/controle_ecrans.py)."
+    },
+    {
+      "id": "csp-bibliotheque-externe",
+      "depuis": "2026-12-24",
+      "vu": 1,
+      "probleme": "Cartes absentes dans les espaces Cleaner et Société (« Fichier non chargé : …cdnjs…/leaflet.min.js », 84 écrans)",
+      "cause": "La politique de sécurité du contenu ajoutée le 23/12/2026 (script-src 'self') n'autorise que les scripts du site ; cartes.js chargeait encore Leaflet depuis cdnjs, bloqué aussi sur le vrai site.",
+      "regle": "Toute bibliothèque de script est hébergée dans assets/vendor (Leaflet : assets/vendor/leaflet) ; aucune adresse de script extérieure dans assets/js.",
+      "prevention": "Au début de chaque passage, chercher « unpkg », « jsdelivr », « cdnjs » dans assets/js (hors commentaires) : toute adresse de script extérieure sera bloquée par la politique de sécurité."
+    },
+    {
+      "id": "lien-coupe-chevauche",
+      "depuis": "2026-12-25",
+      "vu": 1,
+      "probleme": "Deux liens côte à côte dans une phrase signalés comme se chevauchant (inscription Particulier : « avec un SIRET » · « sans SIRET (salarié(e) CESU) », 4 langues)",
+      "cause": "Le second lien, coupé sur deux lignes, a une boîte qui couvre la largeur des deux lignes et recouvre donc le premier lien.",
+      "regle": "Les liens courts placés côte à côte dans une phrase restent sur une seule ligne (white-space: nowrap).",
+      "prevention": "Pour un nouveau paragraphe avec plusieurs liens côte à côte, mettre white-space: nowrap sur les liens ; un chevauchement entre deux liens d'une même phrase = lien coupé sur deux lignes."
+    },
+    {
+      "id": "entete-telephone-deborde",
+      "depuis": "2026-12-25",
+      "vu": 1,
+      "probleme": "Sur téléphone (390 px), le choix de la langue (FR, ES…) et sa liste dépassaient à droite de l'en-tête, sur tous les écrans visiteur, surtout en espagnol (« Espacio Cleaner » plus long).",
+      "cause": "Un bouton « Espace Cleaner » a été ajouté dans l'en-tête téléphone sans réduire les espaces : logo, interrupteur, téléphone et langue ne tenaient plus dans la largeur.",
+      "regle": "Tout nouvel élément dans l'en-tête téléphone doit tenir à 390 px dans les 4 langues, en prenant la place sur les espaces (gap) ou le texte, jamais en poussant la langue hors de l'écran.",
+      "prevention": "Après un changement de l'en-tête, mesurer à 390 px en français et en espagnol (langue la plus longue) que #choix-langue finit avant 390 px ; espaces resserrés à 520 px et moins dans style.css (règle du 25/12/2026)."
+    }
+  ]
 }
