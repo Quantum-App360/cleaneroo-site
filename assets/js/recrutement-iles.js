@@ -16,7 +16,8 @@ function styles() {
   stylesOutreMer();
   if (document.getElementById("styles-recrutement")) return;
   const s = document.createElement("style"); s.id = "styles-recrutement";
-  s.textContent = `
+  s.textContent = `.rc-podium{list-style:none;padding:0;margin:10px 0;display:grid;gap:6px}.rc-podium li{display:flex;gap:10px;align-items:baseline;padding:8px 12px;border-radius:12px;background:rgba(13,200,141,.08)}.rc-podium li.moi{background:rgba(13,200,141,.22)}.rc-podium em{font-style:normal;font-weight:700;margin-left:auto}
+
   .rc-or{--menthe:#F5C451;--turq:#C79A2B}.rc-or .ss-btn{background:linear-gradient(120deg,#F5C451,#F8E3A8)}
   .rc-titre em{font-style:normal;display:block;padding-bottom:.12em;background:linear-gradient(90deg,var(--menthe),var(--bleu));-webkit-background-clip:text;background-clip:text;color:transparent}.rc-or .rc-titre em{background:linear-gradient(90deg,#F5C451,#F8E3A8);-webkit-background-clip:text;background-clip:text}
   .rc-atouts{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:10px;font-size:17px;font-weight:700}.rc-atouts li{display:flex;gap:10px;align-items:center}.rc-atouts svg{color:var(--menthe)}
@@ -100,17 +101,31 @@ export async function pageAmbassadeur(vue) {
       <div class="ss-cta"><a class="ss-btn" href="#/recrutement">${tr("Devenez Cleaner")}</a></div></section></div></div>`; traduire(vue); return; }
   const s = await session().catch(() => null);
   const m = s ? await supabase.rpc("mon_programme_ambassadeur").then(r => r.data, () => null) : null;
+  // Défi de la semaine (26/12/2026) : classement anonyme du territoire, jamais de nom.
+  const cl = m?.code ? await supabase.rpc("classement_ambassadeurs").then(r => r.error ? null : r.data, () => null) : null;
   vue.innerHTML = `<div class="ss rc" lang="${esc(langue)}"><div class="ss-in">
     <section class="ss-sec"><span class="ss-chip">${tr("AMBASSADEUR FONDATEUR")}</span><h1 class="ss-titre">${tr("Faites venir vos collègues,")} <span>${tr("gagnez des missions sans commission.")}</span></h1>
       <p class="ss-sous">${tr("Vous connaissez de bons professionnels du ménage ? Recommandez-leur Cleaneroo. Vous restez libre : aucune obligation, aucun objectif, aucune exclusivité.")}</p>
       ${m ? "" : `<div class="ss-cta"><a class="ss-btn" href="${INSCRIPTION}">${tr("Je m'inscris en 2 minutes")}</a><a class="ss-btn2" href="#/compte">${tr("Se connecter")}</a></div>`}</section>
     ${m?.code ? blocMoi(m) : ""}
+    ${m?.code ? blocDefi(cl) : ""}
     <section class="ss-sec"><h2>${tr("Ce que vous gagnez")}</h2><div class="rc-paliers">${PALIERS.map(([k, n, t, d]) => `<div class="ss-carte ${m && (m[k] || 0) >= n ? "fait" : ""}"><b>${tr(t)}</b><p>${tr(d)}</p></div>`).join("")}</div>
       <p class="ss-src">${tr("Rien n'est versé en argent. Une simple inscription ne rapporte rien : seul un dossier validé compte. Un seul niveau de parrainage, 10 filleuls récompensés par an au plus. Missions sans commission valables 12 mois, utilisables dès l'ouverture des réservations.")}</p></section>
     <section class="ss-sec"><h2>${tr("Les places par territoire")}</h2><div class="rc-places">${ILES.map(t => `<a href="#/recrutement/${t.id}">${esc(tr(t.nom))} ${points(restantes(p, t.id))}</a>`).join("")}${REGIONS.map(t => `<span>${esc(t.nom)} ${points(restantes(p, t.id))}</span>`).join("")}</div>
       <p class="ss-mention">${tr("L'ambassadeur recommande Cleaneroo à titre personnel : il n'est ni salarié ni représentant de Cleaneroo.")}</p></section></div></div>`;
   traduire(vue);
   if (m?.code) brancherAtelier(vue, m);
+}
+
+/** Défi de la semaine : rang et inscriptions des 5 premiers du territoire, sans aucun nom. */
+export function blocDefi(c) {
+  if (!c) return "";
+  const rang = r => `${tr("Rang")} ${r}`;
+  const lignes = (c.podium || []).map(x => `<li class="${x.moi ? "moi" : ""}"><b>${rang(x.rang)}</b> <span>${x.n} ${tr(x.n > 1 ? "inscriptions" : "inscription")}</span>${x.moi ? ` <em>${tr("vous")}</em>` : ""}</li>`).join("");
+  const moi = c.mon_rang ? `${tr("Votre rang cette semaine dans votre territoire :")} <b>${c.mon_rang}</b>` : tr("Personne ne s'est encore inscrit par votre lien cette semaine : une seule inscription vous place dans le classement.");
+  return `<section class="ss-sec"><div class="ss-carte-forte rc-defi"><h2>${tr("Le défi de la semaine")}</h2>
+      <p>${moi}</p>${lignes ? `<ol class="rc-podium">${lignes}</ol>` : `<p class="ss-src">${tr("Le classement démarre avec la première inscription de la semaine dans votre territoire.")}</p>`}
+      <p class="ss-src">${tr("Inscriptions venues par votre lien ces 7 derniers jours. Le classement est anonyme : aucun nom n'est affiché.")}</p></div></section>`;
 }
 
 function blocMoi(m) {

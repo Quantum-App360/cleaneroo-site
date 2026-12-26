@@ -136,6 +136,15 @@
       "cause": "Des tâches automatiques ont été ajoutées à la base sans compléter la liste de gestion-sante.js.",
       "regle": "Toute nouvelle tâche cron reçoit son nom français dans TACHES (assets/js/gestion-sante.js) ; une tâche coupée par décision est ajoutée à COUPEES_EXPRES avec la raison.",
       "prevention": "Un test de tests.html vérifie que chaque tâche créée dans outils/base-*.sql a un nom français."
+    },
+    {
+      "id": "emails-par-paquets",
+      "depuis": "2026-12-26",
+      "vu": 1,
+      "probleme": "16 e-mails Ambassadeur sur 26 refusés (erreur 429 « Too many requests ») : les Cleaners n'ont eu le message que dans l'appli.",
+      "cause": "Une boucle qui appelle notifier() pour 26 personnes dans la même transaction : pg_net envoie tous les appels d'un coup à la validation, et Resend refuse plus de 10 envois par seconde.",
+      "regle": "Tout envoi groupé d'e-mails (notifier ou net.http_post vers Resend) part par paquets de 8 au plus par transaction ; pour plus, une tâche cron qui repasse toutes les 15 minutes.",
+      "prevention": "Vérifier net._http_response après un envoi groupé (aucun code 429) ; limite de 8 par passage dans envoyer_invitations_ambassadeur et relancer_ambassadeurs."
     }
   ]
 }

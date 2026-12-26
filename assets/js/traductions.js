@@ -8843,4 +8843,13 @@ export const T = [
   ["Compléter maintenant", "Complete now", "Completa ora", "Completar ahora"],
   ["Plus tard", "Later", "Più tardi", "Más tarde"],
   ["Voir toutes mes pièces", "See all my documents", "Vedi tutti i miei documenti", "Ver todos mis documentos"],
+  ["Le défi de la semaine", "This week's challenge", "La sfida della settimana", "El reto de la semana"],
+  ["Rang", "Rank", "Posizione", "Puesto"],
+  ["inscriptions", "sign-ups", "iscrizioni", "inscripciones"],
+  ["inscription", "sign-up", "iscrizione", "inscripción"],
+  ["vous", "you", "tu", "usted"],
+  ["Votre rang cette semaine dans votre territoire :", "Your rank this week in your area:", "La tua posizione questa settimana nel tuo territorio:", "Su puesto esta semana en su territorio:"],
+  ["Personne ne s'est encore inscrit par votre lien cette semaine : une seule inscription vous place dans le classement.", "No one has signed up with your link this week yet: a single sign-up puts you in the ranking.", "Nessuno si è ancora iscritto con il tuo link questa settimana: basta una sola iscrizione per entrare in classifica.", "Nadie se ha inscrito todavía con su enlace esta semana: una sola inscripción le coloca en la clasificación."],
+  ["Le classement démarre avec la première inscription de la semaine dans votre territoire.", "The ranking starts with the first sign-up of the week in your area.", "La classifica parte con la prima iscrizione della settimana nel tuo territorio.", "La clasificación empieza con la primera inscripción de la semana en su territorio."],
+  ["Inscriptions venues par votre lien ces 7 derniers jours. Le classement est anonyme : aucun nom n'est affiché.", "Sign-ups through your link over the last 7 days. The ranking is anonymous: no names are shown.", "Iscrizioni arrivate dal tuo link negli ultimi 7 giorni. La classifica è anonima: nessun nome viene mostrato.", "Inscripciones llegadas por su enlace en los últimos 7 días. La clasificación es anónima: no se muestra ningún nombre."],
 ];
