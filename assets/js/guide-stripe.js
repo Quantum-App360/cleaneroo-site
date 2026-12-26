@@ -18,7 +18,7 @@ function etapes(profil) {
   const vH = REGLES.VALIDATION_AUTO_H || 48;
   if (profil === "cleaner") return [
     ["equipe", "Préparez 3 choses", "Votre pièce d'identité, l'IBAN du compte qui recevra l'argent et votre numéro SIRET. Comptez 5 minutes."],
-    ["carte-bancaire", "Ouvrez « Mes versements »", "Dans votre espace Cleaner, bloc « Mes versements », touchez « Activer mes versements ». Vous partez sur la page sécurisée de Stripe."],
+    ["carte-bancaire", "Ouvrez « Mes versements »", "Dans votre espace Cleaner, ouvrez « Mon compte », puis « Mes versements (IBAN) », et touchez « Activer mes versements ». Le bouton ci-dessous vous y emmène. Vous partez sur la page sécurisée de Stripe."],
     ["bouclier-coche", "Vérifiez l'adresse", "La page doit commencer par connect.stripe.com. Cleaneroo ne vous demandera jamais votre IBAN par message, e-mail ou téléphone."],
     ["document", "Remplissez votre identité", "Nom, date de naissance, adresse, puis votre activité de nettoyage. Stripe envoie un code par SMS pour vérifier votre téléphone."],
     ["paiement", "Ajoutez votre IBAN", "Il est saisi chez Stripe et reste chez Stripe : Cleaneroo ne le voit pas et ne le garde pas."],
@@ -86,7 +86,7 @@ export function pageGuideStripe(vue, demande = "") {
             <label class="champ">${tr("Formule")}<select data-gs-formule><option value="gratuit">${tr("Gratuite")}</option><option value="pro">Pro</option></select></label></div>
           <div data-gs-resultat></div>
           <h2>${tr("Quand serai-je payé ?")}</h2><label class="champ">${tr("Date de fin de la mission")}<input type="date" value="${demain}" data-gs-fin></label><p data-gs-date></p>
-          <p><a class="bouton plein" href="#/compte/cleaneur">${tr("Activer mes versements")}</a></p>`
+          <p><a class="bouton plein" href="#/compte/cleaneur" data-aller-versements>${tr("Activer mes versements")}</a></p>`
         : profil === "employeur" ? `<h2>${tr("Ce que vous payez à Cleaneroo")}</h2>
           <div class="gs-ligne"><label class="champ">${tr("Heures par semaine")}<input type="number" min="1" max="40" value="4" data-gs-heures></label></div><p data-gs-emploi></p>
           <p class="petit muet">${tr("Le salaire et les cotisations se déclarent au Cesu (ou au TESE) : ils ne sont pas comptés ici.")}</p>`
@@ -98,6 +98,8 @@ export function pageGuideStripe(vue, demande = "") {
     </div></section>`;
     traduire(vue);
     vue.querySelectorAll("[data-gs-profil]").forEach(b => b.onclick = () => { profil = b.dataset.gsProfil; dessiner(); });
+    // « Activer mes versements » (26/12/2026, Michael : « je ne vois pas Mes versements ») : ouvre « Mon compte » et descend jusqu'au bloc.
+    vue.querySelector("[data-aller-versements]")?.addEventListener("click", () => { try { sessionStorage.setItem("cleaneroo-aller", "versements"); } catch { /* rien */ } });
     const prix = vue.querySelector("[data-gs-prix]"), formule = vue.querySelector("[data-gs-formule]"), res = vue.querySelector("[data-gs-resultat]");
     if (prix) { const maj = () => { res.innerHTML = simulateurCleaner(Math.max(0, Number(prix.value) || 0), formule.value); traduire(res); }; prix.oninput = maj; formule.onchange = maj; maj(); }
     const fin = vue.querySelector("[data-gs-fin]"), ld = vue.querySelector("[data-gs-date]");

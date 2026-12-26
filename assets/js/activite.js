@@ -255,6 +255,13 @@ async function blocVersements(el) {
     <button type="button" class="bouton ${e.actif ? "secondaire" : "plein"}" data-versements>${tr(bouton)}</button><p class="erreur" data-erreur-versements style="margin:8px 0 0"></p>
     <p class="petit" style="margin:8px 0 0"><a href="#/paiements/cleaner">${icone("carte-bancaire")} ${tr("Paiements : le pas à pas")} ›</a></p>`;
   traduire(el);
+  // Arrivée depuis le pas à pas des paiements : onglet « Mon compte », puis le bloc à l'écran.
+  let aller = null; try { aller = sessionStorage.getItem("cleaneroo-aller"); } catch { /* rien */ }
+  if (aller === "versements") {
+    try { sessionStorage.removeItem("cleaneroo-aller"); } catch { /* rien */ }
+    document.querySelector('[data-sous-onglet="compte"]:not([data-alias])')?.click();
+    setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
+  }
   el.querySelector("[data-versements]").onclick = async ev => {
     ev.target.disabled = true;
     const r = await appeler("connect");

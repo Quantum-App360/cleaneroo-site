@@ -65,7 +65,7 @@ function ranger(conteneur, g, depart) {
  * page (et fait défiler jusqu'au bloc), une autre page, ou déconnecte. [libellé, icône, couleur, rubrique, bloc ou page]. */
 const LIGNES_COMPTE = {
   cleaneur: [["Votre profil", "cleaneurs", "#12A234", "compte", "cleaneur-profil"], ["Dossier professionnel", "document", "#3D7FE8", "compte", "dossier"],
-    ["Revenus et versements", "paiement", "#0FA396", "compte", "cleaneur-gains"], ["Mon activité et cotisations", "credit-impot", "#DE8200", "compte", "mon-activite"],
+    ["Revenus et versements", "paiement", "#0FA396", "compte", "cleaneur-gains"], ["Mes versements (IBAN)", "carte-bancaire", "#0B7F75", "compte", "versements"], ["Mon activité et cotisations", "credit-impot", "#DE8200", "compte", "mon-activite"],
     ["Contrat de prestataire", "cadenas", "#7A5CF0", null, "#/conditions-cleaneurs"], ["Créer ma micro-entreprise", "document", "#0E9FD3", null, "#/creer-micro-entreprise", "sansSiret"],
     ["Assistance", "message", "#0A9BD6", null, "#/aide"]],
   particulier: [["Votre profil", "equipe", "#0A9BD6", "profil", null], ["Adresses et sites", "cle", "#0FA396", null, "#/mes-biens"],
