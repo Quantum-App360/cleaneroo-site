@@ -52,9 +52,14 @@ export function lieuxARechercher(zones = []) {
   return [...new Set([...deZones, ...ILES.map(t => t.nom), ...REGIONS.map(r => r.nom)])];
 }
 
-const E = { canaux: [], pubs: [], stats: {}, base: true, zones: [], lieu: "" };
+const E = { canaux: [], pubs: [], stats: {}, base: true, zones: [], lieu: "", auto: null, prog: [], connecte: null };
 async function charger() {
   E.zones = await supabase.from("prospection_reglages").select("zones").eq("id", 1).maybeSingle().then(r => r.data?.zones || [], () => []);
+  // Publication automatique (base-reseaux-auto.sql, fonction publier-reseaux) : absente tant que la base n'est pas installée.
+  const [a, g, et] = await Promise.all([supabase.rpc("reseaux_auto", { p_action: "etat" }).then(r => r.error ? null : r.data, () => null),
+    supabase.from("reseaux_programmes").select("id, plateforme, visuel, prevu_le, statut, resultat").in("statut", ["prevu", "erreur", "publie"]).order("prevu_le", { ascending: false }).limit(15).then(r => r.data || [], () => []),
+    supabase.functions.invoke("publier-reseaux", { body: { action: "etat" } }).then(r => r.data?.connecte || null, () => null)]);
+  Object.assign(E, { auto: a, prog: g, connecte: et });
   const [c, p, t] = await Promise.all([supabase.from("reseaux_canaux").select("*").order("cree_le"), supabase.from("reseaux_publications").select("canal_id, le, visuel").order("le", { ascending: false }).limit(2000),
     supabase.rpc("tableau_recrutement").then(r => r, () => ({ data: null }))]);
   E.base = !c.error; E.canaux = c.data || []; E.pubs = p.data || []; E.stats = {};
@@ -76,6 +81,20 @@ function carte(c) {
     <span class="petit" data-etat-canal="${c.id}" role="status"></span></div></div>`;
 }
 
+const NOMS_PL = { facebook_page: "Page Facebook", instagram: "Instagram" };
+function blocAuto() {
+  if (!E.auto) return `<h2 style="margin-top:18px">Publication automatique</h2><p class="petit muet">La publication automatique de la page Facebook et d'Instagram attend l'installation de sa base (outils/base-reseaux-auto.sql).</p>`;
+  const c = E.connecte || {}, relie = k => c[k] ? `<b style="color:#2ED3B7">reliée</b>` : `<b>pas encore reliée</b>`;
+  const ligne = x => `<tr><td>${new Date(x.prevu_le).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td><td>${esc(NOMS_PL[x.plateforme])}</td><td>${esc(VISUELS.find(v => v.id === x.visuel)?.titre || x.visuel || "")}</td>
+    <td>${x.statut === "publie" ? "Publié" : x.statut === "erreur" ? `<span title="${esc(x.resultat || "")}">Erreur</span>` : "Prévu"}</td><td>${x.statut === "prevu" ? `<button type="button" class="pr-btn gris" data-annuler-prog="${x.id}">Annuler</button>` : ""}</td></tr>`;
+  return `<h2 style="margin-top:18px">Publication automatique (page Facebook et Instagram)</h2>
+    <p class="petit" style="margin-top:0">Page Facebook : ${relie("facebook_page")} · Instagram : ${relie("instagram")}. Gratuit, par l'API officielle de Meta. Chaque dimanche soir, 3 publications par compte sont programmées pour la semaine (lundi, mercredi et vendredi à 18 h), en faisant tourner les visuels.</p>
+    ${!c.facebook_page && !c.instagram ? `<p class="petit muet">Pour relier les comptes : suivre la marche à suivre envoyée à Vincent (application Meta, puis 3 secrets dans Supabase). Tant que rien n'est relié, rien n'est publié.</p>` : ""}
+    <div class="rs-act"><button type="button" class="pr-btn ${E.auto.actif ? "gris" : "plein"}" data-auto="${E.auto.actif ? "eteindre" : "allumer"}">${E.auto.actif ? "Mettre en pause" : "Allumer la publication automatique"}</button></div>
+    ${E.prog.length ? `<div class="bo-defile" style="margin-top:8px"><table class="pr-table"><thead><tr><th>Quand</th><th>Compte</th><th>Visuel</th><th>État</th><th></th></tr></thead><tbody>${E.prog.map(ligne).join("")}</tbody></table></div>` : ""}
+    <p class="petit muet">TikTok : publication automatique possible seulement après validation de l'application par TikTok (plusieurs semaines). En attendant, légende et visuel prêts plus haut.</p>`;
+}
+
 function dessiner(boite) {
   if (!E.base) { boite.innerHTML = `<p class="af-alerte">La base des réseaux n'est pas encore installée (outils/base-reseaux.sql).</p>`; return; }
   const d = dernieres(), jour = groupesDuJour(E.canaux, d), comptes = E.canaux.filter(c => c.actif && c.plateforme !== "facebook_groupe");
@@ -85,6 +104,7 @@ function dessiner(boite) {
     ${jour.length ? jour.map(carte).join("") : `<p class="muet">${E.canaux.some(c => c.plateforme === "facebook_groupe") ? "Tous les groupes ont eu leur publication cette semaine. Ajoutez-en d'autres plus bas." : "Ajoutez vos groupes Facebook plus bas : le back-office vous en proposera 2 par jour."}</p>`}
     <h2 style="margin-top:18px">Page Facebook, Instagram et TikTok</h2>
     ${comptes.length ? comptes.map(carte).join("") : `<p class="muet">Ajoutez les comptes Cleaneroo plus bas : leur lien de bio suivi et une légende prête s'afficheront ici.</p>`}
+    ${blocAuto()}
     <h2 style="margin-top:18px">Trouver des groupes</h2>
     <p class="petit muet" style="margin-top:0">Vos zones de départ d'abord, puis tout l'outre-mer et toutes les régions. Choisissez un lieu : chaque bouton ouvre la recherche de groupes Facebook correspondante. Rejoignez les groupes actifs (publications récentes, beaucoup de membres), puis ajoutez-les plus bas.</p>
     <div class="rs-act" style="margin-bottom:8px">${lieuxARechercher(E.zones).map(l => `<button type="button" class="pr-btn ${E.lieu === l ? "plein" : "gris"}" data-lieu="${esc(l)}">${esc(l)}</button>`).join("")}</div>
@@ -112,6 +132,12 @@ function brancher(boite) {
     const { error } = await supabase.from("reseaux_publications").insert({ canal_id: c.id, visuel: visuelPour(c) });
     if (error) { b.disabled = false; return annoncer("Pas enregistré. Réessayez dans un instant."); }
     await charger(); dessiner(boite); });
+  boite.querySelectorAll("[data-auto]").forEach(b => b.onclick = async () => { b.disabled = true;
+    const { error } = await supabase.rpc("reseaux_auto", { p_action: b.dataset.auto });
+    if (error) { b.disabled = false; return annoncer("Pas enregistré. Réessayez dans un instant."); } await charger(); dessiner(boite); });
+  boite.querySelectorAll("[data-annuler-prog]").forEach(b => b.onclick = async () => {
+    const { error } = await supabase.from("reseaux_programmes").update({ statut: "annule" }).eq("id", b.dataset.annulerProg);
+    if (error) return annoncer("Pas enregistré. Réessayez dans un instant."); await charger(); dessiner(boite); });
   boite.querySelectorAll("[data-lieu]").forEach(b => b.onclick = () => { E.lieu = E.lieu === b.dataset.lieu ? "" : b.dataset.lieu; dessiner(boite); });
   boite.querySelectorAll("[data-basculer]").forEach(b => b.onclick = async () => { const c = canal(b.dataset.basculer);
     const { error } = await supabase.from("reseaux_canaux").update({ actif: !c.actif }).eq("id", c.id);
