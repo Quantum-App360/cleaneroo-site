@@ -9,6 +9,7 @@ import { supabase } from "./donnees.js";
 import { annoncer } from "./gestion-dialogue.js";
 import { dessinerCarteManques } from "./gestion-prospection-carte.js";
 import { ouvrirRelances } from "./gestion-relances.js";
+import { ouvrirReseaux } from "./gestion-reseaux.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const TYPES = { cleaner: "Cleaner ou entreprise individuelle", sans_siret: "Salarié(e) sans SIRET", entreprise: "Entreprise de nettoyage", conciergerie: "Conciergerie", hotel: "Hôtel ou camping", client_pro: "Client professionnel" };
@@ -97,7 +98,7 @@ const STYLE = `<style>.pr{display:grid;gap:14px}.pr-bloc{padding:16px 18px;borde
 
 function dessiner(vue, titre) {
   const c = etat.compteurs?.etapes || {}, zones = etat.compteurs?.zones || [];
-  const onglets = [["jour", `Contacts du jour (${etat.jour.length})`], ["relances", "Dossiers à relancer"], ["carte", "Carte des manques"], ["tous", `Tous les contacts${etat.compteurs ? ` (${(etat.compteurs.total || 0).toLocaleString("fr-FR")})` : ""}`], ["reglages", "E-mails et Sheet"]];
+  const onglets = [["jour", `Contacts du jour (${etat.jour.length})`], ["relances", "Dossiers à relancer"], ["carte", "Carte des manques"], ["reseaux", "Réseaux"], ["tous", `Tous les contacts${etat.compteurs ? ` (${(etat.compteurs.total || 0).toLocaleString("fr-FR")})` : ""}`], ["reglages", "E-mails et Sheet"]];
   vue.innerHTML = `${titre}<div class="pr">${STYLE}
     ${!etat.v2 ? `<p class="af-alerte">La base de la prospection automatique n'est pas encore installée : contacts du jour, e-mails automatiques et synchronisation du Sheet attendent son installation.</p>` : ""}
     <nav class="pr-familles" aria-label="Qui prospecter">${FAMILLES.map(([k, l]) => `<button type="button" data-famille="${k}" class="${etat.famille === k ? "choisi" : ""}">${esc(l)}${etat.compteurs?.familles ? ` <span>${(etat.compteurs.familles[k] || 0).toLocaleString("fr-FR")}</span>` : ""}</button>`).join("")}</nav>
@@ -105,7 +106,7 @@ function dessiner(vue, titre) {
       <div class="pr-onglets">${onglets.map(([k, l]) => `<button type="button" data-onglet="${k}" class="${etat.onglet === k ? "choisi" : ""}">${esc(l)}</button>`).join("")}</div>
       <label>Département<select data-zone><option value="">${etat.reglages?.zones?.length ? "Zones de départ" : "Tous"}</option>${zones.map(z => `<option value="${esc(z.zone)}"${z.zone === etat.zone ? " selected" : ""}>${esc(z.zone)} (${z.n})</option>`).join("")}</select></label></div>
       <div class="pr-entonnoir" style="margin-top:10px">${["a_contacter", "contacte", "repondu", "inscrit", "verifie"].map(e => `<button type="button" data-filtre-etape="${e}" class="${etat.etape === e && etat.onglet === "tous" ? "choisi" : ""}"><b>${(c[e] || 0).toLocaleString("fr-FR")}</b><span>${ETAPES[e][0]}</span></button>`).join("")}</div></section>
-    ${etat.onglet === "jour" ? ongletJour() : etat.onglet === "relances" ? `<section class="pr-bloc" data-relances><p>Chargement des dossiers…</p></section>` : etat.onglet === "carte" ? `<section class="pr-bloc" data-carte><p>Chargement de la carte…</p></section>` : etat.onglet === "tous" ? ongletTous() : ongletReglages()}</div>`;
+    ${etat.onglet === "jour" ? ongletJour() : etat.onglet === "relances" ? `<section class="pr-bloc" data-relances><p>Chargement des dossiers…</p></section>` : etat.onglet === "carte" ? `<section class="pr-bloc" data-carte><p>Chargement de la carte…</p></section>` : etat.onglet === "reseaux" ? `<section class="pr-bloc" data-reseaux><p>Chargement des réseaux…</p></section>` : etat.onglet === "tous" ? ongletTous() : ongletReglages()}</div>`;
   brancher(vue, titre);
 }
 
@@ -196,6 +197,7 @@ async function ouvrirCarte(vue, titre, recharger) {
 function brancher(vue, titre) {
   const recharger = async () => { await charger(); dessiner(vue, titre); };
   if (etat.onglet === "carte") ouvrirCarte(vue, titre, recharger);
+  if (etat.onglet === "reseaux") ouvrirReseaux(vue.querySelector("[data-reseaux]"));
   if (etat.onglet === "relances") ouvrirRelances(vue.querySelector("[data-relances]"), { ouvertes: etat.reglages?.relances_ouvertes === true, indicatif, basculer: async v => {
     const { error } = await supabase.from("prospection_reglages").update({ relances_ouvertes: v, maj_le: new Date().toISOString() }).eq("id", 1);
     if (error) { annoncer("Pas enregistré. Réessayez dans un instant."); return false; }
