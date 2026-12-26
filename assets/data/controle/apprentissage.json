@@ -140,11 +140,11 @@
   {
    "id": "emails-par-paquets",
    "depuis": "2026-12-26",
-   "vu": 1,
+   "vu": 2,
    "probleme": "16 e-mails Ambassadeur sur 26 refusés (erreur 429 « Too many requests ») : les Cleaners n'ont eu le message que dans l'appli.",
    "cause": "Une boucle qui appelle notifier() pour 26 personnes dans la même transaction : pg_net envoie tous les appels d'un coup à la validation, et Resend refuse plus de 10 envois par seconde.",
    "regle": "Tout envoi groupé d'e-mails (notifier ou net.http_post vers Resend) part par paquets de 8 au plus par transaction ; pour plus, une tâche cron qui repasse toutes les 15 minutes.",
-   "prevention": "Vérifier net._http_response après un envoi groupé (aucun code 429) ; limite de 8 par passage dans envoyer_invitations_ambassadeur et relancer_ambassadeurs."
+   "prevention": "Vérifier net._http_response après un envoi groupé (aucun code 429) ; limite de 8 par passage dans envoyer_invitations_ambassadeur et relancer_ambassadeurs. Depuis le 27/12/2026 : les e-mails de notification passent par une file (emails_file, cron file-emails : 8 par minute, relances automatiques). Ne jamais réécrire un envoi direct à Resend dans email_notification."
   },
   {
    "id": "fiche-territoire",
@@ -172,6 +172,15 @@
    "cause": "Les onglets internes portaient l'attribut data-onglet, que le back-office (brancherOnglets dans gestion.js) branche sur son propre menu : son clic remplaçait celui de l'écran.",
    "regle": "data-onglet est réservé au menu du back-office ; un écran nomme ses onglets internes autrement (data-se-onglet, data-pr-onglet, data-onglet-cf…).",
    "prevention": "Test dans tests.html : aucun écran gestion-*.js n'écrit data-onglet=."
+  },
+  {
+   "id": "envoi-masse-notifications",
+   "depuis": "2026-12-27",
+   "vu": 1,
+   "probleme": "Alerte « Santé du site » à minuit : 25 appels en échec et la tâche invitations-ambassadeur « arrêtée ».",
+   "cause": "Le message Ambassadeur posté à 48 Cleaners dans une seule transaction a créé 48 notifications, donc 48 e-mails envoyés dans la même seconde (Resend : 10 par seconde au plus, erreur 429). La leçon emails-par-paquets n'était appliquée que dans certaines fonctions, pas dans le déclencheur des notifications. Second défaut : la veille de santé déclarait « arrêtée » une tâche qui ne tourne qu'entre 9 h et 11 h.",
+   "regle": "Tout e-mail de notification passe par la file d'attente (8 par minute) ; un envoi en masse (messages, notifications) ne poste jamais d'e-mail directement. La veille de santé ne juge « arrêtée » qu'une tâche prévue à toute heure.",
+   "prevention": "Base outils/base-file-emails.sql (déclencheur mis en file, cron file-emails, correctif veille_sante). Avant tout envoi à plus de 8 personnes : vérifier que la file est installée."
   }
  ]
 }
