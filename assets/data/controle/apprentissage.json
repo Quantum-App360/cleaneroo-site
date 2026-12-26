@@ -163,6 +163,15 @@
    "cause": "Une colonne calculée (mois d'une pièce) utilisait to_char(), qui dépend des réglages de langue de la base et n'est donc pas « immuable ».",
    "regle": "Dans une colonne générée (generated always as … stored), n'utiliser que des fonctions immuables : extract(), lpad(), opérateurs ; jamais to_char(), now() ni une fonction qui lit une table.",
    "prevention": "Relire chaque colonne générée avant d'appliquer une base ; en cas de doute, calculer la valeur dans l'écran ou par un déclencheur."
+  },
+  {
+   "id": "data-onglet-reserve",
+   "depuis": "2026-12-26",
+   "vu": 1,
+   "probleme": "Dans le Secrétariat (et la Prospection), un clic sur un onglet de l'écran renvoyait vers une autre rubrique du back-office.",
+   "cause": "Les onglets internes portaient l'attribut data-onglet, que le back-office (brancherOnglets dans gestion.js) branche sur son propre menu : son clic remplaçait celui de l'écran.",
+   "regle": "data-onglet est réservé au menu du back-office ; un écran nomme ses onglets internes autrement (data-se-onglet, data-pr-onglet, data-onglet-cf…).",
+   "prevention": "Test dans tests.html : aucun écran gestion-*.js n'écrit data-onglet=."
   }
  ]
 }

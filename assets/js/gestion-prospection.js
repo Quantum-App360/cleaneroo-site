@@ -103,7 +103,7 @@ function dessiner(vue, titre) {
     ${!etat.v2 ? `<p class="af-alerte">La base de la prospection automatique n'est pas encore installée : contacts du jour, e-mails automatiques et synchronisation du Sheet attendent son installation.</p>` : ""}
     <nav class="pr-familles" aria-label="Qui prospecter">${FAMILLES.map(([k, l]) => `<button type="button" data-famille="${k}" class="${etat.famille === k ? "choisi" : ""}">${esc(l)}${etat.compteurs?.familles ? ` <span>${(etat.compteurs.familles[k] || 0).toLocaleString("fr-FR")}</span>` : ""}</button>`).join("")}</nav>
     <section class="pr-bloc"><div class="pr-filtres" style="justify-content:space-between">
-      <div class="pr-onglets">${onglets.map(([k, l]) => `<button type="button" data-onglet="${k}" class="${etat.onglet === k ? "choisi" : ""}">${esc(l)}</button>`).join("")}</div>
+      <div class="pr-onglets">${onglets.map(([k, l]) => `<button type="button" data-pr-onglet="${k}" class="${etat.onglet === k ? "choisi" : ""}">${esc(l)}</button>`).join("")}</div>
       <label>Département<select data-zone><option value="">${etat.reglages?.zones?.length ? "Zones de départ" : "Tous"}</option>${zones.map(z => `<option value="${esc(z.zone)}"${z.zone === etat.zone ? " selected" : ""}>${esc(z.zone)} (${z.n})</option>`).join("")}</select></label></div>
       <div class="pr-entonnoir" style="margin-top:10px">${["a_contacter", "contacte", "repondu", "inscrit", "verifie"].map(e => `<button type="button" data-filtre-etape="${e}" class="${etat.etape === e && etat.onglet === "tous" ? "choisi" : ""}"><b>${(c[e] || 0).toLocaleString("fr-FR")}</b><span>${ETAPES[e][0]}</span></button>`).join("")}</div></section>
     ${etat.onglet === "jour" ? ongletJour() : etat.onglet === "relances" ? `<section class="pr-bloc" data-relances><p>Chargement des dossiers…</p></section>` : etat.onglet === "carte" ? `<section class="pr-bloc" data-carte><p>Chargement de la carte…</p></section>` : etat.onglet === "reseaux" ? `<section class="pr-bloc" data-reseaux><p>Chargement des réseaux…</p></section>` : etat.onglet === "tous" ? ongletTous() : ongletReglages()}</div>`;
@@ -204,7 +204,7 @@ function brancher(vue, titre) {
     etat.reglages = { ...etat.reglages, relances_ouvertes: v }; return true; } });
   const maj = (id, champs) => supabase.from("prospects").update({ ...champs, maj_le: new Date().toISOString() }).eq("id", id);
   vue.querySelectorAll("[data-famille]").forEach(b => b.onclick = () => { etat.famille = b.dataset.famille; etat.type = ""; etat.etape = ""; etat.page = 0; recharger(); });
-  vue.querySelectorAll("[data-onglet]").forEach(b => b.onclick = () => { etat.onglet = b.dataset.onglet; dessiner(vue, titre); });
+  vue.querySelectorAll("[data-pr-onglet]").forEach(b => b.onclick = () => { etat.onglet = b.dataset.prOnglet; dessiner(vue, titre); });
   vue.querySelector("[data-zone]").onchange = e => { etat.zone = e.target.value; etat.page = 0; recharger(); };
   vue.querySelectorAll("[data-filtre-etape]").forEach(b => b.onclick = () => { etat.etape = etat.etape === b.dataset.filtreEtape ? "" : b.dataset.filtreEtape; etat.onglet = "tous"; etat.page = 0; recharger(); });
   vue.querySelector("[data-type]")?.addEventListener("change", e => { etat.type = e.target.value; etat.page = 0; recharger(); });

@@ -137,10 +137,10 @@ function dessiner() {
   v.innerHTML = `${etat.titre}<div class="se">
     <p class="se-intro">Claude prépare, vous vérifiez et vous envoyez. L'expert-comptable reste le professionnel qui tient et valide les comptes.</p>
     <nav class="se-onglets" role="tablist">${[["documents", `Documents${aVerifier ? ` (${aVerifier} à vérifier)` : ""}`], ["mois", "Dossier du mois"], ["echeances", `Échéances${proches ? ` (${proches} proche${proches > 1 ? "s" : ""})` : ""}`], ["charges", "Charges"], ["financements", "Financements"], ["veille", `Veille${(etat.veille || []).some(x => x.statut === "changement") ? " (à regarder)" : ""}`]]
-      .map(([k, l]) => `<button type="button" role="tab" aria-selected="${etat.onglet === k}" data-onglet="${k}">${esc(l)}</button>`).join("")}</nav>
+      .map(([k, l]) => `<button type="button" role="tab" aria-selected="${etat.onglet === k}" data-se-onglet="${k}">${esc(l)}</button>`).join("")}</nav>
     <div id="se-contenu">${etat.onglet === "documents" ? vueDocuments() : etat.onglet === "mois" ? vueMois() : etat.onglet === "charges" ? vueCharges() : etat.onglet === "financements" ? vueFinancements() : etat.onglet === "veille" ? vueVeille() : vueEcheances()}</div>
     <p class="se-etat" role="status" aria-live="polite"></p></div>`;
-  v.querySelectorAll("[data-onglet]").forEach(b => b.onclick = () => { etat.onglet = b.dataset.onglet; dessiner(); });
+  v.querySelectorAll("[data-se-onglet]").forEach(b => b.onclick = () => { etat.onglet = b.dataset.seOnglet; dessiner(); });
   brancher();
   etat.rebrancher();
 }
