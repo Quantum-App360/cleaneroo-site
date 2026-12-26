@@ -190,7 +190,7 @@ begin
   end loop;
   if exists (select 1 from public.attente_secteur where prevenu_le is not null and email_envoye_le is null and email is not null and reprise_le is null) then
     begin
-      perform net.http_post(url := 'https://wmxrmnujuqkdgvdtlnai.supabase.co/functions/v1/attente',
+      perform net.http_post(timeout_milliseconds := 20000, url := 'https://wmxrmnujuqkdgvdtlnai.supabase.co/functions/v1/attente',
         headers := jsonb_build_object('Content-Type', 'application/json', 'x-cle-alertes', (select valeur from public.config_privee where cle = 'alertes')),
         body := jsonb_build_object('action', 'envoyer'));
     exception when others then null; end;

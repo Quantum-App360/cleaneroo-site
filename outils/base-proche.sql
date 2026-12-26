@@ -70,7 +70,7 @@ begin
     || 'Vous recevez cet e-mail parce que ' || replace(replace(client, '<', ''), '>', '') || ' a réservé un ménage pour vous sur Cleaneroo. Pour ne plus recevoir ces e-mails : bouton en bas de votre page.<br>'
     || 'Cleaneroo ne vous demandera jamais d''argent, de mot de passe ni de coordonnées bancaires · <a href="https://cleaneroo.fr" style="color:#0A7FA8">cleaneroo.fr</a>'
     || '</td></tr></table></td></tr></table></body></html>';
-  perform net.http_post(url := 'https://api.resend.com/emails',
+  perform net.http_post(timeout_milliseconds := 20000, url := 'https://api.resend.com/emails',
     headers := jsonb_build_object('Authorization', 'Bearer ' || cle, 'Content-Type', 'application/json'),
     body := jsonb_build_object('from', 'Cleaneroo <noreply@cleaneroo.fr>', 'to', jsonb_build_array(p.email), 'reply_to', 'contact@cleaneroo.fr',
       'subject', left(sujet, 150) || ' · Cleaneroo', 'html', html, 'text', sujet || E'\n\n' || corps || E'\n\n' || lien));

@@ -56,7 +56,7 @@ begin
     || '</td></tr></table></td></tr></table></body></html>';
 
   perform net.http_post(
-    url := 'https://api.resend.com/emails',
+    timeout_milliseconds := 20000, url := 'https://api.resend.com/emails',
     headers := jsonb_build_object('Authorization', 'Bearer ' || cle, 'Content-Type', 'application/json'),
     body := jsonb_build_object('from', 'Cleaneroo <noreply@cleaneroo.fr>', 'to', jsonb_build_array(adresse),
       'subject', left(coalesce(new.titre, 'Notification'), 120) || ' · Cleaneroo', 'html', html,

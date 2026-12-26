@@ -131,7 +131,7 @@ revoke all on function public.emploi_facturer(uuid, text), public.cesu_frais_pay
 -- Appel de la fonction serveur, protégé par la clé privée des tâches automatiques ; prélèvement mensuel le 2 du mois à 10 h 17 (Paris, hiver).
 create or replace function public.paiement_emploi_appeler(p_action text) returns void language plpgsql security definer set search_path = '' as $$
 begin
-  perform net.http_post(url := 'https://wmxrmnujuqkdgvdtlnai.supabase.co/functions/v1/paiement-emploi',
+  perform net.http_post(timeout_milliseconds := 20000, url := 'https://wmxrmnujuqkdgvdtlnai.supabase.co/functions/v1/paiement-emploi',
     headers := jsonb_build_object('Content-Type', 'application/json', 'x-cle-alertes', (select valeur from public.config_privee where cle = 'alertes')),
     body := jsonb_build_object('action', p_action));
 end $$;

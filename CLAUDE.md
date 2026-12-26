@@ -13,3 +13,5 @@ Rappels essentiels pour ce dépôt :
 - Site et application toujours ensemble ; prix et règles dans `assets/js/regles.js`, `catalogue.js`, `estimation.js` (et leurs copies Kotlin).
 - 4 langues (français, anglais, italien, espagnol), jamais de mélange sur un écran. Pas d'emoji sur le site.
 - Après une modification : `VERSION` dans `outils/generer_pages.py`, `python3 outils/generer_pages.py`, tous les tests de `tests.html` réussis, puis envoyer sur `main`.
+- **Apprendre des failles** (demande de Michael, 26/12/2026) : lire `assets/data/controle/apprentissage.json` avant de travailler et appliquer
+  ses règles ; après chaque panne ou défaut corrigé, y ajouter la leçon (cause, règle, prévention) et, si possible, un test dans `tests.html`.

@@ -15,7 +15,14 @@ export const TACHES = {
   "propositions-expirees": "Propositions expirées", "rappel-missions": "Rappel des missions du lendemain", "rappels-entretien": "Rappels d'entretien",
   "relance-documents": "Relance des documents expirés", "relance-prix": "Relance des prix en attente", "releves-auto": "Relevés mensuels automatiques",
   "sentinelle-inscriptions": "Contrôle des nouvelles inscriptions", "validation-auto": "Validation automatique sous 48 h", "veille-sante": "Veille de la santé du site",
+  "bienvenue-clients": "Messages de bienvenue aux clients", "emails-prospection": "E-mails de prospection", "couverture-prospects": "Secteurs couverts des contacts", "invitations-ambassadeur": "E-mail du programme Ambassadeur",
+  "pieces-en-attente": "Pièces des Cleaners à vérifier", "rapports-mensuels": "Rapports mensuels", "rappels-pieces-societes": "Rappel des pièces des sociétés",
+  "recaps-annuels": "Récapitulatifs annuels", "relances-dossiers": "Relance des dossiers incomplets par e-mail", "reorienter-comptes": "Comptes à réorienter",
+  "sauvegarde-nuit": "Sauvegarde de la nuit", "veille-concurrents": "Veille des concurrents", "purge-donnees": "Effacement des données expirées",
+  "purge-proches": "Effacement des proches", "purge-renforts": "Effacement des renforts", "purge-absences": "Effacement des absences", "purge-prospects": "Effacement des anciens contacts",
 };
+/** Tâches coupées par décision : ce n'est pas une panne (la raison est affichée). */
+export const COUPEES_EXPRES = { "relances-dossiers": "Coupée par décision du 25/12/2026 : pas de relance automatique pour le moment." };
 const DOSSIERS = { "documents-cleaneurs": "Pièces des Cleaners", publicites: "Vidéos publicitaires", "notes-demo": "Captures « À corriger »", vitrines: "Vitrines" };
 const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
@@ -28,6 +35,7 @@ export function frequence(cron) {
   const heure = /^\d+$/.test(h) ? `${String((Number(h) + 1) % 24).padStart(2, "0")} h ${String(mi).padStart(2, "0")}` : "";   // heure de Paris en hiver
   if (jm === "*" && mo === "*" && js === "*") return { texte: `Chaque jour à ${heure}`, minutes: 1440 };
   if (jm === "*" && mo === "*" && /^\d$/.test(js)) return { texte: `Chaque ${JOURS[Number(js)]} à ${heure}`, minutes: 10080 };
+  if (jm === "*" && mo === "*" && js === "1-5") return { texte: `Du lundi au vendredi à ${heure}`, minutes: 4320 };
   if (/^\d+$/.test(jm) && mo === "*") return { texte: `Le ${jm} de chaque mois à ${heure}`, minutes: 44640 };
   if (/^\d+$/.test(jm) && /^\d+$/.test(mo)) return { texte: `Le ${jm} ${MOIS[Number(mo) - 1]} à ${heure}`, minutes: 527040 };
   return { texte: cron, minutes: null };
@@ -35,7 +43,7 @@ export function frequence(cron) {
 
 /** État d'une tâche : ok, attente (pas encore son tour), retard, echec, coupee. */
 export function etatTache(t, maintenant = Date.now()) {
-  if (!t.active) return ["coupee", "Coupée"];
+  if (!t.active) return ["coupee", COUPEES_EXPRES[t.nom] ? "Coupée exprès" : "Coupée"];
   if (t.statut === "failed" || t.echecs_24h > 0) return ["echec", t.echecs_24h > 1 ? `${t.echecs_24h} échecs en 24 h` : "Dernier passage en échec"];
   const f = frequence(t.frequence);
   // Jamais passée : tâche récente ou à fréquence longue (la veille signale une tâche fréquente qui ne passe pas en 2 h).
@@ -75,7 +83,7 @@ export async function ecranSante(vue, titre, rebrancher = () => {}) {
     <section class="bo-agent" style="--agent:${COULEURS[verdict[0]]}" aria-label="Résumé de la santé du site">
       <div class="bo-agent-texte"><div class="bo-agent-nom"><i aria-hidden="true"></i>Santé du site · lu ${esc(depuis(s.le))}</div>
         <p>${esc(verdict[1])}.</p></div>
-      <div class="bo-agent-kpis"><div class="bo-agent-kpi"><b>${nb("ok") + nb("attente")}/${taches.length}</b><span>tâches en ordre</span></div>
+      <div class="bo-agent-kpis"><div class="bo-agent-kpi"><b>${taches.length - nb("echec") - nb("retard") - taches.filter(t => t.etat[0] === "coupee" && !COUPEES_EXPRES[t.nom]).length}/${taches.length}</b><span>tâches en ordre</span></div>
         <div class="bo-agent-kpi"><b>${total}</b><span>appels serveur en 24 h</span></div>
         <div class="bo-agent-kpi"><b>${rates}</b><span>appels en échec</span></div></div>
     </section>
@@ -83,7 +91,7 @@ export async function ecranSante(vue, titre, rebrancher = () => {}) {
 
     <h2 class="titre-section">Tâches automatiques (${taches.length})</h2>
     <div class="bo-defile"><table class="tableau-simple"><tr><th>Tâche</th><th>Fréquence</th><th>Dernier passage</th><th>En 24 h</th><th>État</th></tr>
-      ${taches.map(t => `<tr><td><b>${esc(TACHES[t.nom] || t.nom)}</b>${t.erreur && t.etat[0] === "echec" ? `<span class="bo-sous" style="color:#F08A68">${esc(t.erreur)}</span>` : ""}</td>
+      ${taches.map(t => `<tr><td><b>${esc(TACHES[t.nom] || t.nom)}</b>${t.erreur && t.etat[0] === "echec" ? `<span class="bo-sous" style="color:#F08A68">${esc(t.erreur)}</span>` : ""}${t.etat[0] === "coupee" && COUPEES_EXPRES[t.nom] ? `<span class="bo-sous">${esc(COUPEES_EXPRES[t.nom])}</span>` : ""}</td>
         <td>${esc(frequence(t.frequence).texte)}</td><td>${esc(depuis(t.dernier))}</td><td>${t.passages_24h || 0}</td><td>${pastille(t.etat)}</td></tr>`).join("")}
     </table></div>
 

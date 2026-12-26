@@ -109,6 +109,33 @@
       "cause": "Un bouton « Espace Cleaner » a été ajouté dans l'en-tête téléphone sans réduire les espaces : logo, interrupteur, téléphone et langue ne tenaient plus dans la largeur.",
       "regle": "Tout nouvel élément dans l'en-tête téléphone doit tenir à 390 px dans les 4 langues, en prenant la place sur les espaces (gap) ou le texte, jamais en poussant la langue hors de l'écran.",
       "prevention": "Après un changement de l'en-tête, mesurer à 390 px en français et en espagnol (langue la plus longue) que #choix-langue finit avant 390 px ; espaces resserrés à 520 px et moins dans style.css (règle du 25/12/2026)."
+    },
+    {
+      "id": "appel-serveur-delai",
+      "depuis": "2026-12-26",
+      "vu": 1,
+      "probleme": "Santé du site : « 3 appels aux programmes serveur ont échoué dans l'heure » (Versements et paiements).",
+      "cause": "La base raccrochait après 5 secondes (délai par défaut de net.http_post) alors que le programme de paiement met 2 à 5 secondes à démarrer. Le programme n'était pas en panne.",
+      "regle": "Tout appel net.http_post écrit dans la base donne son délai : timeout_milliseconds := 20000 au moins.",
+      "prevention": "Un test de tests.html lit les fichiers outils/base-*.sql concernés et refuse un appel sans délai."
+    },
+    {
+      "id": "notification-niveau-refuse",
+      "depuis": "2026-12-26",
+      "vu": 1,
+      "probleme": "La relance des dossiers a échoué le 25/12 : aucune relance envoyée, alerte « Tâches automatiques : relances-dossiers ».",
+      "cause": "Une notification était enregistrée avec le niveau « info », que la table refuse : seuls « standard », « important » et « urgent » sont admis. Une seule ligne refusée arrêtait toute la tâche.",
+      "regle": "Toujours passer par la fonction notifier() (elle corrige le niveau et raccourcit le texte à 400 caractères), jamais écrire directement dans notifications. Dans une boucle, isoler chaque personne (begin … exception … end).",
+      "prevention": "Avant de mettre une tâche en service, l'essayer dans un bloc annulé (raise exception à la fin) et vérifier le nombre de notifications créées."
+    },
+    {
+      "id": "tache-sans-nom",
+      "depuis": "2026-12-26",
+      "vu": 1,
+      "probleme": "Santé du site : 16 tâches affichées sous leur nom technique, une fréquence illisible (« 47 9 * * 1-5 ») et une tâche coupée exprès comptée comme un défaut.",
+      "cause": "Des tâches automatiques ont été ajoutées à la base sans compléter la liste de gestion-sante.js.",
+      "regle": "Toute nouvelle tâche cron reçoit son nom français dans TACHES (assets/js/gestion-sante.js) ; une tâche coupée par décision est ajoutée à COUPEES_EXPRES avec la raison.",
+      "prevention": "Un test de tests.html vérifie que chaque tâche créée dans outils/base-*.sql a un nom français."
     }
   ]
 }

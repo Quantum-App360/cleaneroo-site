@@ -69,7 +69,7 @@ $function$;
 create or replace function public.paiement_appeler(p_action text, p_reference text) returns void
   language plpgsql security definer set search_path to '' as $$
 begin
-  perform net.http_post(url := 'https://wmxrmnujuqkdgvdtlnai.supabase.co/functions/v1/paiement',
+  perform net.http_post(timeout_milliseconds := 20000, url := 'https://wmxrmnujuqkdgvdtlnai.supabase.co/functions/v1/paiement',
     headers := jsonb_build_object('Content-Type', 'application/json',
       'x-cle-alertes', (select valeur from public.config_privee where cle = 'alertes')),
     body := jsonb_build_object('action', p_action, 'reference', coalesce(p_reference, '')));

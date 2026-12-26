@@ -83,7 +83,7 @@ begin
       || case when not couvert then E'\n\n' || 'Aucun Cleaner vérifié n''intervient encore dans votre secteur : nous y recrutons en ce moment. '
               || 'Vous pouvez déjà créer votre accès, gratuitement et sans engagement, et nous vous préviendrons par e-mail dès qu''un Cleaner vérifié pourra intervenir près de chez vous.'
               else E'\n\n' || 'Nous préparons l''ouverture des réservations et nous vous préviendrons dès qu''elle aura lieu. Votre accès personnel est prêt, vos coordonnées sont déjà remplies.' end;
-    perform net.http_post(url := 'https://api.resend.com/emails',
+    perform net.http_post(timeout_milliseconds := 20000, url := 'https://api.resend.com/emails',
       headers := jsonb_build_object('Authorization', 'Bearer ' || cle, 'Content-Type', 'application/json'),
       body := jsonb_build_object('from', 'Cleaneroo <contact@cleaneroo.fr>', 'to', jsonb_build_array(x.email), 'reply_to', 'contact@cleaneroo.fr',
         'subject', sujet, 'html', public.email_prospect_html(sujet, corps, lien, stop, 'Ouvrir mon accès'),
@@ -114,7 +114,7 @@ begin
     corps := 'Comme promis, nous revenons vers vous : un Cleaner vérifié est désormais inscrit sur Cleaneroo dans votre secteur'
       || coalesce(' (' || nullif(x.ville, '') || ')', '') || '.' || E'\n\n'
       || 'Votre accès est prêt : vous pouvez l''ouvrir et préparer vos demandes, gratuitement et sans engagement. Cleaneroo vous met en relation avec des Cleaners vérifiés, qui restent indépendants.';
-    perform net.http_post(url := 'https://api.resend.com/emails',
+    perform net.http_post(timeout_milliseconds := 20000, url := 'https://api.resend.com/emails',
       headers := jsonb_build_object('Authorization', 'Bearer ' || cle, 'Content-Type', 'application/json'),
       body := jsonb_build_object('from', 'Cleaneroo <contact@cleaneroo.fr>', 'to', jsonb_build_array(x.email), 'reply_to', 'contact@cleaneroo.fr',
         'subject', sujet, 'html', public.email_prospect_html(sujet, corps, lien, stop, 'Ouvrir mon accès'),

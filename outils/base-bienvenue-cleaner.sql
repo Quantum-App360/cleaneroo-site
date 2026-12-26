@@ -83,7 +83,7 @@ begin
   sujet := left(coalesce(new.titre, 'Notification'), 150) || case when coalesce(new.titre, '') ilike '%cleaneroo%' then '' else ' · Cleaneroo' end;
 
   perform net.http_post(
-    url := 'https://api.resend.com/emails',
+    timeout_milliseconds := 20000, url := 'https://api.resend.com/emails',
     headers := jsonb_build_object('Authorization', 'Bearer ' || cle, 'Content-Type', 'application/json'),
     body := jsonb_build_object('from', 'Cleaneroo <noreply@cleaneroo.fr>', 'to', jsonb_build_array(adresse), 'reply_to', 'contact@cleaneroo.fr',
       'subject', sujet, 'html', html,

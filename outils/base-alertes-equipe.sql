@@ -22,7 +22,7 @@ begin
        || '<p><a href="https://cleaneroo.fr/gestion.html" style="display:inline-block;background:#0DC88D;color:#04261A;font-weight:bold;text-decoration:none;border-radius:12px;padding:12px 22px">Ouvrir le back-office</a></p>'
        || '<p style="font-size:12px;color:#5E7178">E-mail envoyé aux administrateurs de Cleaneroo.</p></div>';
   perform net.http_post(
-    url := 'https://api.resend.com/emails',
+    timeout_milliseconds := 20000, url := 'https://api.resend.com/emails',
     headers := jsonb_build_object('Authorization', 'Bearer ' || cle, 'Content-Type', 'application/json'),
     body := jsonb_build_object('from', 'Cleaneroo <noreply@cleaneroo.fr>', 'to', dest,
                                'subject', 'Cleaneroo · ' || left(coalesce(p_titre, 'Alerte'), 120), 'html', html));

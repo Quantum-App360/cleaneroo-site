@@ -150,7 +150,7 @@ begin
       || 'Vous recevez ce message en tant que professionnel, à partir de coordonnées professionnelles publiques. '
       || '<a href="' || stop || '" style="color:#0A7FA8">Ne plus recevoir de message de Cleaneroo</a> · <a href="https://cleaneroo.fr" style="color:#0A7FA8">cleaneroo.fr</a></td></tr>'
       || '</table></td></tr></table></body></html>';
-    perform net.http_post(url := 'https://api.resend.com/emails',
+    perform net.http_post(timeout_milliseconds := 20000, url := 'https://api.resend.com/emails',
       headers := jsonb_build_object('Authorization', 'Bearer ' || cle, 'Content-Type', 'application/json'),
       body := jsonb_build_object('from', 'Cleaneroo <contact@cleaneroo.fr>', 'to', jsonb_build_array(x.email), 'reply_to', 'contact@cleaneroo.fr',
         'subject', sujet, 'html', html, 'text', 'Bonjour,' || E'\n\n' || corps || E'\n\n' || 'Mon accès : ' || lien || E'\n\n' || 'L''équipe Cleaneroo' || E'\n\n' || 'Ne plus recevoir de message : ' || stop,

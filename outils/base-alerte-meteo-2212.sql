@@ -25,7 +25,7 @@ begin
       -- Prévision absente ou périmée : demandée maintenant (clé publique du site), lue au passage suivant ; une ancienne de moins de 3 h sert encore.
       if not v_cle = any (demandees) and coalesce(array_length(demandees, 1), 0) < 40 then
         demandees := demandees || v_cle;
-        perform net.http_post(url := 'https://wmxrmnujuqkdgvdtlnai.supabase.co/functions/v1/meteo',
+        perform net.http_post(timeout_milliseconds := 20000, url := 'https://wmxrmnujuqkdgvdtlnai.supabase.co/functions/v1/meteo',
           headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndteHJtbnVqdXFrZGd2ZHRsbmFpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM3Mzk1MTUsImV4cCI6MjEwOTMxNTUxNX0.jZrS3hgXb6DQ5i8Xfi4rwFKJbQbqqD9_nqQbQN5X0Xk'),
           body := jsonb_build_object('lat', d.lat, 'lon', d.lon));
       end if;
