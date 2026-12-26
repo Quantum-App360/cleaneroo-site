@@ -25,7 +25,7 @@ begin
     if coalesce(c ->> 'charte', '') = 'cesu-salarie-2026-12-a' then
       insert into public.cesu_acceptations (compte_id, objet, version) values (new.id, 'charte', c ->> 'charte');
     end if;
-    perform public.alerter_admins('Nouvelle pré-inscription Emploi CESU',
+    perform public.alerter_admins('Nouvelle inscription Emploi CESU',
       left(btrim(coalesce(new.raw_user_meta_data ->> 'prenom', '') || ' ' || coalesce(new.raw_user_meta_data ->> 'nom', '')) ||
         coalesce(' · ' || nullif(vil, ''), '') || ' · ' || ray || ' km', 200));
   exception when others then null;

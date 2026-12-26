@@ -222,7 +222,7 @@ export async function annuler(reference, jeton) {
   return data === true;
 }
 
-/** Pré-inscription avant le lancement. Renvoie "ok" ou "deja" (déjà inscrit avec cet e-mail). */
+/** Inscription avant le lancement. Renvoie "ok" ou "deja" (déjà inscrit avec cet e-mail). */
 export async function inscrire(inscription) {
   const { error } = await supabase.from("inscriptions").insert({ ...inscription, source: "site" });
   if (!error) return "ok";
@@ -289,7 +289,7 @@ export async function creerCompte({ email, mdp, statuts, prenom, nom, societe = 
       adresse_lat: adresseLat, adresse_lon: adresseLon, zone_km: zoneKm,
       // Inscription Emploi CESU (02/12/2026) : lue par le déclencheur apres_inscription_zcesu (outils/base-cesu-preinscription-compte.sql).
       ...(cesu ? { cesu_preinscription: cesu } : {}),
-      // Pré-inscription hôtel ou camping (03/12/2026) : lue par le déclencheur apres_inscription_zhotellerie (outils/base-preinscription-hotellerie.sql).
+      // Inscription hôtel ou camping (03/12/2026) : lue par le déclencheur apres_inscription_zhotellerie (outils/base-preinscription-hotellerie.sql).
       // Inscription conciergerie ou SCI (03/12/2026) : lue par le déclencheur apres_inscription_zpro (outils/base-inscription-conciergerie-sci.sql).
       // « Comment avez-vous connu Cleaneroo ? » (22/12/2026) : lu par le déclencheur apres_inscription_zconnu (outils/base-connu-par.sql).
       ...(connuPar ? { connu_par: connuPar, connu_par_precision: connuPrecision } : {}),

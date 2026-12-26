@@ -497,7 +497,7 @@ export function brancherVitrineHotellerie(racine) {
     v.querySelector("[data-ht-cleaners]").textContent = minutes ? cleaneursRotation(minutes) : 0;
   };
   const brancherCalcul = () => { v.querySelectorAll("[data-ht-nombre]").forEach(c => c.oninput = maj); maj(); };
-  // « Pré-inscrire » : sur la page d'inscription, on descend au formulaire (avec le bon type d'établissement).
+  // « Inscrire » : sur la page d'inscription, on descend au formulaire (avec le bon type d'établissement).
   v.querySelector("[data-ht-creer]").onclick = ev => { const f = document.querySelector("#form-compte"); if (!f) return;
     ev.preventDefault(); const sel = f.querySelector("[name=hotellerieType]"), t = v.querySelector('[data-ht-type][aria-selected="true"]')?.dataset.htType;
     if (sel && t) sel.value = t; f.scrollIntoView({ behavior: "smooth", block: "start" }); };

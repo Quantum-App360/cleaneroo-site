@@ -141,7 +141,7 @@ function espaceSalarie() {
   if (espaceCourant === "visiteur" || espaceCourant === "admin") return false;
   const [route, param] = location.hash.replace(/^#\/?/, "").split("?")[0].split("/");
   let oui = null;
-  if (route === "emploi-cesu") oui = !["employeur", "preinscription"].includes(param);
+  if (route === "emploi-cesu") oui = !["employeur", "inscription", "preinscription"].includes(param);
   else if (["compte", "tableau", "mes-demandes", "mes-biens", "reserver", "favoris", "emploi-tese"].includes(route) || route === "") oui = false;
   try {
     if (oui === null) return sessionStorage.getItem("cleaneroo-espace-salarie") === "1";

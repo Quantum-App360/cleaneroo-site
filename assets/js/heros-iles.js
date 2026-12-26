@@ -334,7 +334,7 @@ export function heroImmersif(t, info, c) {
   return `<section class="hi" data-hi="${esc(t.id)}" style="--c1:${I.c1};--c2:${I.c2}">
     <canvas class="hi-scene" aria-hidden="true"></canvas><div class="hi-voile" aria-hidden="true"></div>
     <div class="hi-contenu">
-      <span class="hi-badge">${tr("PRÉ-INSCRIPTIONS OUVERTES")}</span>
+      <span class="hi-badge">${tr("INSCRIPTIONS OUVERTES")}</span>
       <h1 class="hi-titre"><span class="hi-marque">Cleaneroo</span><span class="hi-nom${tr(t.nom).length > 12 ? " long" : ""}" aria-label="${esc(tr(t.nom))}">${lettres(tr(t.nom))}</span></h1>
       <p class="hi-accroche">${tr(I.accroche)}</p>
       <p class="hi-sous">${tr(I.sous)}</p>
@@ -346,7 +346,7 @@ export function heroImmersif(t, info, c) {
         <button class="hi-go" type="submit"><span>${tr("Rechercher")}</span></button>
       </form>
       <div class="hi-resultat" data-hi-resultat aria-live="polite" hidden></div>
-      <p class="hi-mention">${t.metro ? tr("Les réservations ouvriront bientôt : les pré-inscrits sont prévenus en premier.") : tr("Les réservations ouvriront bientôt dans votre territoire : les pré-inscrits sont prévenus en premier.")}</p>
+      <p class="hi-mention">${t.metro ? tr("Les réservations ouvriront bientôt : les inscrits sont prévenus en premier.") : tr("Les réservations ouvriront bientôt dans votre territoire : les inscrits sont prévenus en premier.")}</p>
     </div>
     <figure class="hi-illu" aria-hidden="true">
       <div class="hi-illu-cadre">${I.illu ? `<img src="${IMG}${esc(I.illu)}" style="object-position:${esc(I.illuPos || "50% 50%")}" width="1672" height="941" alt="" fetchpriority="high">`
@@ -415,8 +415,8 @@ export function brancherHeroImmersif(vue, t, BESOINS = {}) {
     try { sessionStorage.setItem("cleaneroo-commune", commune); sessionStorage.setItem("cleaneroo-rubrique", RUBRIQUE[k] || ""); } catch {}
     res.hidden = false; res.classList.remove("hi-apparait"); void res.offsetWidth; res.classList.add("hi-apparait");
     res.innerHTML = `${b[2] ? `<img src="${IMG}${esc(b[2])}" alt="" width="120" height="90">` : ""}<div><b>${esc(tr(b[0]))} · ${esc(commune)}</b>
-      <p>${esc(tr(b[1]))}</p><p class="hi-res-etat">${tr("Disponible à l'ouverture de Cleaneroo dans votre territoire. Pré-inscrivez-vous : vous serez prévenu en premier.")}</p>
-      <div class="hi-res-actions"><a class="hi-go hi-go-petit" href="#/compte/creer">${tr("Me pré-inscrire")}</a><a class="hi-lien" href="#/devenir-cleaneur">${tr("Je suis Cleaner")}</a></div></div>`; };
+      <p>${esc(tr(b[1]))}</p><p class="hi-res-etat">${tr("Disponible à l'ouverture de Cleaneroo dans votre territoire. Inscrivez-vous : vous serez prévenu en premier.")}</p>
+      <div class="hi-res-actions"><a class="hi-go hi-go-petit" href="#/compte/creer">${tr("M'inscrire")}</a><a class="hi-lien" href="#/devenir-cleaneur">${tr("Je suis Cleaner")}</a></div></div>`; };
   // « Nettoyez vous-même » : masque de propreté peint au pointeur, ou par la démonstration tant que personne n'a touché
   const tf = vue.querySelector("[data-hi-transfo]");
   if (tf) brancherNettoyage(tf, I.transfo);

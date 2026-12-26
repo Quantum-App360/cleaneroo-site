@@ -41,7 +41,7 @@ const ecranPremium = () => `<div style="height:100%;background:linear-gradient(1
   <span class="lt-pastille" style="align-self:flex-start;color:#F7DB98;border-color:rgba(245,196,81,.6);font-size:9px;letter-spacing:.12em">SAINT-BARTH</span>
   <div style="font-weight:800;font-size:22px;line-height:1.08;margin-top:8px">Villas and yachts,<br><span style="background:linear-gradient(110deg,#F5C451,#7FE3C8);-webkit-background-clip:text;background-clip:text;color:transparent">guest-ready.</span></div>
   <div class="lt-petit" style="margin-top:6px;font-size:11px;color:#D3E2E8">Turnarounds between charters, photo reports.</div>
-  <div class="lt-btn" style="margin-top:12px;min-height:40px;font-size:12px;color:#1E1503;background:linear-gradient(110deg,#F5C451,#FFE7A8)">Pre-register</div></div>`;
+  <div class="lt-btn" style="margin-top:12px;min-height:40px;font-size:12px;color:#1E1503;background:linear-gradient(110deg,#F5C451,#FFE7A8)">Register</div></div>`;
 
 const bouton = (attrs, texte) => `<button type="button" class="lt-btn lt-btn-verre" style="min-height:44px;padding:0 14px;font-size:12px;flex-shrink:0;background:rgba(3,11,18,.75)" ${attrs}>${texte}</button>`;
 
@@ -186,11 +186,11 @@ export async function ecranDesign(vue, titre) {
   const total = c => c ? (c.clients || 0) + (c.cleaners || 0) + (c.sans_siret || 0) + (c.pros || 0) : 0;
   const montrer = id => {
     if (!id) { const t = Object.values(compteurs).reduce((s, c) => s + total(c), 0);
-      panneau.innerHTML = `<div class="lt-sur">Outre-mer · vue générale</div><div class="lt-chiffre" style="font-size:30px;margin-top:6px">${t}</div><div class="lt-petit">pré-inscrits dans les 7 territoires (chiffre réel)</div>`; return; }
+      panneau.innerHTML = `<div class="lt-sur">Outre-mer · vue générale</div><div class="lt-chiffre" style="font-size:30px;margin-top:6px">${t}</div><div class="lt-petit">inscrits dans les 7 territoires (chiffre réel)</div>`; return; }
     const r = REGLES.OUTRE_MER.find(t => t.id === id), c = compteurs[id] || {};
     const heure = new Date().toLocaleTimeString("fr-FR", { timeZone: r?.fuseau || "Europe/Paris", hour: "2-digit", minute: "2-digit" });
     panneau.innerHTML = `<div class="lt-sur" style="${r?.premium ? "color:var(--lt-or)" : ""}">${esc(r?.nom || "Métropole")}${r?.premium ? " · premium" : ""}</div>
-      <div class="lt-ligne" style="gap:18px;margin-top:8px"><div><div class="lt-chiffre" style="font-size:26px">${r ? total(c) : "—"}</div><div class="lt-petit">pré-inscrits</div></div><div><div class="lt-chiffre" style="font-size:26px">${heure}</div><div class="lt-petit">heure locale</div></div></div>
+      <div class="lt-ligne" style="gap:18px;margin-top:8px"><div><div class="lt-chiffre" style="font-size:26px">${r ? total(c) : "—"}</div><div class="lt-petit">inscrits</div></div><div><div class="lt-chiffre" style="font-size:26px">${heure}</div><div class="lt-petit">heure locale</div></div></div>
       ${r ? `<div class="lt-petit" style="margin-top:8px;line-height:1.6">Cleaners : ${(c.cleaners || 0) + (c.sans_siret || 0)} · Clients : ${c.clients || 0} · Pros : ${c.pros || 0}<br>Smic brut : ${euros(r.smic_brut_c)} · TVA des frais : ${r.tva_pm ? (r.tva_pm / 10).toLocaleString("fr-FR") + " %" : "aucune"}</div>`
         : `<div class="lt-petit" style="margin-top:8px">Chiffres de la métropole : « Préparation du lancement ».</div>`}`;
   };

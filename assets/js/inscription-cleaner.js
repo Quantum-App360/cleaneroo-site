@@ -2,7 +2,7 @@
 // Page #/devenir-cleaneur/inscription[/independant|/societe], en 3 étapes : 1. votre entreprise (SIRET qui remplit la raison sociale et
 // l'adresse depuis le registre officiel de l'État), 2. vous, 3. votre compte (e-mail, mot de passe, conditions).
 // Décisions de Vincent (01/12/2026) : SIRET, raison sociale, adresse, téléphone, e-mail et mot de passe obligatoires ; un indépendant
-// dont l'entreprise est en cours de création peut se pré-inscrire, mais ne peut pas recevoir de missions tant que son SIRET n'est pas
+// dont l'entreprise est en cours de création peut s'inscrire, mais ne peut pas recevoir de missions tant que son SIRET n'est pas
 // actif ; l'adresse du registre reste modifiable, l'écart est signalé au back-office.
 // 26/12/2026 (validé par Michael, plan de recrutement) : indépendants en 2 étapes courtes. 1. vous (SIRET tout de suite, plus tard ou en
 // création), 2. votre compte. La raison sociale et l'adresse viennent du registre dès que le SIRET est donné ; le reste se complète dans

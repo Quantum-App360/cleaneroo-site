@@ -101,7 +101,7 @@ function dessiner() {
   const scen = { prudent: projeter(h, 0.6), central: projeter(h, 1), ambitieux: projeter(h, 1.5) }, sy = synthese(scen.central);
   const charges = etat.mvts.filter(x => x.sens === "sortie" && x.mensuel).reduce((s, x) => s + x.montant_c, 0);
   const symboles = [["TRÉSO", eur(r.tresorerie), r.tresorerie >= 0], ["ENTRÉES MOIS", eur(mois.entrees), true], ["SORTIES MOIS", eur(mois.sorties), mois.sorties === 0],
-    ["MISSIONS PAYÉES", String(etat.missions.length), true], ["CLEANERS", String(etat.cleaners), true], ["PRÉ-INSCRITS", String(etat.inscrits), true],
+    ["MISSIONS PAYÉES", String(etat.missions.length), true], ["CLEANERS", String(etat.cleaners), true], ["INSCRITS", String(etat.inscrits), true],
     ["BP · REVENU 12 M", eur(sy.revenu), sy.revenu >= 0], ["BP · POINT MORT", sy.pointMort ? nomMois(sy.pointMort) : "non atteint", !!sy.pointMort], ["CHARGES FIXES", `${eur(charges)}/mois`, true]];
   const bande = symboles.map(([s, v, ok]) => `<span class="af-sym"><b>${esc(s)}</b> <i class="${ok ? "af-haut" : "af-bas"}">${ok ? "▲" : "▼"}</i> ${esc(v)}</span>`).join("");
   vue.innerHTML = `${titre}
@@ -277,7 +277,7 @@ export function explicationValeur(v) {
     [`${pl(Math.max(v.cleaners - v.cleaners_verifies, 0), "Cleaner inscrit non vérifié", "Cleaners inscrits non vérifiés")} × 500 €`, e(500 * Math.max(v.cleaners - v.cleaners_verifies, 0))],
     [`${pl(v.clients, "client particulier ou entreprise", "clients particuliers ou entreprises")} × 1 000 €`, e(1000 * v.clients)],
     [`${pl(v.conciergeries + v.hotels, "conciergerie, hôtel ou camping", "conciergeries, hôtels ou campings")} × 8 000 €`, e(8000 * (v.conciergeries + v.hotels))],
-    [`${pl(v.cesu, "salarié sans SIRET", "salariés sans SIRET")} × 300 € · ${pl(v.preinscrits, "pré-inscrit", "pré-inscrits")} × 50 €`, e(300 * v.cesu + 50 * v.preinscrits)],
+    [`${pl(v.cesu, "salarié sans SIRET", "salariés sans SIRET")} × 300 € · ${pl(v.preinscrits, "autre inscrit", "autres inscrits")} × 50 €`, e(300 * v.cesu + 50 * v.preinscrits)],
     [`Élan des inscriptions : ${v.inscrits_28j} sur 28 jours, contre ${v.inscrits_28j_avant} avant`, `× ${String(v.facteur).replace(".", ",")}`]];
   if (v.revenu_annuel > 0) lignes.push([`Revenu des 90 derniers jours, ramené à l'année (${e(v.revenu_annuel)}) × 5`, e(v.sur_revenu)]);
   return lignes;
@@ -469,7 +469,7 @@ async function dossierInvestisseur() {
   texte("Paiements encaissés par Stripe, prestataire de paiement agréé ; le Cleaner est payé après validation de la mission.", f, 10.5, NOIR, 4);
   titre("Où en est Cleaneroo");
   texte(`Comptes Cleaner créés : ${etat.cleaners} (dont ${etat.cleanersValides} dossiers validés ; chiffres bruts, y compris les comptes d'essai de l'équipe).`);
-  texte(`Pré-inscriptions : ${etat.inscrits}. Missions payées à ce jour : ${etat.missions.length}. Les réservations ouvrent très bientôt.`, f, 10.5, NOIR, 4);
+  texte(`Inscriptions : ${etat.inscrits}. Missions payées à ce jour : ${etat.missions.length}. Les réservations ouvrent très bientôt.`, f, 10.5, NOIR, 4);
   texte(`Trésorerie suivie dans le centre des affaires : ${eur(r.tresorerie)}.`, f, 10.5, NOIR, 4);
   titre("Business plan sur 12 mois");
   texte(exemple ? "Attention : hypothèses d'exemple, volumes non encore fixés par les fondateurs." : "Hypothèses retenues par les fondateurs :", fb, 10, exemple ? rgb(0.75, 0.35, 0.1) : NOIR);

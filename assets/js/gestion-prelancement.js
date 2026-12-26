@@ -32,7 +32,7 @@ export async function ecranPrelancement(vue, titre, brancherOnglets) {
       <div class="kpi ${prets.length ? "" : "alerte"}"><b>${prets.length}</b><span>Secteurs prêts à ouvrir</span></div>
     </div>
     ${nbTest ? `<p class="petit muet" style="margin:-4px 0 12px">${nbTest} compte${nbTest > 1 ? "s" : ""} de test exclu${nbTest > 1 ? "s" : ""} de ces chiffres (rubrique « Comptes clients », filtre « Tous les comptes »).</p>` : ""}
-    <div class="carte" style="margin:0 0 12px" data-bo-outre-mer><h2 style="margin:0 0 8px;font-size:17px">Outre-mer : pré-inscriptions par territoire</h2><p class="petit muet">Chargement…</p></div>
+    <div class="carte" style="margin:0 0 12px" data-bo-outre-mer><h2 style="margin:0 0 8px;font-size:17px">Outre-mer : inscriptions par territoire</h2><p class="petit muet">Chargement…</p></div>
     <div class="grille-2">
       <div class="carte"><h2 style="margin:0 0 8px;font-size:17px">Clients par type</h2>
         ${["particulier", "entreprise", "pro", "hotellerie"].map(k => `<p class="petit" style="margin:4px 0">${NOMS[k]} : <b>${k === "hotellerie" ? ((t.hotellerie || {}).hotel || 0) + ((t.hotellerie || {}).camping || 0) : totaux[k] || 0}</b></p>`).join("")}</div>
@@ -41,8 +41,8 @@ export async function ecranPrelancement(vue, titre, brancherOnglets) {
           <p class="petit" style="margin:4px 0">Conciergeries : <b>${c.conciergerie || 0}</b> · ${c.conciergerie_biens || 0} biens</p>
           <p class="petit" style="margin:4px 0">SCI : <b>${c.sci || 0}</b> · ${c.sci_biens || 0} biens</p>
           ${(c.liste || []).slice(0, 15).map(x => `<p class="petit muet" style="margin:4px 0">${esc(x.societe || "?")} · ${esc(x.ville || "")} · ${x.type === "sci" ? "SCI" : "conciergerie"}${x.biens ? ` · ${x.biens}` : ""} · ${dateHeure(x.le)}</p>`).join("")}</div>`; })()}
-      ${(() => { const h = t.hotellerie || {};   // Pré-inscriptions hôtels et campings (03/12/2026)
-        return `<div class="carte"><h2 style="margin:0 0 8px;font-size:17px">Hôtels et campings pré-inscrits</h2>
+      ${(() => { const h = t.hotellerie || {};   // Inscriptions hôtels et campings (03/12/2026)
+        return `<div class="carte"><h2 style="margin:0 0 8px;font-size:17px">Hôtels et campings inscrits</h2>
           <p class="petit" style="margin:4px 0">Hôtels : <b>${h.hotel || 0}</b> · ${h.hotel_unites || 0} chambres</p>
           <p class="petit" style="margin:4px 0">Campings : <b>${h.camping || 0}</b> · ${h.camping_unites || 0} hébergements</p>
           ${(h.liste || []).slice(0, 15).map(x => `<p class="petit muet" style="margin:4px 0">${esc(x.societe || "?")} · ${esc(x.ville || "")} · ${x.type === "hotel" ? "hôtel" : "camping"}${x.unites ? ` · ${x.unites}` : ""} · ${dateHeure(x.le)}</p>`).join("")}</div>`; })()}
@@ -75,17 +75,17 @@ export async function ecranPrelancement(vue, titre, brancherOnglets) {
   brancherOnglets();
 }
 
-// Outre-mer (12/12/2026) : pré-inscriptions par territoire, via outre_mer_compteurs() (outils/base-outre-mer.sql).
+// Outre-mer (12/12/2026) : inscriptions par territoire, via outre_mer_compteurs() (outils/base-outre-mer.sql).
 export async function blocOutreMer(vue) {
   const boite = vue.querySelector("[data-bo-outre-mer]"); if (!boite) return;
   const [{ data, error }, { REGLES }] = await Promise.all([supabase.rpc("outre_mer_compteurs"), import("./regles.js")]);
   if (error || !data) { boite.querySelector("p").textContent = error?.message || "Indisponible"; return; }
   const lignes = REGLES.OUTRE_MER.map(t => ({ t, c: data[t.id] || {} }));
   const tot = k => lignes.reduce((s, l) => s + (l.c[k] || 0), 0);
-  boite.innerHTML = `<h2 style="margin:0 0 8px;font-size:17px">Outre-mer : pré-inscriptions par territoire</h2>
+  boite.innerHTML = `<h2 style="margin:0 0 8px;font-size:17px">Outre-mer : inscriptions par territoire</h2>
     <table class="petit" style="width:100%;border-collapse:collapse"><thead><tr style="text-align:left"><th>Territoire</th><th>Clients</th><th>Cleaners</th><th>Sans SIRET</th><th>Pros</th><th>Heure locale</th><th>Page</th></tr></thead><tbody>
     ${lignes.map(({ t, c }) => `<tr style="border-top:1px solid var(--separateur)"><td><b>${esc(t.nom)}</b>${t.premium ? " · premium" : ""}</td><td>${c.clients || 0}</td><td>${c.cleaners || 0}</td><td>${c.sans_siret || 0}</td><td>${c.pros || 0}</td>
       <td>${new Date().toLocaleTimeString("fr-FR", { timeZone: t.fuseau, hour: "2-digit", minute: "2-digit" })}</td><td><a href="#/outre-mer/${esc(t.id)}">Voir</a></td></tr>`).join("")}
     <tr style="border-top:2px solid var(--separateur)"><td><b>Total</b></td><td><b>${tot("clients")}</b></td><td><b>${tot("cleaners")}</b></td><td><b>${tot("sans_siret")}</b></td><td><b>${tot("pros")}</b></td><td></td><td></td></tr></tbody></table>
-    <p class="petit muet" style="margin-top:8px">Comptés à partir du code postal du profil. Les compteurs publics des pages territoires ne s'affichent qu'à partir de 5 pré-inscrits.</p>`;
+    <p class="petit muet" style="margin-top:8px">Comptés à partir du code postal du profil. Les compteurs publics des pages territoires ne s'affichent qu'à partir de 5 inscrits.</p>`;
 }

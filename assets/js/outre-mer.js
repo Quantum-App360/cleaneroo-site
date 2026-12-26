@@ -1,5 +1,5 @@
 // Page « Cleaneroo en outre-mer » (12/12/2026, décision de Michael : « plus de territoire, Cleaneroo reste un service de
-// mise en relation »). Pré-inscriptions ouvertes dans les 7 territoires où le droit français s'applique (REGLES.OUTRE_MER).
+// mise en relation »). Inscriptions ouvertes dans les 7 territoires où le droit français s'applique (REGLES.OUTRE_MER).
 // Outils : détecteur de territoire par code postal, horloges locales en direct, carte animée Métropole ↔ territoires.
 // Aucune promesse de prix ou de date : les réservations ouvriront après réglage des TVA et heures locales.
 // Route : #/outre-mer. Style : celui de la page « Pas de SIRET ? » (sans-siret.js) + classes .om-.
@@ -145,7 +145,7 @@ const ecartTexte = e => e === 0 ? tr("même heure que Paris") : `${e > 0 ? "+" :
 function carte() {
   const M = { x: 54, y: 26 };
   const arc = t => { const mx = (M.x + t.x) / 2, my = Math.min(M.y, t.y) - 8; return `M${M.x},${M.y} Q${mx},${my} ${t.x},${t.y}`; };
-  return `<div class="om-carte" role="img" aria-label="${esc(tr("Carte : la Métropole reliée aux 7 territoires d'outre-mer ouverts aux pré-inscriptions"))}">
+  return `<div class="om-carte" role="img" aria-label="${esc(tr("Carte : la Métropole reliée aux 7 territoires d'outre-mer ouverts aux inscriptions"))}">
     <svg viewBox="0 15 94 58.75" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
       <defs><linearGradient id="omDegrade" x1="0" x2="1"><stop offset="0" stop-color="#F5C451"/><stop offset="1" stop-color="#7CE3C1"/></linearGradient></defs>
       ${T.map(t => `<path class="om-arc" d="${arc(t)}"/>`).join("")}
@@ -158,9 +158,9 @@ function carte() {
 
 function heros() {
   return `<section class="ss-heros"><div class="ss-aurore" aria-hidden="true"></div>
-    <div><span class="om-badge">${tr("PRÉ-INSCRIPTIONS OUVERTES")}</span>
+    <div><span class="om-badge">${tr("INSCRIPTIONS OUVERTES")}</span>
       <h1 class="ss-titre">${tr("Cleaneroo arrive")}<br><span style="background:linear-gradient(120deg,#F5C451,#7CE3C1);-webkit-background-clip:text;background-clip:text;color:transparent">${tr("en outre-mer.")}</span></h1>
-      <p class="ss-lead">${tr("Guadeloupe, Martinique, Guyane, La Réunion, Mayotte, Saint-Barthélemy et Saint-Martin : le même service de mise en relation qu'en métropole, avec les règles de chaque territoire, 100 % digitalisé. Clients, Cleaners, hôtels et conciergeries : pré-inscrivez-vous dès maintenant.")}</p>
+      <p class="ss-lead">${tr("Guadeloupe, Martinique, Guyane, La Réunion, Mayotte, Saint-Barthélemy et Saint-Martin : le même service de mise en relation qu'en métropole, avec les règles de chaque territoire, 100 % digitalisé. Clients, Cleaners, hôtels et conciergeries : inscrivez-vous dès maintenant.")}</p>
       <div class="om-actions"><a class="ss-btn" href="#om-detect" data-aller="om-detect">${tr("Vérifier mon territoire")}</a></div></div>
     ${carte()}</section>`;
 }
@@ -173,7 +173,7 @@ function photos() {
 
 function texteCompteur(c) {
   const n = totalDe(c);
-  return n >= 5 ? `${n} ${tr("pré-inscrits")}` : tr("Soyez parmi les premiers inscrits");
+  return n >= 5 ? `${n} ${tr("inscrits")}` : tr("Soyez parmi les premiers inscrits");
 }
 
 function territoires(c) {
@@ -191,22 +191,22 @@ function horloges() {
 
 function detecteur() {
   return `<section class="ss-sec" id="om-detect"><span class="ss-sur">${tr("VOTRE TERRITOIRE")}</span><h2>${tr("Êtes-vous dans un territoire ouvert ?")}</h2>
-    <div class="om-detect"><div><p class="ss-lead" style="margin:0!important">${tr("Tapez votre code postal : Cleaneroo reconnaît votre territoire, son heure locale, et vous montre comment vous pré-inscrire.")}</p>
+    <div class="om-detect"><div><p class="ss-lead" style="margin:0!important">${tr("Tapez votre code postal : Cleaneroo reconnaît votre territoire, son heure locale, et vous montre comment vous inscrire.")}</p>
       <div class="om-champ"><input id="om-cp" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="97100" aria-label="${esc(tr("Code postal"))}"></div></div>
       <div class="om-resultat" data-resultat aria-live="polite"><p>${tr("Exemples : 97200 Fort-de-France, 97400 Saint-Denis, 97133 Saint-Barthélemy.")}</p></div></div></section>`;
 }
 
 function route() {
-  const E = [["on", "Maintenant", "Pré-inscriptions", "Clients, Cleaners, hôtels, campings et conciergeries peuvent déjà s'inscrire depuis les 7 territoires."],
+  const E = [["on", "Maintenant", "Inscriptions", "Clients, Cleaners, hôtels, campings et conciergeries peuvent déjà s'inscrire depuis les 7 territoires."],
     ["", "Ensuite", "Recrutement des Cleaners locaux", "Cleaneroo constitue un réseau de Cleaners vérifiés dans chaque territoire, avant toute réservation."],
-    ["", "Bientôt", "Ouverture des réservations", "Avec les prix et taxes propres à chaque territoire et les horaires à l'heure locale. Les pré-inscrits sont prévenus en premier."]];
+    ["", "Bientôt", "Ouverture des réservations", "Avec les prix et taxes propres à chaque territoire et les horaires à l'heure locale. Les inscrits sont prévenus en premier."]];
   return `<section class="ss-sec"><span class="ss-sur">${tr("LA FEUILLE DE ROUTE")}</span><h2>${tr("Comment Cleaneroo s'installe chez vous")}</h2>
     <div class="om-route">${E.map(([on, quand, t, d]) => `<div class="ss-carte${on ? " encours" : ""}"><span class="om-etat${on ? " on" : ""}">${tr(quand)}</span><h3 style="font-size:20px;margin:12px 0 6px!important">${tr(t)}</h3><p style="color:#BFD0E6;line-height:1.5">${tr(d)}</p></div>`).join("")}</div></section>`;
 }
 
 function final() {
   return `<section class="ss-final"><h2>${tr("Soyez les premiers de votre territoire.")}</h2>
-    <p>${tr("Les pré-inscrits de chaque territoire seront prévenus en premier à l'ouverture.")}</p>
+    <p>${tr("Les inscrits de chaque territoire seront prévenus en premier à l'ouverture.")}</p>
     <div class="om-actions" style="justify-content:center"><a class="ss-btn" href="#/compte/creer">${tr("Je cherche un ménage")}</a><a class="om-btn2" href="#/devenir-cleaneur">${tr("Je deviens Cleaner")}</a><a class="om-btn2" href="#/sans-siret">${tr("Sans SIRET (CESU, TESE)")}</a><a class="om-btn2" href="#/compte/hotellerie">${tr("Hôtel, camping, conciergerie")}</a></div>
     <p class="ss-mention">${tr("Cleaneroo est un service de mise en relation et n'est jamais employeur. Les prix, taxes et conditions propres à chaque territoire seront communiqués à l'ouverture des réservations.")}</p></section>`;
 }
@@ -220,7 +220,7 @@ function resultat(boite, cp) {
   const h = heureLocale(t.fuseau);
   boite.className = "om-resultat ok";
   boite.innerHTML = `<h3>${esc(tr(t.nom))}</h3><p><span class="om-jour" style="background:${h.jour ? "#F5C451" : "#7A5CF0"}"></span>${h.heure} · ${esc(ecartTexte(h.ecart))}</p>
-    <p><b style="color:#7CE3C1">${tr("Pré-inscriptions ouvertes dans votre territoire.")}</b></p>
+    <p><b style="color:#7CE3C1">${tr("Inscriptions ouvertes dans votre territoire.")}</b></p>
     <div class="om-actions"><a class="ss-btn" href="#/compte/creer">${tr("Je cherche un ménage")}</a><a class="om-btn2" href="#/devenir-cleaneur">${tr("Je deviens Cleaner")}</a>${boutonSansSiret(t, "Sans SIRET")}</div>${mentionSansSiret(t)}`;
 }
 
@@ -273,10 +273,10 @@ function pageTerritoireHtml(t, c) {
   // 23/12/2026 (directive de Michael) : les six territoires ont une scène immersive ; Saint-Barthélemy garde la sienne (référence).
   const immersif = ILES_IMMERSIVES.includes(t.id);
   return `${immersif ? heroImmersif(t, info, c) + metierHtml(ficheTerritoire(cpDe(t)).sansSiret)   /* avant/après retiré le 23/12/2026 (Michael) */ : `<section class="ss-heros"><div class="ss-aurore" aria-hidden="true"></div>
-      <div><span class="om-badge">${tr("PRÉ-INSCRIPTIONS OUVERTES")}</span>
+      <div><span class="om-badge">${tr("INSCRIPTIONS OUVERTES")}</span>
         <h1 class="ss-titre">${tr("Cleaneroo")}<br><span style="background:linear-gradient(120deg,#F5C451,#7CE3C1);-webkit-background-clip:text;background-clip:text;color:transparent">${esc(tr(t.nom))}</span></h1>
         <p class="ss-lead">${t.premium ? tr("Villas, conciergeries, bateaux : des Cleaners vérifiés, réservés et payés en ligne, avec le niveau d'exigence de l'île.") : tr(ficheTerritoire(cpDe(t)).sansSiret ? "Le ménage 100 % digitalisé arrive chez vous : des Cleaners vérifiés près de chez vous, avec ou sans SIRET, réservés et payés en ligne." : "Le ménage 100 % digitalisé arrive chez vous : des Cleaners vérifiés près de chez vous, réservés et payés en ligne.")}</p>
-        <div class="om-compteur">${n >= 5 ? `<div><b>${c.cleaners + c.sans_siret}</b><span>${tr("Cleaners pré-inscrits")}</span></div><div><b>${c.clients}</b><span>${tr("clients pré-inscrits")}</span></div><div><b>${c.pros}</b><span>${tr("professionnels")}</span></div>`
+        <div class="om-compteur">${n >= 5 ? `<div><b>${c.cleaners + c.sans_siret}</b><span>${tr("Cleaners inscrits")}</span></div><div><b>${c.clients}</b><span>${tr("clients inscrits")}</span></div><div><b>${c.pros}</b><span>${tr("professionnels")}</span></div>`
           : `<div><b>${tr("Top départ")}</b><span>${tr("Soyez parmi les premiers inscrits de votre territoire")}</span></div>`}</div>
         <div class="om-actions"><a class="ss-btn" href="#/compte/creer">${tr("Je cherche un ménage")}</a><a class="om-btn2" href="#/devenir-cleaneur">${tr("Je deviens Cleaner")}</a></div></div>
       <div class="om-hphoto"><img src="${IMG}outre-mer/en-tete-${t.id}.webp" srcset="${IMG}outre-mer/en-tete-${t.id}-480.webp 480w, ${IMG}outre-mer/en-tete-${t.id}.webp 900w"
@@ -291,12 +291,12 @@ function pageTerritoireHtml(t, c) {
       <p class="ss-lead">${tr("Des Cleaners Pro sélectionnés, des passages planifiés entre chaque séjour et un suivi en ligne de chaque mission.")}</p>
       ${t.id === "saint-barthelemy" ? `<p class="ss-lead" style="margin-top:8px!important">${tr("Une grille tarifaire propre à Saint-Barthélemy, alignée sur le niveau de vie de l'île : des Cleaners mieux rémunérés et un service à la hauteur.")}</p>` : ""}
       <ul class="om-liste">${["Contrat de saison : passages planifiés entre chaque séjour",
-        "Rapport photo avant et après à chaque passage", "Conciergeries pré-inscrites prévenues en premier à l'ouverture"].map(x => `<li>${tr(x)}</li>`).join("")}</ul>
-      <div class="om-actions"><a class="ss-btn" href="#/compte/hotellerie">${tr("Pré-inscrire ma conciergerie")}</a><a class="om-btn2" href="#/devenir-cleaneur">${tr("Je suis Cleaner Pro")}</a></div></div></section>
+        "Rapport photo avant et après à chaque passage", "Conciergeries inscrites prévenues en premier à l'ouverture"].map(x => `<li>${tr(x)}</li>`).join("")}</ul>
+      <div class="om-actions"><a class="ss-btn" href="#/compte/hotellerie">${tr("Inscrire ma conciergerie")}</a><a class="om-btn2" href="#/devenir-cleaneur">${tr("Je suis Cleaner Pro")}</a></div></div></section>
     ${yachtsHtml(t)}` : ""}
     <div data-de-passage></div>
     ${t.metro ? "" : regles(t)}
-    <section class="ss-final"><h2>${t.metro ? tr("Soyez les premiers de votre ville.") : tr("Soyez les premiers de votre territoire.")}</h2><p>${tr("Les pré-inscrits de chaque territoire seront prévenus en premier à l'ouverture.")}</p>
+    <section class="ss-final"><h2>${t.metro ? tr("Soyez les premiers de votre ville.") : tr("Soyez les premiers de votre territoire.")}</h2><p>${tr("Les inscrits de chaque territoire seront prévenus en premier à l'ouverture.")}</p>
       <div class="om-actions" style="justify-content:center"><a class="ss-btn" href="#/compte/creer">${tr("Je cherche un ménage")}</a><a class="om-btn2" href="${t.metro ? "#/devenir-cleaneur" : `#/recrutement/${t.id}`}">${tr("Je deviens Cleaner")}</a>${boutonSansSiret(t)}<a class="om-btn2" href="#/compte/hotellerie">${tr("Hôtel, camping, conciergerie")}</a></div>${mentionSansSiret(t)}
       <div class="om-villes" style="justify-content:center;margin-top:22px">${[METRO, ...T].filter(x => x.id !== t.id).map(x => `<a class="om-btn2" href="#/outre-mer/${x.id}">${esc(tr(x.nom))}</a>`).join("")}<a class="om-btn2" href="#/outre-mer">${tr("Tous les territoires")}</a></div>
       <p class="ss-mention">${tr("Cleaneroo est un service de mise en relation et n'est jamais employeur. Les prix, taxes et conditions propres à chaque territoire seront communiqués à l'ouverture des réservations.")}</p></section>`;

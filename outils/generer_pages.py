@@ -8,7 +8,7 @@
 #   - les traductions des textes locaux des villes dans assets/js/traductions.js (bloc <villes-textes>).
 import io, json, os, re, html
 
-VERSION = "2026122704"
+VERSION = "2026122705"
 DATE_PLAN = "2026-11-06"        # date des pages dans sitemap.xml
 SITE = "https://cleaneroo.fr"
 
@@ -425,7 +425,7 @@ for chemin_c, route_c, titre_x, desc_x, image_x in [
 
 # ------------------------------------------------------------------ Adresse courte /outre-mer/ (12/12/2026, Michael) : 7 territoires d'outre-mer.
 titre_o = "Cleaneroo en outre-mer : Guadeloupe, Martinique, Guyane, Réunion, Mayotte, Saint-Barth, Saint-Martin"
-desc_o = ("Pré-inscriptions ouvertes dans les 7 territoires d'outre-mer : ménage 100 % digitalisé, Cleaners vérifiés, "
+desc_o = ("Inscriptions ouvertes dans les 7 territoires d'outre-mer : ménage 100 % digitalisé, Cleaners vérifiés, "
           "hôtels et conciergeries. Cleaneroo met en relation et n'est jamais employeur.")
 src = lire("index.html")
 for motif, par in [
@@ -453,7 +453,7 @@ for tid, tnom, tvilles in [
     ("saint-barthelemy", "Saint-Barthélemy", "Gustavia, Saint-Jean, Flamands, Lorient"),
     ("saint-martin", "Saint-Martin", "Marigot, Grand-Case, Baie Orientale, Sandy Ground"),
 ]:
-    titre_t = f"Ménage {'à' if tid in ('reunion', 'mayotte', 'saint-barthelemy', 'saint-martin') else 'en'} {tnom} : Cleaneroo, pré-inscriptions ouvertes"
+    titre_t = f"Ménage {'à' if tid in ('reunion', 'mayotte', 'saint-barthelemy', 'saint-martin') else 'en'} {tnom} : Cleaneroo, inscriptions ouvertes"
     # 26/12/2026 (Vincent) : « avec ou sans SIRET » seulement là où la fiche du territoire le permet (pas Mayotte, Saint-Martin, Saint-Barthélemy).
     siret_t = "" if tid in ("mayotte", "saint-barthelemy", "saint-martin") else " avec ou sans SIRET"
     desc_t = (f"Cleaneroo arrive {'à' if tid in ('reunion', 'mayotte', 'saint-barthelemy', 'saint-martin') else 'en'} {tnom} ({tvilles}) : ménage 100 % digitalisé, Cleaners vérifiés{siret_t}, "
@@ -508,7 +508,7 @@ for lslug, lnom, lcp, lgenre, lprep, lnomfr in _lieux:
             "ville": "maisons, appartements et locations d'exception"}[lgenre]
     titre_l = f"{phrase} : Cleaners vérifiés, prix transparents · Cleaneroo"
     desc_l = (f"{phrase} ({lcp}) : {quoi}. Cleaners vérifiés, réservés et payés en ligne, photos avant et après, le même prix pour tous. "
-              "Pré-inscriptions ouvertes. Cleaneroo met en relation et n'est jamais employeur.")
+              "Inscriptions ouvertes. Cleaneroo met en relation et n'est jamais employeur.")
     src = lire("index.html")
     for motif, par in [
         (r"<title>.*?</title>", f"<title>{e(titre_l)}</title>"),

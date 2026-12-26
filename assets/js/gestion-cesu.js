@@ -69,7 +69,7 @@ export async function ecranCesu(vue, titre, rebrancher = () => {}) {
       : `<p class="petit">Aucun profil pour l'instant.</p>`}
     <div class="carte" style="margin:12px 0"><h3 style="margin:0 0 6px">État du service</h3>
       <p style="margin:0 0 10px"><b>${esc(ETATS[g.etat] || g.etat)}</b></p>
-      <div class="segments">${["off", "apercu", "inscriptions", "public"].map(e => `<button type="button" data-etat="${e}" class="${g.etat === e ? "choisi" : ""}" ${e === "public" && manques.length ? "disabled title=\"Liste « Avant d'activer » incomplète\"" : ""}>${{ off: "Coupé", apercu: "Aperçu", inscriptions: "Pré-inscriptions", public: "Public" }[e]}</button>`).join("")}</div>
+      <div class="segments">${["off", "apercu", "inscriptions", "public"].map(e => `<button type="button" data-etat="${e}" class="${g.etat === e ? "choisi" : ""}" ${e === "public" && manques.length ? "disabled title=\"Liste « Avant d'activer » incomplète\"" : ""}>${{ off: "Coupé", apercu: "Aperçu", inscriptions: "Inscriptions", public: "Public" }[e]}</button>`).join("")}</div>
       <p class="petit" data-retour-etat></p></div>
     <div class="carte" style="margin:12px 0"><h3 style="margin:0 0 6px">Avant d'activer (${CESU_AVANT_ACTIVER.length - manques.length}/${CESU_AVANT_ACTIVER.length})</h3>
       <p class="petit">Chaque point est coché par un compte de gestion, avec son nom et la date. Tant qu'il en manque un, le service ne peut pas être ouvert au public. Le point 1 retire aussi le bandeau « Modèle en cours de validation juridique ».</p>
@@ -136,7 +136,7 @@ export async function ecranCesu(vue, titre, rebrancher = () => {}) {
   rebrancher();
 }
 
-/* Fiche d'un salarié pré-inscrit (03/12/2026) : coordonnées, ce qui manque au dossier, relance prête à envoyer.
+/* Fiche d'un salarié inscrit (03/12/2026) : coordonnées, ce qui manque au dossier, relance prête à envoyer.
  * Fonction serveur : public.cesu_fiche_salarie (outils/base-alertes-equipe.sql). La relance part par la messagerie Cleaneroo
  * (conversation « Cleaneroo · Support » de la personne, notifiée) ; SMS, appel et e-mail restent possibles. */
 export function messageRelanceCesu(f) {

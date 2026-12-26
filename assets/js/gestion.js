@@ -1356,7 +1356,7 @@ async function ecranNotifications() {
         <td class="bo-m-plein"><b>${esc(n.titre)}</b>${n.texte ? `<span class="bo-sous">${esc(n.texte)}</span>` : ""}</td>
         <td>${nom ? `<span class="bo-action-ligne">${esc(nom)} ›</span>` : ""}</td>
         <td class="bo-actions">${n.lu ? "" : `<button type="button" class="bo-mini" data-lu="${esc(n.id)}">Marquer lu</button>`}</td></tr>`; }).join("")}</tbody></table></div>`
-      : `<div class="bo-vide-bloc"><p><b>Aucune notification${filtreNotifs === "nonlues" ? " non lue" : ""}.</b></p><p>Les alertes (client sans Cleaner, dossier envoyé, pré-inscription CESU…) arrivent ici.</p></div>`}`;
+      : `<div class="bo-vide-bloc"><p><b>Aucune notification${filtreNotifs === "nonlues" ? " non lue" : ""}.</b></p><p>Les alertes (client sans Cleaner, dossier envoyé, inscription CESU…) arrivent ici.</p></div>`}`;
   brancherOnglets();
   const marquer = ids => supabase.from("notifications").update({ lu: true }).in("id", ids).then(() => null, () => null);
   vue.querySelectorAll("[data-filtre-notif]").forEach(b => b.onclick = () => { filtreNotifs = b.dataset.filtreNotif; ecranNotifications(); });

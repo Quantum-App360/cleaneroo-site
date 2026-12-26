@@ -4,7 +4,7 @@
 //  · les prix et la part du Cleaner viennent des règles (regles.js, catalogue.js), au code postal du lieu ;
 //  · le compteur lit les demandes qui attendent vraiment un Cleaner près du lieu (attente_quartier, comptes anonymes) ;
 //    le centre de la commune vient de l'annuaire public geo.api.gouv.fr, appelé depuis le navigateur ;
-//  · « encore N pré-inscrits et Cleaneroo ouvre ici » ne s'affiche que si Michael a fixé un seuil (REGLES.SEUIL_OUVERTURE_LIEU).
+//  · « encore N inscrits et Cleaneroo ouvre ici » ne s'affiche que si Michael a fixé un seuil (REGLES.SEUIL_OUVERTURE_LIEU).
 // Codes postaux : ceux de la zone Prestige (regles.js), vérifiés sur geo.api.gouv.fr le 12/12/2026.
 import { REGLES, euros, pctZone, revenuCleaneurC, zonePrix } from "./regles.js";
 import { rubrique } from "./catalogue.js";
@@ -57,11 +57,11 @@ function pageLieu(l) {
   const zone = zonePrix(cp) === "PRESTIGE" ? `${tr("Zone Prestige")} (+${pct} %)` : "";
   const [titre, lead] = TEXTES[genre];
   return `<section class="ss-heros"><div class="ss-aurore" aria-hidden="true"></div><div>
-      <span class="om-badge">${tr("PRÉ-INSCRIPTIONS OUVERTES")}</span>
+      <span class="om-badge">${tr("INSCRIPTIONS OUVERTES")}</span>
       <h1 class="ss-titre">${esc(titreLieu(l)[0])} <span style="background:linear-gradient(120deg,#F5C451,#7CE3C1);-webkit-background-clip:text;background-clip:text;color:transparent">${esc(titreLieu(l)[1])}</span></h1>
       <p class="ss-lead"><b>${tr(titre)}.</b> ${tr(lead)}</p>
       <div class="om-actions"><a class="ss-btn" href="#/reserver">${tr("Je cherche un ménage")}</a><a class="om-btn2" href="#/devenir-cleaneur">${tr("Je deviens Cleaner")}</a>
-        <a class="om-btn2" href="#/compte/hotellerie">${tr("Pré-inscrire ma conciergerie")}</a></div></div></section>
+        <a class="om-btn2" href="#/compte/hotellerie">${tr("Inscrire ma conciergerie")}</a></div></div></section>
     <section class="ss-sec"><span class="ss-sur">${tr("PRIX TRANSPARENTS")}</span><h2>${tr("Le même prix pour tous, fixé par le lieu")}</h2>
       <div class="lx-chiffres">
         <div><b>${euros(heureClientC)}</b><span>${tr("de l'heure de ménage, frais de service en plus")}${zone ? ` · ${zone}` : ""}</span></div>
@@ -71,7 +71,7 @@ function pageLieu(l) {
       <p class="petit">${tr("Le prix dépend seulement du lieu et du moment, jamais de la personne. Cleaneroo est un service de mise en relation et n'est jamais employeur.")}</p></section>
     <section class="ss-sec"><span class="ss-sur">${tr("AUTRES LIEUX D'EXCEPTION")}</span>
       <div class="lx-autres">${LIEUX.filter(x => x[0] !== slug).map(x => `<a href="#/lieu/${x[0]}">${esc(x[1])}</a>`).join("")}<a href="#/outre-mer/saint-barthelemy">Saint-Barthélemy</a></div></section>
-    <section class="ss-final"><h2>${tr("Soyez parmi les premiers.")}</h2><p>${tr("Les pré-inscrits sont prévenus en premier à l'ouverture des réservations.")}</p>
+    <section class="ss-final"><h2>${tr("Soyez parmi les premiers.")}</h2><p>${tr("Les inscrits sont prévenus en premier à l'ouverture des réservations.")}</p>
       <div class="om-actions" style="justify-content:center"><a class="ss-btn" href="#/reserver">${tr("Je cherche un ménage")}</a><a class="om-btn2" href="#/devenir-cleaneur">${tr("Je deviens Cleaner")}</a></div></section>`;
 }
 
@@ -87,7 +87,7 @@ async function remplirAttente(vue, cp) {
     if (!a || !Number.isFinite(a.total)) throw new Error("attente");
     const seuil = REGLES.SEUIL_OUVERTURE_LIEU;
     boite.querySelector("b").textContent = String(a.total);
-    if (seuil > a.total) boite.querySelector("span").textContent = `${tr("demandes en attente : encore")} ${seuil - a.total} ${tr("pré-inscrits et Cleaneroo ouvre ici")}`;
+    if (seuil > a.total) boite.querySelector("span").textContent = `${tr("demandes en attente : encore")} ${seuil - a.total} ${tr("inscrits et Cleaneroo ouvre ici")}`;
   } catch { boite.remove(); }
 }
 

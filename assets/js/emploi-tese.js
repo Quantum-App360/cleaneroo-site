@@ -197,7 +197,7 @@ function htmlChoix(mode, c, sombre) {
       <label class="te-inter"><input type="checkbox" data-te-inter="salarie"${c.salarie ? " checked" : ""}> <span>${tr("Oui, je suis intéressé")}</span></label><p class="te-ok" data-te-ok hidden></p>`;
     return `${titre("Intéressé ? Inscrivez-vous gratuitement")}
       <p>${tr("L'inscription Emploi sans SIRET est la même pour les particuliers et les professionnels : cochez simplement la case TESE.")}</p>
-      <p style="margin-top:16px"><a class="ss-btn" href="#/emploi-cesu/preinscription" data-te-cleaner>${tr("Je m'inscris gratuitement")}</a></p>`;
+      <p style="margin-top:16px"><a class="ss-btn" href="#/emploi-cesu/inscription" data-te-cleaner>${tr("Je m'inscris gratuitement")}</a></p>`;
   }
   if (OUVERT && c.connecte && c.a_profil_cesu === false) return `${titre("Vous voulez employer un Cleaner sans SIRET ?")}
       <p>${tr("Publiez votre offre : les Cleaners sans SIRET proches de votre établissement, qui acceptent les employeurs professionnels, la voient et peuvent y répondre.")}</p>
@@ -209,8 +209,8 @@ function htmlChoix(mode, c, sombre) {
       <label class="te-inter"><input type="checkbox" data-te-inter="pro"${c.pro ? " checked" : ""}> <span>${tr("Oui, mon établissement est intéressé par le TESE")}</span></label><p class="te-ok" data-te-ok hidden></p>`;
   if (c.connecte) return `${titre("Vous voulez employer un Cleaner sans SIRET ?")}<p>${tr("Connectez-vous avec le compte de votre établissement pour indiquer votre intérêt.")}</p>`;
   return `${titre("Vous voulez employer un Cleaner sans SIRET ?")}
-      <p>${tr("Pré-inscrivez votre établissement : c'est gratuit, et votre intérêt pour le TESE est noté automatiquement.")}</p>
-      <p style="margin-top:16px"><a class="ss-btn" href="#/compte/hotellerie" data-te-pro>${tr("Pré-inscrire mon établissement")}</a></p>`;
+      <p>${tr("Inscrivez votre établissement : c'est gratuit, et votre intérêt pour le TESE est noté automatiquement.")}</p>
+      <p style="margin-top:16px"><a class="ss-btn" href="#/compte/hotellerie" data-te-pro>${tr("Inscrire mon établissement")}</a></p>`;
 }
 
 /** Remplit chaque [data-tese-choix] de la vue (page TESE, sombre, ou espace Emploi CESU, clair). */

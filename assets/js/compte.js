@@ -275,7 +275,7 @@ function memoriserCoordonnees(p) {
 }
 
 /** Inscription en mode Cleaneur (22 novembre 2026, retour de Vincent) : « Cleaneur indépendant » et « Société de nettoyage »
- *  ont chacun leur formulaire, sans les statuts client. Pré-inscription, puis « Mon dossier » pour envoyer les documents. */
+ *  ont chacun leur formulaire, sans les statuts client. Inscription, puis « Mon dossier » pour envoyer les documents. */
 const QUALITES = ["Gérant(e)", "Président(e)", "Directeur(rice) général(e)", "Responsable d'exploitation", "Associé(e)", "Autre"];
 let typeCleaneur = null;
 function typeCleaneurVoulu() { return typeCleaneur === "societe" ? "societe" : "independant"; }
@@ -688,7 +688,7 @@ export function ecranCompteExistant(vue, email, roleDefaut, statuts) {
 
 /** Nouvelle adresse : plus qu'une étape. Le lien de l'e-mail connecte directement (retourEmail) et ouvre l'espace créé. */
 export function ecranConfirmerEmail(vue, email, roleDefaut, apres = "") {
-  // apres : page à ouvrir une fois l'e-mail confirmé (pré-inscription Emploi CESU : "emploi-cesu", 02/12/2026).
+  // apres : page à ouvrir une fois l'e-mail confirmé (inscription Emploi CESU : "emploi-cesu", 02/12/2026).
   // 07/12/2026 (Vincent) : un Cleaner qui vient de s'inscrire (ou un(e) salarié(e) CESU) peut tout de suite partager l'inscription à un autre Cleaner.
   const cleaneur = roleDefaut === "cleaneur";
   window.scrollTo(0, 0);
@@ -752,7 +752,7 @@ async function appliquerInscriptionEnAttente(p) {
   return manquants.includes("cleaneur") ? "cleaneur" : manquants[0];
 }
 
-/** Pré-inscription du Cleaneur (indépendant ou société) ; il arrive ensuite sur « Mon dossier » pour ses documents. */
+/** Inscription du Cleaneur (indépendant ou société) ; il arrive ensuite sur « Mon dossier » pour ses documents. */
 async function inscrireCleaneur(f, email, erreur, vue, type) {
   const soc = type === "societe", civilite = f.querySelector("[name=civilite]:checked")?.value || "", tel = f.telephone.value.replace(/[^0-9+]/g, "");
   if (soc && (!f.societe.value.trim() || !sirenSiretValide(f.siretSociete.value)))

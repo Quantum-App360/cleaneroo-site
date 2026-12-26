@@ -226,11 +226,11 @@ function acces() {
 }
 
 function parcours() {
-  const E = [["#0FA396", "Je me pré-inscris", "Gratuit, sans SIRET : votre ville, vos disponibilités.", "Avec Cleaneroo"],
+  const E = [["#0FA396", "Je m'inscris", "Gratuit, sans SIRET : votre ville, vos disponibilités.", "Avec Cleaneroo"],
     ["#0A9BD6", "Un particulier me propose un emploi", "Près de chez vous, avec ses horaires et son salaire horaire. Vous acceptez ou non.", "Mise en relation"],
     ["#7A5CF0", "Nous signons le contrat", "Le contrat de travail est conclu entre vous et le particulier, votre employeur.", "Vous et le particulier"],
     ["#F5C451", "Chaque mois, je suis payé", "Le particulier valide vos heures ; la déclaration part à l'Urssaf en son nom ; l'Urssaf établit votre bulletin.", "Particulier et Urssaf"]];
-  return `<section class="ss-sec"><h2>${tr("De la pré-inscription au premier salaire")}</h2><div class="ss-etapes">
+  return `<section class="ss-sec"><h2>${tr("De l'inscription au premier salaire")}</h2><div class="ss-etapes">
     ${E.map(([c, t, d, q], k) => `<div class="ss-etape"><i style="background:${c};box-shadow:0 0 30px ${c}">${k + 1}</i><b>${tr(t)}</b><p>${tr(d)}</p><em style="color:${c}">${tr(q)}</em></div>`).join("")}</div>
     <p class="ss-src" style="text-align:center">${tr("Déclaration transmise par Cleaneroo au nom du particulier : disponible à l'ouverture. D'ici là, le particulier déclare lui-même sur le site de l'Urssaf.")}</p></section>`;
 }
@@ -290,7 +290,7 @@ function proches() {
   else if (r === "erreur") res = `<p class="ss-info">${tr("Le service est momentanément indisponible. Réessayez dans quelques minutes.")}</p>`;
   else if (r) res = r.departement > 0
     ? `<div class="ss-carte-forte" style="margin-top:16px"><div class="ss-gros">${r.departement}</div><p style="font-size:18px;color:var(--doux)">${tr("offre(s) d'emploi ouverte(s) dans votre département, dont")} ${r.commune} ${tr("dans votre commune.")}</p></div>`
-    : `<div class="ss-carte-forte" style="margin-top:16px"><b style="font-size:22px;color:#fff">${tr("Les premières offres arrivent bientôt près de chez vous.")}</b><p style="margin-top:10px!important;font-size:17px;color:var(--doux)">${tr("Aucune offre ouverte pour l'instant dans votre département. Pré-inscrivez-vous : vous serez prévenu dès qu'un particulier cherche quelqu'un près de chez vous.")}</p></div>`;
+    : `<div class="ss-carte-forte" style="margin-top:16px"><b style="font-size:22px;color:#fff">${tr("Les premières offres arrivent bientôt près de chez vous.")}</b><p style="margin-top:10px!important;font-size:17px;color:var(--doux)">${tr("Aucune offre ouverte pour l'instant dans votre département. Inscrivez-vous : vous serez prévenu dès qu'un particulier cherche quelqu'un près de chez vous.")}</p></div>`;
   return `<section class="ss-sec"><span class="ss-sur">${tr("OUTIL 4")}</span><h2>${tr("Des emplois près de chez moi ?")}</h2>
     <p class="ss-lead">${tr("Les vrais chiffres des offres publiées par des particuliers, rien d'estimé.")}</p>
     <form class="ss-champ" data-ss-proches><label class="sr" for="ss-cp" style="position:absolute;left:-9999px">${tr("Votre code postal")}</label>
@@ -367,14 +367,14 @@ function pros() {
         <li>${tr("Vous êtes salarié : salaire, congés payés et protection sociale, sans SIRET.")}</li>
         <li>${tr("Pour l'entreprise :")} ${mer} ${tr("HT de mise en relation, une fois par Cleaner recruté, puis")} ${h} ${tr("HT par heure confirmée.")}</li>
         <li>${tr("Pour vous : rien à payer, jamais.")}</li></ul></div></div>
-    <p class="ss-lead">${tr("Ce parcours ouvrira sur Cleaneroo après celui des particuliers. Pré-inscrivez-vous dès maintenant : vous serez prévenu. Cleaneroo met en relation et n'est jamais l'employeur.")}</p>
+    <p class="ss-lead">${tr("Ce parcours ouvrira sur Cleaneroo après celui des particuliers. Inscrivez-vous dès maintenant : vous serez prévenu. Cleaneroo met en relation et n'est jamais l'employeur.")}</p>
     <p style="margin-top:20px"><a class="ss-btn" href="#/emploi-tese">${tr("Découvrir l'espace TESE")}</a></p></section>`;
 }
 
 function final() {
-  const lien = etatCesu === "inscriptions" ? "#/emploi-cesu/preinscription" : "#/emploi-cesu";
+  const lien = etatCesu === "inscriptions" ? "#/emploi-cesu/inscription" : "#/emploi-cesu";
   return `<section class="ss-final"><h2>${tr("Votre premier emploi CESU commence ici.")}</h2>
-    <p>${tr("Sans SIRET, sans frais, à votre rythme. Pré-inscrivez-vous : vous êtes prévenu dès que des particuliers recherchent quelqu'un près de chez vous.")}</p>
+    <p>${tr("Sans SIRET, sans frais, à votre rythme. Inscrivez-vous : vous êtes prévenu dès que des particuliers recherchent quelqu'un près de chez vous.")}</p>
     <p style="margin-top:26px!important"><a class="ss-btn" href="${lien}">${tr("Je m'inscris gratuitement")}</a></p>
     <p class="ss-mention">${tr("Le CESU concerne les personnes autorisées à travailler en France, employées par un particulier pour des tâches à son domicile. L'employeur est toujours le particulier ; Cleaneroo est un service de mise en relation et n'est jamais employeur. Règles générales en vigueur en décembre 2026 ; pour votre situation, consultez urssaf.fr (service Cesu) et service-public.fr.")}</p></section>`;
 }
@@ -448,7 +448,7 @@ export async function brancherBandeauSansSiret(racine) {
   const net = cesuPlancherNetC(R.CESU_NIVEAU_DEFAUT, R);
   let h = 4;
   const montant = () => eur(cesuMois(net, h * 60, "semaine", R).netC);
-  const lien = etatCesu === "inscriptions" ? "#/emploi-cesu/preinscription" : "#/emploi-cesu";
+  const lien = etatCesu === "inscriptions" ? "#/emploi-cesu/inscription" : "#/emploi-cesu";
   boite.outerHTML = `<section class="ss ss-accueil" aria-labelledby="ss-accueil-titre"><div class="ss-aurore" aria-hidden="true"></div><div class="ss-in ss-accueil-grille">
     <div><span class="ss-chip">${tr("Nouveau · Travailler sans SIRET")}</span>
       <h2 id="ss-accueil-titre" class="ss-titre" style="font-size:clamp(34px,4.6vw,56px)">${tr("Pas de SIRET ?")}<br><span>${tr("Vous pouvez quand même travailler.")}</span></h2>

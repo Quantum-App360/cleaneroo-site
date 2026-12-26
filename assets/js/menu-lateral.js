@@ -74,7 +74,7 @@ const PAGES_ESPACE = ["paiements", "tableau", "reserver", "mes-demandes", "mes-b
 export function pageAvecMenu(hash, type) {
   const [route, param] = hash.replace(/^#\/?/, "").split("/");
   if (!entreesMenu(type, false).length) return false;
-  if (type === "salarie") return (route === "emploi-cesu" && !["employeur", "preinscription"].includes(param)) || ["messages", "notifications", "aide"].includes(route);
+  if (type === "salarie") return (route === "emploi-cesu" && !["employeur", "inscription", "preinscription"].includes(param)) || ["messages", "notifications", "aide"].includes(route);
   if (type === "cleaneur") return ["paiements", "compte", "messages", "notifications", "demande", "aide", "formation", "comment-ca-marche", "creer-micro-entreprise"].includes(route) && (route !== "compte" || !param || param === "cleaneur");
   if (route === "compte") return !param || param === type || param === "particulier";
   return PAGES_ESPACE.includes(route);

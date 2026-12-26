@@ -3,7 +3,7 @@
 // Cleaneroo. Aucun numéro de sécurité sociale, aucune coordonnée bancaire, aucune nationalité n'est demandé ni enregistré.
 // Aucune direction du travail : pas d'avertissement, de pénalité, de selfie, de suivi de position, de note ni de classement.
 // Visible seulement si le serveur le permet (cesu_visible : « apercu » pour la gestion et les testeurs, « inscriptions » et « public » pour tous ;
-// en « inscriptions », pré-inscription des salariés seulement, côté employeur fermé : outils/base-cesu-preinscriptions.sql).
+// en « inscriptions », inscription des salariés seulement, côté employeur fermé : outils/base-cesu-preinscriptions.sql).
 // Routes : #/devenir-cleaneur/cesu (présentation), #/emploi-cesu (inscription en 5 écrans, puis accueil), #/emploi-cesu/compte.
 // Offre, candidature, contrat, passages et récapitulatifs (parties C et D) : fonctions serveur à venir, l'espace les affiche déjà.
 import { sansSiretAbsent, SANS_SIRET_ABSENT } from "./territoires.js";
@@ -49,7 +49,7 @@ const t = x => tr(x).replace(/\{(\w+)\}/g, (s, k) => String(valeurs()[k] ?? s));
 const lienExt = (url, texte) => `<a href="${esc(url)}" target="_blank" rel="noopener">${texte} ›</a>`;
 
 /* État « inscriptions » (1er décembre 2026, décision de Vincent) : côté salarié ouvert à tous, côté employeur fermé.
- * On explique au salarié que la mise en relation est gratuite pour lui et on prend sa pré-inscription. */
+ * On explique au salarié que la mise en relation est gratuite pour lui et on prend son inscription. */
 const blocPreinscription = () => `<div class="carte cesu-preinscription">
   <p class="cesu-preinscription-titre">${icone("bouclier-coche")} <b>${tr("Inscription : la mise en relation est gratuite pour vous")}</b></p>
   <ul>
@@ -151,7 +151,7 @@ export async function pageDevenirCesu(vue) {
     <h2 class="titre-section">${tr("Deux façons de travailler avec Cleaneroo")}</h2>${tableauDeuxFacons()}
     <h2 class="titre-section">${tr("Charte du salarié CESU")}</h2>${blocCharte()}
     <h2 class="titre-section">${tr("Mes droits")}</h2>${blocDroits()}
-    <p style="margin-top:18px"><a class="bouton" href="#/emploi-cesu${etatCesu === "inscriptions" ? "/preinscription" : ""}">${tr(etatCesu === "inscriptions" ? "Je m'inscris gratuitement" : "Créer mon espace Emploi CESU")}</a></p>
+    <p style="margin-top:18px"><a class="bouton" href="#/emploi-cesu${etatCesu === "inscriptions" ? "/inscription" : ""}">${tr(etatCesu === "inscriptions" ? "Je m'inscris gratuitement" : "Créer mon espace Emploi CESU")}</a></p>
   </div></section>`;
   traduire(vue);
   import("./emploi-chemin.js").then(m => m.brancherChemin(vue)).catch(() => {});   // le chemin, pas à pas (17/12/2026)
@@ -170,7 +170,7 @@ export async function pageEmploiCesu(vue, sous = "") {
   if (!s) {
     await chargerParametres();
     if (location.hash !== ici) return;
-    if (etatCesu === "inscriptions" || etatCesu === "public" || sous === "preinscription") return formulairePreinscription(vue);
+    if (etatCesu === "inscriptions" || etatCesu === "public" || sous === "inscription" || sous === "preinscription") return formulairePreinscription(vue);
     vue.innerHTML = `<section class="bloc"><div class="etroit">${bandeauApercu()}<h1>${tr("Mon espace Emploi CESU")}</h1><div class="trait-corail"></div>${blocEtat()}
       <p>${tr(etatCesu === "inscriptions" ? "Connectez-vous, ou créez votre compte, pour vous inscrire." : "Connectez-vous pour créer votre espace Emploi CESU.")}</p><p><a class="bouton" href="#/compte">${tr(etatCesu === "inscriptions" ? "Se connecter ou créer un compte" : "Se connecter")}</a></p></div></section>`;
     traduire(vue); return;
@@ -474,7 +474,7 @@ function brancherAge(f) {
   f.querySelectorAll("[name=age]").forEach(x => x.addEventListener("change", maj)); maj();
 }
 
-/* ------------------------------------------------------------------ pré-inscription d'un visiteur (02/12/2026, demande de Vincent) */
+/* ------------------------------------------------------------------ inscription d'un visiteur (02/12/2026, demande de Vincent) */
 // « Je m'inscris gratuitement » mène directement ici : prénom, nom, téléphone, e-mail, mot de passe, ville et zone de travail,
 // majorité et charte. Le compte est créé avec ces informations ; l'e-mail doit être confirmé (code à 6 chiffres ou lien), puis le salarié
 // arrive dans son espace Emploi CESU pour terminer son profil (pièce d'identité, tâches, créneaux). Le profil d'emploi est créé côté serveur
