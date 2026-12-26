@@ -15,7 +15,7 @@ export const TACHES = {
   "propositions-expirees": "Propositions expirées", "rappel-missions": "Rappel des missions du lendemain", "rappels-entretien": "Rappels d'entretien",
   "relance-documents": "Relance des documents expirés", "relance-prix": "Relance des prix en attente", "releves-auto": "Relevés mensuels automatiques",
   "sentinelle-inscriptions": "Contrôle des nouvelles inscriptions", "validation-auto": "Validation automatique sous 48 h", "veille-sante": "Veille de la santé du site",
-  "bienvenue-clients": "Messages de bienvenue aux clients", "emails-prospection": "E-mails de prospection", "couverture-prospects": "Secteurs couverts des contacts", "invitations-ambassadeur": "E-mail du programme Ambassadeur",
+  "bienvenue-clients": "Messages de bienvenue aux clients", "emails-prospection": "E-mails de prospection", "valeur-cleaneroo": "Valeur estimée de Cleaneroo (historique)", "couverture-prospects": "Secteurs couverts des contacts", "invitations-ambassadeur": "E-mail du programme Ambassadeur",
   "pieces-en-attente": "Pièces des Cleaners à vérifier", "rapports-mensuels": "Rapports mensuels", "rappels-pieces-societes": "Rappel des pièces des sociétés",
   "recaps-annuels": "Récapitulatifs annuels", "relances-dossiers": "Relance des dossiers incomplets par e-mail", "reorienter-comptes": "Comptes à réorienter",
   "sauvegarde-nuit": "Sauvegarde de la nuit", "veille-concurrents": "Veille des concurrents", "purge-donnees": "Effacement des données expirées",

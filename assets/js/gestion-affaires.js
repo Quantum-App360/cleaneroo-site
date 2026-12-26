@@ -67,6 +67,9 @@ export async function ecranAffaires(vue, titre, rebrancher = () => {}) {
   // Plan ambitieux (24/12/2026, base-plan-ambitieux.sql) : objectifs et actions en base, réel recalculé à chaque ouverture.
   const [pl, ja, pr, co] = await Promise.all([lire(supabase.from("affaires_plan").select("*").order("mois")), lire(supabase.from("affaires_jalons").select("*").order("phase").order("ordre")),
     lire(supabase.rpc("plan_reel")), lire(supabase.rpc("plan_compteurs"))]);
+  // Valeur estimée (26/12/2026, base-valeur.sql) : recalculée à chaque ouverture, historique enregistré chaque matin.
+  const [va, vh] = await Promise.all([lire(supabase.rpc("valeur_estimee")), lire(supabase.from("valeur_historique").select("jour, basse_c, centrale_c, haute_c").order("jour").limit(400))]);
+  Object.assign(etat, { valeur: va.error ? null : va.data, valeurHisto: vh.data || [] });
   Object.assign(etat, { planInstalle: !pl.error, plan: pl.data || [], jalons: ja.data || [], planReel: pr.data || [], compteurs: co.data || null });
   const enBase = h.data?.valeurs && Object.keys(h.data.valeurs).length ? h.data.valeurs : null;
   Object.assign(etat, { installe: !m.error, mvts: m.data || [], hEnBase: enBase, h: { ...hypothesesParDefaut(), ...(enBase || {}) }, inscrits: i.count || 0, cleaners: (c.data || []).length, cleanersValides: (c.data || []).filter(x => x.dossier === "VALIDE").length,
@@ -109,6 +112,7 @@ function dessiner() {
         ${kpi("Sorties du mois", -mois.sorties, nomMois(ce))}${kpi(`Résultat ${an}`, annee, "entrées − sorties depuis janvier")}
       </div>
       ${pilote(r, scen)}
+      ${blocValeur()}
       ${planAmbitieux()}
       <section class="af-bloc af-bp">
         <div class="af-bp-entete"><h2>Business plan en temps réel</h2>
@@ -225,6 +229,45 @@ function prevuReel(central, r) {
 /* ------------------------------------------------------------------ plan ambitieux : objectifs, réel, actions (feuille de route) */
 const PHASES = { "2027-01": "Janvier et février : préparer l'ouverture", "2027-03": "Mars : ouvrir les réservations", "2027-04": "Avril et mai : accélérer", "2027-06": "Juin : consolider, préparer une levée" };
 const STATUTS = { a_faire: "À faire", en_cours: "En cours", fait: "Fait", abandonne: "Abandonné" };
+/* ------------------------------------------------------------------ valeur estimée (26/12/2026) */
+/** Détail du calcul, ligne par ligne, à partir de calcul_valeur() (montants en euros, sauf *_c en centimes). */
+export function explicationValeur(v) {
+  if (!v) return [];
+  const e = n => `${Math.round(n).toLocaleString("fr-FR")} €`, pl = (n, a, b) => `${n} ${n > 1 ? b : a}`;
+  const lignes = [["Produit déjà construit (site, applis, back-office)", e(v.produit)],
+    [`${pl(v.cleaners_verifies, "Cleaner vérifié", "Cleaners vérifiés")} × 3 000 €`, e(3000 * v.cleaners_verifies)],
+    [`${pl(Math.max(v.cleaners - v.cleaners_verifies, 0), "Cleaner inscrit non vérifié", "Cleaners inscrits non vérifiés")} × 500 €`, e(500 * Math.max(v.cleaners - v.cleaners_verifies, 0))],
+    [`${pl(v.clients, "client particulier ou entreprise", "clients particuliers ou entreprises")} × 1 000 €`, e(1000 * v.clients)],
+    [`${pl(v.conciergeries + v.hotels, "conciergerie, hôtel ou camping", "conciergeries, hôtels ou campings")} × 8 000 €`, e(8000 * (v.conciergeries + v.hotels))],
+    [`${pl(v.cesu, "salarié sans SIRET", "salariés sans SIRET")} × 300 € · ${pl(v.preinscrits, "pré-inscrit", "pré-inscrits")} × 50 €`, e(300 * v.cesu + 50 * v.preinscrits)],
+    [`Élan des inscriptions : ${v.inscrits_28j} sur 28 jours, contre ${v.inscrits_28j_avant} avant`, `× ${String(v.facteur).replace(".", ",")}`]];
+  if (v.revenu_annuel > 0) lignes.push([`Revenu des 90 derniers jours, ramené à l'année (${e(v.revenu_annuel)}) × 5`, e(v.sur_revenu)]);
+  return lignes;
+}
+function courbeValeur(h) {
+  if (h.length < 2) return `<p class="petit muet">La courbe apparaîtra dès le 2e jour d'historique (un point chaque matin à 6 h 23).</p>`;
+  const W = 520, H = 110, max = Math.max(...h.map(x => x.haute_c)), min = Math.min(...h.map(x => x.basse_c));
+  const x = i => Math.round(i * (W - 20) / (h.length - 1)) + 10, y = v => Math.round(H - 10 - (v - min) * (H - 20) / Math.max(max - min, 1));
+  const ligne = k => h.map((p, i) => `${i ? "L" : "M"}${x(i)},${y(p[k])}`).join(" ");
+  const bande = `${ligne("haute_c")} ${h.slice().reverse().map((p, i) => `L${x(h.length - 1 - i)},${y(p.basse_c)}`).join(" ")} Z`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="af-courbe-valeur" role="img" aria-label="Évolution de la valeur estimée"><path d="${bande}" fill="rgba(13,200,141,.15)"/><path d="${ligne("centrale_c")}" fill="none" stroke="#0DC88D" stroke-width="2.5"/></svg>
+    <p class="petit muet" style="margin:4px 0 0">Du ${esc(new Date(h[0].jour).toLocaleDateString("fr-FR"))} au ${esc(new Date(h[h.length - 1].jour).toLocaleDateString("fr-FR"))}</p>`;
+}
+function blocValeur() {
+  const v = etat.valeur;
+  if (!v) return `<section class="af-bloc"><h2>Valeur estimée de Cleaneroo</h2><p class="af-alerte">La base de la valeur estimée n'est pas encore installée (outils/base-valeur.sql).</p></section>`;
+  const h = etat.valeurHisto, hier = h.length > 1 ? h[h.length - 2] : null, ecart = hier ? v.centrale_c - hier.centrale_c : 0;
+  return `<section class="af-bloc af-valeur"><div class="af-bp-entete"><h2>Valeur estimée de Cleaneroo</h2><span class="af-exemple">Repère interne, pas une évaluation officielle</span></div>
+    <div class="af-valeur-grille"><div>
+      <p class="af-valeur-chiffre">${eur(v.centrale_c)}${hier && ecart ? ` <span class="${ecart > 0 ? "af-vert" : "af-rouge"} petit">${eurS(ecart)} depuis la veille</span>` : ""}</p>
+      <p style="margin:0">Fourchette : <b>${eur(v.basse_c)}</b> à <b>${eur(v.haute_c)}</b></p>
+      <p class="petit muet">${v.methode === "revenu" ? "Calcul sur le revenu réel (plus haut que la traction)." : "Avant revenu : produit construit et traction, multipliés par l'élan des inscriptions. Dès que le revenu réel donne plus, il prend le relais (revenu annuel × 5)."} Recalculée à chaque ouverture, historique chaque matin.</p>
+      ${courbeValeur(h)}</div>
+      <table class="af-table af-valeur-detail"><tbody>${explicationValeur(v).map(([l, m]) => `<tr><td>${esc(l)}</td><td>${esc(m)}</td></tr>`).join("")}
+        <tr><td><b>Valeur centrale</b> (basse : 60 %, haute : 150 %)</td><td><b>${eur(v.centrale_c)}</b></td></tr></tbody></table></div>
+    <p class="petit muet" style="margin-bottom:0">Pour une valeur opposable (levée de fonds, entrée d'un associé), seule une évaluation par l'expert-comptable ou un investisseur compte. La société doit aussi être immatriculée et détenir le site, les applis et la marque.</p></section>`;
+}
+
 export function avancementPlan(objectif, reel) { return objectif > 0 ? Math.round(reel * 100 / objectif) : null; }
 function planAmbitieux() {
   const lien = `<a href="https://claude.ai/artifact/CujWX9zQHGbtBdr8h1RSoJ" target="_blank" rel="noopener">feuille de route</a>`;
@@ -404,6 +447,12 @@ function styles() {
   if (document.getElementById("af-styles")) return;
   const s = document.createElement("style"); s.id = "af-styles";
   s.textContent = `
+.af-valeur-grille{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:760px){.af-valeur-grille{grid-template-columns:minmax(0,1fr)}}
+.af-valeur-chiffre{font-size:34px;font-weight:800;margin:4px 0 6px}
+.af-courbe-valeur{width:100%;height:auto;margin-top:8px}
+.af-valeur-detail td:last-child{text-align:right;white-space:nowrap}
+
   .af-salle{--af-vert:#3DDC97;--af-rouge:#FF6B5A;--af-ambre:#F2C27B;font-variant-numeric:tabular-nums}
   .af-tete{display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:13px;color:#9FB9BA;margin:4px 0 10px}
   .af-seance{display:inline-flex;align-items:center;gap:7px;color:var(--af-vert);font-weight:700;letter-spacing:.02em}.af-seance i{width:8px;height:8px;border-radius:50%;background:var(--af-vert);box-shadow:0 0 0 0 rgba(61,220,151,.6);animation:af-pouls 1.8s infinite}
