@@ -29,6 +29,7 @@ export async function blocFileAttente(el, aller = () => {}) {
   el.innerHTML = `<section class="bo-verre bo-file" aria-labelledby="titre-file">
     <h2 id="titre-file">Pièces en attente${groupes.length ? ` <span class="bo-pastille-corail">${pi.length}</span>` : ""}</h2>
     ${groupes.length ? `<p class="bo-file-sous">${vieux ? `${vieux} personne${vieux > 1 ? "s attendent" : " attend"} depuis plus de 48 h.` : "Tout a moins de 48 h."} De la plus ancienne à la plus récente.</p>
+      <p><button type="button" class="bo-inter-bouton" data-rafale>Vérification rapide : ${pi.length} pièce${pi.length > 1 ? "s" : ""}, une par une ›</button></p>
       <ul class="bo-file-liste">${groupes.map(g => `<li class="${g.heures >= 48 ? "retard" : ""}"><span class="bo-file-attente">${attente(g.heures)}</span>
         <span class="bo-file-qui"><b>${esc(`${g.prenom || ""} ${g.nom || ""}`.trim() || "Sans nom")}</b><small>${esc(g.types.map(nomPiece).join(", "))}${g.compte_client ? " · <em>compte client : à réorienter</em>" : ""}</small></span>
         ${g.compte_client ? `<button type="button" class="bo-lien" data-guide="${esc(g.profil_id)}" data-prenom="${esc(g.prenom || "")}">Envoyer le guide ›</button>` : `<button type="button" class="bo-lien" data-aller="verifier">Vérifier ›</button>`}</li>`).join("")}</ul>` : `<p class="bo-file-sous">Aucune pièce en attente.</p>`}
@@ -39,6 +40,8 @@ export async function blocFileAttente(el, aller = () => {}) {
         <button type="button" class="bo-lien" data-guide="${esc(x.id)}" data-prenom="${esc(x.prenom || "")}">Envoyer le guide ›</button></li>`).join("")}</ul>` : ""}
     <p class="bo-file-sous" data-etat-file role="status"></p></section>`;
   el.querySelectorAll("[data-aller]").forEach(b => b.onclick = () => aller(b.dataset.aller));
+  const rafale = el.querySelector("[data-rafale]");
+  if (rafale) rafale.onclick = async () => { const { ouvrirRafale } = await import("./gestion-rafale.js"); ouvrirRafale({ aller, fini: () => blocFileAttente(el, aller) }); };
   el.querySelectorAll("[data-guide]").forEach(b => b.onclick = async () => {
     if (!confirm(`Envoyer le guide « bon espace » à ${b.dataset.prenom || "cette personne"} dans la messagerie Cleaneroo ?`)) return;
     b.disabled = true;
