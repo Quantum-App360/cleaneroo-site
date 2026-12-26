@@ -25,15 +25,19 @@ export function chiffresCesu(g) {
   const aVerifier = p.filter(attendEquipe).length, valides = p.filter(x => x.statut === "VALIDE").length;
   return { total: p.length, aVerifier, valides, incomplets: p.filter(x => x.statut === "INCOMPLET" && !attendEquipe(x)).length };
 }
+/** Rubrique du circuit d'un profil (26/12/2026, Michael : « au clic de chaque rubrique, les dossiers concernés doivent sortir »). */
+export const categorieCesu = x => attendEquipe(x) ? "a_verifier" : x.statut === "VALIDE" ? "valide" : x.statut === "INCOMPLET" ? "incomplet" : "autre";
 function circuitCesu(g) {
   const c = g.compteurs || {}, k = chiffresCesu(g);
-  const E = [["Profil incomplet", k.incomplets, "Pièces ou informations à envoyer", "#7FB4F0"], ["À vérifier", k.aVerifier, "Pièce ou dossier envoyé : décision de l'équipe", "#F08A68"],
-    ["Validés", k.valides, "Visibles des particuliers", "#2BC4B4"], ["Contrats en cours", c.contrats ?? 0, `${c.offres ?? 0} offre${(c.offres ?? 0) > 1 ? "s" : ""} publiée${(c.offres ?? 0) > 1 ? "s" : ""}`, "#B9A6F0"],
+  const E = [["Profil incomplet", k.incomplets, "Pièces ou informations à envoyer", "#7FB4F0", "incomplet"], ["À vérifier", k.aVerifier, "Pièce ou dossier envoyé : décision de l'équipe", "#F08A68", "a_verifier"],
+    ["Validés", k.valides, "Visibles des particuliers", "#2BC4B4", "valide"], ["Contrats en cours", c.contrats ?? 0, `${c.offres ?? 0} offre${(c.offres ?? 0) > 1 ? "s" : ""} publiée${(c.offres ?? 0) > 1 ? "s" : ""}`, "#B9A6F0"],
     ["Déclarations en retard", c.retards ?? 0, (c.retards ?? 0) ? "À relancer auprès du particulier" : "Aucun retard", (c.retards ?? 0) ? "#E5603A" : "#9FD9D2"]];
   const total = Math.max(1, ...E.map(e => e[1]));
-  return `<div class="bo-parcours plie" role="group" aria-label="Circuit des salariés CESU">${E.map(([nom, k, aide, col], i) => `<div class="bo-parcours-etape" style="--c:${col};cursor:default">
+  // Les trois premières rubriques filtrent la liste « Salariés inscrits » (un second clic rend toute la liste).
+  return `<div class="bo-parcours plie" role="group" aria-label="Circuit des salariés CESU">${E.map(([nom, k, aide, col, filtre], i) => { const t = filtre ? "button" : "div";
+    return `<${t} ${filtre ? `type="button" data-filtre-cesu="${filtre}" aria-pressed="false" title="Afficher seulement : ${esc(nom)}"` : ""} class="bo-parcours-etape" style="--c:${col};cursor:${filtre ? "pointer" : "default"}">
     <span class="bo-parcours-num">0${i + 1}</span><b>${k}</b><span class="bo-parcours-nom">${nom}</span><span class="bo-parcours-aide">${esc(aide)}</span>
-    <span class="bo-parcours-jauge"><i style="width:${Math.round(k / total * 100)}%"></i></span></div>`).join('<span class="bo-parcours-fleche" aria-hidden="true">›</span>')}</div>`;
+    <span class="bo-parcours-jauge"><i style="width:${Math.round(k / total * 100)}%"></i></span></${t}>`; }).join('<span class="bo-parcours-fleche" aria-hidden="true">›</span>')}</div>`;
 }
 
 export async function ecranCesu(vue, titre, rebrancher = () => {}) {
@@ -49,11 +53,11 @@ export async function ecranCesu(vue, titre, rebrancher = () => {}) {
     ${bandeauAgent("cesu", { cesuTotal: k.total, cesuAVerifier: k.aVerifier, cesuValides: k.valides, cesuIncomplets: k.incomplets })}
     <p class="muet">Le particulier est l'employeur ; Cleaneroo met en relation et ne verse aucun salaire. Gratuit pour le salarié.</p>
     ${circuitCesu(g)}
-    <h2 class="titre-section" style="margin-top:6px">Salariés inscrits (${(g.profils || []).length})</h2>
+    <h2 class="titre-section" style="margin-top:6px" id="cesu-liste">Salariés inscrits (${(g.profils || []).length})<span data-filtre-etat class="petit" style="font-weight:600;margin-left:10px"></span></h2>
     <p class="petit">Cliquez sur une personne pour voir ses coordonnées, ce qui manque à son dossier, et la relancer.</p>
     <div data-fiche></div>
     ${(g.profils || []).length ? `<div class="bo-defile"><table class="tableau-simple"><tr><th>Inscrit le</th><th>Nom</th><th>Secteur</th><th>Expérience</th><th>Salaire souhaité</th><th>Âge</th><th>Pièce d'identité</th><th>Statut</th><th></th></tr>
-      ${g.profils.map(p => `<tr class="ligne-cesu" data-fiche-id="${p.id}" tabindex="0" style="cursor:pointer"><td>${date(p.cree_le)}</td><td><b>${esc(p.prenom)} ${esc(p.nom)}</b></td><td>${esc(p.code_postal)} ${esc(p.ville)}</td><td>${p.experience_ans} an(s)</td>
+      ${g.profils.map(p => `<tr class="ligne-cesu" data-fiche-id="${p.id}" data-cat="${categorieCesu(p)}" tabindex="0" style="cursor:pointer"><td>${date(p.cree_le)}</td><td><b>${esc(p.prenom)} ${esc(p.nom)}</b></td><td>${esc(p.code_postal)} ${esc(p.ville)}</td><td>${p.experience_ans} an(s)</td>
         <td>${p.salaire_souhaite_c ? euros(p.salaire_souhaite_c) + " net/h" : ""}</td><td>${p.mineur ? `<b>16-17 ans</b><br><small>${esc(p.representant_legal || "représentant non indiqué")}</small><br>autorisation : ${p.autorisation
           ? `${esc({ ACCEPTE: "acceptée", A_VERIFIER: "à vérifier", REFUSE: "refusée" }[p.autorisation.statut] || p.autorisation.statut)} <button type="button" class="lien-bouton" data-voir="${esc(p.autorisation.chemin)}">Voir</button>${p.autorisation.statut === "A_VERIFIER" ? ` <button type="button" class="lien-bouton" data-accepter-piece="${p.autorisation.id}">Accepter</button>` : ""}`
           : "non envoyée"}` : p.majeur ? "oui" : "non"}</td>
@@ -99,6 +103,16 @@ export async function ecranCesu(vue, titre, rebrancher = () => {}) {
     const { data, error: e } = await supabase.rpc("cesu_maj_testeurs", { p_emails: liste });
     vue.querySelector("[data-retour-testeurs]").textContent = e ? e.message : data === "ok" ? "Enregistré." : data;
   };
+  const NOMS_FILTRE = { incomplet: "Profil incomplet", a_verifier: "À vérifier", valide: "Validés" };
+  vue.querySelectorAll("[data-filtre-cesu]").forEach(b => b.onclick = () => {
+    const f = b.getAttribute("aria-pressed") === "true" ? "" : b.dataset.filtreCesu;
+    vue.querySelectorAll("[data-filtre-cesu]").forEach(x => { const on = x.dataset.filtreCesu === f; x.classList.toggle("choisi", on); x.setAttribute("aria-pressed", String(on)); });
+    let n = 0; vue.querySelectorAll("tr[data-cat]").forEach(tr => { const voir = !f || tr.dataset.cat === f; tr.hidden = !voir; if (voir) n++; });
+    const etat = vue.querySelector("[data-filtre-etat]");
+    if (etat) etat.innerHTML = f ? `· ${esc(NOMS_FILTRE[f])} : ${n} <button type="button" class="lien-bouton" data-filtre-tout>Tout afficher</button>` : "";
+    etat?.querySelector("[data-filtre-tout]")?.addEventListener("click", () => vue.querySelector(`[data-filtre-cesu="${f}"]`)?.click());
+    if (f) vue.querySelector("#cesu-liste")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   vue.querySelectorAll("tr[data-fiche-id]").forEach(tr => {
     const ouvrir = e => { if (e.target.closest("button:not([data-fiche-ouvrir]), a")) return; ficheSalarie(vue.querySelector("[data-fiche]"), tr.dataset.ficheId); };
     tr.onclick = ouvrir; tr.onkeydown = e => { if (e.key === "Enter") ouvrir(e); };
