@@ -214,6 +214,19 @@ export const REGLES = {
   SEUIL_OUVERTURE_LIEU: null,
   ZONE_SAINT_BARTH_PCT: 50,
   ZONE_SAINT_BARTH_CP: ["97133"],
+  // Prix par territoire d'outre-mer (26/12/2026, Michael : « les prix doivent varier selon les territoires, les SMIC, le pouvoir d'achat »).
+  // Règle : (SMIC du territoire ÷ SMIC national) × (1 + la moitié de l'écart de prix Insee 2022 avec l'Hexagone), arrondi.
+  // Insee 2022 (indice de Fisher) : Guadeloupe +15,8 %, Martinique +13,8 %, Guyane +13,7 %, Réunion +8,9 %, Mayotte +10,3 % (hors loyers),
+  // Saint-Martin +12 %. SMIC de Mayotte : 9,71 € au lieu de 12,51 € (1er décembre 2026). Saint-Barthélemy garde sa grille (+50 %).
+  ZONES_TERRITOIRES: [
+    { prefixe: "97150", id: "saint-martin", nom: "Saint-Martin", pct: 6 },
+    { prefixe: "971", id: "guadeloupe", nom: "Guadeloupe", pct: 8 },
+    { prefixe: "972", id: "martinique", nom: "Martinique", pct: 7 },
+    { prefixe: "973", id: "guyane", nom: "Guyane", pct: 7 },
+    { prefixe: "974", id: "reunion", nom: "La Réunion", pct: 4 },
+    { prefixe: "976", id: "mayotte", nom: "Mayotte", pct: -18 }],
+  // Territoires où Cleaneroo n'est pas prévu : Saint-Pierre-et-Miquelon, Wallis-et-Futuna, Polynésie, Nouvelle-Calédonie.
+  CP_NON_COUVERTS: ["975", "986", "987", "988"],
   // Refonte Luxury Tech, phase 3 (16/12/2026) : interrupteur du nouveau design du site, ÉTEINT par défaut. Allumé par une publication
   // depuis le back-office (Réglages > Nouveau design), qui passe par la table tarifs (versions, retour en arrière). Éteint : ancien style partout.
   NOUVEAU_DESIGN: true,   // allumé pour tous le 16/12/2026 (Michael : « Ouvre à tous, on valide »)
@@ -548,14 +561,27 @@ export function dateHeure(d) {
 export function zonePrix(codePostal) {
   const cp = String(codePostal || "").trim();
   if ((REGLES.ZONE_SAINT_BARTH_CP || []).includes(cp)) return "SAINT_BARTH";
+  const terr = territoirePrix(cp);
+  if (terr) return `TERR:${terr.id}`;
   const libre = (REGLES.ZONES_LIBRES || []).find(z => (z.cps || []).includes(cp));
   if (libre) return `LIBRE:${libre.id}`;
   if (REGLES.ZONE_PRESTIGE_CP.includes(cp)) return "PRESTIGE";
   if (REGLES.ZONE_ECONOMIQUE_CP.includes(cp)) return "ECONOMIQUE";
   return "STANDARD";
 }
-/** Ajustement de prix de la zone, en % (+20, 0 ou −10). */
+/** Territoire d'outre-mer et son ajustement de prix (préfixe le plus long d'abord : Saint-Martin avant la Guadeloupe), ou null. */
+export function territoirePrix(codePostal) {
+  const cp = String(codePostal || "").trim();
+  return [...(REGLES.ZONES_TERRITOIRES || [])].sort((a, b) => b.prefixe.length - a.prefixe.length).find(t => cp.startsWith(t.prefixe)) || null;
+}
+/** Crédit d'impôt « services à la personne » affiché : métropole et les 5 départements d'outre-mer, toujours « selon éligibilité ».
+ *  Pas à Saint-Barthélemy ni à Saint-Martin (fiscalité propre), en attendant l'avis de l'expert-comptable (26/12/2026). */
+export const creditImpotPossible = codePostal => !["97133", "97150"].includes(String(codePostal || "").trim()) && !cpNonCouvert(codePostal);
+/** Code postal d'un territoire où Cleaneroo n'est pas prévu (975, 986, 987, 988). */
+export const cpNonCouvert = codePostal => (REGLES.CP_NON_COUVERTS || []).some(p => String(codePostal || "").trim().startsWith(p));
+/** Ajustement de prix de la zone, en % (+20, 0 ou −10 ; outre-mer : selon le territoire). */
 export const pctZone = codePostal => { const z = zonePrix(codePostal);
+  if (z.startsWith("TERR:")) return Number((REGLES.ZONES_TERRITOIRES || []).find(x => `TERR:${x.id}` === z)?.pct) || 0;
   if (z.startsWith("LIBRE:")) return Number((REGLES.ZONES_LIBRES || []).find(x => `LIBRE:${x.id}` === z)?.pct) || 0;
   return ({ SAINT_BARTH: REGLES.ZONE_SAINT_BARTH_PCT ?? 0, PRESTIGE: REGLES.ZONE_PRESTIGE_PCT, ECONOMIQUE: REGLES.ZONE_ECONOMIQUE_PCT })[z] ?? 0; };
 /** Zone libre d'un code postal ({ id, nom, pct, couleur, cps }) ou null. */
@@ -579,9 +605,10 @@ export function pctLieu(codePostal, date = null) {
 }
 /** Libellé de la ligne d'estimation pour une zone libre ou une saison (vide sinon : libelleZone s'applique). */
 export function libelleLieu(codePostal, date = null) {
-  const z = zoneLibre(codePostal), s = saisonDe(codePostal, date), pct = pctLieu(codePostal, date);
-  if (!z && !s) return "";
-  const nom = [z ? `zone ${z.nom}` : "", s ? s.nom : ""].filter(Boolean).join(", ");
+  const z = zoneLibre(codePostal), s = saisonDe(codePostal, date), pct = pctLieu(codePostal, date), t = territoirePrix(codePostal);
+  if (!z && !s && !t) return "";
+  if (!pct) return "";
+  const nom = [z ? `zone ${z.nom}` : t ? t.nom : "", s ? s.nom : ""].filter(Boolean).join(", ");
   return `Tarif ${nom} (${pct > 0 ? "+" : pct < 0 ? "−" : ""}${Math.abs(pct)} %)`;
 }
 /** Libellé de la ligne d'estimation (« Tarif zone Prestige (+20 %) »), vide en zone Standard. */

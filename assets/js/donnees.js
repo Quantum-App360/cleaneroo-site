@@ -387,7 +387,7 @@ export const DOCUMENTS_CLEANEUR = [
   { type: "photo_identite", nom: "Photo d'identité", aide: "Visage de face, sans lunettes de soleil ni casquette, sur un fond neutre, prise maintenant avec l'appareil photo. Elle est montrée à vos clients avant chaque ménage.", obligatoire: true, camera: true },
   { type: "identite", nom: "Pièce d'identité", aide: "Carte d'identité ou passeport en cours de validité, recto verso. Hors Union européenne : titre de séjour qui autorise à travailler.", obligatoire: true },
   { type: "siret", nom: "Justificatif SIRET", aide: "Avis de situation INSEE ou extrait Kbis de moins de 3 mois.", obligatoire: true },
-  { type: "rc_pro", nom: "Assurance RC Pro", aide: "Attestation d'assurance responsabilité civile professionnelle en cours de validité.", obligatoire: true },
+  { type: "rc_pro", nom: "Assurance RC Pro", aide: "Attestation d'assurance responsabilité civile professionnelle en cours de validité, qui couvre le territoire où vous travaillez (outre-mer compris).", obligatoire: true },
   { type: "urssaf", nom: "Attestation de vigilance URSSAF", aide: "À télécharger sur votre espace URSSAF, de moins de 6 mois.", obligatoire: true },
   { type: "certibiocide", nom: "Certibiocide « nuisibles »", aide: "Obligatoire pour la dératisation et la désinsectisation.", obligatoire: false,
     colonne: "traite_nuisibles", question: "Traitez-vous les nuisibles (dératisation, désinsectisation) ?", siOui: "Obligatoire pour ces interventions : ajoutez-le ici." },

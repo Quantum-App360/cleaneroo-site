@@ -19,7 +19,7 @@ import { verrouillerPrestations } from "./prestations-cleaneur.js";
 import { verifierSiret, MESSAGES_SIRET, SIRET_REFUSE, ficheEntreprise } from "./siret-officiel.js";
 import { blocInvitationsPro, brancherInvitationsPro, blocCodeInvitation, brancherCodeInvitation } from "./invitations.js";
 import { RUBRIQUES, rubrique, TYPES_LOGEMENT, CATEGORIES_BIEN, categorieBien, typesDeCategorie, SECTEURS_ENTREPRISE } from "./catalogue.js";
-import { euros, dateLongue, heure, REGLES, sirenSiretValide, reservationsFermees, offreConciergerieOuverte } from "./regles.js";
+import { euros, dateLongue, heure, REGLES, sirenSiretValide, reservationsFermees, offreConciergerieOuverte , creditImpotPossible } from "./regles.js";
 import { icone } from "./icones.js";
 import { VITRINES, vitrineEspace } from "./vitrine-espaces.js";
 import { vitrinePro, brancherVitrinePro, typeVitrinePro } from "./vitrine-pro.js";
@@ -911,7 +911,7 @@ function blocDossier(p, docs) {
     <p class="petit" style="margin:6px 0 4px">${texte}${p.dossier === "REFUSE" && p.dossier_motif ? ` <b>${esc(p.dossier_motif)}</b>` : ""}</p>
     ${guide}<details ${guide ? "" : "open"}><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center"><b>${tr("Voir toutes mes pièces")}</b></summary>
     <p class="petit" style="margin:0 0 10px">Photographiez chaque document avec votre téléphone (bien à plat, lisible en entier) ou ajoutez un fichier PDF.</p>
-    ${DOCUMENTS_CLEANEUR.map(d => {
+    ${DOCUMENTS_CLEANEUR.filter(d => d.type !== "sap" || creditImpotPossible(p.code_postal)).map(d => {
       // Pièce redéposée après un refus : l'ancienne version refusée ne s'affiche plus (10/12/2026).
       const liste = docs.filter(x => x.type === d.type && !(x.statut === "REFUSE" && docs.some(y => y.id !== x.id && y.type === x.type && new Date(y.cree_le) > new Date(x.cree_le))));
       // Documents liés à une activité (08/12/2026, Vincent) : d'abord la question oui/non, le justificatif seulement si « oui ».

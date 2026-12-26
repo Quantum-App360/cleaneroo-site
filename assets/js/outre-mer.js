@@ -150,7 +150,7 @@ function heros() {
   return `<section class="ss-heros"><div class="ss-aurore" aria-hidden="true"></div>
     <div><span class="om-badge">${tr("PRÉ-INSCRIPTIONS OUVERTES")}</span>
       <h1 class="ss-titre">${tr("Cleaneroo arrive")}<br><span style="background:linear-gradient(120deg,#F5C451,#7CE3C1);-webkit-background-clip:text;background-clip:text;color:transparent">${tr("en outre-mer.")}</span></h1>
-      <p class="ss-lead">${tr("Guadeloupe, Martinique, Guyane, La Réunion, Mayotte, Saint-Barthélemy et Saint-Martin : les mêmes règles qu'en métropole, le même service de mise en relation, 100 % digitalisé. Clients, Cleaners, hôtels et conciergeries : pré-inscrivez-vous dès maintenant.")}</p>
+      <p class="ss-lead">${tr("Guadeloupe, Martinique, Guyane, La Réunion, Mayotte, Saint-Barthélemy et Saint-Martin : le même service, avec les règles de chaque territoire : mise en relation 100 % digitalisée. Clients, Cleaners, hôtels et conciergeries : pré-inscrivez-vous dès maintenant.")}</p>
       <div class="om-actions"><a class="ss-btn" href="#om-detect" data-aller="om-detect">${tr("Vérifier mon territoire")}</a></div></div>
     ${carte()}</section>`;
 }
@@ -204,6 +204,7 @@ function final() {
 function resultat(boite, cp) {
   const t = territoireDuCodePostal(cp);
   if (String(cp).length < 5) { boite.className = "om-resultat"; boite.innerHTML = `<p>${tr("Exemples : 97200 Fort-de-France, 97400 Saint-Denis, 97133 Saint-Barthélemy.")}</p>`; return; }
+  if (/^(975|986|987|988)/.test(String(cp))) { boite.className = "om-resultat"; boite.innerHTML = `<h3>${tr("Pas encore prévu")}</h3><p>${tr("Cleaneroo n'est pas encore prévu dans ce territoire.")}</p>`; return; }
   if (!t) { boite.className = "om-resultat"; boite.innerHTML = `<h3>${tr("Métropole")}</h3><p>${tr("Ce code postal est en métropole, où les pré-inscriptions sont aussi ouvertes.")}</p><div class="om-actions"><a class="om-btn2" href="#/carte">${tr("Cleaneroo près de chez vous")}</a></div>`; return; }
   const h = heureLocale(t.fuseau);
   boite.className = "om-resultat ok";

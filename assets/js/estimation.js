@@ -1,5 +1,5 @@
 // Calcul de l'estimation : copie EXACTE de Estimation.kt (§ 8 du cahier des charges), dans le même ordre.
-import { REGLES, duree, pctLieu, libelleLieu, libelleZone, fraisServicePct, palierPass } from "./regles.js";
+import { REGLES, duree, pctLieu, libelleLieu, libelleZone, fraisServicePct, palierPass , creditImpotPossible } from "./regles.js";
 import { prixSpecialC, minutesSpeciales, equipementsPour, surfaceEffective, TYPES_IMMEUBLE, tranchesConvives, minutesEtapesLocation, prixOptionsLocationC, PACK_ETAPES_CONSEILLE, PACK_CONSOMMABLES_CONSEILLE } from "./catalogue.js";
 import { ANCIENNES_FORMULES_LOCATION } from "./catalogue.js";
 import { rubrique, formulesPour, TYPES_LIEU, RUBRIQUES_CREDIT_IMPOT, TYPES_VITRES_ELIGIBLES, prixLigne, minutesLigne, libelleLigne,
@@ -22,7 +22,7 @@ const ENTREE_DEFAUT = {
   taches: [], remisePackPct: 0, remisePackC: null, tachesPersonnalisees: 0, dimanche: false, creneauMalin: false,
   engagementMois: 0, espacePersonnel: true, typeLieuId: "", panier: [], minutesEnPlus: 0, minimumApresMin: 0,
   lavageDrapsLits: 0, zonePct: 0, zoneLibelle: "", tauxC: 0, suiviSms: false, optionsLocationC: 0, formuleId: "", tachesFormule: [], fraisServicePct: 0,
-  remiseParrainageC: 0, cagnotteC: 0, entretienPass: false, fidelitePct: 0,
+  remiseParrainageC: 0, cagnotteC: 0, entretienPass: false, fidelitePct: 0, creditImpotOk: true,
 };
 
 export function calculer(entree) {
@@ -187,7 +187,7 @@ export function calculer(entree) {
   const remise = !devis && e.remiseParrainageC > 0 && total >= REGLES.PARRAINAGE_MIN_COMMANDE_C ? Math.min(e.remiseParrainageC, total) : 0;
   const cagnotte = devis ? 0 : Math.max(0, Math.min(e.cagnotteC || 0, total - remise));
   // Crédit d'impôt : calculé sur ce que le client paie vraiment (après remise et cagnotte).
-  const credit = eligibleCreditImpot(e.rubriqueId, e.espacePersonnel, e.typeLieuId)
+  const credit = e.creditImpotOk && eligibleCreditImpot(e.rubriqueId, e.espacePersonnel, e.typeLieuId)
     ? Math.min(pct(Math.max(0, totalPrestation - remise - cagnotte), REGLES.CREDIT_IMPOT_PCT), REGLES.CREDIT_IMPOT_PLAFOND_C / 2) : 0;
 
   // Frais de service Cleaneroo (hors crédit d'impôt) : affichés à part, en plus du prix de la prestation.
@@ -431,6 +431,8 @@ export function entreeEstimation(b, espacePersonnel, debut) {
     lingeC: b.rubriqueId === "rental" && b.lavageLinge ? prixLingeC(b) : 0,
     // Zone et saison (12/12/2026) : la date est celle du passage demandé ; sans date, seule la zone compte.
     zonePct: pctLieu(b.codePostal, b.creneau || debut || null), zoneLibelle: libelleLieu(b.codePostal, b.creneau || debut || null),
+    // Saint-Barthélemy et Saint-Martin : pas de crédit d'impôt affiché tant que l'expert-comptable ne l'a pas confirmé (26/12/2026).
+    creditImpotOk: !b.codePostal || creditImpotPossible(b.codePostal),
     suiviSms: !!b.suiviSms,
     remiseParrainageC: b.remiseParrainageC || 0, cagnotteC: b.utiliserCagnotte ? b.cagnotteDispoC || 0 : 0,
     // Pass Entretien (véhicules) : b.pass = { n, bonus, entretien } (calculé par la base ; le serveur le recalcule avant le paiement).
