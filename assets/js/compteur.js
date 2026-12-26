@@ -34,7 +34,7 @@ function nouvelleVisite() {
 /** Publicité d'où l'on vient (réseau.territoire, ex. facebook.guadeloupe) : jamais une personne. Seulement sur les pages de recrutement. */
 export const campagneValable = c => /^[a-z0-9_-]{2,20}\.[a-z-]{3,30}$/.test(c || "") && c.length <= 40 ? c : "";
 function campagne(page) {
-  if (!/^\/(recrutement|inscription-cleaner)\//.test(page)) return "";
+  if (!/^\/(recrutement|inscription-cleaner|cleaneur)\//.test(page)) return "";   // 26/12/2026 : page Cleaner générale (liens suivis de métropole)
   try { return campagneValable(localStorage.getItem("cleaneroo-canal")); } catch { return ""; }
 }
 

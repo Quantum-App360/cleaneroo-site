@@ -20,14 +20,19 @@ export const nouveauCode = (alea = Math.random) => "gr" + Array.from({ length: 6
 export const lienCanal = c => lienPub(c.territoire, c.code);
 /** Visuel conseillé : Saint-Martin et Saint-Barth ensemble, les autres îles « outre-mer », la métropole « Pas de SIRET ». */
 export const visuelPour = c => ["saint-martin", "saint-barthelemy"].includes(c.territoire) ? "saint-martin" : estIle(c.territoire) ? "outre-mer" : "sans-siret";
+/** 3 accroches qui tournent : jamais le même début de texte d'un groupe à l'autre ni d'une semaine à l'autre (Facebook repère les textes identiques). */
+export const ACCROCHES_RS = ["Vous faites du ménage ? Lisez ceci.", "Professionnel(le) du ménage : Cleaneroo recherche ses premiers Cleaners près de chez vous.", "Vous cherchez des missions de ménage, à votre rythme ? Cleaneroo arrive dans votre secteur."];
+const empreinte = s => [...String(s || "")].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 997, 7);
+/** Numéro de version du texte pour ce canal : change à chaque publication et diffère d'un canal à l'autre. */
+export const versionTexte = (c, n = 0) => (empreinte(c.code) + n) % ACCROCHES_RS.length;
 /** Texte à publier, avec le lien suivi du canal ; si le groupe refuse les liens, ils partent en premier commentaire. */
-export function texteCanal(c) {
+export function texteCanal(c, n = 0) {
   const v = VISUELS.find(x => x.id === visuelPour(c)), lien = lienCanal(c);
   if (c.plateforme === "instagram" || c.plateforme === "tiktok") {
     const nom = nomTerritoire(c.territoire), tag = "#" + nom.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\s'’-]/g, "");
     return `${estIle(c.territoire) ? `Cleaneroo arrive : ${nom}.` : "Cleaneroo recrute des Cleaners."}\nVous faites du ménage ? Choisissez vos missions, vos horaires et votre secteur. Inscription gratuite, sans engagement.\nLes inscriptions des Cleaners sont ouvertes, les réservations ouvriront secteur par secteur.\nLien dans la bio.\n\n#cleaneroo #menage #emploi #independant ${tag}`;
   }
-  const texte = v.texte.split(INDEPENDANT).join(lien);
+  const texte = `${ACCROCHES_RS[versionTexte(c, n)]}\n\n${v.texte.split(INDEPENDANT).join(lien)}`;
   return c.liens_ok ? texte : `${texte.replace(/https:\/\/\S+/g, "(lien en commentaire)")}\n\n— Premier commentaire à publier juste après —\n${texte.match(/https:\/\/\S+/g)?.filter((x, i, a) => a.indexOf(x) === i).join("\n") || lien}`;
 }
 /** Groupes du jour : actifs, jamais publiés d'abord, puis ceux qui attendent depuis le plus longtemps ; pas deux fois en 7 jours. */
@@ -38,8 +43,18 @@ export function groupesDuJour(canaux, dernieres, maintenant = Date.now(), n = PA
     .slice(0, n);
 }
 
-const E = { canaux: [], pubs: [], stats: {}, base: true };
+/* Trouver des groupes : Facebook ne laisse pas un outil lister ses groupes ; le back-office prépare les recherches, Vincent rejoint et ajoute. */
+export const MOTS_GROUPES = ["emploi", "job", "offres d'emploi", "ménage", "aide à domicile", "petites annonces", "bons plans", "entraide"];
+export const rechercheGroupes = (lieu, mot) => `https://www.facebook.com/search/groups/?q=${encodeURIComponent(`${mot} ${lieu}`)}`;
+const LIEUX_ZONES = { "06": "Alpes-Maritimes", "13": "Bouches-du-Rhône", "34": "Hérault", "83": "Var", "05": "Hautes-Alpes", "974": "Réunion", "971": "Guadeloupe", "972": "Martinique", "973": "Guyane", "976": "Mayotte" };
+export function lieuxARechercher(zones = []) {
+  const deZones = zones.map(z => String(z).replace(/^\d+[AB]?\s*/, "").trim() || LIEUX_ZONES[String(z).match(/^\d+/)?.[0]] || "").filter(Boolean);
+  return [...new Set([...deZones, ...ILES.map(t => t.nom), ...REGIONS.map(r => r.nom)])];
+}
+
+const E = { canaux: [], pubs: [], stats: {}, base: true, zones: [], lieu: "" };
 async function charger() {
+  E.zones = await supabase.from("prospection_reglages").select("zones").eq("id", 1).maybeSingle().then(r => r.data?.zones || [], () => []);
   const [c, p, t] = await Promise.all([supabase.from("reseaux_canaux").select("*").order("cree_le"), supabase.from("reseaux_publications").select("canal_id, le, visuel").order("le", { ascending: false }).limit(2000),
     supabase.rpc("tableau_recrutement").then(r => r, () => ({ data: null }))]);
   E.base = !c.error; E.canaux = c.data || []; E.pubs = p.data || []; E.stats = {};
@@ -48,6 +63,7 @@ async function charger() {
 const dernieres = () => Object.fromEntries(E.canaux.map(c => [c.id, E.pubs.find(p => p.canal_id === c.id)?.le || null]));
 const date = d => d ? new Date(d).toLocaleDateString("fr-FR") : "jamais";
 
+const nbPubs = c => E.pubs.filter(p => p.canal_id === c.id).length;
 function carte(c) {
   const v = VISUELS.find(x => x.id === visuelPour(c));
   return `<div class="rs-carte" data-canal="${c.id}"><img src="${v.mini}" alt="" loading="lazy"><div>
@@ -56,7 +72,7 @@ function carte(c) {
       <a class="pr-btn gris" href="${v.image}" download>Télécharger le visuel</a><button type="button" class="pr-btn gris" data-copier-texte="${c.id}">Copier le texte</button>
       ${["instagram", "tiktok", "facebook_page"].includes(c.plateforme) ? `<button type="button" class="pr-btn gris" data-copier-lien="${c.id}">Copier le lien de la bio</button>` : ""}
       <button type="button" class="pr-btn plein" data-publie="${c.id}">Publié</button></div>
-    <details><summary class="petit">Lire le texte</summary><p class="petit" style="white-space:pre-line;overflow-wrap:anywhere">${esc(texteCanal(c))}</p></details>
+    <details><summary class="petit">Lire le texte</summary><p class="petit" style="white-space:pre-line;overflow-wrap:anywhere">${esc(texteCanal(c, nbPubs(c)))}</p></details>
     <span class="petit" data-etat-canal="${c.id}" role="status"></span></div></div>`;
 }
 
@@ -69,11 +85,15 @@ function dessiner(boite) {
     ${jour.length ? jour.map(carte).join("") : `<p class="muet">${E.canaux.some(c => c.plateforme === "facebook_groupe") ? "Tous les groupes ont eu leur publication cette semaine. Ajoutez-en d'autres plus bas." : "Ajoutez vos groupes Facebook plus bas : le back-office vous en proposera 2 par jour."}</p>`}
     <h2 style="margin-top:18px">Page Facebook, Instagram et TikTok</h2>
     ${comptes.length ? comptes.map(carte).join("") : `<p class="muet">Ajoutez les comptes Cleaneroo plus bas : leur lien de bio suivi et une légende prête s'afficheront ici.</p>`}
+    <h2 style="margin-top:18px">Trouver des groupes</h2>
+    <p class="petit muet" style="margin-top:0">Vos zones de départ d'abord, puis tout l'outre-mer et toutes les régions. Choisissez un lieu : chaque bouton ouvre la recherche de groupes Facebook correspondante. Rejoignez les groupes actifs (publications récentes, beaucoup de membres), puis ajoutez-les plus bas.</p>
+    <div class="rs-act" style="margin-bottom:8px">${lieuxARechercher(E.zones).map(l => `<button type="button" class="pr-btn ${E.lieu === l ? "plein" : "gris"}" data-lieu="${esc(l)}">${esc(l)}</button>`).join("")}</div>
+    ${E.lieu ? `<div class="rs-act">${MOTS_GROUPES.map(m => `<a class="pr-btn gris" href="${rechercheGroupes(E.lieu, m)}" target="_blank" rel="noopener">${esc(m)} ${esc(E.lieu)}</a>`).join("")}</div>` : ""}
     <h2 style="margin-top:18px">Mes canaux</h2>
     ${E.canaux.length ? `<div class="bo-defile"><table class="pr-table"><thead><tr><th>Canal</th><th>Territoire</th><th>Dernière publication</th><th>Publications</th><th>Visites</th><th>Inscrits</th><th></th></tr></thead><tbody>
       ${E.canaux.map(c => `<tr class="${c.actif ? "" : "muet"}"><td>${esc(c.nom)}<br><span class="petit muet">${esc(PLATEFORMES[c.plateforme])}</span></td><td>${esc(nomTerritoire(c.territoire))}</td><td>${date(d[c.id])}</td><td>${E.pubs.filter(p => p.canal_id === c.id).length}</td>
         <td>${E.stats[c.code]?.visites ?? 0}</td><td><b>${E.stats[c.code]?.inscrits ?? 0}</b></td><td><button type="button" class="pr-btn gris" data-basculer="${c.id}">${c.actif ? "Mettre en pause" : "Réactiver"}</button></td></tr>`).join("")}</tbody></table></div>
-      <p class="petit muet">Visites et inscrits : comptés par le lien du canal sur les pages de recrutement des îles (90 jours). En métropole, le lien mène à la page Cleaner générale et n'est pas encore compté par canal.</p>` : ""}
+      <p class="petit muet">Visites et inscrits : comptés par le lien du canal (90 jours), outre-mer et métropole. Aucune donnée personnelle.</p>` : ""}
     <form class="rs-form" data-ajout style="margin-top:12px"><label>Plateforme<select name="plateforme">${Object.entries(PLATEFORMES).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("")}</select></label>
       <label>Nom du groupe ou du compte<input name="nom" required maxlength="120" placeholder="Ex. : Emploi Guadeloupe"></label>
       <label>Adresse (facultatif)<input name="url" type="url" maxlength="300" placeholder="https://www.facebook.com/groups/…"></label>
@@ -86,12 +106,13 @@ function dessiner(boite) {
 function brancher(boite) {
   const canal = id => E.canaux.find(c => c.id === id), etat = (id, t) => { const e = boite.querySelector(`[data-etat-canal="${id}"]`); if (e) e.textContent = t; };
   const copier = async (id, texte, ok) => { try { await navigator.clipboard.writeText(texte); etat(id, ok); } catch { etat(id, "Copie impossible : ouvrez « Lire le texte » et sélectionnez-le."); } };
-  boite.querySelectorAll("[data-copier-texte]").forEach(b => b.onclick = () => copier(b.dataset.copierTexte, texteCanal(canal(b.dataset.copierTexte)), "Texte copié."));
+  boite.querySelectorAll("[data-copier-texte]").forEach(b => b.onclick = () => copier(b.dataset.copierTexte, texteCanal(canal(b.dataset.copierTexte), nbPubs(canal(b.dataset.copierTexte))), "Texte copié."));
   boite.querySelectorAll("[data-copier-lien]").forEach(b => b.onclick = () => copier(b.dataset.copierLien, lienCanal(canal(b.dataset.copierLien)), "Lien copié : collez-le dans la bio du compte."));
   boite.querySelectorAll("[data-publie]").forEach(b => b.onclick = async () => { const c = canal(b.dataset.publie); b.disabled = true;
     const { error } = await supabase.from("reseaux_publications").insert({ canal_id: c.id, visuel: visuelPour(c) });
     if (error) { b.disabled = false; return annoncer("Pas enregistré. Réessayez dans un instant."); }
     await charger(); dessiner(boite); });
+  boite.querySelectorAll("[data-lieu]").forEach(b => b.onclick = () => { E.lieu = E.lieu === b.dataset.lieu ? "" : b.dataset.lieu; dessiner(boite); });
   boite.querySelectorAll("[data-basculer]").forEach(b => b.onclick = async () => { const c = canal(b.dataset.basculer);
     const { error } = await supabase.from("reseaux_canaux").update({ actif: !c.actif }).eq("id", c.id);
     if (error) return annoncer("Pas enregistré. Réessayez dans un instant."); await charger(); dessiner(boite); });
