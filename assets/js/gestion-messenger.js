@@ -85,6 +85,9 @@ export function brancherSaisie(form, envoyer) {
   if (zone.value) ajuster();
 }
 
+/** Filtre de la liste des discussions (26/12/2026, Michael : « Toutes, Non lues et Lues »). */
+export const filtreFil = (f, filtre) => filtre === "nonlues" ? !!f.non_lus : filtre === "lues" ? !f.non_lus : true;
+
 /** Envoi d'un message de l'équipe ; renvoie un texte d'erreur, ou "" si c'est parti. */
 export async function envoyerSupport(fil, texte) {
   const { data, error } = await supabase.rpc("envoyer_message", { p_fil: fil, p_texte: texte, p_photo: "" });
@@ -173,7 +176,7 @@ export async function ecranMessenger(zone, { dossiers = [], versDossier = null }
     <aside class="msgr-liste" aria-label="Conversations">
       <div class="msgr-liste-tete"><h2>Discussions</h2><span class="msgr-compte" data-compte></span></div>
       <label class="msgr-recherche">${icone("recherche")}<input type="search" data-recherche placeholder="Rechercher une personne" aria-label="Rechercher une personne"></label>
-      <div class="msgr-filtres" role="tablist"><button type="button" data-f="tous" class="choisi">Toutes</button><button type="button" data-f="nonlues">Non lues</button></div>
+      <div class="msgr-filtres" role="tablist"><button type="button" data-f="tous" class="choisi">Toutes</button><button type="button" data-f="nonlues">Non lues</button><button type="button" data-f="lues">Lues</button></div>
       <ul class="msgr-items" data-items><li class="msgr-chargement">Chargement…</li></ul>
     </aside>
     <section class="msgr-fil" data-fil aria-live="polite"></section></div>`;
@@ -190,12 +193,12 @@ export async function ecranMessenger(zone, { dossiers = [], versDossier = null }
     zone.querySelector("[data-compte]").textContent = nonLues ? `${nonLues} non lue${nonLues > 1 ? "s" : ""}` : "";
     zone.querySelectorAll("[data-f]").forEach(b => { b.classList.toggle("choisi", b.dataset.f === filtre); if (b.dataset.f === "nonlues") b.innerHTML = `Non lues${nonLues ? ` <b>${nonLues}</b>` : ""}`; });
     const r = recherche.toLowerCase();
-    const vus = fils.filter(f => (filtre === "tous" || f.non_lus) && (!r || infosPersonne(f).nom.toLowerCase().includes(r) || String(f.dernier || "").toLowerCase().includes(r)));
+    const vus = fils.filter(f => filtreFil(f, filtre) && (!r || infosPersonne(f).nom.toLowerCase().includes(r) || String(f.dernier || "").toLowerCase().includes(r)));
     items.innerHTML = vus.length ? vus.map(f => { const p = infosPersonne(f);
       return `<li><button type="button" class="msgr-item${f.non_lus ? " non-lu" : ""}${f.fil === fil ? " actif" : ""}" data-ouvrir="${esc(f.fil)}"${f.fil === fil ? ' aria-current="true"' : ""}>
         ${avatar(p.nom, p.cle)}<span class="msgr-item-texte"><span class="msgr-item-ligne"><b>${esc(p.nom)}</b><time datetime="${esc(f.dernier_le)}">${esc(heureListe(f.dernier_le))}</time></span>
         <span class="msgr-item-ligne"><span class="msgr-apercu">${esc(f.dernier === "📷" ? "Photo" : f.dernier || "")}</span>${f.non_lus ? `<span class="msgr-pastille" aria-label="${f.non_lus} non lu${f.non_lus > 1 ? "s" : ""}">${f.non_lus}</span>` : ""}</span></span></button></li>`; }).join("")
-      : `<li class="msgr-chargement">${fils.length ? (filtre === "nonlues" && !r ? "Tout est lu." : "Personne ne correspond à la recherche.") : "Aucune conversation pour l'instant."}</li>`;
+      : `<li class="msgr-chargement">${fils.length ? (filtre === "nonlues" && !r ? "Tout est lu." : filtre === "lues" && !r ? "Aucune conversation lue." : "Personne ne correspond à la recherche.") : "Aucune conversation pour l'instant."}</li>`;
     items.querySelectorAll("[data-ouvrir]").forEach(b => b.onclick = () => ouvrir(b.dataset.ouvrir));
   };
   const chargerListe = async () => {

@@ -46,6 +46,17 @@
   },
   {
    "id": "n5",
+   "source": "outils/base-ambassadeur-support.sql",
+   "fonction": "poster_support",
+   "moment": "",
+   "espace": "variable",
+   "type": "info",
+   "niveau": "important",
+   "titre": "Nouveau message",
+   "texte": ""
+  },
+  {
+   "id": "n6",
    "source": "outils/base-annonce-ouverture.sql",
    "fonction": "annoncer_ouverture",
    "moment": "",
@@ -56,7 +67,7 @@
    "texte": "…cleaner_texte…client_texte…"
   },
   {
-   "id": "n6",
+   "id": "n7",
    "source": "outils/base-badge-sejour.sql",
    "fonction": "alerte_voyageur",
    "moment": "",
@@ -67,7 +78,7 @@
    "texte": "Démo : …"
   },
   {
-   "id": "n7",
+   "id": "n8",
    "source": "outils/base-bon-espace.sql",
    "fonction": "reorienter_comptes",
    "moment": "",
@@ -78,7 +89,7 @@
    "texte": "Votre compte est aujourd'hui un compte client, fait pour réserver des ménages. Pour recevoir des missions ou des offres d'emploi, ajoutez le bon espace depuis votre compte, en 2 minutes : « Cleaner indépendant » si vous avez un SIRET (auto-entrepreneur), ou « Salarié(e) CESU » si vous n'en avez pas. Vos informations et vos pièces déjà envoyées sont conservées. Une question ? Répondez simplement à ce message."
   },
   {
-   "id": "n8",
+   "id": "n9",
    "source": "outils/base-cesu-fin-feries.sql",
    "fonction": "cesu_finir_contrat",
    "moment": "",
@@ -89,7 +100,7 @@
    "texte": "Le contrat se termine le 04/12/2026…licenciement… (licenciement)…demission… (démission)…essai… (fin pendant la période d'essai)…conventionnelle… (rupture conventionnelle)……. …"
   },
   {
-   "id": "n9",
+   "id": "n10",
    "source": "outils/base-cesu-parcours.sql",
    "fonction": "cesu_candidater",
    "moment": "",
@@ -100,7 +111,7 @@
    "texte": "Une personne a répondu à votre offre. Ouvrez votre espace employeur pour voir son profil."
   },
   {
-   "id": "n10",
+   "id": "n11",
    "source": "outils/base-cesu-parcours.sql",
    "fonction": "cesu_proposer_entretien",
    "moment": "",
@@ -111,7 +122,7 @@
    "texte": "Un employeur vous propose un entretien. Choisissez un créneau dans votre espace Emploi CESU."
   },
   {
-   "id": "n11",
+   "id": "n12",
    "source": "outils/base-cesu-parcours.sql",
    "fonction": "cesu_confirmer_entretien",
    "moment": "",
@@ -122,7 +133,7 @@
    "texte": "Le créneau de l'entretien est confirmé. Retrouvez-le dans votre espace employeur."
   },
   {
-   "id": "n12",
+   "id": "n13",
    "source": "outils/base-cesu-parcours.sql",
    "fonction": "cesu_refuser_candidature",
    "moment": "",
@@ -133,7 +144,7 @@
    "texte": "Cet employeur n'a pas retenu votre candidature. D'autres offres vous attendent dans votre espace."
   },
   {
-   "id": "n13",
+   "id": "n14",
    "source": "outils/base-cesu-parcours.sql",
    "fonction": "cesu_proposer_contrat",
    "moment": "",
@@ -144,7 +155,7 @@
    "texte": "Un employeur vous propose un contrat de travail. Lisez-le et signez-le dans votre espace Emploi CESU."
   },
   {
-   "id": "n14",
+   "id": "n15",
    "source": "outils/base-cesu-parcours.sql",
    "fonction": "cesu_signer_contrat",
    "moment": "",
@@ -155,7 +166,7 @@
    "texte": "Le contrat est signé par les deux. Pensez à déclarer l'embauche sur cesu.urssaf.fr avant le premier passage."
   },
   {
-   "id": "n15",
+   "id": "n16",
    "source": "outils/base-cesu-parcours.sql",
    "fonction": "cesu_refuser_contrat",
    "moment": "",
@@ -166,7 +177,7 @@
    "texte": "La personne n'a pas signé ce contrat. Vous pouvez en proposer un autre ou chercher quelqu'un d'autre."
   },
   {
-   "id": "n16",
+   "id": "n17",
    "source": "outils/base-cesu-parcours.sql",
    "fonction": "cesu_finir_contrat",
    "moment": "",
@@ -177,7 +188,7 @@
    "texte": "Le contrat se termine le 04/12/2026. …"
   },
   {
-   "id": "n17",
+   "id": "n18",
    "source": "outils/base-cesu-parcours.sql",
    "fonction": "cesu_pointer",
    "moment": "",
@@ -188,7 +199,7 @@
    "texte": "Le passage d'aujourd'hui est terminé. Confirmez les heures sous 72 h dans votre espace employeur."
   },
   {
-   "id": "n18",
+   "id": "n19",
    "source": "outils/base-cesu-parcours.sql",
    "fonction": "cesu_saisir_passage",
    "moment": "",
@@ -199,7 +210,7 @@
    "texte": "Un passage a été saisi. Confirmez les heures sous 72 h dans votre espace employeur."
   },
   {
-   "id": "n19",
+   "id": "n20",
    "source": "outils/base-cesu-parcours.sql",
    "fonction": "cesu_confirmer_passage",
    "moment": "",
@@ -210,7 +221,7 @@
    "texte": "Votre employeur a corrigé un passage. Si vous n'êtes pas d'accord, signalez-le dans votre espace."
   },
   {
-   "id": "n20",
+   "id": "n21",
    "source": "outils/base-cesu-parcours.sql",
    "fonction": "cesu_annuler_passage",
    "moment": "",
@@ -221,7 +232,7 @@
    "texte": "Le passage du 04/12/2026 est annulé par votre employeur…employeur… ; il vous reste payé.… (absence prévue au contrat).…"
   },
   {
-   "id": "n21",
+   "id": "n22",
    "source": "outils/base-cesu-parcours.sql",
    "fonction": "cesu_annuler_passage",
    "moment": "",
@@ -232,7 +243,7 @@
    "texte": "Votre salarié(e) ne pourra pas venir le 04/12/2026."
   },
   {
-   "id": "n22",
+   "id": "n23",
    "source": "outils/base-cesu-parcours.sql",
    "fonction": "cesu_declarer_mois",
    "moment": "",
@@ -243,7 +254,7 @@
    "texte": "Votre employeur indique avoir déclaré le mois de 11/2026 au Cesu. Votre bulletin arrive de l'Urssaf."
   },
   {
-   "id": "n23",
+   "id": "n24",
    "source": "outils/base-cesu-releves.sql",
    "fonction": "cesu_marquer_paye",
    "moment": "",
@@ -254,7 +265,7 @@
    "texte": "Votre employeur indique avoir versé votre salaire de 11/2026. Confirmez sa réception dans vos relevés."
   },
   {
-   "id": "n24",
+   "id": "n25",
    "source": "outils/base-cesu-releves.sql",
    "fonction": "cesu_marquer_paye",
    "moment": "",
@@ -265,7 +276,7 @@
    "texte": "Votre salarié(e) confirme avoir reçu le salaire de 11/2026."
   },
   {
-   "id": "n25",
+   "id": "n26",
    "source": "outils/base-cleaneur-choisi.sql",
    "fonction": "prevenir_favoris",
    "moment": "",
@@ -276,7 +287,7 @@
    "texte": "Gap · réservée pour vous pendant 10 h 00 h, acceptez-la directement"
   },
   {
-   "id": "n26",
+   "id": "n27",
    "source": "outils/base-cleaneur-choisi.sql",
    "fonction": "prevenir_favoris",
    "moment": "",
@@ -287,7 +298,7 @@
    "texte": ""
   },
   {
-   "id": "n27",
+   "id": "n28",
    "source": "outils/base-cleaneur-choisi.sql",
    "fonction": "liberer_favori",
    "moment": "",
@@ -298,7 +309,7 @@
    "texte": "Votre demande est maintenant proposée aux autres Cleaneurs vérifiés de votre secteur."
   },
   {
-   "id": "n28",
+   "id": "n29",
    "source": "outils/base-cleaneur-idees.sql",
    "fonction": "proposer_prochain_passage",
    "moment": "",
@@ -309,7 +320,7 @@
    "texte": "Inès peut revenir le 04/12/2026 à 10 h 00 h. Réservez en un geste depuis la prestation."
   },
   {
-   "id": "n29",
+   "id": "n30",
    "source": "outils/base-cleaneur-idees.sql",
    "fonction": "repondre_passage",
    "moment": "",
@@ -320,7 +331,7 @@
    "texte": "Le client ne souhaite pas ce passage pour le moment."
   },
   {
-   "id": "n30",
+   "id": "n31",
    "source": "outils/base-cleaneur-idees.sql",
    "fonction": "alerter_cleaneurs_cibles",
    "moment": "",
@@ -331,7 +342,7 @@
    "texte": "Gap… · 10 h 00 · date flexible… · dans vos créneaux et votre secteur"
   },
   {
-   "id": "n31",
+   "id": "n32",
    "source": "outils/base-cleaneur-idees.sql",
    "fonction": "alerte_securite",
    "moment": "",
@@ -342,7 +353,7 @@
    "texte": ""
   },
   {
-   "id": "n32",
+   "id": "n33",
    "source": "outils/base-cles-vehicule.sql",
    "fonction": "noter_cles",
    "moment": "",
@@ -353,7 +364,7 @@
    "texte": "Clés reçues à"
   },
   {
-   "id": "n33",
+   "id": "n34",
    "source": "outils/base-cles-vehicule.sql",
    "fonction": "signaler_acces",
    "moment": "",
@@ -364,7 +375,7 @@
    "texte": "Il arrive : vous n'avez rien à faire si l'accès est prévu."
   },
   {
-   "id": "n34",
+   "id": "n35",
    "source": "outils/base-confiance-2311.sql",
    "fonction": "noter_tentative",
    "moment": "",
@@ -375,7 +386,7 @@
    "texte": "Partager un numéro, un e-mail ou un réseau social est contraire aux conditions d'utilisation : passez par Cleaneroo (messagerie, paiement protégé, assurance). En cas de récidive, le compte peut être suspendu."
   },
   {
-   "id": "n35",
+   "id": "n36",
    "source": "outils/base-confiance-2311.sql",
    "fonction": "noter_tentative",
    "moment": "",
@@ -386,7 +397,7 @@
    "texte": "Tentatives répétées de partage de coordonnées (… en 30 jours). Voir « Risques de contournement »."
   },
   {
-   "id": "n36",
+   "id": "n37",
    "source": "outils/base-confiance-2311.sql",
    "fonction": "signaler_acces",
    "moment": "",
@@ -397,7 +408,7 @@
    "texte": "Il arrive : vous n'avez rien à faire si l'accès est prévu."
   },
   {
-   "id": "n37",
+   "id": "n38",
    "source": "outils/base-conformite-lancement.sql",
    "fonction": "prevenir_ville",
    "moment": "",
@@ -408,7 +419,7 @@
    "texte": "Les réservations sont ouvertes à Gap. Vous pouvez réserver votre premier ménage dès maintenant."
   },
   {
-   "id": "n38",
+   "id": "n39",
    "source": "outils/base-defi-ambassadeurs.sql",
    "fonction": "relancer_ambassadeurs",
    "moment": "",
@@ -419,7 +430,7 @@
    "texte": "Il suffit d'une seule personne : quand le dossier d'un indépendant venu par votre lien est validé, vous gagnez chacun une mission sans commission.…\\n\\nVotre lien personnel : ……\\n\\nLe classement de la semaine de votre territoire est dans votre espace Ambassadeur. C'est notre seul rappel : rien n'est obligatoire."
   },
   {
-   "id": "n39",
+   "id": "n40",
    "source": "outils/base-defi-ambassadeurs.sql",
    "fonction": "envoyer_invitations_ambassadeur",
    "moment": "",
@@ -430,7 +441,7 @@
    "texte": "…texte"
   },
   {
-   "id": "n40",
+   "id": "n41",
    "source": "outils/base-demarchage.sql",
    "fonction": "prevenir_zone",
    "moment": "",
@@ -441,7 +452,7 @@
    "texte": "Des Cleaneurs vérifiés interviennent maintenant à Gap et alentours. Réservez quand vous voulez."
   },
   {
-   "id": "n41",
+   "id": "n42",
    "source": "outils/base-dossier-complet.sql",
    "fonction": "decider_mission_test",
    "moment": "",
@@ -452,7 +463,7 @@
    "texte": "Les missions vous sont maintenant proposées."
   },
   {
-   "id": "n42",
+   "id": "n43",
    "source": "outils/base-dossier-complet.sql",
    "fonction": "relance_documents",
    "moment": "",
@@ -463,7 +474,7 @@
    "texte": "Un de vos documents expire le 04/12/2026 : déposez la nouvelle version."
   },
   {
-   "id": "n43",
+   "id": "n44",
    "source": "outils/base-emails-notifications.sql",
    "fonction": "envoyer_message",
    "moment": "",
@@ -471,17 +482,6 @@
    "type": "info",
    "niveau": "important",
    "titre": "Message au support : …",
-   "texte": ""
-  },
-  {
-   "id": "n44",
-   "source": "outils/base-emails-notifications.sql",
-   "fonction": "envoyer_message",
-   "moment": "",
-   "espace": "variable",
-   "type": "info",
-   "niveau": "important",
-   "titre": "Nouveau message",
    "texte": ""
   },
   {
