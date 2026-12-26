@@ -148,7 +148,7 @@ const dire = t => { const e = etat.vue.querySelector(".se-etat"); if (e) e.textC
 /* ------------------------------------------------------------------ documents */
 function vueDocuments() {
   const liste = etat.pieces.filter(p => p.statut !== "archive" && correspond(p, etat.recherche));
-  const enLecture = liste.filter(p => p.statut === "a_verifier" && !p.ia_le && !p.date_doc), aVerifier = liste.filter(p => p.statut === "a_verifier");
+  const enLecture = liste.filter(p => p.statut === "a_verifier" && !p.ia_le && !p.date_doc && Date.now() - new Date(p.cree_le) < 120000), aVerifier = liste.filter(p => p.statut === "a_verifier");
   const arbre = {};
   for (const p of liste.filter(p => !enLecture.includes(p))) { const [a, b, c] = rangement(p); ((arbre[a] ||= {})[b] ||= {})[c || ""] ||= []; arbre[a][b][c || ""].push(p); }
   const ordre = ["Dépenses", "Ventes", "Relevés bancaires", "Courriers", "Attestations", "Autres"];
