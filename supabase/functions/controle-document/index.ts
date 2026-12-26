@@ -29,7 +29,16 @@ const PIECES: Record<string, { attendu: string; controle: string; ageMax?: numbe
   sap: { attendu: "récépissé de déclaration « services à la personne » (SAP)", controle: "numéro de déclaration SAP, nom ou dénomination, SIREN, date." },
 };
 
-const TYPES = ["carte_identite", "passeport", "titre_sejour", "photo_visage", "kbis_ou_rne", "avis_situation_insee", "attestation_vigilance_urssaf",
+/** Outre-mer (26/12/2026, Vincent) : organisme qui recouvre les cotisations sociales, par code postal.
+ * COPIE de REGLES.OUTRE_MER (assets/js/regles.js, champ caisse) : à changer aux deux endroits. Saint-Barth et Saint-Martin avant la Guadeloupe. */
+const CAISSES: [string, string][] = [["97133", "Caisse de prévoyance sociale de Saint-Barthélemy (CPS)"], ["97150", "CGSS de Guadeloupe et de Saint-Martin"],
+  ["971", "CGSS de Guadeloupe"], ["972", "CGSS de Martinique"], ["973", "CGSS de Guyane"], ["974", "CGSS de La Réunion"], ["976", "Caisse de sécurité sociale de Mayotte (CSSM)"]];
+const caisseDuCodePostal = (cp: string) => { const c = String(cp || "").replace(/\s/g, ""); return /^\d{5}$/.test(c) ? (CAISSES.find(([k]) => k.length === 5 && c === k) || CAISSES.find(([k]) => k.length === 3 && c.startsWith(k)))?.[1] || "" : ""; };
+/** Pièce « vigilance » d'un Cleaner d'outre-mer : attestation de la caisse du territoire, jamais refusée parce qu'elle n'est pas de l'URSSAF. */
+const pieceRegularite = (caisse: string) => ({ attendu: `attestation de régularité sociale (preuve d'être à jour de ses cotisations sociales) délivrée par l'organisme qui recouvre les cotisations dans le territoire du Cleaner : ${caisse}. Une attestation de vigilance URSSAF est aussi acceptée.`,
+  controle: `SIREN, nom, date d'édition. L'attestation peut venir de ${caisse} (CGSS, CPS ou CSSM selon le territoire) : ne la refuse JAMAIS parce qu'elle n'est pas de l'URSSAF ou qu'elle n'a pas de code de sécurité URSSAF. Un Kbis ou un avis de situation INSEE n'est PAS une attestation de régularité sociale.`, ageMax: 183 });
+
+const TYPES = ["carte_identite", "passeport", "titre_sejour", "photo_visage", "kbis_ou_rne", "avis_situation_insee", "attestation_vigilance_urssaf", "attestation_regularite_sociale",
   "attestation_rc_pro", "certibiocide", "recepisse_sap", "autre", "illisible"];
 const OUI_NON = ["oui", "non", "incertain", "sans_objet"];
 const SCHEMA = {
@@ -81,11 +90,13 @@ Deno.serve(async (req) => {
     if (!doc) return rep({ erreur: "introuvable" }, 404);
     const { data: moi } = await service.from("profils").select("role").eq("id", u.user.id).maybeSingle();
     if (doc.cleaneur_id !== u.user.id && moi?.role !== "admin") return rep({ erreur: "interdit" }, 403);
-    const piece = PIECES[doc.type];
+    let piece = PIECES[doc.type];
     if (!piece) return rep({ avis: null, raison: "type" });
     if (!Deno.env.get("ANTHROPIC_API_KEY")) { await enregistrer("erreur", { raison: "indisponible" }); return rep({ avis: "erreur", raison: "indisponible" }); }
 
     const { data: p } = await service.from("profils").select("*").eq("id", doc.cleaneur_id).maybeSingle();
+    const caisse = doc.type === "urssaf" ? caisseDuCodePostal(p?.code_postal || "") : "";
+    if (caisse) piece = pieceRegularite(caisse);   // Cleaner d'outre-mer : caisse du territoire (26/12/2026)
     const { data: fichier, error } = await service.storage.from("documents-cleaneurs").download(doc.chemin);
     if (error || !fichier) { await enregistrer("erreur", { raison: "fichier" }); return rep({ avis: "erreur", raison: "fichier" }); }
     const data = encodeBase64(new Uint8Array(await fichier.arrayBuffer()));

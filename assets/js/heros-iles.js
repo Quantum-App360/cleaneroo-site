@@ -346,7 +346,7 @@ export function heroImmersif(t, info, c) {
         <button class="hi-go" type="submit"><span>${tr("Rechercher")}</span></button>
       </form>
       <div class="hi-resultat" data-hi-resultat aria-live="polite" hidden></div>
-      <p class="hi-mention">${t.metro ? tr("Les réservations ouvriront bientôt : les pré-inscrits sont prévenus en premier.") : tr("Les réservations ouvriront bientôt sur l'île : les pré-inscrits sont prévenus en premier.")}</p>
+      <p class="hi-mention">${t.metro ? tr("Les réservations ouvriront bientôt : les pré-inscrits sont prévenus en premier.") : tr("Les réservations ouvriront bientôt dans votre territoire : les pré-inscrits sont prévenus en premier.")}</p>
     </div>
     <figure class="hi-illu" aria-hidden="true">
       <div class="hi-illu-cadre">${I.illu ? `<img src="${IMG}${esc(I.illu)}" style="object-position:${esc(I.illuPos || "50% 50%")}" width="1672" height="941" alt="" fetchpriority="high">`
@@ -376,8 +376,9 @@ export function transformationHtml(t) {
     <p class="ss-mention">${tr("Illustration : la saleté est simulée, seulement sur l'élément nettoyé.")}</p></section>`;
 }
 
-export function metierHtml() {
-  const cartes = [["rubriques/cleaner-outdoor-640.webp", "Des Cleaners vérifiés", "Pièce d'identité contrôlée, SIRET ou statut de salarié CESU, assurance pour les indépendants."],
+export function metierHtml(sansSiret = true) {
+  // 26/12/2026 : « statut de salarié CESU » seulement là où l'emploi direct est proposé (fiche du territoire).
+  const cartes = [["rubriques/cleaner-outdoor-640.webp", "Des Cleaners vérifiés", sansSiret ? "Pièce d'identité contrôlée, SIRET ou statut de salarié CESU, assurance pour les indépendants." : "Pièce d'identité, SIRET et assurance contrôlés."],
     ["rubriques/cleaner-hospitality-640.webp", "Le bon matériel", "Chaque prestation précise le matériel et les produits prévus, avant la réservation."],
     ["rubriques/cleaner-pool-640.webp", "Des photos à chaque passage", "Photos avant et après envoyées depuis l'application : vous voyez le résultat."]];
   return `<section class="ss-sec hi-metier"><span class="ss-sur">${tr("LE MÉTIER")}</span><h2 class="hi-revele">${tr("Des professionnels au cœur de chaque intervention")}</h2>
@@ -414,7 +415,7 @@ export function brancherHeroImmersif(vue, t, BESOINS = {}) {
     try { sessionStorage.setItem("cleaneroo-commune", commune); sessionStorage.setItem("cleaneroo-rubrique", RUBRIQUE[k] || ""); } catch {}
     res.hidden = false; res.classList.remove("hi-apparait"); void res.offsetWidth; res.classList.add("hi-apparait");
     res.innerHTML = `${b[2] ? `<img src="${IMG}${esc(b[2])}" alt="" width="120" height="90">` : ""}<div><b>${esc(tr(b[0]))} · ${esc(commune)}</b>
-      <p>${esc(tr(b[1]))}</p><p class="hi-res-etat">${tr("Disponible à l'ouverture de Cleaneroo sur l'île. Pré-inscrivez-vous : vous serez prévenu en premier.")}</p>
+      <p>${esc(tr(b[1]))}</p><p class="hi-res-etat">${tr("Disponible à l'ouverture de Cleaneroo dans votre territoire. Pré-inscrivez-vous : vous serez prévenu en premier.")}</p>
       <div class="hi-res-actions"><a class="hi-go hi-go-petit" href="#/compte/creer">${tr("Me pré-inscrire")}</a><a class="hi-lien" href="#/devenir-cleaneur">${tr("Je suis Cleaner")}</a></div></div>`; };
   // « Nettoyez vous-même » : masque de propreté peint au pointeur, ou par la démonstration tant que personne n'a touché
   const tf = vue.querySelector("[data-hi-transfo]");

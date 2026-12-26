@@ -5,7 +5,7 @@
 //  - Smic : 12,51 € brut partout, 9,71 € à Mayotte ; le plancher CESU de Cleaneroo reste le minimum conventionnel national,
 //    plus favorable au salarié (et identique au contrôle du serveur, cesu_plancher_net_c) ;
 //  - TVA des frais Cleaneroo : 20 % en métropole, 8,5 % en Guadeloupe, Martinique et à La Réunion, 0 ailleurs en outre-mer.
-import { REGLES } from "./regles.js";
+import { REGLES, reservationsOuvertes } from "./regles.js";
 
 const PARIS = "Europe/Paris";
 
@@ -15,6 +15,23 @@ export function territoireDuCodePostal(cp, R = REGLES) {
   if (!/^\d{5}$/.test(c)) return null;
   return R.OUTRE_MER.find(t => t.cp.length === 5 && c === t.cp) || R.OUTRE_MER.find(t => t.cp.length === 3 && c.startsWith(t.cp)) || null;
 }
+
+/**
+ * Fiche du territoire d'un code postal (26/12/2026, Vincent) : la seule source des informations propres à un territoire.
+ * Métropole (ou code vide) : réglages actuels inchangés. Outre-mer : caisse qui recouvre les cotisations, parcours sans SIRET
+ * (CESU) proposé ou non, crédit d'impôt mentionné ou non, prix affichés seulement une fois les réservations ouvertes.
+ * Le territoire d'un Cleaner est celui du code postal de son adresse professionnelle ; celui d'un client, celui du logement.
+ */
+export function ficheTerritoire(cp, R = REGLES, ouvertes = reservationsOuvertes()) {
+  const t = territoireDuCodePostal(cp, R);
+  if (!t) return { territoire: null, outreMer: false, caisse: "", sansSiret: true, creditImpot: true, prix: true };
+  return { territoire: t, outreMer: true, caisse: t.caisse || "", sansSiret: t.sans_siret === true, creditImpot: t.credit_impot === true, prix: ouvertes === true };
+}
+/** Emploi direct (CESU, TESE) non proposé pour ce code postal (fiche du territoire), et la phrase à afficher à la place. */
+export const sansSiretAbsent = (cp, R = REGLES) => !ficheTerritoire(cp, R).sansSiret;
+export const SANS_SIRET_ABSENT = "L'emploi direct (CESU) n'est pas encore proposé dans ce territoire.";
+/** Code postal en 97 ou 98 qui n'est dans aucun territoire prévu (975, 986, 987, 988, inconnus). */
+export const territoireNonPrevu = (cp, R = REGLES) => /^9[78]\d{3}$/.test(String(cp || "").replace(/\s/g, "")) && !territoireDuCodePostal(cp, R);
 
 /** Fuseau horaire du lieu (IANA), Paris par défaut. */
 export const fuseauDuCodePostal = (cp, R = REGLES) => territoireDuCodePostal(cp, R)?.fuseau || PARIS;

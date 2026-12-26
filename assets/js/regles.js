@@ -456,18 +456,21 @@ export const REGLES = {
   // et à Mayotte ; pas de TVA à Saint-Barthélemy ni à Saint-Martin, taxes locales à confirmer par l'expert-comptable),
   // ccn : convention collective des particuliers employeurs étendue au territoire (minima CESU de niveau).
   // x, y : position sur la carte de la page #/outre-mer.
+  // Fiche du territoire (26/12/2026, Vincent) : caisse qui recouvre les cotisations sociales, parcours sans SIRET (CESU) proposé
+  // ou non, crédit d'impôt mentionné ou non. Tous les écrans lisent ficheTerritoire() (territoires.js) : aucun texte propre
+  // à un territoire n'est écrit ailleurs. Une information non confirmée n'est pas affichée.
   SMIC_BRUT_METROPOLE_C: 1251,
   // Signature îles (17/12/2026) : réglages modifiables. Villa « fermée » depuis N jours + humidité moyenne prévue ≥ X % → aération conseillée.
   // Ce sont des conseils, jamais une garantie : la décision reste au propriétaire.
   SIGNATURE: { VILLA_FERMEE_JOURS: 7, HUMIDITE_ALERTE_PCT: 80, HORIZON_JOURS: 14, SEMAINES_SAISON: 10 },
   OUTRE_MER: [
-    { id: "guadeloupe", nom: "Guadeloupe", cp: "971", fuseau: "America/Guadeloupe", smic_brut_c: 1251, tva_pm: 85, ccn: true, x: 24, y: 50 },
-    { id: "saint-martin", nom: "Saint-Martin", cp: "97150", fuseau: "America/Marigot", smic_brut_c: 1251, tva_pm: 0, ccn: true, taxe_locale: true, premium: true, x: 21, y: 40 },
-    { id: "saint-barthelemy", nom: "Saint-Barthélemy", cp: "97133", fuseau: "America/St_Barthelemy", smic_brut_c: 1251, tva_pm: 0, ccn: true, taxe_locale: true, premium: true, x: 29, y: 44 },
-    { id: "martinique", nom: "Martinique", cp: "972", fuseau: "America/Martinique", smic_brut_c: 1251, tva_pm: 85, ccn: true, x: 27, y: 57 },
-    { id: "guyane", nom: "Guyane", cp: "973", fuseau: "America/Cayenne", smic_brut_c: 1251, tva_pm: 0, ccn: true, x: 33, y: 67 },
-    { id: "reunion", nom: "La Réunion", cp: "974", fuseau: "Indian/Reunion", smic_brut_c: 1251, tva_pm: 85, ccn: true, x: 76, y: 66 },
-    { id: "mayotte", nom: "Mayotte", cp: "976", fuseau: "Indian/Mayotte", smic_brut_c: 971, tva_pm: 0, ccn: false, x: 68, y: 56 },
+    { id: "guadeloupe", nom: "Guadeloupe", cp: "971", fuseau: "America/Guadeloupe", smic_brut_c: 1251, tva_pm: 85, ccn: true, x: 24, y: 50, caisse: "CGSS de Guadeloupe", sans_siret: true, credit_impot: true },
+    { id: "saint-martin", nom: "Saint-Martin", cp: "97150", fuseau: "America/Marigot", smic_brut_c: 1251, tva_pm: 0, ccn: true, taxe_locale: true, premium: true, x: 21, y: 40, caisse: "CGSS de Guadeloupe et de Saint-Martin", sans_siret: false, credit_impot: false },
+    { id: "saint-barthelemy", nom: "Saint-Barthélemy", cp: "97133", fuseau: "America/St_Barthelemy", smic_brut_c: 1251, tva_pm: 0, ccn: true, taxe_locale: true, premium: true, x: 29, y: 44, caisse: "Caisse de prévoyance sociale de Saint-Barthélemy (CPS)", sans_siret: false, credit_impot: false },
+    { id: "martinique", nom: "Martinique", cp: "972", fuseau: "America/Martinique", smic_brut_c: 1251, tva_pm: 85, ccn: true, x: 27, y: 57, caisse: "CGSS de Martinique", sans_siret: true, credit_impot: true },
+    { id: "guyane", nom: "Guyane", cp: "973", fuseau: "America/Cayenne", smic_brut_c: 1251, tva_pm: 0, ccn: true, x: 33, y: 67, caisse: "CGSS de Guyane", sans_siret: true, credit_impot: true },
+    { id: "reunion", nom: "La Réunion", cp: "974", fuseau: "Indian/Reunion", smic_brut_c: 1251, tva_pm: 85, ccn: true, x: 76, y: 66, caisse: "CGSS de La Réunion", sans_siret: true, credit_impot: true },
+    { id: "mayotte", nom: "Mayotte", cp: "976", fuseau: "Indian/Mayotte", smic_brut_c: 971, tva_pm: 0, ccn: false, x: 68, y: 56, caisse: "Caisse de sécurité sociale de Mayotte (CSSM)", sans_siret: false, credit_impot: true },
   ],
   TVA_METROPOLE_PM: 200,
     // vrai seulement si la société est déclarée « services à la personne »

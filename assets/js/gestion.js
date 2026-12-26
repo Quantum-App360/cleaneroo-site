@@ -8,7 +8,7 @@ import { nomsAttestations } from "./formations.js";
 import { blocDossierAdmin } from "./dossier.js";
 import { blocSelfiesAdmin, blocAvertissementsAdmin, blocSalariesAdmin } from "./controle-cleaneurs.js";
 import { verifierSiret, MESSAGES_SIRET } from "./siret-officiel.js";
-import { supabase, deconnecter, secteursARecruter, dossiersCleaneurs, documentsDe, deciderDossier, deciderDocument, lienDocument, DOCUMENTS_CLEANEUR } from "./donnees.js";
+import { supabase, deconnecter, secteursARecruter, dossiersCleaneurs, documentsDe, deciderDossier, deciderDocument, lienDocument, DOCUMENTS_CLEANEUR, nomPieceCleaneur } from "./donnees.js";
 import { rubrique } from "./catalogue.js";
 import { icone } from "./icones.js";
 import { REGLES, euros, duree, heure, dateLongue, libelleConnuPar } from "./regles.js";
@@ -651,7 +651,7 @@ async function detailDossier(d, { messagerie = false, pieces = false, brouillon 
   const secondaire = d.dossier === "A_VERIFIER" || relancable ? `<button type="button" class="bo-bouton-verre" data-act="ecrire">${icone("message")} Écrire</button>` : "";
   const quand = x => x.creneau ? new Date(x.creneau).toLocaleDateString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit", year: "2-digit" }) : "Flexible";
   const pieceLigne = x => `<li class="bo-piece"><span class="bo-etat ${classePiece[x.statut] || "BROUILLON"}">${etatPiece[x.statut] || x.statut}</span>
-      <span class="bo-piece-texte"><b>${esc(NOM_DOC[x.type] || x.type)}</b><small>Déposée le ${new Date(x.cree_le).toLocaleDateString("fr-FR")}${x.expire_le ? ` · valable jusqu'au ${new Date(x.expire_le).toLocaleDateString("fr-FR")}` : ""}${x.motif ? ` · motif : ${esc(x.motif)}` : ""}${x.statut === "A_VERIFIER" ? blocAvisIA(x, { court: true }) : ""}</small></span>
+      <span class="bo-piece-texte"><b>${esc(nomPieceCleaneur(x.type, d.code_postal) || NOM_DOC[x.type] || x.type)}</b><small>Déposée le ${new Date(x.cree_le).toLocaleDateString("fr-FR")}${x.expire_le ? ` · valable jusqu'au ${new Date(x.expire_le).toLocaleDateString("fr-FR")}` : ""}${x.motif ? ` · motif : ${esc(x.motif)}` : ""}${x.statut === "A_VERIFIER" ? blocAvisIA(x, { court: true }) : ""}</small></span>
       <span class="bo-piece-actions"><button type="button" class="bo-mini" data-voir="${esc(x.chemin)}">Voir</button>
         ${x.statut !== "ACCEPTE" ? `<button type="button" class="bo-mini" data-doc-ok="${x.id}">Conforme</button>` : ""}
         ${x.statut !== "REFUSE" ? `<button type="button" class="bo-mini danger" data-doc-non="${x.id}">À refaire</button>` : ""}</span></li>`;
@@ -676,7 +676,7 @@ async function detailDossier(d, { messagerie = false, pieces = false, brouillon 
       ${docs.length ? `<ul class="bo-pieces">${docs.map(pieceLigne).join("")}</ul>` : `<div class="bo-vide-bloc"><p><b>Aucune pièce déposée.</b></p><p>${esc(d.prenom || "Le Cleaner")} dépose ses pièces depuis son espace, rubrique « Mon dossier ».</p></div>`}
       ${remplacees.length ? `<details class="bo-replie"><summary>Anciennes versions remplacées · ${remplacees.length}</summary>
         <ul class="bo-pieces">${remplacees.map(x => `<li class="bo-piece"><span class="bo-etat BROUILLON">Remplacée</span>
-          <span class="bo-piece-texte"><b>${esc(NOM_DOC[x.type] || x.type)}</b><small>Déposée le ${new Date(x.cree_le).toLocaleDateString("fr-FR")}${x.motif ? ` · motif : ${esc(x.motif)}` : ""}</small></span>
+          <span class="bo-piece-texte"><b>${esc(nomPieceCleaneur(x.type, d.code_postal) || NOM_DOC[x.type] || x.type)}</b><small>Déposée le ${new Date(x.cree_le).toLocaleDateString("fr-FR")}${x.motif ? ` · motif : ${esc(x.motif)}` : ""}</small></span>
           <span class="bo-piece-actions"><button type="button" class="bo-mini" data-voir="${esc(x.chemin)}">Voir</button></span></li>`).join("")}</ul></details>` : ""}
       <details class="bo-replie bo-plus-actions"><summary>Autres actions sur le dossier</summary>
         <div class="bo-plus-actions-boutons">${d.dossier !== "VALIDE" ? `<button type="button" class="bo-bouton-verre" id="valider">Valider sans vérifier pièce par pièce</button>` : `<button type="button" class="bo-bouton-verre" id="invalider">Annuler la validation</button>`}
@@ -733,8 +733,8 @@ async function detailDossier(d, { messagerie = false, pieces = false, brouillon 
   vue.querySelectorAll("[data-doc-ok]").forEach(b => b.onclick = async () => { try { await deciderDocument(b.dataset.docOk, true); annoncer("Pièce conforme"); } catch (e) { erreur(e); } recharger("dossier"); });
   vue.querySelectorAll("[data-doc-non]").forEach(b => b.onclick = async () => {
     const doc = docs.find(x => x.id === b.dataset.docNon);
-    const motif = await demanderMotif({ titre: `${NOM_DOC[doc?.type] || "Pièce"} à refaire`, texte: `Le motif s'affiche dans le dossier de ${esc(d.prenom || "ce Cleaner")}.`,
-      motifs: motifsRefus(doc?.type), bouton: "Marquer à refaire", aide: "Motif (visible par le Cleaner)" });
+    const motif = await demanderMotif({ titre: `${nomPieceCleaneur(doc?.type, d.code_postal) || NOM_DOC[doc?.type] || "Pièce"} à refaire`, texte: `Le motif s'affiche dans le dossier de ${esc(d.prenom || "ce Cleaner")}.`,
+      motifs: motifsRefus(doc?.type, d), bouton: "Marquer à refaire", aide: "Motif (visible par le Cleaner)" });
     if (motif === null) return;
     try { await deciderDocument(b.dataset.docNon, false, motif); annoncer("Pièce marquée à refaire"); } catch (e) { erreur(e); } recharger("dossier");
   });

@@ -4,6 +4,7 @@
 // le simulateur du Cleaner utilise le vrai tarif (estimation.js) et les vraies commissions (regles.js, Saint-Barthélemy compris).
 // Le quartier en 3D est une illustration (aucune adresse, aucun Cleaner inventé) : il est marqué comme tel.
 // Branché par app.js (MutationObserver sur #vue) ; rien n'est retiré de la page d'origine, le cockpit s'ajoute sous le bandeau.
+import { ficheTerritoire } from "./territoires.js";
 import { tr } from "./langue.js";
 import { icone } from "./icones.js";
 
@@ -195,7 +196,7 @@ export function outilsSuivi(panneau, d, nomPresta, lieu) {
   const blocs = [];
   if (debut && !enCours && !finie && debut > new Date()) blocs.push(`<div class="lt-suivi-bloc"><span class="lt-petit">${tr("Début dans")}</span><div class="lt-rebours" data-rebours-suivi></div></div>`);
   if (enCours && debut && fin) blocs.push(`<div class="lt-suivi-bloc"><span class="lt-petit">${tr("Intervention en cours")} · ${tr("fin estimée à")} ${heureCourte(fin)}</span><div class="lt-suivi-progres"><i data-progres></i></div></div>`);
-  if (d.credit_impot_c > 0 && d.estimation_c) blocs.push(`<div class="lt-suivi-bloc lt-suivi-credit"><span class="lt-petit">${tr("Après crédit d'impôt (50 %)")}</span><b>${eur(d.estimation_c - d.credit_impot_c)}</b></div>`);
+  if (d.credit_impot_c > 0 && d.estimation_c && ficheTerritoire(d.code_postal).creditImpot) blocs.push(`<div class="lt-suivi-bloc lt-suivi-credit"><span class="lt-petit">${tr("Après crédit d'impôt (50 %)")}</span><b>${eur(d.estimation_c - d.credit_impot_c)}</b></div>`);
   if (debut && !finie) blocs.push(`<button type="button" class="lt-btn lt-btn-verre lt-suivi-agenda" data-ics>${icone("calendrier")} ${tr("Ajouter à mon agenda")}</button>`);
   if (!blocs.length) return;
   panneau.querySelector(".lt-suivi")?.remove();

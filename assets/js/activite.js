@@ -2,6 +2,7 @@
 // l'année (factures de prestation + pourboires), commission Cleaneroo, cotisations URSSAF estimées (ACRE, versement libératoire),
 // plafond de la micro-entreprise, rappel de déclaration, export tableur et créateur de devis (page imprimable en PDF).
 // Calculs dans regles.js (calculActivite, copie dans ReglesMetier.kt). Même écran dans l'appli (Activite.kt).
+import { ficheTerritoire } from "./territoires.js";
 import { icone } from "./icones.js";
 import { supabase, mesMissions } from "./donnees.js";
 import { mesFactures } from "./factures.js";
@@ -150,7 +151,8 @@ export async function blocActivite(boite, profil) {
           <option value="trimestre"${reglages.rythme === "trimestre" ? " selected" : ""}>${tr("chaque trimestre")}</option></select></label>
         <p style="margin:10px 0 0">${tr("Chiffre d'affaires de")} ${esc(decl.libelle)} : <b>${euros(decl.caC)}</b></p>
         <p class="petit" style="margin:2px 0 10px">${tr("À déclarer avant le")} <b>${esc(dateLongue(decl.limite))}</b>, ${tr("même s'il est nul.")}</p>
-        <a class="bouton secondaire" href="https://autoentrepreneur.urssaf.fr" target="_blank" rel="noopener">autoentrepreneur.urssaf.fr ↗</a>
+        ${ficheTerritoire(profil?.code_postal).outreMer ? `<p class="petit" style="margin:0">${tr("Organisme qui recouvre vos cotisations :")} <b>${esc(ficheTerritoire(profil?.code_postal).caisse)}</b></p>`
+          : `<a class="bouton secondaire" href="https://autoentrepreneur.urssaf.fr" target="_blank" rel="noopener">autoentrepreneur.urssaf.fr ↗</a>`}
       </div>
       <div class="carte">
         <b>${tr("Plafond de la micro-entreprise")}</b>

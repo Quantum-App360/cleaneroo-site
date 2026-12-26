@@ -3,13 +3,12 @@
 // Outils : détecteur de territoire par code postal, horloges locales en direct, carte animée Métropole ↔ territoires.
 // Aucune promesse de prix ou de date : les réservations ouvriront après réglage des TVA et heures locales.
 // Route : #/outre-mer. Style : celui de la page « Pas de SIRET ? » (sans-siret.js) + classes .om-.
-import { REGLES } from "./regles.js";
+import { REGLES, euros } from "./regles.js";
 import { tr, traduire, langue } from "./langue.js";
 import { esc } from "./commun.js";
 import { stylesSansSiret } from "./sans-siret.js";
-import { territoireDuCodePostal, smicBrutC, tvaFrais } from "./territoires.js";
+import { territoireDuCodePostal, ficheTerritoire, territoireNonPrevu } from "./territoires.js";
 import { supabase } from "./donnees.js";
-import { euros } from "./regles.js";
 import { yachtsHtml as yachtsSection, brancherYachts, STYLES_YACHTS } from "./yachts-om.js";
 import { ILES_IMMERSIVES, heroImmersif, metierHtml, brancherHeroImmersif } from "./heros-iles.js";   // 23/12/2026
 
@@ -35,6 +34,17 @@ export const INFOS = {
   "saint-barthelemy": { villes: ["Gustavia", "Saint-Jean", "Flamands", "Lorient", "Grand Cul-de-Sac"], besoins: ["villas", "conciergeries", "piscines", "bateaux"] },
   "saint-martin": { villes: ["Marigot", "Grand-Case", "Baie-Nettlé", "Baie Orientale", "Sandy Ground"], besoins: ["villas", "conciergeries", "locations", "bateaux"] },
 };
+/** Code postal type d'un territoire (971 → 97100), pour lire sa fiche. */
+export const cpDe = t => t.metro ? "75001" : t.cp.length === 5 ? t.cp : `${t.cp}00`;
+/** Besoins d'un territoire (26/12/2026) : « avec ou sans SIRET (CESU) » seulement là où l'emploi direct est proposé (fiche du territoire). */
+export function besoinsPour(t) {
+  if (ficheTerritoire(cpDe(t)).sansSiret) return BESOINS;
+  return { ...BESOINS, maisons: [BESOINS.maisons[0], "Ménage régulier ou ponctuel.", BESOINS.maisons[2]] };
+}
+/** Bouton « Sans SIRET » d'un territoire, ou la phrase qui dit qu'il n'y est pas encore proposé. */
+const SANS_SIRET_ABSENT = "L'emploi direct (CESU) n'est pas encore proposé dans ce territoire.";
+const boutonSansSiret = (t, libelle = "Sans SIRET (CESU, TESE)") => ficheTerritoire(cpDe(t)).sansSiret ? `<a class="om-btn2" href="#/sans-siret">${tr(libelle)}</a>` : "";
+const mentionSansSiret = t => ficheTerritoire(cpDe(t)).sansSiret ? "" : `<p class="ss-mention" data-sans-siret-absent>${tr(SANS_SIRET_ABSENT)}</p>`;
 INFOS.metropole = { villes: ["Paris", "Lyon", "Marseille", "Lille", "Bordeaux", "Toulouse", "Nantes", "Nice", "Gap"], besoins: ["maisons", "locations", "bureaux", "hotels", "chantier"] };
 // Espace Métropole (23/12/2026, demande de Michael) : même page immersive que les îles, hors de la liste des territoires d'outre-mer.
 const METRO = { id: "metropole", nom: "Métropole", cp: "75", fuseau: "Europe/Paris", metro: true };
@@ -150,14 +160,14 @@ function heros() {
   return `<section class="ss-heros"><div class="ss-aurore" aria-hidden="true"></div>
     <div><span class="om-badge">${tr("PRÉ-INSCRIPTIONS OUVERTES")}</span>
       <h1 class="ss-titre">${tr("Cleaneroo arrive")}<br><span style="background:linear-gradient(120deg,#F5C451,#7CE3C1);-webkit-background-clip:text;background-clip:text;color:transparent">${tr("en outre-mer.")}</span></h1>
-      <p class="ss-lead">${tr("Guadeloupe, Martinique, Guyane, La Réunion, Mayotte, Saint-Barthélemy et Saint-Martin : le même service, avec les règles de chaque territoire : mise en relation 100 % digitalisée. Clients, Cleaners, hôtels et conciergeries : pré-inscrivez-vous dès maintenant.")}</p>
+      <p class="ss-lead">${tr("Guadeloupe, Martinique, Guyane, La Réunion, Mayotte, Saint-Barthélemy et Saint-Martin : le même service de mise en relation qu'en métropole, avec les règles de chaque territoire, 100 % digitalisé. Clients, Cleaners, hôtels et conciergeries : pré-inscrivez-vous dès maintenant.")}</p>
       <div class="om-actions"><a class="ss-btn" href="#om-detect" data-aller="om-detect">${tr("Vérifier mon territoire")}</a></div></div>
     ${carte()}</section>`;
 }
 
 function photos() {
   const L = ["locations", "piscines", "bateaux", "villas"];
-  return `<section class="ss-sec"><span class="ss-sur">${tr("SUR PLACE")}</span><h2>${tr("Les besoins des îles, un seul réflexe")}</h2>
+  return `<section class="ss-sec"><span class="ss-sur">${tr("SUR PLACE")}</span><h2>${tr("Les besoins de chaque territoire, un seul réflexe")}</h2>
     <div class="om-photos">${L.map(k => `<div class="om-photo"><img src="${IMG}${BESOINS[k][2]}" alt="" loading="lazy"><span>${tr(BESOINS[k][0])}</span></div>`).join("")}</div></section>`;
 }
 
@@ -187,7 +197,7 @@ function detecteur() {
 }
 
 function route() {
-  const E = [["on", "Maintenant", "Pré-inscriptions", "Clients, Cleaners (avec ou sans SIRET), hôtels, campings et conciergeries peuvent déjà s'inscrire depuis les 7 territoires."],
+  const E = [["on", "Maintenant", "Pré-inscriptions", "Clients, Cleaners, hôtels, campings et conciergeries peuvent déjà s'inscrire depuis les 7 territoires."],
     ["", "Ensuite", "Recrutement des Cleaners locaux", "Cleaneroo constitue un réseau de Cleaners vérifiés dans chaque territoire, avant toute réservation."],
     ["", "Bientôt", "Ouverture des réservations", "Avec les prix et taxes propres à chaque territoire et les horaires à l'heure locale. Les pré-inscrits sont prévenus en premier."]];
   return `<section class="ss-sec"><span class="ss-sur">${tr("LA FEUILLE DE ROUTE")}</span><h2>${tr("Comment Cleaneroo s'installe chez vous")}</h2>
@@ -195,7 +205,7 @@ function route() {
 }
 
 function final() {
-  return `<section class="ss-final"><h2>${tr("Soyez les premiers de votre île.")}</h2>
+  return `<section class="ss-final"><h2>${tr("Soyez les premiers de votre territoire.")}</h2>
     <p>${tr("Les pré-inscrits de chaque territoire seront prévenus en premier à l'ouverture.")}</p>
     <div class="om-actions" style="justify-content:center"><a class="ss-btn" href="#/compte/creer">${tr("Je cherche un ménage")}</a><a class="om-btn2" href="#/devenir-cleaneur">${tr("Je deviens Cleaner")}</a><a class="om-btn2" href="#/sans-siret">${tr("Sans SIRET (CESU, TESE)")}</a><a class="om-btn2" href="#/compte/hotellerie">${tr("Hôtel, camping, conciergerie")}</a></div>
     <p class="ss-mention">${tr("Cleaneroo est un service de mise en relation et n'est jamais employeur. Les prix, taxes et conditions propres à chaque territoire seront communiqués à l'ouverture des réservations.")}</p></section>`;
@@ -204,13 +214,14 @@ function final() {
 function resultat(boite, cp) {
   const t = territoireDuCodePostal(cp);
   if (String(cp).length < 5) { boite.className = "om-resultat"; boite.innerHTML = `<p>${tr("Exemples : 97200 Fort-de-France, 97400 Saint-Denis, 97133 Saint-Barthélemy.")}</p>`; return; }
-  if (/^(975|986|987|988)/.test(String(cp))) { boite.className = "om-resultat"; boite.innerHTML = `<h3>${tr("Pas encore prévu")}</h3><p>${tr("Cleaneroo n'est pas encore prévu dans ce territoire.")}</p>`; return; }
-  if (!t) { boite.className = "om-resultat"; boite.innerHTML = `<h3>${tr("Métropole")}</h3><p>${tr("Ce code postal est en métropole, où les pré-inscriptions sont aussi ouvertes.")}</p><div class="om-actions"><a class="om-btn2" href="#/carte">${tr("Cleaneroo près de chez vous")}</a></div>`; return; }
+  // 26/12/2026 : 975, 986, 987, 988 et codes inconnus en 97/98 : pas encore prévu ; « Être prévenu » ouvre la demande de rappel.
+  if (!t && territoireNonPrevu(cp)) { boite.className = "om-resultat"; boite.innerHTML = `<p><b>${tr("Cleaneroo n'est pas encore prévu dans ce territoire.")}</b></p><div class="om-actions"><button type="button" class="om-btn2" data-rappel>${tr("Être prévenu")}</button></div>`; return; }
+  if (!t) { boite.className = "om-resultat"; boite.innerHTML = `<h3>${tr("Métropole")}</h3><p>${tr("Ce code postal est en métropole, où les inscriptions sont ouvertes.")}</p><div class="om-actions"><a class="om-btn2" href="#/carte">${tr("Cleaneroo près de chez vous")}</a></div>`; return; }
   const h = heureLocale(t.fuseau);
   boite.className = "om-resultat ok";
   boite.innerHTML = `<h3>${esc(tr(t.nom))}</h3><p><span class="om-jour" style="background:${h.jour ? "#F5C451" : "#7A5CF0"}"></span>${h.heure} · ${esc(ecartTexte(h.ecart))}</p>
     <p><b style="color:#7CE3C1">${tr("Pré-inscriptions ouvertes dans votre territoire.")}</b></p>
-    <div class="om-actions"><a class="ss-btn" href="#/compte/creer">${tr("Je cherche un ménage")}</a><a class="om-btn2" href="#/devenir-cleaneur">${tr("Je deviens Cleaner")}</a><a class="om-btn2" href="#/sans-siret">${tr("Sans SIRET")}</a></div>`;
+    <div class="om-actions"><a class="ss-btn" href="#/compte/creer">${tr("Je cherche un ménage")}</a><a class="om-btn2" href="#/devenir-cleaneur">${tr("Je deviens Cleaner")}</a>${boutonSansSiret(t, "Sans SIRET")}</div>${mentionSansSiret(t)}`;
 }
 
 function majHorloges(vue) {
@@ -224,15 +235,12 @@ function majHorloges(vue) {
 
 /* ------------------------------------------------------------------ page d'un territoire (#/outre-mer/<id>) */
 
+// 26/12/2026 (Vincent) : cartes « Smic horaire brut » et « TVA sur les frais Cleaneroo » retirées des pages de territoire ;
+// l'heure locale reste. Les taux restent dans REGLES.OUTRE_MER pour le calcul, en attente de l'expert-comptable.
 function regles(t) {
-  const tva = tvaFrais(t.cp.length === 5 ? t.cp : `${t.cp}00`);
-  const smic = smicBrutC(t.cp.length === 5 ? t.cp : `${t.cp}00`);
-  const tvaTexte = tva.pm ? `${(tva.pm / 10).toLocaleString(langue === "fr" ? "fr-FR" : langue)} %` : tr("Pas de TVA");
-  return `<section class="ss-sec"><span class="ss-sur">${tr("LES RÈGLES DU TERRITOIRE, APPLIQUÉES")}</span><h2>${tr("Pensé pour votre île, pas pour Paris")}</h2>
+  return `<section class="ss-sec"><span class="ss-sur">${tr("LES RÈGLES DU TERRITOIRE, APPLIQUÉES")}</span><h2>${tr("Pensé pour votre territoire, pas pour Paris")}</h2>
     <div class="om-regles">
       <div class="ss-carte"><span class="om-etat on">${tr("Heure locale")}</span><b data-heure="${t.id}">--:--</b><p data-ecart="${t.id}"></p><p>${tr("Les heures de mission sont toujours celles du lieu, même si vous réservez depuis la métropole.")}</p></div>
-      <div class="ss-carte"><span class="om-etat on">${tr("Smic horaire brut")}</span><b>${euros(smic)}</b><p>${t.ccn ? tr("En CESU, Cleaneroo applique le minimum de la convention des particuliers employeurs, au-dessus du Smic.") : tr("En CESU, Cleaneroo applique le même minimum qu'en métropole, plus favorable au salarié.")}</p></div>
-      <div class="ss-carte"><span class="om-etat on">${tr("TVA sur les frais Cleaneroo")}</span><b>${tvaTexte}</b><p>${tva.taxeLocale ? tr("Taxes locales propres au territoire, précisées à l'ouverture des réservations.") : tr("Taux applicable aux frais de service Cleaneroo sur ce territoire.")}</p></div>
     </div></section>`;
 }
 
@@ -246,6 +254,8 @@ function yachtsHtml(t) { return yachtsSection(t, PORTS); }
 /** Prix affichés : le vrai calcul de Cleaneroo (estimation.js), formule « entre deux charters », au code postal du territoire. */
 async function remplirPrixYachts(vue) {
   const boite = vue.querySelector("[data-yacht-prix]"); if (!boite) return;
+  // 26/12/2026 : aucun prix calculé pour un code postal en 97 tant que les réservations ne sont pas ouvertes.
+  if (!ficheTerritoire(boite.dataset.yachtPrix).prix) { boite.querySelectorAll("[data-yacht-l]").forEach(el => { el.textContent = tr("Prix communiqués à l'ouverture dans votre territoire"); el.classList.add("om-prix-attente"); }); return; }
   try {
     const [{ brouillonExemple }, { calculer, entreeEstimation }] = await Promise.all([import("./reserver.js"), import("./estimation.js")]);
     for (const el of boite.querySelectorAll("[data-yacht-l]")) {
@@ -258,36 +268,36 @@ async function remplirPrixYachts(vue) {
 // 15/12/2026 (Vincent : « je clique, je suis en montagne, adapte le décor ») : une photo d'en-tête tropicale par territoire
 // (assets/img/outre-mer/en-tete-<territoire>.webp), au lieu de la photo du premier besoin, prise en métropole.
 function pageTerritoireHtml(t, c) {
-  const info = INFOS[t.id], b0 = BESOINS[info.besoins[0]];
+  const info = INFOS[t.id], B = besoinsPour(t);
   const n = totalDe(c);
   // 23/12/2026 (directive de Michael) : les six territoires ont une scène immersive ; Saint-Barthélemy garde la sienne (référence).
   const immersif = ILES_IMMERSIVES.includes(t.id);
-  return `${immersif ? heroImmersif(t, info, c) + metierHtml()   /* avant/après retiré le 23/12/2026 (Michael) */ : `<section class="ss-heros"><div class="ss-aurore" aria-hidden="true"></div>
+  return `${immersif ? heroImmersif(t, info, c) + metierHtml(ficheTerritoire(cpDe(t)).sansSiret)   /* avant/après retiré le 23/12/2026 (Michael) */ : `<section class="ss-heros"><div class="ss-aurore" aria-hidden="true"></div>
       <div><span class="om-badge">${tr("PRÉ-INSCRIPTIONS OUVERTES")}</span>
         <h1 class="ss-titre">${tr("Cleaneroo")}<br><span style="background:linear-gradient(120deg,#F5C451,#7CE3C1);-webkit-background-clip:text;background-clip:text;color:transparent">${esc(tr(t.nom))}</span></h1>
-        <p class="ss-lead">${t.premium ? tr("Villas, conciergeries, bateaux : des Cleaners vérifiés, réservés et payés en ligne, avec le niveau d'exigence de l'île.") : tr("Le ménage 100 % digitalisé arrive sur votre île : des Cleaners vérifiés près de chez vous, avec ou sans SIRET, réservés et payés en ligne.")}</p>
+        <p class="ss-lead">${t.premium ? tr("Villas, conciergeries, bateaux : des Cleaners vérifiés, réservés et payés en ligne, avec le niveau d'exigence de l'île.") : tr(ficheTerritoire(cpDe(t)).sansSiret ? "Le ménage 100 % digitalisé arrive chez vous : des Cleaners vérifiés près de chez vous, avec ou sans SIRET, réservés et payés en ligne." : "Le ménage 100 % digitalisé arrive chez vous : des Cleaners vérifiés près de chez vous, réservés et payés en ligne.")}</p>
         <div class="om-compteur">${n >= 5 ? `<div><b>${c.cleaners + c.sans_siret}</b><span>${tr("Cleaners pré-inscrits")}</span></div><div><b>${c.clients}</b><span>${tr("clients pré-inscrits")}</span></div><div><b>${c.pros}</b><span>${tr("professionnels")}</span></div>`
-          : `<div><b>${tr("Top départ")}</b><span>${tr("Soyez parmi les premiers inscrits de l'île")}</span></div>`}</div>
+          : `<div><b>${tr("Top départ")}</b><span>${tr("Soyez parmi les premiers inscrits de votre territoire")}</span></div>`}</div>
         <div class="om-actions"><a class="ss-btn" href="#/compte/creer">${tr("Je cherche un ménage")}</a><a class="om-btn2" href="#/devenir-cleaneur">${tr("Je deviens Cleaner")}</a></div></div>
       <div class="om-hphoto"><img src="${IMG}outre-mer/en-tete-${t.id}.webp" srcset="${IMG}outre-mer/en-tete-${t.id}-480.webp 480w, ${IMG}outre-mer/en-tete-${t.id}.webp 900w"
         sizes="(max-width: 980px) 92vw, 448px" width="900" height="1125" alt=""></div></section>`}
     <section class="ss-sec"><span class="ss-sur">${tr("VILLES")}</span><h2>${tr("Partout sur le territoire")}</h2>
       <div class="om-villes">${info.villes.map(v => `<span>${esc(v)}</span>`).join("")}<span>${tr("et toutes les communes")}</span></div></section>
     <section class="ss-sec"><span class="ss-sur">${tr("VOS BESOINS")}</span><h2>${tr("Ce que Cleaneroo fera pour vous")}</h2>
-      <div class="om-besoins">${info.besoins.map(k => `<div class="om-besoin"><img src="${IMG}${BESOINS[k][2]}" alt="" loading="lazy"><div><h3>${tr(BESOINS[k][0])}</h3><p>${tr(BESOINS[k][1])}</p></div></div>`).join("")}</div></section>
+      <div class="om-besoins">${info.besoins.map(k => `<div class="om-besoin"><img src="${IMG}${B[k][2]}" alt="" loading="lazy"><div><h3>${tr(B[k][0])}</h3><p>${tr(B[k][1])}</p></div></div>`).join("")}</div></section>
     ${t.premium ? `<section class="ss-sec"><div class="ss-carte-forte"><span class="om-prem" style="margin:0">${tr("PREMIUM")}</span>
       <h2 style="margin-top:10px">${tr("Villas et conciergeries : l'offre Pro")}</h2>
       <p data-lien-signature hidden></p>
       <p class="ss-lead">${tr("Des Cleaners Pro sélectionnés, des passages planifiés entre chaque séjour et un suivi en ligne de chaque mission.")}</p>
       ${t.id === "saint-barthelemy" ? `<p class="ss-lead" style="margin-top:8px!important">${tr("Une grille tarifaire propre à Saint-Barthélemy, alignée sur le niveau de vie de l'île : des Cleaners mieux rémunérés et un service à la hauteur.")}</p>` : ""}
-      <ul class="om-liste">${["Contrat de saison : passages planifiés entre chaque séjour", "Un Cleaner attitré pour chaque villa, remplacé par un Cleaner vérifié en cas d'absence",
+      <ul class="om-liste">${["Contrat de saison : passages planifiés entre chaque séjour",
         "Rapport photo avant et après à chaque passage", "Conciergeries pré-inscrites prévenues en premier à l'ouverture"].map(x => `<li>${tr(x)}</li>`).join("")}</ul>
       <div class="om-actions"><a class="ss-btn" href="#/compte/hotellerie">${tr("Pré-inscrire ma conciergerie")}</a><a class="om-btn2" href="#/devenir-cleaneur">${tr("Je suis Cleaner Pro")}</a></div></div></section>
     ${yachtsHtml(t)}` : ""}
     <div data-de-passage></div>
     ${t.metro ? "" : regles(t)}
-    <section class="ss-final"><h2>${t.metro ? tr("Soyez les premiers de votre ville.") : tr("Soyez les premiers de votre île.")}</h2><p>${tr("Les pré-inscrits de chaque territoire seront prévenus en premier à l'ouverture.")}</p>
-      <div class="om-actions" style="justify-content:center"><a class="ss-btn" href="#/compte/creer">${tr("Je cherche un ménage")}</a><a class="om-btn2" href="${t.metro ? "#/devenir-cleaneur" : `#/recrutement/${t.id}`}">${tr("Je deviens Cleaner")}</a><a class="om-btn2" href="#/sans-siret">${tr("Sans SIRET (CESU, TESE)")}</a><a class="om-btn2" href="#/compte/hotellerie">${tr("Hôtel, camping, conciergerie")}</a></div>
+    <section class="ss-final"><h2>${t.metro ? tr("Soyez les premiers de votre ville.") : tr("Soyez les premiers de votre territoire.")}</h2><p>${tr("Les pré-inscrits de chaque territoire seront prévenus en premier à l'ouverture.")}</p>
+      <div class="om-actions" style="justify-content:center"><a class="ss-btn" href="#/compte/creer">${tr("Je cherche un ménage")}</a><a class="om-btn2" href="${t.metro ? "#/devenir-cleaneur" : `#/recrutement/${t.id}`}">${tr("Je deviens Cleaner")}</a>${boutonSansSiret(t)}<a class="om-btn2" href="#/compte/hotellerie">${tr("Hôtel, camping, conciergerie")}</a></div>${mentionSansSiret(t)}
       <div class="om-villes" style="justify-content:center;margin-top:22px">${[METRO, ...T].filter(x => x.id !== t.id).map(x => `<a class="om-btn2" href="#/outre-mer/${x.id}">${esc(tr(x.nom))}</a>`).join("")}<a class="om-btn2" href="#/outre-mer">${tr("Tous les territoires")}</a></div>
       <p class="ss-mention">${tr("Cleaneroo est un service de mise en relation et n'est jamais employeur. Les prix, taxes et conditions propres à chaque territoire seront communiqués à l'ouverture des réservations.")}</p></section>`;
 }
@@ -311,13 +321,13 @@ export async function pageOutreMer(vue, id = "") {
     vue.innerHTML = `<div class="ss" lang="${esc(langue)}"><div class="ss-in">${pageTerritoireHtml(t, c[t.id] || {})}</div></div>`;
     traduire(vue);
     remplirPrixYachts(vue); brancherYachts(vue);
-    if (ILES_IMMERSIVES.includes(t.id)) brancherHeroImmersif(vue, t, BESOINS);
+    if (ILES_IMMERSIVES.includes(t.id)) brancherHeroImmersif(vue, t, besoinsPour(t));
     // Mode Voyage (19/12/2026) : Cleaners Pro de passage sur l'île dans les 60 prochains jours (prénom et initiale seulement).
     if (!t.metro) import("./cartes.js").then(async ({ coordonnees }) => {
       const pos = await coordonnees("", t.cp.length === 5 ? t.cp : `${t.cp}00`, tr(t.nom)).catch(() => null); if (!pos) return;
       const { data, error } = await supabase.rpc("cleaneurs_de_passage", { p_lat: pos.lat, p_lon: pos.lon, p_km: 60 });
       const z = vue.querySelector("[data-de-passage]"); if (error || !data?.length || !z) return;
-      z.innerHTML = `<section class="ss-sec"><span class="ss-sur">${tr("DE PASSAGE")}</span><h2>${tr("Cleaners Pro de passage sur l'île")}</h2>
+      z.innerHTML = `<section class="ss-sec"><span class="ss-sur">${tr("DE PASSAGE")}</span><h2>${tr("Cleaners Pro de passage dans votre territoire")}</h2>
         <p class="ss-lead">${tr("Ils arrivent bientôt et pourront prendre vos demandes pendant leur séjour.")}</p>
         <div class="om-ycartes">${data.map(c => `<div class="ss-carte"><h3>${esc(c.prenom || "")} ${esc(c.initiale || "")}.</h3><p>${esc(c.ville)} · ${new Date(c.debut + "T12:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" })} → ${new Date(c.fin + "T12:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" })}<br>${c.missions_faites} ${tr(c.missions_faites > 1 ? "missions réalisées" : "mission réalisée")}</p></div>`).join("")}</div></section>`;
     }).catch(() => null);

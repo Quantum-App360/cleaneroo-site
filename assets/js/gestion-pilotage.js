@@ -4,7 +4,7 @@
 //   · Demandes : table demandes, statuts regroupés comme dans la page « Demandes » (GROUPES_DEMANDES).
 //   · Dossiers Cleaners : dossiers_cleaneurs() (comptes Cleaner, administrateurs exclus) + pièces déposées.
 //   · Formulaires du site (avant compte) : table inscriptions ; demandes de rappel = type « rappel ».
-import { supabase, dossiersCleaneurs, DOCUMENTS_CLEANEUR } from "./donnees.js";
+import { supabase, dossiersCleaneurs, DOCUMENTS_CLEANEUR, nomPieceCleaneur } from "./donnees.js";
 
 /** Statuts des demandes regroupés en filtres : chaque statut est dans exactement un groupe, « Toutes » = la somme. */
 export const GROUPES_DEMANDES = [
@@ -26,8 +26,9 @@ export function piecesActuelles(docs) { return docs.filter(x => !estRemplacee(x,
 
 export function manquesDossier(d, docs) {
   const siens = piecesActuelles(docs.filter(x => x.cleaneur_id === d.id));
-  const pieces = PIECES_OBLIGATOIRES.filter(([t]) => !siens.some(x => x.type === t && x.statut !== "REFUSE")).map(([, n]) => n);
-  const refusees = PIECES_OBLIGATOIRES.filter(([t]) => siens.some(x => x.type === t && x.statut === "REFUSE") && !siens.some(x => x.type === t && x.statut !== "REFUSE")).map(([, n]) => n);
+  const nom = ([t, n]) => nomPieceCleaneur(t, d.code_postal) || n;   // nom selon le territoire du Cleaner (26/12/2026)
+  const pieces = PIECES_OBLIGATOIRES.filter(([t]) => !siens.some(x => x.type === t && x.statut !== "REFUSE")).map(nom);
+  const refusees = PIECES_OBLIGATOIRES.filter(([t]) => siens.some(x => x.type === t && x.statut === "REFUSE") && !siens.some(x => x.type === t && x.statut !== "REFUSE")).map(nom);
   const aVerifier = siens.filter(x => x.statut === "A_VERIFIER").length;
   const infos = [!d.telephone && "téléphone", !(d.ville || d.code_postal) && "ville", (d.siret || "").length !== 14 && "SIRET", !(d.prestations || []).length && "prestations"].filter(Boolean);
   return { pieces, refusees, aVerifier, infos, deposees: siens.length };

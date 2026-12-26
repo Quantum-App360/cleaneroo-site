@@ -2,6 +2,7 @@
 // la sécurité est assurée par les règles de la base (dépôt libre, lecture réservée au client concerné et à l'administration).
 import { createClient } from "../vendor/supabase-js-2.49.1.js";   // hébergée sur notre site (23/12/2026, audit de sécurité : plus de script venu d'un autre site)
 import { REGLES, fixerOuverture } from "./regles.js";
+import { ficheTerritoire } from "./territoires.js";
 import { DEMO, clientDemo } from "./demo.js";
 
 export const CONFIG = {
@@ -387,13 +388,27 @@ export const DOCUMENTS_CLEANEUR = [
   { type: "photo_identite", nom: "Photo d'identité", aide: "Visage de face, sans lunettes de soleil ni casquette, sur un fond neutre, prise maintenant avec l'appareil photo. Elle est montrée à vos clients avant chaque ménage.", obligatoire: true, camera: true },
   { type: "identite", nom: "Pièce d'identité", aide: "Carte d'identité ou passeport en cours de validité, recto verso. Hors Union européenne : titre de séjour qui autorise à travailler.", obligatoire: true },
   { type: "siret", nom: "Justificatif SIRET", aide: "Avis de situation INSEE ou extrait Kbis de moins de 3 mois.", obligatoire: true },
-  { type: "rc_pro", nom: "Assurance RC Pro", aide: "Attestation d'assurance responsabilité civile professionnelle en cours de validité, qui couvre le territoire où vous travaillez (outre-mer compris).", obligatoire: true },
+  { type: "rc_pro", nom: "Assurance RC Pro", aide: "Attestation d'assurance responsabilité civile professionnelle en cours de validité. Elle doit couvrir le territoire où vous intervenez.", obligatoire: true },
   { type: "urssaf", nom: "Attestation de vigilance URSSAF", aide: "À télécharger sur votre espace URSSAF, de moins de 6 mois.", obligatoire: true },
   { type: "certibiocide", nom: "Certibiocide « nuisibles »", aide: "Obligatoire pour la dératisation et la désinsectisation.", obligatoire: false,
     colonne: "traite_nuisibles", question: "Traitez-vous les nuisibles (dératisation, désinsectisation) ?", siOui: "Obligatoire pour ces interventions : ajoutez-le ici." },
   { type: "sap", nom: "Déclaration « services à la personne » (SAP)", aide: "Facultative : elle permet à vos clients particuliers de bénéficier de 50 % de crédit d'impôt (ménage, vitres, textiles au domicile). Récépissé de déclaration SAP (nova.entreprises.gouv.fr).", obligatoire: false,
     colonne: "declare_sap", question: "Êtes-vous déclaré « services à la personne » (SAP) ?", siOui: "Ajoutez votre récépissé de déclaration SAP : vos clients particuliers profitent alors de 50 % de crédit d'impôt." },
 ];
+/** Pièce « vigilance » en outre-mer (26/12/2026, Vincent) : même type en base (urssaf), nom et aide de la caisse du territoire. */
+export const NOM_REGULARITE = "Attestation de régularité sociale";
+export const AIDE_REGULARITE = "Document de moins de 6 mois prouvant que vous êtes à jour de vos cotisations sociales, délivré par l'organisme qui les recouvre :";
+export const aideRegularite = caisse => `${AIDE_REGULARITE} ${caisse}.`;
+/** Une pièce du dossier telle qu'elle s'affiche pour un Cleaner dont l'adresse professionnelle a ce code postal. */
+export function pieceCleaneur(d, cp) {
+  const f = ficheTerritoire(cp);
+  if (d.type === "urssaf" && f.outreMer) return { ...d, nom: NOM_REGULARITE, aide: aideRegularite(f.caisse), caisse: f.caisse };
+  return d;
+}
+/** Les pièces du dossier pour ce code postal : sans la déclaration SAP là où le crédit d'impôt n'est pas mentionné. */
+export const documentsCleaneur = cp => DOCUMENTS_CLEANEUR.filter(d => d.type !== "sap" || ficheTerritoire(cp).creditImpot).map(d => pieceCleaneur(d, cp));
+/** Nom d'une pièce pour ce code postal (type inconnu : null). */
+export const nomPieceCleaneur = (type, cp) => { const d = DOCUMENTS_CLEANEUR.find(x => x.type === type); return d ? pieceCleaneur(d, cp).nom : null; };
 export async function mesDocuments() {
   const { data, error } = await supabase.from("documents_cleaneur").select("*").order("cree_le", { ascending: false });
   if (error) throw new Error(error.message);

@@ -3,6 +3,8 @@
 import { tr } from "./langue.js";
 import { esc } from "./commun.js";
 import { icone } from "./icones.js";
+import { ficheTerritoire } from "./territoires.js";
+import { AIDE_REGULARITE } from "./donnees.js";
 
 /** Étapes : [clé, titre, aide, lien officiel ou null, libellé du lien]. Les pièces portent le type de DOCUMENTS_CLEANEUR. */
 export const ETAPES_DOSSIER = [
@@ -17,7 +19,9 @@ export const ETAPES_DOSSIER = [
 /** État de chaque étape pour un profil et ses pièces. */
 export function etatDossier(p, docs = []) {
   const depose = t => docs.some(d => d.type === t && d.statut !== "REFUSE");
-  return ETAPES_DOSSIER.map(([cle, ...r]) => ({ cle, titre: r[0], aide: r[1], lien: r[2], libelle: r[3],
+  const f = ficheTerritoire(p.code_postal);   // outre-mer (26/12/2026) : attestation de la caisse du territoire, jamais « espace URSSAF »
+  return ETAPES_DOSSIER.map(([cle, ...r]) => cle === "urssaf" && f.outreMer ? [cle, "Votre attestation de régularité sociale", AIDE_REGULARITE, null, "", f.caisse] : [cle, ...r])
+    .map(([cle, ...r]) => ({ cle, titre: r[0], aide: r[1], lien: r[2], libelle: r[3], caisse: r[4] || "",
     fait: cle === "prestations" ? (p.prestations || []).length > 0 : cle === "numero" ? String(p.siret || "").replace(/\D/g, "").length === 14 : depose(cle) }));
 }
 const passees = new Set();
@@ -32,7 +36,7 @@ export function guideDossier(p, docs) {
     .dg-barre{display:grid;grid-template-columns:repeat(${etapes.length},1fr);gap:4px;margin:8px 0 14px}.dg-barre i{height:8px;border-radius:4px;background:color-mix(in srgb,var(--texte) 16%,transparent)}.dg-barre i.fait{background:var(--succes)}.dg-barre i.ici{background:var(--primaire)}.dg h3{margin:0 0 6px;font-size:20px}.dg p{margin:0 0 10px}</style>
     <span class="petit"><b>${n} / ${etapes.length}</b> ${tr("étapes terminées")}</span>
     <div class="dg-barre" aria-hidden="true">${etapes.map(x => `<i class="${x.fait ? "fait" : x === e ? "ici" : ""}"></i>`).join("")}</div>
-    <span class="petit">${tr("À faire maintenant")}</span><h3>${tr(e.titre)}</h3><p>${tr(e.aide)}</p>
+    <span class="petit">${tr("À faire maintenant")}</span><h3>${tr(e.titre)}</h3><p>${tr(e.aide)}${e.caisse ? ` ${esc(e.caisse)}.` : ""}</p>
     ${e.lien ? `<p><a href="${esc(e.lien)}" ${e.lien.startsWith("http") ? 'target="_blank" rel="noopener"' : ""}>${tr(e.libelle)} ›</a></p>` : ""}
     <div class="boutons-photo">${piece ? `<label class="bouton">${icone("photo")} ${tr("Prendre une photo")}<input type="file" accept="image/*" capture="${e.cle === "photo_identite" ? "user" : "environment"}" hidden data-doc="${e.cle}"></label>
       ${e.cle === "photo_identite" ? "" : `<label class="bouton secondaire">${tr("Choisir un fichier")}<input type="file" accept="image/*,application/pdf" hidden data-doc="${e.cle}"></label>`}`

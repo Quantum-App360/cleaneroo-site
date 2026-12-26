@@ -1,4 +1,5 @@
 import { fuseauDuCodePostal, versFuseau } from "./territoires.js";
+import { ficheTerritoire } from "./territoires.js";
 import { appliquerForfait, forfaitsTries, prixForfaitC, packVillaActif, avecPackVilla, prixPackVillaC } from "./forfaits-exterieurs.js";
 import { sensibleMeteo, risqueMeteo, PHRASES_METEO } from "./meteo-exterieur.js";
 import { classePhoto, varPhoto, bandeauRubrique } from "./photos-rubriques.js";
@@ -192,7 +193,14 @@ function prixLibreDe(br) {
   return prix >= 1000 ? prix : 0;
 }
 /** Estimation d'une réservation : la grille, ou le prix fixé par la conciergerie pour ce logement. */
-function estimer(br, debut) {
+/* Fiche du territoire (26/12/2026, Vincent) : pour un code postal d'outre-mer, aucun prix calculé tant que les réservations n'y
+   sont pas ouvertes. L'estimation garde ses durées ; les montants sont remplacés par PRIX_ATTENTE (prixAttente: true). */
+export const PRIX_ATTENTE = "Prix communiqués à l'ouverture dans votre territoire";
+const prixEnAttente = br => !ficheTerritoire(br?.codePostal).prix;
+const enAttente = (est, br) => prixEnAttente(br) ? { ...est, devisObligatoire: true, prixAttente: true, creditImpotC: 0 } : est;
+const sansPrix = est => tr(est?.prixAttente ? PRIX_ATTENTE : "Sur devis");
+function estimer(br, debut) { return enAttente(estimerBrut(br, debut), br); }
+function estimerBrut(br, debut) {
   const est = calculer(entreeEstimation(br, br.espace === "personnel", debut));
   const prix = prixLibreDe(br);
   if (!prix || est.devisObligatoire) return est;
@@ -278,18 +286,19 @@ export function ouvrirSimulateur(conteneur, rubriqueId) {
 }
 function rendreSimulation() {
   const p = partie(b.espace), r = rubrique(b.rubriqueId);
-  const est = calculer(entreeEstimation(b, b.espace === "personnel", null));
+  const est = enAttente(calculer(entreeEstimation(b, b.espace === "personnel", null)), b);
   const lignes = est.devisObligatoire ? "" : est.lignes.filter(l => !ligneZone(l)).map(l => { const inclus = l.montantC === 0 && l.note === "inclus";
     return `<div class="ligne-montant"><span>${esc(l.libelle)}${l.note && !inclus ? `<span class="note-ligne">${l.note}</span>` : ""}</span><span>${inclus ? "Inclus" : euros(l.montantC)}</span></div>`; }).join("");
   const prix = est.devisObligatoire
-    ? `<h3 style="color:var(--primaire);margin:0">Sur devis</h3><p class="muet" style="margin:4px 0 0">Un professionnel qualifié évalue votre besoin et vous propose un devis. Aucun engagement.</p>`
+    ? est.prixAttente ? `<h3 style="color:var(--primaire);margin:0">${tr(PRIX_ATTENTE)}</h3>`
+      : `<h3 style="color:var(--primaire);margin:0">Sur devis</h3><p class="muet" style="margin:4px 0 0">Un professionnel qualifié évalue votre besoin et vous propose un devis. Aucun engagement.</p>`
     : `${lignes}<div class="ligne-montant total"><span>Prix de la prestation</span><span>${euros(est.totalC)}</span></div>
        ${est.fraisServicePct ? `<div class="ligne-montant"><span>${tr("Frais de service Cleaneroo")} (${est.fraisServicePct} %)</span><span>${euros(est.fraisServiceC)}</span></div>
          <div class="ligne-montant total"><span>${tr("Total à payer")}</span><span>${euros(est.totalAPayerC)}</span></div>` : ""}
        ${est.creditImpotC ? `<div class="ligne-montant" style="color:var(--succes);font-weight:700"><span>soit ${euros(est.apresCreditImpotC)} après crédit d'impôt, si éligible</span></div>` : ""}`;
   // Mise en page du 06/12/2026 : les questions à gauche, le prix à droite qui reste visible en descendant (ordinateur) ;
   // téléphone : une seule colonne et la barre du prix en bas, comme avant. Les calculs ne changent pas.
-  const prixAffiche = est.devisObligatoire ? "Sur devis" : euros(est.fraisServicePct ? est.totalAPayerC : est.totalC);
+  const prixAffiche = est.devisObligatoire ? sansPrix(est) : euros(est.fraisServicePct ? est.totalAPayerC : est.totalC);
   racine.innerHTML = `<section class="bloc" style="padding-top:28px"><div class="conteneur simulateur sim-2col">
     <div class="sim-questions">
     ${bandeauRubrique(r.id, `<h1>Estimer mon prix</h1>
@@ -339,9 +348,9 @@ function oublierBrouillon(rubriqueId) {
 /** Demandes commencées, la plus récente d'abord, avec leur total (même calcul que l'écran de réservation). */
 function demandesEnCours() {
   return Object.values(brouillons()).filter(x => rubrique(x.rubriqueId)).sort((a, z) => (z.majLe || 0) - (a.majLe || 0)).map(x => {
-    let total = null;
-    try { const est = estimer(x, null); total = est.devisObligatoire ? null : (est.fraisServicePct || est.fraisOfferts || est.remiseParrainageC || est.cagnotteC ? est.totalAPayerC : est.totalC); } catch { /* brouillon ancien */ }
-    return { br: x, total };
+    let total = null, attente = false;
+    try { const est = estimer(x, null); attente = !!est.prixAttente; total = est.devisObligatoire ? null : (est.fraisServicePct || est.fraisOfferts || est.remiseParrainageC || est.cagnotteC ? est.totalAPayerC : est.totalC); } catch { /* brouillon ancien */ }
+    return { br: x, total, attente };
   });
 }
 
@@ -589,11 +598,11 @@ const depuisQuand = t => {
   return min < 60 ? rtf.format(-min, "minute") : min < 1440 ? rtf.format(-Math.round(min / 60), "hour") : rtf.format(-Math.round(min / 1440), "day");
 };
 function blocEnCours(liste) {
-  return `<div class="centre-bloc">${titreCentre("Vos demandes en cours")}<div class="liste-en-cours">${liste.slice(0, 4).map(({ br, total }) => {
+  return `<div class="centre-bloc">${titreCentre("Vos demandes en cours")}<div class="liste-en-cours">${liste.slice(0, 4).map(({ br, total, attente }) => {
     const r = rubrique(br.rubriqueId), l = br.logementId ? logements().find(x => x.id === br.logementId) : null;
     return `<div class="carte en-cours">${icone(r.icone, { tuile: true })}<div class="en-cours-texte"><b>${tr(r.nom)}</b>
       <span class="petit muet">${tr("Étape")} ${br.etape} ${tr("sur 5")}${l ? ` · ${esc(nomLogement(l))}` : br.ville ? ` · ${esc(br.ville)}` : ""} · ${depuisQuand(br.majLe)}</span>
-      ${total != null ? `<span class="en-cours-total">${euros(total)}</span>` : `<span class="petit">${tr("Sur devis")}</span>`}</div>
+      ${total != null ? `<span class="en-cours-total">${euros(total)}</span>` : `<span class="petit">${tr(attente ? PRIX_ATTENTE : "Sur devis")}</span>`}</div>
       <div class="en-cours-actions"><button type="button" class="bouton petit" data-reprendre="${br.rubriqueId}">${tr("Reprendre")}</button>
         <button type="button" class="lien-bouton" data-supprimer-brouillon="${br.rubriqueId}">${tr("Supprimer")}</button></div></div>`;
   }).join("")}</div></div>`;
@@ -788,7 +797,7 @@ function questionnaire(enTete = true) {
         return `<button type="button" class="formule${f.id === actif ? " choisie" : ""}${f.id === "confort" ? " conseillee" : ""}" data-formule="${f.id}">
           ${f.id === "confort" ? `<span class="badge-formule">${tr("Conseillée")}</span>` : ""}
           <b class="nom-formule">${tr(f.nom)}</b>${f.id === "prestige" && r.sousTitrePremium ? `<span class="sous-formule">${tr(r.sousTitrePremium)}</span>` : ""}
-          <span class="prix-formule">${euros(p)}</span>${i && p > prixStandard ? `<span class="ecart-formule">+${euros(p - prixStandard)}</span>` : ""}
+          ${prixEnAttente(b) ? "" : `<span class="prix-formule">${euros(p)}</span>${i && p > prixStandard ? `<span class="ecart-formule">+${euros(p - prixStandard)}</span>` : ""}`}
           ${f.remisePct ? `<span class="remise-formule">−${f.remisePct} % ${tr("sur les tâches incluses")}</span>` : `<span class="remise-formule">${tr("Le ménage de base")}</span>`}
           <ul>${i === 0 ? `<li>${esc(r.inclus || tr("Ménage complet"))}</li>`
             : `<li class="tout">${tr(i === 1 ? "Tout Standard, plus :" : "Tout Confort, plus :")}</li>${ajouts.map(t => `<li>${esc(t.nom)}</li>`).join("")}`}</ul>
@@ -799,7 +808,7 @@ function questionnaire(enTete = true) {
     // L'essentiel d'abord (18 novembre 2026) : les tâches déjà comprises dans la formule ne sont plus listées ; on montre au plus
     // 6 options utiles (celles des formules Confort et Premium, ou déjà cochées), le reste est rangé dans « Autres options ».
     const ligneOption = t => `<label class="case"><input type="checkbox" data-tache="${t.id}" ${b.taches.includes(t.id) ? "checked" : ""}>
-      <span>${t.nom}</span><span class="info">${lieuDevis ? `<small>${tr("Sur devis")}</small>` : `<b>+${euros(t.prixC)}</b><small>${duree(t.minutes)}</small>`}</span></label>`;
+      <span>${t.nom}</span><span class="info">${prixEnAttente(b) ? "" : lieuDevis ? `<small>${tr("Sur devis")}</small>` : `<b>+${euros(t.prixC)}</b><small>${duree(t.minutes)}</small>`}</span></label>`;
     const libres = chiffrees.filter(t => !incluses.has(t.id));
     const utiles = libres.filter(t => b.taches.includes(t.id) || dansPacks.has(t.id));
     const essentielles = (utiles.length ? utiles : libres).slice(0, Math.max(6, libres.filter(t => b.taches.includes(t.id)).length));
@@ -954,7 +963,7 @@ function cartesFormulesVehicule(formules, actif, prixFormule) {
     return `<button type="button" class="formule${x.id === actif ? " choisie" : ""}${i === 0 ? " conseillee" : ""}" data-formule="${x.id}">
       ${i === 0 ? `<span class="badge-formule">${tr("Conseillée")}</span>` : ""}
       <b class="nom-formule">${tr(x.nom)}</b>
-      <span class="prix-formule">${surMesure ? `dès ${euros(REGLES.MINIMUM_COMMANDE_VEHICULE_C)}` : euros(p)}</span>${i === 1 && p > prixStd ? `<span class="ecart-formule">+${euros(p - prixStd)}</span>` : ""}
+      <span class="prix-formule">${prixEnAttente(b) ? "" : surMesure ? `dès ${euros(REGLES.MINIMUM_COMMANDE_VEHICULE_C)}` : euros(p)}</span>${!prixEnAttente(b) && i === 1 && p > prixStd ? `<span class="ecart-formule">+${euros(p - prixStd)}</span>` : ""}
       ${x.remisePct ? `<span class="remise-formule">−${x.remisePct} % ${tr("sur les tâches incluses")}</span>` : `<span class="remise-formule">${tr("100 % à la carte")}</span>`}
       ${i === 0 ? `<p class="compris-titre">${tr("Compris")}</p><ul>${FORMULE_STANDARD_VEHICULE.compris.map(t => `<li>${tr(t)}</li>`).join("")}</ul>
         <p class="non-compris"><b>${tr("Non compris")}</b> ${tr(FORMULE_STANDARD_VEHICULE.nonCompris)}</p>
@@ -1012,8 +1021,8 @@ function quelMenage(r, chiffrees, actif) {
         <span class="badge-formule">${tr(o.badge)}</span>
         <span class="emoji-menage" aria-hidden="true">${o.emoji}</span>
         <b class="nom-formule">${tr(o.nom)}</b>
-        <span class="prix-formule">${euros(p)}</span>
-        <span class="ecart-formule">${p > base ? `+${euros(p - base)}` : tr("Le ménage de base")}</span>
+        ${prixEnAttente(b) ? "" : `<span class="prix-formule">${euros(p)}</span>`}
+        <span class="ecart-formule">${p > base && !prixEnAttente(b) ? `+${euros(p - base)}` : tr("Le ménage de base")}</span>
         <span class="detail-menage">${tr(o.description)}</span>
         ${ajouts.length ? `<ul>${ajouts.slice(0, 3).map(n => `<li>${esc(n)}</li>`).join("")}${ajouts.length > 3 ? `<li class="tout">+ ${ajouts.length - 3} ${tr(ajouts.length - 3 > 1 ? "autres tâches" : "autre tâche")}</li>` : ""}</ul>` : ""}
       </button>`; }).join("")}</div>
@@ -1360,7 +1369,8 @@ function etape5() {
     <p class="muet">${icone(r.icone)} ${r.nom} · ${est.nombreCleaneurs === 2 ? `2 Cleaneurs × ${duree(est.dureeMin)}` : duree(est.dureeMin)}</p>
     ${reservationsFermees() ? `<div class="note" style="margin-top:10px"><span><b>Les réservations ouvrent très bientôt.</b> ${MESSAGE_LANCEMENT} Votre estimation est gardée : vous pourrez l'envoyer dès l'ouverture.</span></div>` : ""}
     <div class="carte" style="margin-top:12px">
-      ${est.devisObligatoire ? `<h3 style="color:var(--primaire)">Sur devis</h3><p class="muet" style="margin:4px 0 0">Un professionnel qualifié évalue votre besoin et vous propose un devis. Aucun engagement.</p>`
+      ${est.prixAttente ? `<h3 style="color:var(--primaire)">${tr(PRIX_ATTENTE)}</h3>`
+        : est.devisObligatoire ? `<h3 style="color:var(--primaire)">Sur devis</h3><p class="muet" style="margin:4px 0 0">Un professionnel qualifié évalue votre besoin et vous propose un devis. Aucun engagement.</p>`
         : est.lignes.filter(l => !ligneZone(l)).map(l => { const inclus = l.montantC === 0 && l.note === "inclus";
             return `<div class="ligne-montant"><span>${esc(l.libelle)}${l.note && !inclus ? `<span class="note-ligne">${l.note}</span>` : ""}</span><span>${inclus ? "Inclus" : euros(l.montantC)}</span></div>`; }).join("")
           + `<div class="ligne-montant total"><span>Total estimé</span><span>${euros(est.totalC)}</span></div>
@@ -1413,7 +1423,7 @@ function notePaiement(est) {
 function valeursRecap(est) {
   const r = rubrique(b.rubriqueId), f = formuleDe(b);
   const debut = debutChoisi();
-  const prix = est.devisObligatoire ? tr("Sur devis") : euros(est.fraisServicePct || est.fraisOfferts || est.remiseParrainageC || est.cagnotteC ? est.totalAPayerC : est.totalC);
+  const prix = est.devisObligatoire ? sansPrix(est) : euros(est.fraisServicePct || est.fraisOfferts || est.remiseParrainageC || est.cagnotteC ? est.totalAPayerC : est.totalC);
   const dureeTxt = est.dureeMin ? (est.nombreCleaneurs === 2 ? `2 Cleaneurs × ${duree(est.dureeMin)}` : duree(est.dureeMin)) : "";
   const quand = b.flexible ? tr("Date flexible") : debut ? `${dateCourte(debut)} · ${heure(debut.getHours())}-${heure(debut.getHours() + 1)}` : b.jour ? `${dateCourte(new Date(b.jour + "T00:00"))} · ${tr("heure à choisir")}` : "";
   const logement = b.logementId ? logements().find(l => l.id === b.logementId) : null;

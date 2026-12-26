@@ -5,6 +5,7 @@
 //    confirmer ou corriger les heures, annuler un passage (l'heure reste due), récapitulatif du mois et déclaration au Cesu.
 // Tout passe par les fonctions serveur de outils/base-cesu-parcours.sql, qui refont tous les contrôles.
 // Cleaneroo n'est jamais l'employeur et ne verse aucun salaire. L'adresse du domicile n'est montrée qu'à la signature du contrat.
+import { sansSiretAbsent, SANS_SIRET_ABSENT } from "./territoires.js";
 import { supabase, session } from "./donnees.js";
 import { REGLES, euros } from "./regles.js";
 import { tr, traduire, LOCALE } from "./langue.js";
@@ -364,6 +365,7 @@ function brancherEmployeur(vue, d, recharger) {
       f.querySelectorAll("[name=cr]:checked").forEach(x => { const [j, m] = x.value.split(":"); (creneaux[j] ||= []).push(m); });
       const err = f.querySelector("[data-erreur]");
       if (!/^\d{5}$/.test(cp) || !ville) { err.hidden = false; err.textContent = tr("Indiquez votre code postal et votre ville."); return; }
+      if (sansSiretAbsent(cp)) { err.hidden = false; err.textContent = tr(SANS_SIRET_ABSENT); return; }   // 26/12/2026 : fiche du territoire
       if (!Object.keys(creneaux).length) { err.hidden = false; err.textContent = tr("Cochez au moins un jour et un moment."); return; }
       const pos = await chercherAdresse(`${cp} ${ville}`, cp).catch(() => null);
       agir(b, () => rpc("cesu_publier_offre", { p: { code_postal: cp, ville: pos?.ville || ville, lat: pos?.lat ?? null, lon: pos?.lon ?? null,

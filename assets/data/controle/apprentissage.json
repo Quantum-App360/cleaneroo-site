@@ -145,6 +145,15 @@
       "cause": "Une boucle qui appelle notifier() pour 26 personnes dans la même transaction : pg_net envoie tous les appels d'un coup à la validation, et Resend refuse plus de 10 envois par seconde.",
       "regle": "Tout envoi groupé d'e-mails (notifier ou net.http_post vers Resend) part par paquets de 8 au plus par transaction ; pour plus, une tâche cron qui repasse toutes les 15 minutes.",
       "prevention": "Vérifier net._http_response après un envoi groupé (aucun code 429) ; limite de 8 par passage dans envoyer_invitations_ambassadeur et relancer_ambassadeurs."
+    },
+    {
+      "id": "fiche-territoire",
+      "depuis": "2026-12-26",
+      "vu": 1,
+      "probleme": "En outre-mer, le site renvoyait vers « votre espace URSSAF », proposait le parcours sans SIRET et le crédit d'impôt partout, et affichait des prix et des cartes Smic/TVA, alors que ces points diffèrent selon le territoire.",
+      "cause": "Ces informations étaient écrites dans des textes communs (pièces, guides, messages, pages territoires) au lieu de venir d'une source par territoire.",
+      "regle": "Une information propre à un territoire vient de la fiche du territoire (REGLES.OUTRE_MER : caisse, sans_siret, credit_impot, lue par ficheTerritoire), jamais d'un texte commun ; un champ « à confirmer » ou « masqué » ne s'affiche pas.",
+      "prevention": "Tests « outre-mer <territoire> » de tests.html (nom et aide de la pièce, sans SIRET, crédit d'impôt, aucun prix avant l'ouverture) et test « métropole inchangée »."
     }
   ]
 }

@@ -6,6 +6,7 @@
 // en « inscriptions », pré-inscription des salariés seulement, côté employeur fermé : outils/base-cesu-preinscriptions.sql).
 // Routes : #/devenir-cleaneur/cesu (présentation), #/emploi-cesu (inscription en 5 écrans, puis accueil), #/emploi-cesu/compte.
 // Offre, candidature, contrat, passages et récapitulatifs (parties C et D) : fonctions serveur à venir, l'espace les affiche déjà.
+import { sansSiretAbsent, SANS_SIRET_ABSENT } from "./territoires.js";
 import { bandeauEspace } from "./photos-rubriques.js";
 import { supabase, session, deposerDocument, analyserDocument, creerCompte } from "./donnees.js";
 import { chercherAdresse } from "./cartes.js";
@@ -303,6 +304,7 @@ function brancherProfil(vue, f) {
     const salaireC = Math.round(Number(f.salaire.value.replace(",", ".").replace(/[^\d.]/g, "")) * 100);
     const plancher = cesuPlancherNetC(R.CESU_NIVEAU_DEFAUT, R);
     if (!salaireC || salaireC < plancher) return erreur(t("Le salaire doit être d'au moins {plancherNet} net par heure."));
+    if (sansSiretAbsent(cp)) return erreur(SANS_SIRET_ABSENT);   // 26/12/2026 : fiche du territoire
     b.disabled = true;
     try {
       const pos = await positionCommune(cp, ville);
@@ -525,6 +527,7 @@ function formulairePreinscription(vue) {
     if (emailJetableCesu(v("email"))) return dire("Les adresses e-mail jetables ne sont pas acceptées.");
     if (f.mdp.value.length < 10) return dire("Le mot de passe doit faire au moins 10 caractères.");
     if (!/^\d{5}$/.test(v("cp")) || !v("ville")) return dire("Indiquez votre code postal et votre ville.");
+    if (sansSiretAbsent(v("cp"))) return dire(SANS_SIRET_ABSENT);   // 26/12/2026 : fiche du territoire
     const age = f.age.value, rep = (f.representant?.value || "").trim();
     if (!age) return dire("Indiquez votre âge : 18 ans ou plus, ou 16-17 ans.");
     if (age === "16" && rep.length < 3) return dire("Indiquez le nom de votre parent ou tuteur.");

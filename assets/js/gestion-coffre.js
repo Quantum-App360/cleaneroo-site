@@ -3,7 +3,7 @@
 // Chaque ouverture passe par coffre_ouvrir() : notée dans un journal que personne ne peut modifier, bloquée après 30 ouvertures
 // en 10 minutes. Le fichier s'ouvre par un lien valable 60 secondes, son empreinte SHA-256 est vérifiée, et les PDF et images
 // portent en filigrane le nom de la personne qui les consulte et la date. Pas de suppression : un document se range aux archives.
-import { supabase, DOCUMENTS_CLEANEUR as DOCS } from "./donnees.js";
+import { supabase, DOCUMENTS_CLEANEUR as DOCS, nomPieceCleaneur } from "./donnees.js";
 import { CONTRAT, CONTRAT_VERSION, texteContrat } from "./dossier.js";
 
 const PDFLIB = new URL("../vendor/pdf-lib-1.17.1.js", import.meta.url).href;
@@ -130,7 +130,7 @@ function entrees() {
     l.push({ fam: "cleaners", groupe: `${nomC(c)}${c.ville ? " · " + c.ville : ""}`, titre: "Contrat de prestataire signé", rang: 0,
       info: `signé le ${jour(c.contrat_signe_le)} · version ${c.contrat_version || "?"}${etat.modele && c.contrat_version !== etat.modele ? " (une version plus récente est à signer)" : ""}`, contrat: c.id });
   for (const x of etat.pieces) { const c = cleaner(x.cleaneur_id) || {};
-    l.push({ fam: "cleaners", groupe: `${nomC(c)}${c.ville ? " · " + c.ville : ""}`, titre: DOCS.find(d => d.type === x.type)?.nom || x.type, rang: 1 + ordre(x.type),
+    l.push({ fam: "cleaners", groupe: `${nomC(c)}${c.ville ? " · " + c.ville : ""}`, titre: nomPieceCleaneur(x.type, c.code_postal) || x.type, rang: 1 + ordre(x.type),
       info: `${STATUTS[x.statut] || x.statut || ""} · déposé le ${jour(x.cree_le)}${x.expire_le ? ` · ${x.expire_le < aujourdhui ? "expiré le" : "valable jusqu'au"} ${jour(x.expire_le)}` : ""}`,
       alerte: x.expire_le && x.expire_le < aujourdhui, fichier: { res: "documents-cleaneurs", chemin: x.chemin } }); }
   for (const x of etat.cesu) { const c = cleaner(x.salarie_id) || {};

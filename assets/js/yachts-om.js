@@ -11,6 +11,7 @@
 import { tr } from "./langue.js";
 import { esc } from "./commun.js";
 import { euros } from "./regles.js";
+import { ficheTerritoire } from "./territoires.js";
 
 const PHOTO = "assets/img/outre-mer/yacht-gustavia.webp";
 const RATIO_PHOTO = 2574 / 1448;
@@ -60,10 +61,12 @@ export function yachtsHtml(t, ports) {
       <span class="yc-num" aria-hidden="true"></span><h3>${tr(h)}</h3><p>${tr(p)}</p></button>`).join("")}</div>
     <p class="yc-aide">${tr("Touchez une prestation pour la voir à bord")}</p>
 
-    <div class="yc-tarifs" data-yacht-prix="${esc(t.cp)}"><h3>${tr("Préparation entre deux charters : prix selon la longueur")}</h3>
+    ${!ficheTerritoire(t.cp.length === 5 ? t.cp : `${t.cp}00`).prix   /* 26/12/2026 : pas de prix calculé en outre-mer avant l'ouverture */
+      ? `<div class="yc-tarifs"><h3>${tr("Préparation entre deux charters : prix selon la longueur")}</h3><p class="yc-prix-attente">${tr("Prix communiqués à l'ouverture dans votre territoire")}</p></div>`
+      : `<div class="yc-tarifs" data-yacht-prix="${esc(t.cp)}"><h3>${tr("Préparation entre deux charters : prix selon la longueur")}</h3>
       <div class="yc-jauges">${LONGUEURS.map((L, i) => `<div class="yc-jauge" style="--i:${i};--l:${(L / 24).toFixed(3)}">
         <span class="yc-prix" data-yacht-l="${L}">…</span><div class="yc-barre"><i></i></div><b>${L} m · ${Math.round(L * 3.281)} ${tr("pieds")}</b></div>`).join("")}</div>
-      <p class="petit">${tr("Prix réels calculés par Cleaneroo pour un bateau à moteur à quai, frais de service compris. Options (linge, flybridge, annexe, teck) en plus.")}</p></div>
+      <p class="petit">${tr("Prix réels calculés par Cleaneroo pour un bateau à moteur à quai, frais de service compris. Options (linge, flybridge, annexe, teck) en plus.")}</p></div>`}
 
     <div class="ss-carte om-ylimites"><h3>${tr("Ce que la loi interdit, et que Cleaneroo n'accepte pas")}</h3><ul>${limites.map(x => `<li>${tr(x)}</li>`).join("")}</ul></div>
   </section>`;
@@ -323,6 +326,7 @@ export const STYLES_YACHTS = `
 .yc .yc-carte:focus-visible{outline:2px solid #7CF3E6;outline-offset:2px}
 .yc .yc-aide{text-align:center;font-size:13px;color:#7E97A5;margin:12px 0 0}
 .yc .yc-tarifs{margin-top:24px;padding:24px;border-radius:24px;border:1px solid rgba(245,196,81,.35);background:linear-gradient(135deg,rgba(245,196,81,.10),rgba(124,227,193,.05))}
+.yc .yc-prix-attente{margin:10px 0 0;font-size:17px;font-weight:700;color:#F5C451}
 .yc .yc-tarifs h3{margin:0 0 14px;font-size:17px;color:#fff}
 .yc .yc-jauges{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:14px}
 .yc .yc-jauge{display:flex;flex-direction:column;gap:8px}

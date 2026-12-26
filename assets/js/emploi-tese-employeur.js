@@ -3,6 +3,7 @@
 // CDD saisonnier ou CDI à temps partiel, convention indiquée par le pro, salaire en BRUT horaire (minimum : le SMIC),
 // frais de 79 € HT par Cleaner recruté (à la signature) puis 3 € HT par heure confirmée. Tous les contrôles sont refaits par
 // le serveur (outils/base-tese-embauche.sql). Cleaneroo met en relation et n'est jamais employeur.
+import { sansSiretAbsent, SANS_SIRET_ABSENT } from "./territoires.js";
 import { REGLES, euros } from "./regles.js";
 import { tr, LOCALE } from "./langue.js";
 import { esc } from "./commun.js";
@@ -93,6 +94,7 @@ export function brancherOffreTese(vue, { agir, rpc, recharger, chercherAdresse, 
     const stop = t => { err.hidden = false; err.textContent = tr(t); };
     if (!f.nom.value.trim() || !/^\d{14}$/.test(f.siret.value.replace(/\s/g, ""))) return stop(MESSAGES_TESE.entreprise);
     if (!/^\d{5}$/.test(cp) || !ville) return stop("Indiquez le code postal et la ville du lieu de travail.");
+    if (sansSiretAbsent(cp)) return stop(SANS_SIRET_ABSENT);   // 26/12/2026 : fiche du territoire
     if (!Object.keys(creneaux).length) return stop("Cochez au moins un jour et un moment.");
     const pos = await chercherAdresse(`${cp} ${ville}`, cp).catch(() => null);
     agir(b, () => rpc("tese_publier_offre", { p: { entreprise_nom: f.nom.value.trim(), entreprise_siret: f.siret.value.replace(/\s/g, ""),

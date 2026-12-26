@@ -8,7 +8,8 @@ import { REGLES, euros, dateLongue, dateCourte, sirenSiretValide, cleaneursRotat
 import { carteDemarragePro } from "./demarrage.js";
 import { icone } from "./icones.js";
 import { traduire, tr, LOCALE } from "./langue.js";
-import { supabase, DOCUMENTS_CLEANEUR, enregistrerBien, lireCalendrier, URL_CALENDRIER_DEMO, secteurCouvert, rejoindreAttente } from "./donnees.js";
+import { ficheTerritoire } from "./territoires.js";
+import { supabase, NOM_REGULARITE, DOCUMENTS_CLEANEUR, enregistrerBien, lireCalendrier, URL_CALENDRIER_DEMO, secteurCouvert, rejoindreAttente } from "./donnees.js";
 import { couleurBien, voies, morceau, erreurSejour, sejoursGardes, nuits, versIcs, sourceCalendrier } from "./agenda.js";
 import { afficherCarte, coordonnees } from "./cartes.js";
 import { guideVideo } from "./guide-video.js";
@@ -763,7 +764,7 @@ export function preparationCleaneur(p, docs) {
     ["Pièce d'identité", docOk("identite")],
     ["Justificatif SIRET", docOk("siret")],
     ["Assurance RC Pro", docOk("rc_pro")],
-    ["Attestation de vigilance URSSAF", docOk("urssaf")],
+    [ficheTerritoire(p.code_postal).outreMer ? NOM_REGULARITE : "Attestation de vigilance URSSAF", docOk("urssaf")],
     ["Dossier envoyé", ["A_VERIFIER", "VALIDE"].includes(p.dossier)],
     ["Dossier validé par Cleaneroo", p.dossier === "VALIDE"],
   ];
@@ -775,6 +776,7 @@ const CIBLES_DOSSIER = {
   "Téléphone": "profil:telephone", "Adresse (code postal et ville)": "profil:code_postal", "Numéro SIRET": "profil:siret",
   "Prestations proposées": "profil:prestation", "Pièce d'identité": "doc:identite", "Justificatif SIRET": "doc:siret",
   "Assurance RC Pro": "doc:rc_pro", "Attestation de vigilance URSSAF": "doc:urssaf",
+  [NOM_REGULARITE]: "doc:urssaf", // outre-mer (26/12/2026) : nom de la fiche du territoire
 };
 function dossierEnAvant(p, docs, dossier) {
   const etapes = preparationCleaneur(p, docs), faites = etapes.filter(e => e[1]).length;

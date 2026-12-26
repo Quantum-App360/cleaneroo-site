@@ -3,6 +3,7 @@
 // l'employeur ; Cleaneroo met en relation et n'est jamais employeur. Calculs : cesu.js (mêmes fonctions que l'espace Emploi CESU),
 // avec les valeurs du serveur (cesu_parametres). Offres proches : cesu_offres_proches (outils/base-cesu-offres-proches.sql), vrais
 // chiffres seulement. Visible quand le CESU l'est (cesu_visible). Illustrations de Vincent (assets/img/espaces/).
+import { sansSiretAbsent, SANS_SIRET_ABSENT } from "./territoires.js";
 import { supabase } from "./donnees.js";
 import { REGLES, euros } from "./regles.js";
 import { tr, traduire, LOCALE, langue } from "./langue.js";
@@ -285,6 +286,7 @@ function proches() {
   let res = "";
   if (S.cherche) res = `<p class="ss-src">${tr("Recherche…")}</p>`;
   else if (r === "invalide") res = `<p class="ss-info">${tr("Indiquez un code postal à 5 chiffres.")}</p>`;
+  else if (r === "absent") res = `<p class="ss-info">${tr(SANS_SIRET_ABSENT)}</p>`;
   else if (r === "erreur") res = `<p class="ss-info">${tr("Le service est momentanément indisponible. Réessayez dans quelques minutes.")}</p>`;
   else if (r) res = r.departement > 0
     ? `<div class="ss-carte-forte" style="margin-top:16px"><div class="ss-gros">${r.departement}</div><p style="font-size:18px;color:var(--doux)">${tr("offre(s) d'emploi ouverte(s) dans votre département, dont")} ${r.commune} ${tr("dans votre commune.")}</p></div>`
@@ -420,6 +422,7 @@ function brancher(vue) {
     e.preventDefault();
     S.cp = f.querySelector("input").value.replace(/\D/g, "").slice(0, 5);
     if (!/^\d{5}$/.test(S.cp)) { S.proches = "invalide"; return r(); }
+    if (sansSiretAbsent(S.cp)) { S.proches = "absent"; return r(); }   // 26/12/2026 : fiche du territoire
     S.cherche = true; r();
     try { const { data, error } = await supabase.rpc("cesu_offres_proches", { p_code_postal: S.cp }); S.proches = error || !data ? "erreur" : data; }
     catch { S.proches = "erreur"; }

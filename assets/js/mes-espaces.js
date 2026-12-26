@@ -2,6 +2,7 @@
 // sans recréer de compte. Présentation (vitrine-espaces.js), simulateur de chiffre d'affaires pour devenir Cleaneur (molette),
 // étapes, questions fréquentes et adhésion intégrée (ajouter_statut). Tous les montants viennent du moteur de prix (estimation.js)
 // et de gainCleaneur (regles.js) : aucun chiffre écrit à la main, et aucune promesse de volume de missions.
+import { ficheTerritoire } from "./territoires.js";
 import { monProfil, majProfil, ajouterStatut } from "./donnees.js";
 import { memoriserProfil, rendreEntete } from "./entete.js";
 import { fixerMode } from "./mode.js";
@@ -199,10 +200,10 @@ function blocExempleClient() {
     <p class="petit muet" style="margin:4px 0 0">${tr("Prix de la prestation, calculé comme sur la page de réservation. Payé à la réservation, versé au Cleaneur après votre validation.")}</p></div>`;
 }
 
-const etapesCleaneur = () => `<h2 class="titre-section">${icone("valide", { tuile: true })}${tr("Comment ça marche")}</h2>
+const etapesCleaneur = (cp = "") => `<h2 class="titre-section">${icone("valide", { tuile: true })}${tr("Comment ça marche")}</h2>
   <ol class="etapes-espace">
     <li><b>${tr("Ajoutez l'espace Cleaneur")}</b><span>${tr("Vos prénom, nom et e-mail sont repris : rien à ressaisir.")}</span></li>
-    <li><b>${tr("Envoyez vos documents")}</b><span>${tr("Pièce d'identité, SIRET, RC Pro et attestation URSSAF : dans « Mon dossier », puis vous signez le contrat.")}</span></li>
+    <li><b>${tr("Envoyez vos documents")}</b><span>${tr(ficheTerritoire(cp).outreMer ? "Pièce d'identité, SIRET, RC Pro et attestation de régularité sociale : dans « Mon dossier », puis vous signez le contrat." : "Pièce d'identité, SIRET, RC Pro et attestation URSSAF : dans « Mon dossier », puis vous signez le contrat.")}</span></li>
     <li><b>${tr("Recevez vos premières missions")}</b><span>${tr("Dossier validé : vous choisissez les missions près de chez vous, aux horaires qui vous conviennent.")}</span></li>
   </ol>`;
 const faqCleaneur = () => `<h2 class="titre-section">${icone("document", { tuile: true })}${tr("Questions fréquentes")}</h2>
@@ -239,7 +240,7 @@ export async function pageEspace(vue, id) {
   vue.innerHTML = `<section class="bloc page-espace"><div class="etroit">
     <span class="surtitre">${tr("Ajouter un espace")}</span>
     ${id === "hotellerie" ? vitrineHotellerie() : id === "pro" ? vitrinePro() : vitrineEspace(id)}
-    ${id === "cleaneur" ? blocSimulateur() + blocDemandeLocale() + blocNiveaux() + blocCeQuIlFaut(p) + etapesCleaneur() + faqCleaneur() : id === "particulier" ? blocExempleClient() : ""}
+    ${id === "cleaneur" ? blocSimulateur() + blocDemandeLocale() + blocNiveaux() + blocCeQuIlFaut(p) + etapesCleaneur(p?.code_postal) + faqCleaneur() : id === "particulier" ? blocExempleClient() : ""}
     ${id === "entreprise" ? `<p class="note">${tr("Pour l'espace Entreprise, votre secteur d'activité vous sera demandé dans « Mon compte ».")}</p><a class="bouton plein" href="#/compte/entreprise">${tr("Continuer dans Mon compte")}</a>` : formulaireAdhesion(id, p)}
     <p style="margin-top:16px"><a href="#/compte" class="lien-bouton">‹ ${tr("Mes espaces")}</a></p>
   </div></section>`;

@@ -68,7 +68,7 @@ export async function pageRecrutement(vue, id = "") {
       <div class="om-villes">${info.villes.map(v => `<span>${esc(v)}</span>`).join("")}<span>${tr("et toutes les communes")}</span></div></section>
     <section class="ss-sec"><span class="ss-sur">${tr("COMMENT ÇA SE PASSE")}</span><h2>${tr("De l'inscription à la première mission")}</h2>
       <ol class="rc-etapes">${[["Vous vous inscrivez", "Votre nom, votre mobile et votre commune suffisent pour commencer."], ["Vous complétez votre dossier", "Un document à la fois, en photo avec votre téléphone. Vous reprenez quand vous voulez."],
-        ["Cleaneroo vérifie", "Identité, SIRET, assurance RC Pro et attestation URSSAF, nécessaires avant toute mission."], ["Vous recevez des missions", "À l'ouverture des réservations sur votre territoire. Vous êtes prévenu en premier."]].map(([a, b]) => `<li><b>${tr(a)}</b><p>${tr(b)}</p></li>`).join("")}</ol>
+        ["Cleaneroo vérifie", "Identité, SIRET, assurance RC Pro et attestation de régularité sociale, nécessaires avant toute mission."], ["Vous recevez des missions", "À l'ouverture des réservations sur votre territoire. Vous êtes prévenu en premier."]].map(([a, b]) => `<li><b>${tr(a)}</b><p>${tr(b)}</p></li>`).join("")}</ol>
       <p class="ss-retenir">${tr("Les réservations ne sont pas encore ouvertes : nous constituons d'abord le réseau de Cleaners. Aucun revenu n'est garanti.")}</p></section>
     ${p ? `<section class="ss-sec"><div class="ss-carte-forte"><span class="ss-sur">${tr("AMBASSADEUR FONDATEUR")}</span><h2>${tr("Faites grandir le réseau de votre territoire")}</h2>
       <p class="ss-lead">${tr("Recommandez Cleaneroo à d'autres Cleaners : des missions sans commission pour eux et pour vous, et un badge pour les premiers.")}</p>

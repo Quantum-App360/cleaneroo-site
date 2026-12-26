@@ -65,3 +65,17 @@ Le dépôt de l'appli n'est pas accessible depuis l'outil du site : ces changeme
 - Inscription client (Particulier, Conciergerie, Entreprise, Hôtel ou camping) : même question « Comment avez-vous connu Cleaneroo ? »,
   libellés clients REGLES.CONNU_PAR_CLIENT (proche → « Un proche ou un Cleaner », annonce → « Une annonce ou une affiche »).
 - Message de bienvenue client : envoyé par la base (outils/base-bienvenue-client.sql), rien à faire dans l'appli.
+
+## 26/12/2026 — outre-mer : fiche du territoire
+- REGLES.OUTRE_MER (copie Kotlin) : chaque territoire reçoit `caisse`, `sans_siret`, `credit_impot` (mêmes valeurs que regles.js).
+  Guadeloupe, Martinique, Guyane, La Réunion : CGSS du territoire, sans SIRET oui, crédit d'impôt oui. Mayotte : CSSM, sans SIRET non,
+  crédit d'impôt oui. Saint-Martin : CGSS de Guadeloupe et de Saint-Martin, non, non. Saint-Barthélemy : CPS, non, non.
+- Territoire du Cleaner = code postal de son adresse ; du client = code postal du logement.
+- Pièce `urssaf` (type inchangé) : en outre-mer, nom « Attestation de régularité sociale » et aide « Document de moins de 6 mois prouvant
+  que vous êtes à jour de vos cotisations sociales, délivré par l'organisme qui les recouvre : [caisse]. » ; jamais de lien vers l'URSSAF.
+- Aide RC Pro (tout le monde) : ajouter « Elle doit couvrir le territoire où vous intervenez. »
+- Mayotte, Saint-Martin, Saint-Barthélemy : pas de « Sans SIRET », pas d'Emploi CESU (salarié et employeur) ; à la place
+  « L'emploi direct (CESU) n'est pas encore proposé dans ce territoire. »
+- Saint-Martin, Saint-Barthélemy : pas de crédit d'impôt, pas de reste à charge, pas de pièce SAP.
+- Code postal 97 tant que les réservations sont fermées : aucun prix calculé → « Prix communiqués à l'ouverture dans votre territoire ».
+- Pages territoires : plus de cartes Smic et TVA (garder « Heure locale »), plus de « Cleaner attitré ».

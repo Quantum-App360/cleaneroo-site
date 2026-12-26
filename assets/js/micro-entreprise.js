@@ -5,6 +5,7 @@
 // Cases cochées : gardées sur l'appareil (localStorage, clé cleaneroo.micro.etapes). Seule exception enregistrée en base, pour un
 // Cleaner connecté sans SIRET : la date « J'ai déposé ma demande sur le site officiel » (profils.micro_demande_le).
 import { REGLES, euros } from "./regles.js";
+import { ficheTerritoire } from "./territoires.js";
 import { tr, traduire, LOCALE } from "./langue.js";
 import { icone } from "./icones.js";
 import { esc } from "./commun.js";
@@ -39,6 +40,9 @@ function liste(bloc, items, cases) {
 /** Contenu du guide. Contexte : { connecte, cleaneur, siret, demandeLe }. */
 export function contenuMicro(ctx = {}) {
   const v = valeurs(), m = REGLES.MICRO, cases = lireCases();
+  // Outre-mer (26/12/2026, Vincent) : cotisations recouvrées par la caisse du territoire (fiche du territoire) ; pas de renvoi vers
+  // le site de l'URSSAF, pas de repère fiscal non vérifié pour le territoire, pas de déclaration SAP là où le crédit d'impôt n'est pas mentionné.
+  const f = ficheTerritoire(ctx.cp), om = f.outreMer;
   const bouton = `<a class="bouton plein" href="${esc(v.urlCreation)}" target="_blank" rel="noopener">${icone("partager")} ${tr("Ouvrir le site officiel (gratuit)")}</a>`;
   const suiviDemande = ctx.connecte && ctx.cleaneur && !ctx.siret
     ? `<label class="micro-case micro-demande"><input type="checkbox" data-demande ${ctx.demandeLe ? "checked disabled" : ""}>
@@ -71,23 +75,26 @@ export function contenuMicro(ctx = {}) {
       <div class="micro-bas">${bouton}</div></section>
 
     <section class="carte micro-bloc"><h2>${tr("Les choix à connaître")}</h2>
-      ${[["Déclaration mensuelle ou trimestrielle", "Vous choisissez le rythme auquel vous déclarez votre chiffre d'affaires à l'URSSAF."],
+      ${[["Déclaration mensuelle ou trimestrielle", om ? "Vous choisissez le rythme auquel vous déclarez votre chiffre d'affaires à l'organisme qui recouvre vos cotisations." : "Vous choisissez le rythme auquel vous déclarez votre chiffre d'affaires à l'URSSAF."],
         ["Versement libératoire de l'impôt", "Option qui permet de payer l'impôt sur le revenu en même temps que les cotisations, en pourcentage du chiffre d'affaires. Elle est soumise à des conditions de revenus. Vous pouvez la demander à la création ou jusqu'à la fin du {versementLiberatoireMois}e mois qui suit."],
         ["ACRE (réduction des cotisations au démarrage)", "Réservée à certaines situations : demandeur d'emploi, moins de 26 ans, bénéficiaire du RSA ou de l'ASS, création dans un quartier prioritaire ou une zone rurale, entre autres. Elle n'est pas automatique : la demande se fait auprès de l'URSSAF dans les {acreDelaiJours} jours qui suivent le début d'activité. Passé ce délai, elle est perdue. Avec l'ACRE, le taux de cotisations est de {tauxAcre} % au lieu de {tauxCotisations} %."],
         ["Salarié, demandeur d'emploi ou retraité ?", "Le cumul avec une micro-entreprise est souvent possible. Vérifiez votre situation avant de valider : contrat de travail, France Travail, caisse de retraite."]]
+        .map(([q, r]) => [q, om ? r.replace("auprès de l'URSSAF", "auprès de l'organisme qui recouvre vos cotisations") : r])
         .map(([q, r]) => `<details class="micro-volet"><summary>${t(q)}</summary><p>${t(r)}</p></details>`).join("")}
-      <p class="petit">${tr("Ces choix dépendent de votre situation personnelle. Cleaneroo ne peut pas choisir pour vous : en cas de doute, l'URSSAF et la chambre de métiers et de l'artisanat de votre département vous renseignent gratuitement.")}</p></section>
+      <p class="petit">${tr(om ? "Ces choix dépendent de votre situation personnelle. Cleaneroo ne peut pas choisir pour vous : en cas de doute, l'organisme qui recouvre vos cotisations et la chambre de métiers et de l'artisanat vous renseignent gratuitement."
+        : "Ces choix dépendent de votre situation personnelle. Cleaneroo ne peut pas choisir pour vous : en cas de doute, l'URSSAF et la chambre de métiers et de l'artisanat de votre département vous renseignent gratuitement.")}</p></section>
 
     <section class="carte micro-bloc"><h2>${tr("J'ai mon SIRET : la suite")}</h2>
       ${liste("suite", [["siret", "Ajoutez votre SIRET à votre dossier Cleaneroo", "", `<button type="button" class="bouton secondaire petit-bouton" data-siret-recu>${tr("J'ai reçu mon SIRET")}</button>`],
-        ["urssaf", "Créez votre espace sur autoentrepreneur.urssaf.fr", "C'est là que vous déclarez votre chiffre d'affaires, même s'il est de 0 €. Cotisations : {tauxCotisations} % du chiffre d'affaires pour les prestations de services, hors ACRE.", lien(v.urlUrssaf, `${tr("Ouvrir le site de l'URSSAF")} ›`)],
+        ...(om ? [["urssaf", "Vos cotisations sociales", "Elles sont recouvrées dans votre territoire par l'organisme indiqué ici. C'est auprès de lui que vous déclarez votre chiffre d'affaires et que vous obtenez votre attestation de régularité sociale.", `<b>${esc(f.caisse)}</b>`]] : []),
+        ...(om ? [] : [["urssaf", "Créez votre espace sur autoentrepreneur.urssaf.fr", "C'est là que vous déclarez votre chiffre d'affaires, même s'il est de 0 €. Cotisations : {tauxCotisations} % du chiffre d'affaires pour les prestations de services, hors ACRE.", lien(v.urlUrssaf, `${tr("Ouvrir le site de l'URSSAF")} ›`)]]),
         ["rcpro", "Souscrivez une assurance responsabilité civile professionnelle", "Obligatoire pour recevoir des missions sur Cleaneroo. Elle doit être à votre nom et couvrir vos activités de nettoyage."],
-        ["nova", "Vous travaillez surtout chez des particuliers ? Déclarez-vous « services à la personne »", "Gratuit, en ligne sur la plateforme NOVA. Vos clients particuliers peuvent alors bénéficier du crédit d'impôt, selon éligibilité. Cette déclaration encadre vos autres activités (bureaux, véhicules, conciergeries) : vérifiez les conditions avant de la faire.", lien(v.urlNova, `${tr("Ouvrir la plateforme NOVA")} ›`)],
+        ...(f.creditImpot ? [["nova", "Vous travaillez surtout chez des particuliers ? Déclarez-vous « services à la personne »", "Gratuit, en ligne sur la plateforme NOVA. Vos clients particuliers peuvent alors bénéficier du crédit d'impôt, selon éligibilité. Cette déclaration encadre vos autres activités (bureaux, véhicules, conciergeries) : vérifiez les conditions avant de la faire.", lien(v.urlNova, `${tr("Ouvrir la plateforme NOVA")} ›`)]] : []),
         ["versements", "Activez vos versements", "Depuis « Mon activité », dans votre compte Cleaneroo, renseignez votre identité et votre IBAN sur la page sécurisée de Stripe pour recevoir vos versements chaque vendredi."]], cases)}</section>
 
     <section class="carte micro-bloc micro-cote"><h2>${tr("Repères utiles")}</h2><ul class="micro-reperes">
-      <li>${t("Plafond de chiffre d'affaires de la micro-entreprise : {plafondCA} par an pour les prestations de services.")}</li>
-      <li>${t("TVA : vous n'en facturez pas tant que votre chiffre d'affaires reste sous {franchiseTVA} par an.")}</li>
+      ${om ? "" : `<li>${t("Plafond de chiffre d'affaires de la micro-entreprise : {plafondCA} par an pour les prestations de services.")}</li>
+      <li>${t("TVA : vous n'en facturez pas tant que votre chiffre d'affaires reste sous {franchiseTVA} par an.")}</li>`}
       <li>${t("Compte bancaire dédié : obligatoire si votre chiffre d'affaires dépasse {seuilCompteDedie} deux années de suite.")}</li>
       <li>${tr("Factures : Cleaneroo établit vos factures en votre nom pour chaque mission. Vous n'avez rien à rédiger.")}</li>
       <li><a href="#/devenir-cleaneur">${tr("Ce qu'il vous reste vraiment : voir l'exemple chiffré sur la page Devenir Cleaner.")}</a></li></ul></section>
@@ -121,7 +128,7 @@ export async function pageMicro(vue) {
   let ctx = { connecte: false };
   try {
     const { session, monProfil } = await import("./donnees.js");
-    if (await session()) { const p = await monProfil(); ctx = { connecte: true, cleaneur: (p?.statuts || []).includes("cleaneur") || p?.role === "cleaneur", siret: !!p?.siret, demandeLe: p?.micro_demande_le || null }; }
+    if (await session()) { const p = await monProfil(); ctx = { connecte: true, cleaneur: (p?.statuts || []).includes("cleaneur") || p?.role === "cleaneur", siret: !!p?.siret, demandeLe: p?.micro_demande_le || null, cp: p?.code_postal || "" }; }
   } catch { /* visiteur ou hors ligne */ }
   vue.innerHTML = `<section class="bloc"><div class="conteneur micro-page">${contenuMicro(ctx)}</div></section>`;
   traduire(vue);

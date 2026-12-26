@@ -3,7 +3,8 @@
 // ou « À refaire » avec des motifs prêts ; puis la décision : valider le dossier, ou demander la correction avec le message déjà
 // écrit ; puis le dossier suivant. Aucune nouvelle fonction de la base : documents_cleaneur, decider_document,
 // decider_dossier_cleaneur, infos_dossier, definir_activites_rc_pro, envoyer_message.
-import { supabase, documentsDe, deciderDocument, deciderDossier, lienDocument, analyserDocument, DOCUMENTS_CLEANEUR } from "./donnees.js";
+import { supabase, documentsDe, deciderDocument, deciderDossier, lienDocument, analyserDocument, DOCUMENTS_CLEANEUR, nomPieceCleaneur } from "./donnees.js";
+import { ficheTerritoire } from "./territoires.js";
 import { verifierSiret } from "./siret-officiel.js";
 import { ACTIVITES_RC_PRO } from "./dossier.js";
 import { nomsAttestations } from "./formations.js";
@@ -15,7 +16,9 @@ import { demanderMotif, annoncer } from "./gestion-dialogue.js";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const NOMS = Object.fromEntries(DOCUMENTS_CLEANEUR.map(d => [d.type, d.nom]));
 nomsAttestations().then(n => Object.assign(NOMS, n)).catch(() => null);
-export const nomPiece = t => NOMS[t] || t;
+// Outre-mer (26/12/2026) : la pièce « vigilance » s'appelle « Attestation de régularité sociale » et vient de la caisse du territoire.
+let cpVerif = "";   // code postal du Cleaner dont le dossier est ouvert
+export const nomPiece = (t, cp = cpVerif) => nomPieceCleaneur(t, cp) || NOMS[t] || t;
 const jourCourt = iso => iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "";
 const nomDe = d => `${d.prenom || ""} ${d.nom || ""}`.trim() || "ce Cleaner";
 const chiffres = s => String(s || "").replace(/\D/g, "");
@@ -32,7 +35,9 @@ export function pointsControle(type, d = {}) {
       "Hors Union européenne, EEE et Suisse : titre de séjour qui autorise à travailler"],
     photo_identite: ["Visage net, de face, sans lunettes de soleil ni casquette", "Même personne que sur la pièce d'identité"],
     siret: ["Avis de situation INSEE ou extrait Kbis de moins de 3 mois", siret.length === 14 ? `Même SIRET que le dossier : ${siretLisible}` : "SIRET du dossier : non renseigné", "Établissement actif"],
-    urssaf: ["Attestation de vigilance de moins de 6 mois", siret.length >= 9 ? `Même SIREN que le dossier : ${siren}` : "SIREN du dossier : non renseigné", "Code de sécurité vérifié sur le site de l'URSSAF"],
+    urssaf: ficheTerritoire(d.code_postal).outreMer
+      ? ["Attestation de régularité sociale de moins de 6 mois", `Délivrée par l'organisme qui recouvre les cotisations : ${ficheTerritoire(d.code_postal).caisse}`, siret.length >= 9 ? `Même SIREN que le dossier : ${siren}` : "SIREN du dossier : non renseigné"]
+      : ["Attestation de vigilance de moins de 6 mois", siret.length >= 9 ? `Même SIREN que le dossier : ${siren}` : "SIREN du dossier : non renseigné", "Code de sécurité vérifié sur le site de l'URSSAF"],
     rc_pro: ["Nom de l'assureur et numéro de contrat", "Date de fin non dépassée", "Activités couvertes : à cocher ci-dessous"],
     certibiocide: ["Certificat en cours de validité", `Au nom de ${nom}`],
     sap: ["Récépissé de déclaration « services à la personne »", "Même SIREN que le dossier"],
@@ -60,12 +65,13 @@ export function blocAvisIA(doc, { court = false } = {}) {
     <button type="button" class="bo-mini" data-analyser="${esc(doc.id)}">Analyser de nouveau</button></div>`;
 }
 
-export function motifsRefus(type) {
+export function motifsRefus(type, d = {}) {
   const propres = {
     identite: ["Pièce périmée", "Verso manquant", "Nom différent du compte", "Titre de séjour sans autorisation de travail"],
     photo_identite: ["Visage pas assez visible", "Pas la même personne que sur la pièce d'identité", "Lunettes de soleil ou casquette"],
     siret: ["Document de plus de 3 mois", "SIRET différent du dossier", "Établissement fermé"],
-    urssaf: ["Attestation de plus de 6 mois", "Code de sécurité non valable", "SIREN différent du dossier"],
+    urssaf: ficheTerritoire(d.code_postal).outreMer ? ["Attestation de plus de 6 mois", "SIREN différent du dossier", "Pas délivrée par l'organisme du territoire"]
+      : ["Attestation de plus de 6 mois", "Code de sécurité non valable", "SIREN différent du dossier"],
     rc_pro: ["Date de fin dépassée", "Le ménage n'est pas dans les activités couvertes", "Nom différent du compte"],
     certibiocide: ["Certificat périmé", "Nom différent du compte"],
   }[type] || ["Document périmé", "Nom différent du compte"];
@@ -130,6 +136,7 @@ const ICONE_TOURNER = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="
  * options : restants (nombre d'autres dossiers à vérifier), retour() (liste), fiche(d) (fiche complète), suivant() (dossier suivant).
  */
 export async function ecranVerification(vue, d, { restants = 0, retour = () => {}, fiche = () => {}, suivant = () => {} } = {}) {
+  cpVerif = d?.code_postal || "";
   const [docsInit, infos] = await Promise.all([documentsDe(d.id).catch(() => []), supabase.rpc("infos_dossier", { p_cleaneur: d.id }).then(r => r.data || {}, () => ({}))]);
   let docs = docsInit, etapes = etapesVerification(docs);
   // Commence à la première pièce à vérifier (sinon la première pièce, ou la décision si tout est déjà vu).
@@ -343,7 +350,7 @@ export async function ecranVerification(vue, d, { restants = 0, retour = () => {
   const aRefaire = async () => {
     const e = etapes[actuelle]; if (!e?.doc) return;
     const motif = await demanderMotif({ titre: `${nomPiece(e.type)} à refaire`, texte: `Le motif s'affiche dans le dossier de ${esc(d.prenom || "ce Cleaner")}.`,
-      motifs: motifsRefus(e.type), valeur: e.doc.motif || e.doc.ia_resultat?.motif_fr || "", bouton: "Marquer à refaire", aide: "Motif (visible par le Cleaner)" });
+      motifs: motifsRefus(e.type, d), valeur: e.doc.motif || e.doc.ia_resultat?.motif_fr || "", bouton: "Marquer à refaire", aide: "Motif (visible par le Cleaner)" });
     if (motif === null) return;
     try { await deciderDocument(e.doc.id, false, motif); } catch (x) { annoncer(`Enregistrement impossible : ${x.message}`, { erreur: true }); return; }
     const ici = actuelle; await recharger();

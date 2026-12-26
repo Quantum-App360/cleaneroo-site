@@ -33,7 +33,7 @@ import { traduire, tr, langue } from "./langue.js";
 import {
   supabase, session, creerCompte, connecter, deconnecter, mdpOublie, nouveauMdp, monProfil, majProfil, ajouterStatut, ecouterDemandes,
   renvoyerConfirmation, confirmerCode, garderInscription, inscriptionEnAttente, oublierInscription,
-  DOCUMENTS_CLEANEUR, mesDocuments, deposerDocument, analyserDocument, retirerDocument, lienDocument, soumettreDossier,
+  DOCUMENTS_CLEANEUR, documentsCleaneur, AIDE_REGULARITE, mesDocuments, deposerDocument, analyserDocument, retirerDocument, lienDocument, soumettreDossier,
   demandesDuCompte, mesDemandes, synchroniserBiens, enregistrerBien, supprimerBien,
 } from "./donnees.js";
 import { oublierMesInformations, reserverPourLogement, nomLogement, iconeBien } from "./reserver.js";
@@ -902,7 +902,8 @@ function blocDossier(p, docs) {
   const [etat, texte] = DOSSIER[p.dossier] || DOSSIER.BROUILLON;
   const modifiable = p.dossier !== "A_VERIFIER" && p.dossier !== "VALIDE";
   const guide = modifiable ? guideDossier(p, docs) : "";   // une étape à la fois (26/12/2026)
-  const manquants = DOCUMENTS_CLEANEUR.filter(d => d.obligatoire && !docs.some(x => x.type === d.type && x.statut !== "REFUSE"));
+  const pieces = documentsCleaneur(p.code_postal);   // nom et aide selon le territoire (26/12/2026)
+  const manquants = pieces.filter(d => d.obligatoire && !docs.some(x => x.type === d.type && x.statut !== "REFUSE"));
   // Guide micro-entreprise (01/12/2026) : encart tant que le SIRET est vide, puis simple lien.
   const micro = p.siret ? `<p class="petit" style="margin:0 0 8px"><a href="#/creer-micro-entreprise">${tr("Guide micro-entreprise")} ›</a></p>`
     : `<div class="note encart-micro" style="margin:0 0 12px"><span><b>${tr("Pas encore de SIRET ?")}</b> ${tr("La micro-entreprise se crée gratuitement en ligne. Notre guide vous indique quoi préparer et quoi faire ensuite.")}</span>
@@ -911,7 +912,7 @@ function blocDossier(p, docs) {
     <p class="petit" style="margin:6px 0 4px">${texte}${p.dossier === "REFUSE" && p.dossier_motif ? ` <b>${esc(p.dossier_motif)}</b>` : ""}</p>
     ${guide}<details ${guide ? "" : "open"}><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center"><b>${tr("Voir toutes mes pièces")}</b></summary>
     <p class="petit" style="margin:0 0 10px">Photographiez chaque document avec votre téléphone (bien à plat, lisible en entier) ou ajoutez un fichier PDF.</p>
-    ${DOCUMENTS_CLEANEUR.filter(d => d.type !== "sap" || creditImpotPossible(p.code_postal)).map(d => {
+    ${pieces.map(d => {
       // Pièce redéposée après un refus : l'ancienne version refusée ne s'affiche plus (10/12/2026).
       const liste = docs.filter(x => x.type === d.type && !(x.statut === "REFUSE" && docs.some(y => y.id !== x.id && y.type === x.type && new Date(y.cree_le) > new Date(x.cree_le))));
       // Documents liés à une activité (08/12/2026, Vincent) : d'abord la question oui/non, le justificatif seulement si « oui ».
@@ -920,7 +921,7 @@ function blocDossier(p, docs) {
         // Réponse enregistrée en base (colonnes traite_nuisibles / declare_sap, outils/base-dossier-questions.sql), sinon sur l'appareil.
         const enBase = typeof p[d.colonne] === "boolean" ? p[d.colonne] : null;
         const oui = liste.length > 0 || (d.type === "sap" && !!p.sap_numero) || (enBase ?? reponseDossier(d.type) === "oui");
-        return `<div class="question-dossier" style="border-top:1px solid var(--separateur);padding:12px 0" data-question-doc="${d.type}">
+        return `<div class="question-dossier" style="border-top:1px solid var(--separateur);padding:12px 0" data-question-doc="${d.type}" data-nom="${esc(d.nom)}">
           <b>${tr(d.question)}</b>
           <div class="oui-non" role="radiogroup">${["non", "oui"].map(v => `<label><input type="radio" name="q-${d.type}" value="${v}" ${(v === "oui") === oui ? "checked" : ""} ${liste.length || !modifiable ? "disabled" : ""}><span>${tr(v === "oui" ? "Oui" : "Non")}</span></label>`).join("")}</div>
           <div data-si-oui ${oui ? "" : "hidden"}><p class="petit" style="margin:8px 0 0"><b>${d.nom}</b> · ${tr(d.siOui)}</p>
@@ -933,7 +934,7 @@ function blocDossier(p, docs) {
           <label class="bouton secondaire">Choisir un fichier<input type="file" accept="image/*,application/pdf" hidden data-doc="${d.type}"></label></div>` : ""}</div></div>`;
       }
       return `<div style="border-top:1px solid var(--separateur);padding:12px 0">
-        <b>${d.nom}</b>${d.obligatoire ? "" : ` <span class="petit">(facultatif)</span>`}<div class="petit">${d.aide}</div>
+        <b>${d.nom}</b>${d.obligatoire ? "" : ` <span class="petit">(facultatif)</span>`}<div class="petit">${d.caisse ? `${tr(AIDE_REGULARITE)} ${esc(d.caisse)}.` : d.aide}</div>
         ${liste.map(x => `<div class="petit" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px">
           <button type="button" class="lien-bouton" style="padding:0;min-height:36px" data-voir="${esc(x.chemin)}">Voir le document</button>
           <span class="tampon">${STATUT_DOC[x.statut] || esc(x.statut || "")}</span>${x.motif ? `<span class="erreur">${esc(x.motif)}</span>` : ""}${avisPiece(x)}
@@ -974,7 +975,7 @@ function majEnvoiDossier(vue) {
   const manque = (bouton.dataset.manquants || "").split(", ").filter(Boolean);
   vue.querySelectorAll("[data-question-doc]").forEach(q => {
     const oui = q.querySelector('input[value="oui"]')?.checked, depose = q.querySelector("[data-voir]");
-    if (oui && !depose) manque.push(DOCUMENTS_CLEANEUR.find(d => d.type === q.dataset.questionDoc)?.nom || "");
+    if (oui && !depose) manque.push(q.dataset.nom || "");
   });
   bouton.disabled = manque.length > 0;
   if (texte) texte.textContent = manque.length ? `${tr("Il manque :")} ${manque.join(", ")}.` : "";
