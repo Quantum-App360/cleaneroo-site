@@ -49,7 +49,7 @@ export function priorites(t = {}, maintenant = Date.now()) {
 }
 
 const S = { vue: "suivi", id: "guadeloupe", reseau: "facebook", accroche: "devenir", format: "post", lieu: "", d: null, base: true };
-const STYLE = `<style>.rec{display:grid;gap:14px;min-width:0}.rec>*{min-width:0}.rec-bloc{padding:16px 18px;border-radius:16px;background:#031114;border:1px solid rgba(255,255,255,.08)}.rec-bloc h2{margin:0 0 10px;font-size:18px}
+const STYLE = `<style>.rec-visuels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:14px}.rec-visuel{display:grid;gap:8px;align-content:start}.rec-visuel img{width:100%;border-radius:12px;display:block}.rec{display:grid;gap:14px;min-width:0}.rec>*{min-width:0}.rec-bloc{padding:16px 18px;border-radius:16px;background:#031114;border:1px solid rgba(255,255,255,.08)}.rec-bloc h2{margin:0 0 10px;font-size:18px}
   .rec-puces{display:flex;gap:6px;flex-wrap:wrap}.rec-puces button,.rec-btn{all:unset;box-sizing:border-box;cursor:pointer;min-height:40px;display:inline-flex;align-items:center;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.07);font-weight:600;font-size:14px}
   .rec-puces button.choisi{background:#2ED3B7;color:#04202A}.rec-puces button:focus-visible,.rec-btn:focus-visible,.rec-ile:focus-visible{outline:2px solid #2ED3B7;outline-offset:2px}.rec-btn{border-radius:10px;background:rgba(46,211,183,.18)}.rec-btn.plein{background:#2ED3B7;color:#04202A}
   .rec-prio{list-style:none;margin:0;padding:0;display:grid;gap:8px}.rec-prio li{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.04)}.rec-prio li:first-child{border:1px solid rgba(46,211,183,.55)}.rec small,.rec-note{opacity:.75;font-size:13px}
@@ -85,6 +85,8 @@ function dessiner(vue, titre, rebrancher, ouvrirRubrique) {
   vue.querySelectorAll("[data-agir]").forEach(b => b.onclick = () => { const a = b.dataset.agir; S.id = b.dataset.terr;
     if (["dossiers", "prospection"].includes(a) && ouvrirRubrique) return ouvrirRubrique(a); S.vue = a === "ambassadeurs" ? a : "atelier"; redessiner(); });
   if (S.vue === "atelier") brancherAtelier(vue, redessiner);
+  vue.querySelectorAll("[data-copier-visuel]").forEach(b => b.onclick = async () => { const v = VISUELS.find(x => x.id === b.dataset.copierVisuel), e = vue.querySelector(`[data-etat-visuel="${v.id}"]`);
+    try { await navigator.clipboard.writeText(v.texte); e.textContent = "Texte copié."; } catch { e.textContent = "Copie impossible : ouvrez « Lire le texte » et sélectionnez-le."; } });
   if (S.vue === "ambassadeurs") brancherEmails(vue, redessiner);
   rebrancher();
 }
@@ -100,10 +102,27 @@ function suivi() {
     ${S.d.pubs?.length ? `<section class="rec-bloc"><h2>D'où viennent les Cleaners</h2><div class="rec-def"><table><thead><tr><th>Origine</th><th class="n">Visites</th><th class="n">Inscrits</th><th class="n">Validés</th></tr></thead><tbody>${S.d.pubs.map(p => `<tr><td>${esc(lib(p.campagne))}</td><td class="n">${p.visites}</td><td class="n">${p.inscrits}</td><td class="n">${p.valides}</td></tr>`).join("")}</tbody></table></div></section>` : ""}`;
 }
 
+/* ------------------------------------------------------------------ Visuels prêts à publier (26/12/2026, Michael : « rajoute les visuels au back-office ») */
+const OUVERTURE = "Les inscriptions des Cleaners sont ouvertes. Les réservations ouvriront secteur par secteur, quand il y aura assez de Cleaners vérifiés. Nous vous préviendrons.";
+const LIENS = "Je travaille seul(e) : https://cleaneroo.fr/#/devenir-cleaneur/independant\nJ'ai une entreprise : https://cleaneroo.fr/#/devenir-cleaneur/societe";
+export const VISUELS = [
+  { id: "outre-mer", titre: "Outre-mer (Guadeloupe, Martinique, Saint-Martin, Saint-Barth, La Réunion)", image: "/assets/img/recrutement/visuels/outre-mer.jpg", mini: "/assets/img/recrutement/visuels/outre-mer-mini.jpg",
+    texte: `Bonjour à tous,\n\nCleaneroo arrive en Guadeloupe, en Martinique, à Saint-Martin, à Saint-Barthélemy et à La Réunion, et recherche des professionnels du ménage : villas et locations saisonnières entre deux voyageurs, maisons, appartements, bureaux.\n\nCleaneroo met en relation les Cleaners avec des particuliers, des conciergeries, des hôtels et des entreprises. Ce n'est pas un emploi salarié : vous travaillez à votre compte.\n- Vous choisissez vos missions, vos horaires et votre secteur\n- Vous voyez le montant de chaque mission avant de l'accepter\n- Paiement sécurisé, inscription gratuite et sans engagement\n\n${OUVERTURE}\n\n${LIENS}\n\nUne question ? Écrivez-nous en message privé.\nL'équipe Cleaneroo` },
+  { id: "saint-martin", titre: "Saint-Martin et Saint-Barth (français et anglais)", image: "/assets/img/recrutement/visuels/saint-martin-saint-barth.jpg", mini: "/assets/img/recrutement/visuels/saint-martin-saint-barth-mini.jpg",
+    texte: `Vous faites du ménage à Saint-Martin ou à Saint-Barth ? Lisez ceci.\n\nVillas, locations saisonnières, appartements, bureaux : Cleaneroo arrive et recherche ses premiers Cleaners.\n- Vous choisissez vos missions, aucune obligation d'accepter\n- Vous voyez le montant de chaque mission avant de dire oui\n- Paiement sécurisé, inscription gratuite et sans engagement\n\n${OUVERTURE}\n\n${LIENS}\n\nUne question ? Commentez INFO ou écrivez-nous en message privé.\nCleaneroo met en relation les Cleaners indépendants et les clients. Ce n'est pas un emploi salarié.\n\n—\n\nDo you work in cleaning in Saint-Martin or St Barth? Cleaneroo is looking for its first Cleaners.\n- Choose your own jobs, hours and area\n- See the amount for each job before accepting\n- Secure payment, free sign-up, no commitment\n\nCleaner sign-ups are open. Bookings will open area by area once there are enough verified Cleaners.\nSelf-employed: https://cleaneroo.fr/#/devenir-cleaneur/independant\nCleaning company: https://cleaneroo.fr/#/devenir-cleaneur/societe\n(Choose English with the flag at the top of the page.)` },
+  { id: "sans-siret", titre: "Pas de SIRET ? (CESU, partout en France)", image: "/assets/img/partage-sans-siret.jpg", mini: "/assets/img/recrutement/visuels/pas-de-siret-mini.jpg",
+    texte: `Vous faites du ménage mais vous n'avez pas de SIRET ? Vous pouvez quand même travailler avec Cleaneroo.\n\nAvec le CESU, vous êtes salarié(e) du particulier chez qui vous intervenez :\n- un vrai salaire déclaré, avec congés payés\n- un bulletin de salaire chaque mois\n- pas d'entreprise à créer\n- inscription gratuite, sans engagement\n\nCleaneroo vous met en relation avec des particuliers près de chez vous et vous guide pas à pas. Le particulier vous déclare et vous paie via le CESU.\n\n${OUVERTURE}\n\nTout est expliqué ici : https://cleaneroo.fr/sans-siret/\nVous avez un SIRET ? https://cleaneroo.fr/#/devenir-cleaneur/independant\n\nCleaneroo met en relation et n'est pas l'employeur.` }];
+function visuelsPrets() {
+  return `<section class="rec-bloc"><h2>Visuels prêts à publier</h2><p class="rec-note">Image et texte déjà prêts. Téléchargez l'image, copiez le texte, publiez. Dans un groupe, lisez d'abord ses règles ; s'il refuse les liens, mettez-les en premier commentaire.</p>
+    <div class="rec-visuels">${VISUELS.map(v => `<div class="rec-visuel"><img src="${v.mini}" alt="${esc(v.titre)}" loading="lazy"><b>${esc(v.titre)}</b>
+      <div class="rec-act"><a class="rec-btn plein" href="${v.image}" download>Télécharger l'image</a><button type="button" class="rec-btn" data-copier-visuel="${v.id}">Copier le texte</button></div>
+      <details><summary>Lire le texte</summary><p style="white-space:pre-line;overflow-wrap:anywhere">${esc(v.texte)}</p></details><span class="rec-note" data-etat-visuel="${v.id}" role="status"></span></div>`).join("")}</div></section>`;
+}
+
 function atelier() {
   const h = (S.d.historique || []).filter(x => x.territoire === S.id);
   const choix = (attr, liste, actif) => `<div class="rec-puces">${liste.map(([k, l]) => `<button type="button" data-${attr}="${k}" class="${actif === k ? "choisi" : ""}" aria-pressed="${actif === k}">${esc(l)}</button>`).join("")}</div>`;
-  return `<section class="rec-bloc"><h2>Atelier des pubs</h2><div class="rec-at"><div><canvas data-toile width="1080" height="1350" role="img" aria-label="Aperçu du visuel"></canvas>
+  return `${visuelsPrets()}<section class="rec-bloc"><h2>Atelier des pubs</h2><div class="rec-at"><div><canvas data-toile width="1080" height="1350" role="img" aria-label="Aperçu du visuel"></canvas>
       <div style="margin-top:10px">${choix("format", [["post", "Publication"], ["story", "Story"], ["carre", "Carré"]], S.format)}</div></div>
     <div><label class="rec-champ">Territoire<select data-territoire><optgroup label="Outre-mer">${ILES.map(t => `<option value="${t.id}" ${t.id === S.id ? "selected" : ""}>${esc(t.nom)}</option>`).join("")}</optgroup><optgroup label="Métropole">${REGIONS.map(t => `<option value="${t.id}" ${t.id === S.id ? "selected" : ""}>${esc(t.nom)}</option>`).join("")}</optgroup></select></label>
       <div class="rec-champ">Où publier ?${choix("reseau", RESEAUX, S.reseau)}</div><div class="rec-champ">Accroche${choix("accroche", ACCROCHES, S.accroche)}</div>
