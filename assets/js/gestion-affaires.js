@@ -70,6 +70,9 @@ export async function ecranAffaires(vue, titre, rebrancher = () => {}) {
   // Valeur estimée (26/12/2026, base-valeur.sql) : recalculée à chaque ouverture, historique enregistré chaque matin.
   const [va, vh] = await Promise.all([lire(supabase.rpc("valeur_estimee")), lire(supabase.from("valeur_historique").select("jour, basse_c, centrale_c, haute_c").order("jour").limit(400))]);
   Object.assign(etat, { valeur: va.error ? null : va.data, valeurHisto: vh.data || [] });
+  // Stratégie (26/12/2026, base-strategie.sql) : 6 axes + fondations, statut et prochaine action ; indicateurs tirés des vraies données.
+  const st = await lire(supabase.from("affaires_strategie").select("*").order("ordre"));
+  etat.strategie = st.error ? null : st.data || [];
   Object.assign(etat, { planInstalle: !pl.error, plan: pl.data || [], jalons: ja.data || [], planReel: pr.data || [], compteurs: co.data || null });
   const enBase = h.data?.valeurs && Object.keys(h.data.valeurs).length ? h.data.valeurs : null;
   Object.assign(etat, { installe: !m.error, mvts: m.data || [], hEnBase: enBase, h: { ...hypothesesParDefaut(), ...(enBase || {}) }, inscrits: i.count || 0, cleaners: (c.data || []).length, cleanersValides: (c.data || []).filter(x => x.dossier === "VALIDE").length,
@@ -112,6 +115,7 @@ function dessiner() {
         ${kpi("Sorties du mois", -mois.sorties, nomMois(ce))}${kpi(`Résultat ${an}`, annee, "entrées − sorties depuis janvier")}
       </div>
       ${pilote(r, scen)}
+      ${blocStrategie()}
       ${blocValeur()}
       ${planAmbitieux()}
       <section class="af-bloc af-bp">
@@ -229,6 +233,40 @@ function prevuReel(central, r) {
 /* ------------------------------------------------------------------ plan ambitieux : objectifs, réel, actions (feuille de route) */
 const PHASES = { "2027-01": "Janvier et février : préparer l'ouverture", "2027-03": "Mars : ouvrir les réservations", "2027-04": "Avril et mai : accélérer", "2027-06": "Juin : consolider, préparer une levée" };
 const STATUTS = { a_faire: "À faire", en_cours: "En cours", fait: "Fait", abandonne: "Abandonné" };
+/* ------------------------------------------------------------------ stratégie (26/12/2026) */
+export const AXES = {
+  fondations: ["Les fondations", "Société immatriculée, site, applis et marque dans la société, avis de l'avocate, Stripe au nom de la société. Rien ne s'ouvre sans elles."],
+  niche: ["Gagner une niche, complètement", "Le ménage entre deux voyageurs (conciergeries, villas, chalets, campings) en outre-mer, en montagne et sur le littoral. Mieux vaut 100 % de 5 secteurs que 2 % de la France."],
+  saisons: ["La saison qui tourne", "Hiver dans les Alpes, été sur la côte, toute l'année dans les îles : le réseau des saisonniers du ménage (Mode Voyage, renforts de saison)."],
+  "outil-cleaners": ["L'outil que les Cleaners ne quittent plus", "Gratuit pour gérer leurs propres clients (planning, factures, CESU) : chaque indépendant amène ses clients, l'offre et la demande grandissent ensemble."],
+  qualite: ["La qualité comme promesse", "Cleaners vérifiés et formés, photos avant et après, contrôle par l'IA, note par intervenant, puis garantie « ménage refait »."],
+  partenaires: ["Les partenaires plutôt que la pub", "Logiciels de gestion de locations, offices de tourisme, agences, syndics, France Travail : des dizaines de clients ou de Cleaners d'un coup."],
+  aides: ["Les aides publiques", "Prêt d'honneur, Bpifrance, aides des régions d'outre-mer, jeune entreprise innovante : financer la croissance sans pub ni parts cédées trop tôt."] };
+export const STATUTS_STRAT = { a_lancer: "À lancer", en_cours: "En cours", acquis: "Acquis" };
+/** Indicateur de chaque axe, tiré des vraies données (v = calcul_valeur, co = plan_compteurs, j = jalons). */
+export function indicateurAxe(id, v = {}, co = {}, j = []) {
+  const bloq = j.filter(x => x.bloquant), faits = bloq.filter(x => x.statut === "fait").length;
+  return ({ fondations: `${faits} / ${bloq.length} actions bloquantes faites`,
+    niche: `${(v.conciergeries || 0) + (v.hotels || 0)} conciergerie(s), hôtel(s) ou camping(s) inscrit(s) · objectif : 3 signés à l'ouverture`,
+    saisons: "Mesuré dès les premiers déplacements en Mode Voyage",
+    "outil-cleaners": `${v.cleaners || 0} Cleaners inscrits · ${v.inscrits_28j || 0} inscriptions sur 28 jours`,
+    qualite: `${v.cleaners_verifies ?? co.cleaners_verifies ?? 0} Cleaners vérifiés · objectif : 100`,
+    partenaires: "Partenariats signés : à noter dans « Prochaine action »",
+    aides: "Dossiers déposés : après l'immatriculation" })[id] || "";
+}
+function blocStrategie() {
+  if (!etat.strategie) return `<section class="af-bloc"><h2>Stratégie : viser le sommet</h2><p class="af-alerte">La base de la stratégie n'est pas encore installée (outils/base-strategie.sql).</p></section>`;
+  const v = etat.valeur || {}, co = etat.compteurs || {}, acquis = etat.strategie.filter(x => x.statut === "acquis").length;
+  return `<section class="af-bloc af-strat"><div class="af-bp-entete"><h2>Stratégie : viser le sommet</h2><span class="petit muet">${acquis} / ${etat.strategie.length} axes acquis</span></div>
+    <p style="margin-top:0">Objectif : devenir le n°1 du ménage des locations touristiques en outre-mer, en montagne et sur le littoral, secteur par secteur.</p>
+    <p class="petit muet">Indicateur principal, dès l'ouverture : le temps entre une demande et un Cleaner trouvé, dans chaque secteur ouvert. Cible : moins de 2 heures partout.</p>
+    <div class="af-axes">${etat.strategie.map(x => { const [t, d] = AXES[x.id] || [x.id, ""];
+      return `<div class="af-axe ${x.statut}"><div class="af-axe-tete"><b>${esc(t)}</b><select data-axe="${esc(x.id)}" aria-label="Statut">${Object.entries(STATUTS_STRAT).map(([k, l]) => `<option value="${k}"${x.statut === k ? " selected" : ""}>${l}</option>`).join("")}</select></div>
+        <p class="petit muet" style="margin:4px 0 6px">${esc(d)}</p><p class="petit" style="margin:0 0 6px"><b>Où on en est :</b> ${esc(indicateurAxe(x.id, v, co, etat.jalons || []))}</p>
+        <label class="petit">Prochaine action<textarea data-action-axe="${esc(x.id)}" rows="2" maxlength="400">${esc(x.prochaine_action || "")}</textarea></label></div>`; }).join("")}</div>
+    <span class="petit" id="af-etat-strat" role="status"></span></section>`;
+}
+
 /* ------------------------------------------------------------------ valeur estimée (26/12/2026) */
 /** Détail du calcul, ligne par ligne, à partir de calcul_valeur() (montants en euros, sauf *_c en centimes). */
 export function explicationValeur(v) {
@@ -322,6 +360,13 @@ function tableMouvements() {
 
 function brancher() {
   const v = etat.vue;
+  const majAxe = async (id, champs) => {
+    const { error } = await supabase.from("affaires_strategie").update({ ...champs, maj_le: new Date().toISOString() }).eq("id", id);
+    const info = v.querySelector("#af-etat-strat"); if (info) info.textContent = error ? "Pas enregistré. Réessayez dans un instant." : "Enregistré.";
+    if (!error) { const x = (etat.strategie || []).find(a => a.id === id); if (x) Object.assign(x, champs); }
+    return !error; };
+  v.querySelectorAll("[data-axe]").forEach(sel => sel.onchange = async () => { if (await majAxe(sel.dataset.axe, { statut: sel.value })) sel.closest(".af-axe").className = `af-axe ${sel.value}`; });
+  v.querySelectorAll("[data-action-axe]").forEach(t => t.onchange = () => majAxe(t.dataset.actionAxe, { prochaine_action: t.value.trim() || null }));
   v.querySelectorAll("[data-jalon]").forEach(sel => sel.onchange = async () => {
     const { error } = await supabase.from("affaires_jalons").update({ statut: sel.value, maj_le: new Date().toISOString() }).eq("id", sel.dataset.jalon);
     const info = v.querySelector("#af-etat-j");
@@ -447,6 +492,12 @@ function styles() {
   if (document.getElementById("af-styles")) return;
   const s = document.createElement("style"); s.id = "af-styles";
   s.textContent = `
+.af-axes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.af-axe{padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.af-axe.acquis{border-color:rgba(13,200,141,.6)}.af-axe.en_cours{border-color:rgba(245,196,81,.5)}
+.af-axe-tete{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.af-axe textarea{width:100%;margin-top:4px;box-sizing:border-box}
+
 .af-valeur-grille{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
 @media (max-width:760px){.af-valeur-grille{grid-template-columns:minmax(0,1fr)}}
 .af-valeur-chiffre{font-size:34px;font-weight:800;margin:4px 0 6px}
