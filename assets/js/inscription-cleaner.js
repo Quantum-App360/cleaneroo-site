@@ -62,7 +62,7 @@ export async function pageInscriptionCleaner(vue, type = "") {
 }
 
 function entete(complet = true) {
-  return `<div class="ic-entete">
+  return `<div class="ic-entete entete-photo">
     <p class="ic-surtitre">${tr("Inscription des Cleaners")}</p>
     <h1>${tr("Rejoignez les Cleaners Cleaneroo")}</h1>
     ${complet ? `<ul class="ic-atouts">

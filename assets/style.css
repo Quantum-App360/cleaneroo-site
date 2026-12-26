@@ -5870,3 +5870,12 @@ tr.stock-bas td { color: var(--erreur, #e5484d); }
 
 /* 26/12/2026 : un champ caché l'est vraiment (« Précisez » s'affichait toujours à l'inscription des Cleaners). */
 .champ[hidden] { display: none; }
+
+/* 26/12/2026 (Vincent) : la photo d'ambiance de l'accueil en fond du haut des pages d'inscription Cleaner et Emploi CESU,
+   sous un voile de la couleur de la page (clair ou vert nuit) qui garde le contraste du titre ; fondue vers le bas. */
+:root { --photo-ambiance: image-set(url("/assets/img/accueil/ambiance-800.webp") 1x, url("/assets/img/accueil/ambiance-1600.webp") 2x); }
+.entete-photo { position: relative; isolation: isolate; }
+.entete-photo::before { content: ""; position: absolute; z-index: -1; top: -88px; bottom: -36px; left: calc(50% - 50vw); right: calc(50% - 50vw); pointer-events: none;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--fond) 86%, transparent) 0%, color-mix(in srgb, var(--fond) 70%, transparent) 55%, color-mix(in srgb, var(--fond) 50%, transparent) 100%),
+    var(--photo-ambiance) 65% 30% / cover no-repeat;
+  -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent 100%); mask-image: linear-gradient(180deg, #000 62%, transparent 100%); }
