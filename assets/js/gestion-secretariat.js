@@ -67,8 +67,19 @@ export function manquesDuMois(pieces = [], mvts = [], mois) {
     sansPiece: mvts.filter(x => String(x.le).slice(0, 7) === mois && x.sens === "sortie" && !x.justificatif).length };
 }
 
+/** Frais Stripe d'un mois pour un client pro : chaque mission payée par carte, ou un seul prélèvement SEPA groupé.
+ * Tarifs publics Stripe France vérifiés le 26/12/2026 : carte européenne standard 1,5 % + 0,25 € ; prélèvement SEPA 0,35 €. */
+export function fraisPaiement(missions, panierC) {
+  const n = Math.max(0, Math.round(missions || 0)), p = Math.max(0, Math.round(panierC || 0));
+  const carte = n * (Math.round(p * 0.015) + 25), sepa = n > 0 ? 35 : 0;
+  return { carte, sepa, economie: carte - sepa };
+}
+/** Part utilisée d'une limite, en pourcentage arrondi. */
+export const partUtilisee = (v, limite) => limite > 0 ? Math.round(v * 100 / limite) : 0;
+const octets = o => o < 1024 * 1024 ? `${Math.round(o / 1024)} ko` : o < 1024 ** 3 ? `${Math.round(o / 1024 / 1024)} Mo` : `${(o / 1024 ** 3).toFixed(1).replace(".", ",")} Go`;
+
 const etat = { vue: null, titre: "", rebrancher: () => {}, onglet: "documents", pieces: [], mvts: [], missions: [], envois: [], echeances: [], coffre: [],
-  installe: true, recherche: "", ouvert: null, mois: null, envoi: "" };
+  installe: true, recherche: "", ouvert: null, mois: null, envoi: "", couts: null, usage: null, simu: { clients: 5, missions: 8, panier: 60 } };
 
 export async function ecranSecretariat(vue, titre, rebrancher = () => {}) {
   Object.assign(etat, { vue, titre, rebrancher });
@@ -79,13 +90,15 @@ export async function ecranSecretariat(vue, titre, rebrancher = () => {}) {
 }
 async function charger() {
   const lire = q => q.then(r => r, () => ({ data: null, error: { message: "réseau" } }));
-  const [p, m, e, ec, co, d] = await Promise.all([
+  const [p, m, e, ec, co, d, cs, us] = await Promise.all([
     lire(supabase.from("secretariat_pieces").select("*").order("date_doc", { ascending: false, nullsFirst: true }).order("cree_le", { ascending: false })),
     lire(supabase.from("affaires_mouvements").select("*").order("le", { ascending: false }).limit(3000)),
     lire(supabase.from("secretariat_envois").select("*")),
     lire(supabase.from("secretariat_echeances").select("*").order("le", { ascending: true, nullsFirst: false })),
     lire(supabase.from("coffre_documents").select("id, titre, categorie, ajoute_le").limit(500)),
-    lire(supabase.from("demandes").select("reference, creneau, cree_le, statut, paiement_statut, paiement_c, versement_c, paiement_test").not("paiement_c", "is", null).limit(5000))]);
+    lire(supabase.from("demandes").select("reference, creneau, cree_le, statut, paiement_statut, paiement_c, versement_c, paiement_test").not("paiement_c", "is", null).limit(5000)),
+    lire(supabase.from("couts_services").select("*").order("ordre")), lire(supabase.rpc("usage_plateforme"))]);
+  etat.couts = cs.error ? null : cs.data || []; etat.usage = us.error ? null : us.data;
   const PAYE = ["AUTORISE", "PAYEE", "PAYE", "RETENU", "VERSE", "CAPTURE"];
   Object.assign(etat, { installe: !p.error, pieces: p.data || [], mvts: m.data || [], envois: e.data || [], echeances: ec.data || [], coffre: co.data || [],
     missions: (d.data || []).filter(x => !x.paiement_test && x.statut !== "ANNULEE" && PAYE.includes(x.paiement_statut)).map(x => {
@@ -102,9 +115,9 @@ function dessiner() {
   const proches = etat.echeances.filter(x => x.statut === "a_faire" && x.le && (new Date(x.le) - new Date()) / 864e5 <= 10).length;
   v.innerHTML = `${etat.titre}<div class="se">
     <p class="se-intro">Claude prépare, vous vérifiez et vous envoyez. L'expert-comptable reste le professionnel qui tient et valide les comptes.</p>
-    <nav class="se-onglets" role="tablist">${[["documents", `Documents${aVerifier ? ` (${aVerifier} à vérifier)` : ""}`], ["mois", "Dossier du mois"], ["echeances", `Échéances${proches ? ` (${proches} proche${proches > 1 ? "s" : ""})` : ""}`]]
+    <nav class="se-onglets" role="tablist">${[["documents", `Documents${aVerifier ? ` (${aVerifier} à vérifier)` : ""}`], ["mois", "Dossier du mois"], ["echeances", `Échéances${proches ? ` (${proches} proche${proches > 1 ? "s" : ""})` : ""}`], ["charges", "Charges"]]
       .map(([k, l]) => `<button type="button" role="tab" aria-selected="${etat.onglet === k}" data-onglet="${k}">${esc(l)}</button>`).join("")}</nav>
-    <div id="se-contenu">${etat.onglet === "documents" ? vueDocuments() : etat.onglet === "mois" ? vueMois() : vueEcheances()}</div>
+    <div id="se-contenu">${etat.onglet === "documents" ? vueDocuments() : etat.onglet === "mois" ? vueMois() : etat.onglet === "charges" ? vueCharges() : vueEcheances()}</div>
     <p class="se-etat" role="status" aria-live="polite"></p></div>`;
   v.querySelectorAll("[data-onglet]").forEach(b => b.onclick = () => { etat.onglet = b.dataset.onglet; dessiner(); });
   brancher();
@@ -268,6 +281,32 @@ function vueEcheances() {
     ${faites.length ? `<details><summary class="petit">Faites récemment (${faites.length})</summary><ul class="se-liste">${faites.map(x => `<li class="petit">${esc(x.titre)}${x.le ? ` · ${esc(x.le)}` : ""} · fait le ${new Date(x.fait_le).toLocaleDateString("fr-FR")}</li>`).join("")}</ul></details>` : ""}</section>`;
 }
 
+/* ------------------------------------------------------------------ charges */
+function vueCharges() {
+  const u = etat.usage, mensuels = etat.mvts.filter(x => x.sens === "sortie" && x.mensuel), totalMvts = mensuels.reduce((s, x) => s + (x.montant_c || 0), 0);
+  const jauge = (lib, v, lim, f) => { const pct = partUtilisee(v, lim); return `<li><span>${esc(lib)} : <b>${esc(f(v))}</b> sur ${esc(f(lim))} (${pct} %)</span>
+    <span class="se-barre"><span style="width:${Math.min(100, pct)}%;background:${pct >= 80 ? "#ff9c8f" : pct >= 50 ? "#ffcf7a" : "#7CE3C1"}"></span></span></li>`; };
+  const f = fraisPaiement(etat.simu.missions, etat.simu.panier * 100), parMois = f.economie * etat.simu.clients;
+  return `<section class="bo-verre se-bloc"><h3 style="margin-top:0">Ce que coûte Cleaneroo chaque mois</h3>
+    ${etat.couts ? `<table class="se-table"><thead><tr><th>Service</th><th>Offre</th><th>Par mois</th><th>Limites et remarques</th></tr></thead><tbody>
+      ${etat.couts.map(c => `<tr><td><b>${esc(c.nom)}</b></td><td>${esc(c.offre || "")}</td><td><input class="se-prix" data-cout="${esc(c.id)}" inputmode="decimal" value="${(c.prix_mensuel_c / 100).toFixed(2).replace(".", ",")}" aria-label="Prix mensuel de ${esc(c.nom)}"> €</td>
+        <td class="petit">${esc(c.limites || "")}${c.note ? `<br><span class="muet">${esc(c.note)}</span>` : ""}</td></tr>`).join("")}</tbody>
+      <tfoot><tr><td colspan="2"><b>Total des services</b></td><td><b>${euros(etat.couts.reduce((s, c) => s + (c.prix_mensuel_c || 0), 0)) || "0,00 €"}</b></td><td class="petit muet">Dépenses « mensuelles » du centre des affaires : ${euros(totalMvts) || "0,00 €"}</td></tr></tfoot></table>
+      <p class="petit muet">Limites vérifiées le 26/12/2026 sur les pages de prix de Supabase, Resend et Stripe. Corrigez un prix directement dans le tableau.</p>`
+      : `<p class="petit">La base des charges n'est pas encore installée (outils/base-charges.sql).</p>`}</section>
+    <section class="bo-verre se-bloc"><h3 style="margin-top:0">Offre gratuite de Supabase</h3>
+    ${u ? `<ul class="se-jauges">${jauge("Base de données", u.base_octets, u.base_limite, octets)}${jauge("Fichiers", u.fichiers_octets, u.fichiers_limite, octets)}${jauge("Comptes actifs sur 30 jours", u.actifs_30j, u.actifs_limite, n => n.toLocaleString("fr-FR"))}</ul>
+      <p class="petit muet">Au-delà de 80 %, la ligne apparaît dans « À décider » et dans le bilan du lundi. E-mails : l'offre gratuite de Resend s'arrête à 100 par jour ; le passage à l'offre payante est la première dépense à prévoir.</p>`
+      : `<p class="petit muet">Mesure indisponible tant que la base des charges n'est pas installée.</p>`}</section>
+    <section class="bo-verre se-bloc"><h3 style="margin-top:0">Prélèvement mensuel pour les pros : combien on économise</h3>
+    <p class="petit muet">Au lieu de payer chaque mission par carte, une conciergerie ou un hôtel paie une fois par mois par prélèvement SEPA.</p>
+    <div class="se-champs"><label>Clients pros<input type="number" min="0" max="10000" data-simu="clients" value="${etat.simu.clients}"></label>
+      <label>Missions par client et par mois<input type="number" min="0" max="1000" data-simu="missions" value="${etat.simu.missions}"></label>
+      <label>Prix moyen d'une mission (€)<input type="number" min="0" max="5000" data-simu="panier" value="${etat.simu.panier}"></label></div>
+    <p>Par client : carte <b>${euros(f.carte)}</b> par mois, prélèvement <b>${euros(f.sepa)}</b>. Économie pour ${etat.simu.clients} client${etat.simu.clients > 1 ? "s" : ""} : <b>${euros(parMois)}</b> par mois, <b>${euros(parMois * 12)}</b> par an.</p>
+    <p class="petit muet">Calcul sur les tarifs publics de Stripe France (hors cartes premium et hors Europe). La mise en place se décide avec vous : voir la liste « ce qu'il me reste à faire ».</p></section>`;
+}
+
 /* ------------------------------------------------------------------ branchements */
 function brancher() {
   const v = etat.vue;
@@ -303,6 +342,9 @@ function brancher() {
     const suivante = echeanceSuivante(x.le, x.recurrence);
     if (suivante) await supabase.from("secretariat_echeances").insert({ titre: x.titre, detail: x.detail, famille: x.famille, le: suivante, recurrence: x.recurrence });
     await rafraichir(false); dire(suivante ? `Fait. Prochaine fois : ${suivante.split("-").reverse().join("/")}.` : "Fait."); });
+  v.querySelectorAll("[data-cout]").forEach(i => i.onchange = async () => { const c = centimes(i.value); if (c == null || Number.isNaN(c)) return dire("Prix illisible : écrivez par exemple 20,00.");
+    const { error } = await supabase.from("couts_services").update({ prix_mensuel_c: c, maj_le: new Date().toISOString() }).eq("id", i.dataset.cout); if (error) return dire("Pas enregistré."); await rafraichir(false); dire("Prix enregistré."); });
+  v.querySelectorAll("[data-simu]").forEach(i => i.onchange = () => { etat.simu[i.dataset.simu] = Math.max(0, Number(i.value) || 0); dessiner(); });
   const nf = v.querySelector("#se-nouvelle"); if (nf) nf.onsubmit = async e => { e.preventDefault(); const f = new FormData(nf);
     const { error } = await supabase.from("secretariat_echeances").insert({ titre: String(f.get("titre")).trim(), le: f.get("le") || null, recurrence: f.get("recurrence"), famille: f.get("famille") });
     if (error) return dire("Pas enregistré."); await rafraichir(false); dire("Échéance ajoutée."); };
@@ -333,7 +375,11 @@ function styles() {
 .se-resume{display:flex;flex-wrap:wrap;gap:16px;list-style:none;padding:0;margin:12px 0}
 .se-btn{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:inherit;border-radius:999px;padding:8px 14px;font:inherit;font-size:.9em;font-weight:700;cursor:pointer}
 .se-btn.se-plein{background:#7CE3C1;color:#06121A;border-color:#7CE3C1}.se-btn:disabled{opacity:.5;cursor:wait}
-.se-alerte{color:#ffcf7a}.se-ok{color:#7CE3C1}.se-etat{min-height:1.2em}
+.se-alerte{color:#ffcf7a}
+.se-table{width:100%;border-collapse:collapse;font-size:.92em}.se-table th,.se-table td{text-align:left;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:top}
+.se-prix{width:5.5em;font:inherit;padding:4px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.2);color:inherit}
+.se-jauges{list-style:none;padding:0;margin:0}.se-jauges li{display:flex;flex-direction:column;gap:4px;margin:8px 0}
+.se-barre{display:block;height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}.se-barre span{display:block;height:100%}.se-ok{color:#7CE3C1}.se-etat{min-height:1.2em}
 .se-ech{list-style:none;padding:0;margin:0}.se-ech li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}
 .se-ech li.proche b{color:#ffcf7a}.se-ech li.retard b{color:#ff9c8f}.se-ech-act{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .se-ech-act input{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.2);color:inherit}`;
