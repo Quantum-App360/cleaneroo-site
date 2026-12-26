@@ -4,6 +4,9 @@
 // Décisions de Vincent (01/12/2026) : SIRET, raison sociale, adresse, téléphone, e-mail et mot de passe obligatoires ; un indépendant
 // dont l'entreprise est en cours de création peut se pré-inscrire, mais ne peut pas recevoir de missions tant que son SIRET n'est pas
 // actif ; l'adresse du registre reste modifiable, l'écart est signalé au back-office.
+// 26/12/2026 (validé par Michael, plan de recrutement) : indépendants en 2 étapes courtes. 1. vous (SIRET tout de suite, plus tard ou en
+// création), 2. votre compte. La raison sociale et l'adresse viennent du registre dès que le SIRET est donné ; le reste se complète dans
+// « Mon dossier » (dossier-guide.js). Aucun contrôle retiré : sans SIRET vérifié et dossier validé, aucune mission. Sociétés : 3 étapes, inchangé.
 // Rien n'est jamais demandé ici : IBAN (Stripe), numéro de sécurité sociale, nationalité.
 // Le serveur refait les contrôles (déclencheur apres_inscription_zentreprise, outils/base-inscription-cleaners.sql) et prévient la gestion.
 import { supabase, session, creerCompte, garderInscription } from "./donnees.js";
@@ -14,6 +17,7 @@ import { esc } from "./commun.js";
 import { consulterEntreprise, comparerTitulaire } from "./siret-officiel.js";
 import { champCodeParrain, oublierCodeParrain } from "./parrainage.js";
 import { chercherAdresse } from "./cartes.js";
+import { compterEtapeInscription } from "./compteur.js";
 import { curseurZoneHtml, brancherCurseurZone } from "./zone-km.js";
 
 const CLE = "cleaneroo-inscription-cleaner";
@@ -22,7 +26,7 @@ const MDP_MIN = 10;
 
 /** Ce qui a été saisi, gardé 1 h sur l'appareil (jamais le mot de passe). */
 let etat = null;
-const nouvelEtat = type => ({ type, etape: type ? 1 : 0, enCreation: false, siret: "", raisonSociale: "", rue: "", cpEntreprise: "", communeEntreprise: "",
+const nouvelEtat = type => ({ type, etape: type ? 1 : 0, enCreation: false, siretPlusTard: false, siret: "", raisonSociale: "", rue: "", cpEntreprise: "", communeEntreprise: "",
   adresseRegistre: "", qualite: "", civilite: "", prenom: "", nom: "", telephone: "", cp: "", ville: "", email: "", connuPar: "", connuPrecision: "", zoneKm: REGLES.ZONE_KM_DEFAUT, le: Date.now() });
 function charger(type) {
   try { const x = JSON.parse(localStorage.getItem(CLE) || "null"); if (x && Date.now() - x.le < 3600e3) return { ...nouvelEtat(type), ...x, type: type || x.type, etape: type && x.type !== type ? 1 : x.etape }; } catch { /* rien */ }
@@ -64,17 +68,19 @@ function entete(complet = true) {
     ${complet ? `<ul class="ic-atouts">
       <li>${icone("position")} ${tr("Des missions près de chez vous")}</li>
       <li>${icone("paiement")} ${tr("Paiement sécurisé chaque semaine")}</li>
-      <li>${icone("horloge")} ${tr("Inscription en 3 minutes")}</li></ul>` : ""}</div>`;
+      <li>${icone("horloge")} ${tr(etat?.type === "societe" ? "Inscription en 3 minutes" : "Inscription en 2 minutes")}</li></ul>` : ""}</div>`;
 }
 
 function progression() {
-  const noms = ["Votre entreprise", "Vous", "Votre compte"];
-  return `<ol class="ic-progression" aria-label="${esc(tr("Étapes de l'inscription"))}">${noms.map((n, i) => `<li class="${etat.etape > i + 1 ? "faite" : etat.etape === i + 1 ? "en-cours" : ""}"
-    ${etat.etape === i + 1 ? 'aria-current="step"' : ""}><span>${etat.etape > i + 1 ? "✓" : i + 1}</span>${tr(n)}</li>`).join("")}</ol>`;
+  const court = etat.type === "independant", noms = court ? ["Vous", "Votre compte"] : ["Votre entreprise", "Vous", "Votre compte"], ici = court && etat.etape === 3 ? 2 : etat.etape;
+  return `<ol class="ic-progression" aria-label="${esc(tr("Étapes de l'inscription"))}">${noms.map((n, i) => `<li class="${ici > i + 1 ? "faite" : ici === i + 1 ? "en-cours" : ""}"
+    ${ici === i + 1 ? 'aria-current="step"' : ""}><span>${ici > i + 1 ? "✓" : i + 1}</span>${tr(n)}</li>`).join("")}</ol>`;
 }
 
 function rendre(vue) {
-  const corps = etat.etape === 0 ? etapeChoix() : etat.etape === 1 ? etapeEntreprise() : etat.etape === 2 ? etapeVous() : etapeCompte();
+  if (etat.type === "independant" && etat.etape === 2) etat.etape = 1;   // ancienne saisie gardée sur l'appareil
+  if (etat.etape === 1) compterEtapeInscription(1); if (etat.etape === 3) compterEtapeInscription(2);
+  const corps = etat.etape === 0 ? etapeChoix() : etat.type === "independant" && etat.etape === 1 ? etapeCourte() : etat.etape === 1 ? etapeEntreprise() : etat.etape === 2 ? etapeVous() : etapeCompte();
   vue.innerHTML = `<section class="bloc ic-page"><div class="etroit">${entete(etat.etape <= 1)}
     ${etat.etape ? `<div class="ic-type"><span>${tr(etat.type === "societe" ? "Société de nettoyage" : "Cleaner indépendant")}</span>
       <button type="button" class="lien-bouton" data-changer-type>${tr("Changer")}</button></div>${progression()}` : ""}
@@ -97,6 +103,24 @@ function etapeChoix() {
       <div data-carte-cesu hidden></div>
     </div>
     <p class="petit">${tr("Déjà inscrit ?")} <a href="#/compte">${tr("Se connecter")}</a></p>`;
+}
+
+/* Indépendant, étape unique avant le compte (26/12/2026) : la personne et sa commune ; le SIRET si elle l'a sous la main. */
+function etapeCourte() {
+  const ctl = messageControle(etat.controle), fiche = etat.controle?.etat === "ok" ? etat.controle.fiche : null, sit = etat.enCreation ? "creation" : etat.siretPlusTard ? "tard" : "oui";
+  return `<h2>${tr("Vous")}</h2>
+    <div class="grille-2"><label class="champ">${tr("Prénom")}<input name="prenom" maxlength="80" autocomplete="given-name" value="${esc(etat.prenom)}" required></label>
+      <label class="champ">${tr("Nom")}<input name="nom" maxlength="80" autocomplete="family-name" value="${esc(etat.nom)}" required></label></div>
+    <label class="champ">${tr("Téléphone mobile")}<input type="tel" name="telephone" maxlength="20" autocomplete="tel" value="${esc(etat.telephone)}" required></label>
+    <div class="grille-2"><label class="champ">${tr("Code postal où vous intervenez")}<input name="cp" inputmode="numeric" maxlength="5" autocomplete="postal-code" value="${esc(etat.cp)}" required></label>
+      <label class="champ">${tr("Ville où vous intervenez")}<input name="ville" maxlength="100" autocomplete="address-level2" value="${esc(etat.ville)}" required></label></div>
+    <fieldset class="ic-situation" style="border:0;padding:0;margin:6px 0 14px"><legend style="font-weight:700;margin-bottom:6px">${tr("Votre numéro SIRET")}</legend>
+      ${[["oui", "Je l'ai sous la main"], ["tard", "Je l'ajouterai plus tard"], ["creation", "Mon entreprise est en cours de création"]].map(([v, t]) => `<label class="case"><input type="radio" name="situation" value="${v}" ${sit === v ? "checked" : ""}> <span>${tr(t)}</span></label>`).join("")}</fieldset>
+    ${sit === "oui" ? `<label class="champ">${tr("Numéro SIRET (14 chiffres)")}<input name="siret" inputmode="numeric" autocomplete="off" maxlength="17" value="${esc(etat.siret)}" aria-describedby="ic-siret-etat"></label>
+      <div id="ic-siret-etat" class="ic-siret" aria-live="polite">${ctl?.[0] === "ok" ? `<p class="ic-trouve">${icone("bouclier-coche")} <span><b>${esc(fiche.nom)}</b><br><small>${tr("Entreprise active")}</small></span></p>` : ctl ? `<p class="${ctl[0]}">${tr(ctl[1])}</p>` : ""}</div>`
+      : `<p class="note">${tr(sit === "tard" ? "D'accord : vous l'ajouterez dans « Mon dossier ». Il est nécessaire avant toute mission." : "Vous pourrez recevoir des missions dès que votre SIRET sera actif.")}${sit === "creation" ? ` <a href="#/creer-micro-entreprise" target="_blank" rel="noopener">${tr("Créer ma micro-entreprise")} ›</a>` : ""}</p>`}
+    <p class="erreur" data-erreur role="alert"></p>
+    <div class="ic-actions"><button type="submit" class="bouton plein">${tr("Continuer")}</button></div>`;
 }
 
 /* Étape 1 : l'entreprise. */
@@ -143,6 +167,8 @@ function etapeVous() {
 /* Étape 3 : le compte. */
 function etapeCompte() {
   const soc = etat.type === "societe";
+  if (!etat.connuPar) { const c = (() => { try { return localStorage.getItem("cleaneroo-canal") || ""; } catch { return ""; } })();   // réponse proposée d'après le lien, modifiable
+    const v = /^(facebook|instagram|tiktok|ig|fb|groupe)\b/.test(c) ? "reseaux" : /^(ambassadeur|whatsapp)\b/.test(c) ? "proche" : ""; if (REGLES.CONNU_PAR.some(x => x[0] === v)) etat.connuPar = v; }
   return `<h2>${tr("Votre compte")}</h2>
     <label class="champ">${tr("Adresse e-mail")}<input type="email" name="email" maxlength="160" autocomplete="email" value="${esc(etat.email)}" required></label>
     <label class="champ">${tr("Mot de passe")} <small class="muet">(${MDP_MIN} ${tr("caractères minimum")})</small>
@@ -190,6 +216,7 @@ async function controlerSiret(vue, f) {
     etat.adresseRegistre = x.adresse;
   }
   ["raisonSociale", "rue", "cpEntreprise", "communeEntreprise"].forEach(k => { if (f[k]) etat[k] = etat[k] || f[k].value; });
+  if (etat.type === "independant") garderChamps(f);   // ce qui a été tapé pendant la recherche
   sauver();
   rendre(vue);
 }
@@ -206,10 +233,11 @@ function brancher(vue) {
       <small>${tr("Sans SIRET : vous êtes déclaré(e) et payé(e) par votre employeur avec le CESU. Gratuit pour vous.")}</small></span><i aria-hidden="true">›</i></a>`;
     traduire(vue);
   })).catch(() => {});
-  vue.querySelector("[data-retour]")?.addEventListener("click", () => { garderChamps(f); etat.etape--; sauver(); rendre(vue); });
+  vue.querySelector("[data-retour]")?.addEventListener("click", () => { garderChamps(f); etat.etape = etat.type === "independant" ? 1 : etat.etape - 1; sauver(); rendre(vue); });
   f.querySelectorAll("input, select").forEach(i => i.addEventListener("input", () => i.removeAttribute("aria-invalid")));
 
   if (etat.etape === 1) {
+    f.querySelectorAll("[name=situation]").forEach(b => b.addEventListener("change", () => { garderChamps(f); etat.enCreation = b.value === "creation"; etat.siretPlusTard = b.value === "tard"; sauver(); rendre(vue); vue.querySelector(`[name=situation][value=${b.value}]`)?.focus({ preventScroll: true }); }));
     f.enCreation?.addEventListener("change", () => { garderChamps(f); etat.enCreation = f.enCreation.checked; sauver(); rendre(vue); });
     if (f.siret) {
       f.siret.addEventListener("input", () => { if (chiffres(f.siret.value).length === 14) { garderChamps(f); controlerSiret(vue, f); } });
@@ -232,6 +260,7 @@ function brancher(vue) {
     ev.preventDefault();
     const bouton = f.querySelector("[type=submit]");
     garderChamps(f);
+    if (etat.etape === 1 && etat.type === "independant") return validerCourte(vue, f, bouton);
     if (etat.etape === 1) {
       if (!etat.enCreation) {
         if (chiffres(f.siret.value) !== etat.siretControle) await controlerSiret(vue, f);
@@ -259,8 +288,8 @@ function brancher(vue) {
         const r = await fetch(`https://data.geopf.fr/geocodage/search?q=${encodeURIComponent(etat.ville)}&postcode=${etat.cp}&type=municipality&limit=1`);
         if (r.ok) {
           const g = (await r.json()).features?.[0];
-          if (!g) { bouton.disabled = false; return erreur("Ville introuvable pour ce code postal : vérifiez l'orthographe.", "ville"); }
-          etat.ville = g.properties.city || g.properties.name || etat.ville; etat.lat = g.geometry.coordinates[1]; etat.lon = g.geometry.coordinates[0];
+          if (!g && !/^97/.test(etat.cp)) { bouton.disabled = false; return erreur("Ville introuvable pour ce code postal : vérifiez l'orthographe.", "ville"); }
+          if (g) { etat.ville = g.properties.city || g.properties.name || etat.ville; etat.lat = g.geometry.coordinates[1]; etat.lon = g.geometry.coordinates[0]; }
         }
       } catch { /* service indisponible */ }
       etat.etape = 3; sauver(); return rendre(vue);
@@ -280,6 +309,34 @@ function brancher(vue) {
   };
 }
 
+/** Commune saisie retrouvée dans le service officiel (IGN). Outre-mer : une commune inconnue du service ne bloque jamais l'inscription. */
+async function placerCommune() {
+  try {
+    const r = await fetch(`https://data.geopf.fr/geocodage/search?q=${encodeURIComponent(etat.ville)}&postcode=${etat.cp}&type=municipality&limit=1`);
+    if (!r.ok) return true;
+    const g = (await r.json()).features?.[0];
+    if (!g) { etat.lat = etat.lon = null; return /^97/.test(etat.cp); }
+    etat.ville = g.properties.city || g.properties.name || etat.ville; etat.lat = g.geometry.coordinates[1]; etat.lon = g.geometry.coordinates[0];
+  } catch { etat.lat = etat.lon = null; }
+  return true;
+}
+async function validerCourte(vue, f, bouton) {
+  if (etat.prenom.length < 1) return erreurSur(vue, "Indiquez votre prénom.", "prenom");
+  if (etat.nom.length < 1) return erreurSur(vue, "Indiquez votre nom.", "nom");
+  if (chiffres(etat.telephone).length < 10) return erreurSur(vue, "Indiquez un numéro de téléphone valable.", "telephone");
+  if (!/^[0-9]{5}$/.test(etat.cp) || etat.ville.length < 2) return erreurSur(vue, "Indiquez le code postal et la ville où vous intervenez.", "cp");
+  if (f.siret) {
+    if (chiffres(f.siret.value) !== etat.siretControle && chiffres(f.siret.value).length === 14) { await controlerSiret(vue, f); f = vue.querySelector("form"); bouton = f.querySelector("[type=submit]"); }
+    const ctl = messageControle(etat.controle);
+    if (chiffres(etat.siret).length !== 14 || !sirenSiretValide(etat.siret)) return erreurSur(vue, "Indiquez un SIRET valable (14 chiffres), ou choisissez « Je l'ajouterai plus tard ».", "siret");
+    if (ctl?.[2]) return erreurSur(vue, ctl[1], "siret");
+    if (etat.rue) { const pos = await chercherAdresse(`${etat.rue} ${etat.cpEntreprise} ${etat.communeEntreprise}`, etat.cpEntreprise).catch(() => null); etat.adrLat = pos?.lat ?? null; etat.adrLon = pos?.lon ?? null; }
+  } else Object.assign(etat, { siret: "", siretControle: "", controle: null, raisonSociale: "", rue: "", cpEntreprise: "", communeEntreprise: "", adresseRegistre: "", adrLat: null, adrLon: null });
+  bouton.disabled = true;
+  if (!await placerCommune()) { bouton.disabled = false; return erreurSur(vue, "Ville introuvable pour ce code postal : vérifiez l'orthographe.", "ville"); }
+  etat.etape = 3; sauver(); rendre(vue);
+}
+
 function erreurSur(vue, message, champ) {
   const f = vue.querySelector("form"), e = vue.querySelector("[data-erreur]");
   if (e) e.textContent = tr(message);
@@ -296,11 +353,11 @@ function garderChamps(f) {
 
 async function creer(vue, f, email) {
   const soc = etat.type === "societe";
-  const adresse = `${etat.rue}, ${etat.cpEntreprise} ${etat.communeEntreprise}`.trim();
+  const adresse = etat.rue ? `${etat.rue}, ${etat.cpEntreprise} ${etat.communeEntreprise}`.trim() : "";
   const fiche = etat.controle?.etat === "ok" ? etat.controle.fiche : null;
   // Contrôle du titulaire (indépendant) : le nom du registre doit être celui de la personne ; sinon le dossier est signalé.
   const titulaire = !soc && etat.controle?.entreprise ? comparerTitulaire(etat.controle.entreprise, etat.siret, etat.prenom, etat.nom).etat : null;
-  const siretControle = etat.enCreation ? null : { etat: titulaire || (etat.controle?.etat === "ok" ? "actif" : etat.controle?.etat || "non_controle"),
+  const siretControle = etat.enCreation || !etat.siret ? null : { etat: titulaire || (etat.controle?.etat === "ok" ? "actif" : etat.controle?.etat || "non_controle"),
     nom: fiche?.nom || "", cree_le: fiche?.creeLe || "", naf: fiche?.naf || "", le: new Date().toISOString(), source: "inscription" };
   const r = await creerCompte({ email, mdp: f.mdp.value, statuts: ["cleaneur"], prenom: etat.prenom, nom: etat.nom,
     societe: soc ? etat.raisonSociale : "", siretSociete: soc ? etat.siret : "", codeParrain: f.code_parrain?.value || "",
@@ -332,7 +389,7 @@ export function friseSuite(enCreation = false) {
   const etapes = [
     ["Inscription faite", "Votre compte Cleaner est créé.", true],
     enCreation ? ["SIRET à obtenir", "Créez votre micro-entreprise avec notre guide, puis ajoutez votre SIRET dans « Mon dossier ».", false]
-      : ["Documents à envoyer", "Pièce d'identité, attestation d'assurance RC Pro et attestation de vigilance URSSAF, depuis « Mon dossier ».", false],
+      : ["Dossier à compléter", "Un document à la fois, en photo, depuis « Mon dossier ». Vous reprenez quand vous voulez.", false],
     ["Vérification par Cleaneroo", "Nous vérifions votre dossier et vous répondons par message.", false],
     ["Premières missions", "Signature du contrat, puis votre première mission accompagnée.", false],
   ];

@@ -8,7 +8,7 @@
 #   - les traductions des textes locaux des villes dans assets/js/traductions.js (bloc <villes-textes>).
 import io, json, os, re, html
 
-VERSION = "2026122523"
+VERSION = "2026122602"
 DATE_PLAN = "2026-11-06"        # date des pages dans sitemap.xml
 SITE = "https://cleaneroo.fr"
 
@@ -305,7 +305,7 @@ remplacements = [
 for motif, par in remplacements:
     assert re.search(motif, src), motif
     src = re.sub(motif, lambda m, par=par: par, src, count=1)
-src = src.replace("<head>\n", '<head>\n  <base href="/">\n  <script>history.replaceState(null, "", "/" + (location.hash || "#/devenir-cleaneur"));</script>\n', 1)
+src = src.replace("<head>\n", '<head>\n  <base href="/">\n  <script>history.replaceState(null, "", "/" + location.search + (location.hash || "#/devenir-cleaneur"));</script>\n', 1)
 ecrire("cleaneur/index.html", src)
 plan.append("/cleaneur/")
 
@@ -326,7 +326,7 @@ for motif, par in [
 ]:
     assert re.search(motif, src), motif
     src = re.sub(motif, lambda m, par=par: par, src, count=1)
-src = src.replace("<head>\n", '<head>\n  <base href="/">\n  <script>history.replaceState(null, "", "/" + (location.hash || "#/creer-micro-entreprise"));</script>\n', 1)
+src = src.replace("<head>\n", '<head>\n  <base href="/">\n  <script>history.replaceState(null, "", "/" + location.search + (location.hash || "#/creer-micro-entreprise"));</script>\n', 1)
 ecrire("creer-micro-entreprise/index.html", src)
 plan.append("/creer-micro-entreprise/")
 
@@ -346,7 +346,7 @@ for motif, par in [
 ]:
     assert re.search(motif, src), motif
     src = re.sub(motif, lambda m, par=par: par, src, count=1)
-src = src.replace("<head>\n", '<head>\n  <base href="/">\n  <script>history.replaceState(null, "", "/" + (location.hash || "#/sans-siret"));</script>\n', 1)
+src = src.replace("<head>\n", '<head>\n  <base href="/">\n  <script>history.replaceState(null, "", "/" + location.search + (location.hash || "#/sans-siret"));</script>\n', 1)
 ecrire("sans-siret/index.html", src)
 plan.append("/sans-siret/")
 
@@ -385,7 +385,7 @@ for chemin_c, route_c, titre_x, desc_x, image_x in [
     ]:
         assert re.search(motif, src), motif
         src = re.sub(motif, lambda m, par=par: par, src, count=1)
-    src = src.replace("<head>\n", f'<head>\n  <base href="/">\n  <script>history.replaceState(null, "", "/" + (location.hash || "{route_c}"));</script>\n', 1)
+    src = src.replace("<head>\n", f'<head>\n  <base href="/">\n  <script>history.replaceState(null, "", "/" + location.search + (location.hash || "{route_c}"));</script>\n', 1)
     ecrire(f"{chemin_c}/index.html", src)
     plan.append(f"/{chemin_c}/")
 
@@ -405,7 +405,7 @@ for motif, par in [
 ]:
     assert re.search(motif, src), motif
     src = re.sub(motif, lambda m, par=par: par, src, count=1)
-src = src.replace("<head>\n", '<head>\n  <base href="/">\n  <script>history.replaceState(null, "", "/" + (location.hash || "#/outre-mer"));</script>\n', 1)
+src = src.replace("<head>\n", '<head>\n  <base href="/">\n  <script>history.replaceState(null, "", "/" + location.search + (location.hash || "#/outre-mer"));</script>\n', 1)
 ecrire("outre-mer/index.html", src)
 plan.append("/outre-mer/")
 
@@ -433,9 +433,33 @@ for tid, tnom, tvilles in [
         (r'<link rel="canonical" href="[^"]*">', f'<link rel="canonical" href="{SITE}/{tid}/">'),
     ]:
         src = re.sub(motif, lambda m, par=par: par, src, count=1)
-    src = src.replace("<head>\n", f'<head>\n  <base href="/">\n  <script>history.replaceState(null, "", "/" + (location.hash || "#/outre-mer/{tid}"));</script>\n', 1)
+    src = src.replace("<head>\n", f'<head>\n  <base href="/">\n  <script>history.replaceState(null, "", "/" + location.search + (location.hash || "#/outre-mer/{tid}"));</script>\n', 1)
     ecrire(f"{tid}/index.html", src)
     plan.append(f"/{tid}/")
+
+# Recrutement des Cleaners (26/12/2026) : une adresse par île (/recrutement-guadeloupe/) avec sa propre image d'aperçu, et /ambassadeur/.
+# location.search est gardé : ?via=facebook (publicité) et ?parrain=CODE (parrain) sont lus par parrainage.js.
+_en = {"guadeloupe": "en Guadeloupe", "martinique": "en Martinique", "guyane": "en Guyane", "reunion": "à La Réunion", "mayotte": "à Mayotte",
+       "saint-barthelemy": "à Saint-Barthélemy", "saint-martin": "à Saint-Martin"}
+for chemin_r, route_r, titre_r, desc_r, image_r in [(f"recrutement-{k}", f"#/recrutement/{k}", f"Devenez Cleaner {v} · Cleaneroo",
+        f"Cleaneroo recherche des Cleaners indépendants {v}. Inscription gratuite et sans engagement, vous acceptez ou refusez chaque mission. Réservations bientôt ouvertes.",
+        f"recrutement/partage-{k}.jpg") for k, v in _en.items()] + [("ambassadeur", "#/ambassadeur", "Ambassadeur · Cleaneroo",
+        "Vous connaissez de bons professionnels du ménage ? Recommandez-leur Cleaneroo. Aucune obligation, aucune exclusivité.", "partage-cleaner.jpg")]:
+    src = lire("index.html")
+    for motif, par in [
+        (r"<title>.*?</title>", f"<title>{e(titre_r)}</title>"),
+        (r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{e(desc_r)}">'),
+        (r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{e(titre_r)}">'),
+        (r'<meta property="og:description" content="[^"]*">', f'<meta property="og:description" content="{e(desc_r)}">'),
+        (r'<meta property="og:image" content="[^"]*">', f'<meta property="og:image" content="{SITE}/assets/img/{image_r}">\n  <meta property="og:image:width" content="1200">\n  <meta property="og:image:height" content="630">'),
+        (r'<meta property="og:url" content="[^"]*">', f'<meta property="og:url" content="{SITE}/{chemin_r}/">'),
+        (r'<link rel="canonical" href="[^"]*">', f'<link rel="canonical" href="{SITE}/{chemin_r}/">'),
+    ]:
+        assert re.search(motif, src), motif
+        src = re.sub(motif, lambda m, par=par: par, src, count=1)
+    src = src.replace("<head>\n", f'<head>\n  <base href="/">\n  <script>history.replaceState(null, "", "/" + location.search + (location.hash || "{route_r}"));</script>\n', 1)
+    ecrire(f"{chemin_r}/index.html", src)
+    if chemin_r != "ambassadeur": plan.append(f"/{chemin_r}/")   # le programme s'ajoutera au plan du site une fois sa base installée
 
 # Pages des lieux d'exception (12/12/2026, grand chantier, partie 4.2.9) : /menage-meribel/, /menage-cannes/… Même liste que assets/js/lieux.js.
 _lieux = re.findall(r'\["([a-z-]+)", "([^"]+)", "(\d{5})", "(station|littoral|ville)"(?:, \["([^"]+)", "([^"]+)"\])?\]', lire("assets/js/lieux.js"))
@@ -460,7 +484,7 @@ for lslug, lnom, lcp, lgenre, lprep, lnomfr in _lieux:
         (r'<link rel="canonical" href="[^"]*">', f'<link rel="canonical" href="{SITE}/menage-{lslug}/">'),
     ]:
         src = re.sub(motif, lambda m, par=par: par, src, count=1)
-    src = src.replace("<head>\n", f'<head>\n  <base href="/">\n  <script>history.replaceState(null, "", "/" + (location.hash || "#/lieu/{lslug}"));</script>\n', 1)
+    src = src.replace("<head>\n", f'<head>\n  <base href="/">\n  <script>history.replaceState(null, "", "/" + location.search + (location.hash || "#/lieu/{lslug}"));</script>\n', 1)
     ecrire(f"menage-{lslug}/index.html", src)
     plan.append(f"/menage-{lslug}/")
 

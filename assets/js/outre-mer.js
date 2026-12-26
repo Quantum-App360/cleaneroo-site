@@ -286,7 +286,7 @@ function pageTerritoireHtml(t, c) {
     <div data-de-passage></div>
     ${t.metro ? "" : regles(t)}
     <section class="ss-final"><h2>${t.metro ? tr("Soyez les premiers de votre ville.") : tr("Soyez les premiers de votre île.")}</h2><p>${tr("Les pré-inscrits de chaque territoire seront prévenus en premier à l'ouverture.")}</p>
-      <div class="om-actions" style="justify-content:center"><a class="ss-btn" href="#/compte/creer">${tr("Je cherche un ménage")}</a><a class="om-btn2" href="#/devenir-cleaneur">${tr("Je deviens Cleaner")}</a><a class="om-btn2" href="#/sans-siret">${tr("Sans SIRET (CESU, TESE)")}</a><a class="om-btn2" href="#/compte/hotellerie">${tr("Hôtel, camping, conciergerie")}</a></div>
+      <div class="om-actions" style="justify-content:center"><a class="ss-btn" href="#/compte/creer">${tr("Je cherche un ménage")}</a><a class="om-btn2" href="${t.metro ? "#/devenir-cleaneur" : `#/recrutement/${t.id}`}">${tr("Je deviens Cleaner")}</a><a class="om-btn2" href="#/sans-siret">${tr("Sans SIRET (CESU, TESE)")}</a><a class="om-btn2" href="#/compte/hotellerie">${tr("Hôtel, camping, conciergerie")}</a></div>
       <div class="om-villes" style="justify-content:center;margin-top:22px">${[METRO, ...T].filter(x => x.id !== t.id).map(x => `<a class="om-btn2" href="#/outre-mer/${x.id}">${esc(tr(x.nom))}</a>`).join("")}<a class="om-btn2" href="#/outre-mer">${tr("Tous les territoires")}</a></div>
       <p class="ss-mention">${tr("Cleaneroo est un service de mise en relation et n'est jamais employeur. Les prix, taxes et conditions propres à chaque territoire seront communiqués à l'ouverture des réservations.")}</p></section>`;
 }

@@ -809,7 +809,7 @@ async function afficherPage() {
   brancherBascule();
   // 27/11/2026 (Michael) : pour un compte, le mode ne compte que s'il a deux profils (mode.js) ; une page de l'autre espace
   // (lien, notification) y bascule d'elle-même. Visiteur : l'accueil est toujours celui des clients (jamais coincé côté Cleaneur).
-  if (["devenir-cleaneur", "mode-cleaneur"].includes(route) || (route === "compte" && param === "cleaneur")) { if (!modeCleaneur()) { fixerMode(true); rendreEnteteMemorise(); } }
+  if (["devenir-cleaneur", "mode-cleaneur", "recrutement", "ambassadeur"].includes(route) || (route === "compte" && param === "cleaneur")) { if (!modeCleaneur()) { fixerMode(true); rendreEnteteMemorise(); } }
   else if (["", "reserver", "reprendre", "estimer", "prestations", "mes-demandes", "mes-biens", "tableau", "demande", "favoris", "suivi"].includes(route) || (route === "compte" && ["particulier", "entreprise", "pro", "hotellerie"].includes(param))) {
     if (modeCleaneur() && (route !== "" || !profilMemorise())) { fixerMode(false); rendreEnteteMemorise(); }
   }
@@ -875,6 +875,8 @@ async function afficherPage() {
   if (route === "signature") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageSignature } = await import("./iles-signature.js"); await pageSignature(vue); return; }
   if (route === "voyage") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageEspaceVoyageur } = await import("./espace-voyageur.js"); await pageEspaceVoyageur(vue); return; }
   if (route === "metropole") { location.replace("#/outre-mer/metropole"); return; }   // espace Métropole (23/12/2026)
+  // Recrutement par île et programme Ambassadeur (26/12/2026) : recrutement-iles.js.
+  if (route === "recrutement" || route === "ambassadeur") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const m = await import("./recrutement-iles.js"); await (route === "ambassadeur" ? m.pageAmbassadeur(vue) : m.pageRecrutement(vue, param || "")); return; }
   if (route === "outre-mer") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageOutreMer } = await import("./outre-mer.js"); await pageOutreMer(vue, param || ""); return; }
   if (route === "sans-siret") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageSansSiret } = await import("./sans-siret.js"); await pageSansSiret(vue); return; }
   if (route === "paiements") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageGuideStripe } = await import("./guide-stripe.js"); pageGuideStripe(vue, param || ""); return; }   // 23/12/2026

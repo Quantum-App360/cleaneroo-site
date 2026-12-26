@@ -17,6 +17,10 @@ export function memoriserCodeParrain() {
   if (m) try { localStorage.setItem(CLE, m[1].toUpperCase()); } catch { /* rien */ }
   const c = q.match(/[?&]utm_source=([A-Za-z0-9_.-]{2,40})/);
   if (c) try { localStorage.setItem("cleaneroo-canal", c[1].toLowerCase()); } catch { /* rien */ }
+  // Page de recrutement d'une île (26/12/2026) : ?via=facebook → « facebook.guadeloupe » ; lien d'un parrain → « ambassadeur.guadeloupe ».
+  const ile = location.hash.match(/^#\/recrutement\/([a-z-]{3,30})/)?.[1], via = location.search.match(/[?&]via=([a-z]{2,20})/)?.[1];
+  if (ile) try { const deja = localStorage.getItem("cleaneroo-canal") || ""; const source = via || (/[?&]parrain=/.test(location.search) ? "ambassadeur" : "");
+    if (source || !deja) localStorage.setItem("cleaneroo-canal", `${source || "direct"}.${ile}`); } catch { /* rien */ }
 }
 /** Lien « Inviter mon client » d'un Cleaneur : son client arrive sur la création de compte avec le code déjà rempli. */
 export const lienInviterClient = code => `${location.origin}/?client=${encodeURIComponent(code)}#/compte/creer`;
@@ -102,6 +106,7 @@ export function blocParrainage(d, espace) {
         <span class="petit" data-copie-ok></span>
       </div>
     </div>
+    ${espace === "cleaneur" ? `<div data-lien-ambassadeur hidden></div>` : ""}
     <ul class="gains-parrainage">${gains(espace).map(g => `<li>${ligne(g)}</li>`).join("")}</ul>
     <p class="petit">${ligne(["Avantages gagnés une fois la prestation terminée, valables 12 mois, jamais convertibles en argent ·", m(REGLES.PARRAINAGE_MAX_PAR_AN), "filleuls récompensés par an au maximum · pas de parrainage dans un même foyer"])}</p>
     <details class="carte"><summary>${tr("Mes filleuls")} (${(d.filleuls || []).length})</summary>
@@ -127,8 +132,12 @@ const ERREURS_CODE = {
 export function brancherParrainage(racine, d, recharger = () => {}) {
   const bloc = racine.querySelector("#parrainage");
   if (!bloc || !d?.code) return;
-  const lien = lienParrainage(d.code);
-  const message = `${tr("Avec mon code")} ${d.code}${tr(", tes 3 premières réservations Cleaneroo sont sans frais de service :")} ${lien}`;
+  const cleaner = !!bloc.querySelector("[data-lien-ambassadeur]");
+  const lien = cleaner ? `${location.origin}/cleaneur/?parrain=${encodeURIComponent(d.code)}` : lienParrainage(d.code);
+  // Programme Ambassadeur (26/12/2026) : affiché seulement si sa base est installée.
+  if (cleaner) import("./recrutement-iles.js").then(async m => { const z = bloc.querySelector("[data-lien-ambassadeur]"); if (!z || !await m.lirePlaces()) return; z.hidden = false;
+    z.innerHTML = `<div class="carte" style="margin:0 0 12px"><b>${tr("Ambassadeur fondateur")}</b><p class="petit" style="margin:4px 0 10px">${tr("Faites venir vos collègues : missions sans commission, badge et affiche personnelle avec votre QR code.")}</p><a class="bouton" href="#/ambassadeur">${tr("Ouvrir mon espace Ambassadeur")}</a></div>`; }).catch(() => null);
+  const message = cleaner ? `${tr("Je recommande Cleaneroo aux professionnels du ménage : inscription gratuite, sans engagement.")} ${lien}` : `${tr("Avec mon code")} ${d.code}${tr(", tes 3 premières réservations Cleaneroo sont sans frais de service :")} ${lien}`;
   const wa = bloc.querySelector("[data-whatsapp]");
   if (wa) wa.href = `https://wa.me/?text=${encodeURIComponent(message)}`;
   const copier = async () => {

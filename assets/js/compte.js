@@ -2,6 +2,7 @@
 // Les comptes s'ouvrent avant l'ouverture des réservations (interrupteur en base, 24/11/2026).
 // Mêmes écrans que l'application (EcranCompte.kt).
 import { bandeauEspace } from "./photos-rubriques.js";
+import { guideDossier, brancherGuide } from "./dossier-guide.js";
 import { blocParrainage, brancherParrainage, champCodeParrain, oublierCodeParrain, monParrainage } from "./parrainage.js";
 import { surveiller } from "./sons.js";
 import { chercherAdresse, chargerLeaflet } from "./cartes.js";
@@ -900,6 +901,7 @@ const STATUT_DOC = { A_VERIFIER: "En vérification", ACCEPTE: "Accepté", REFUSE
 function blocDossier(p, docs) {
   const [etat, texte] = DOSSIER[p.dossier] || DOSSIER.BROUILLON;
   const modifiable = p.dossier !== "A_VERIFIER" && p.dossier !== "VALIDE";
+  const guide = modifiable ? guideDossier(p, docs) : "";   // une étape à la fois (26/12/2026)
   const manquants = DOCUMENTS_CLEANEUR.filter(d => d.obligatoire && !docs.some(x => x.type === d.type && x.statut !== "REFUSE"));
   // Guide micro-entreprise (01/12/2026) : encart tant que le SIRET est vide, puis simple lien.
   const micro = p.siret ? `<p class="petit" style="margin:0 0 8px"><a href="#/creer-micro-entreprise">${tr("Guide micro-entreprise")} ›</a></p>`
@@ -907,6 +909,7 @@ function blocDossier(p, docs) {
       <a class="bouton secondaire petit-bouton" href="#/creer-micro-entreprise">${tr("Créer ma micro-entreprise")}</a></div>`;
   return `${micro}<div class="carte" id="dossier"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b>Mon dossier Cleaneur</b><span class="tampon">${etat}</span></div>
     <p class="petit" style="margin:6px 0 4px">${texte}${p.dossier === "REFUSE" && p.dossier_motif ? ` <b>${esc(p.dossier_motif)}</b>` : ""}</p>
+    ${guide}<details ${guide ? "" : "open"}><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center"><b>${tr("Voir toutes mes pièces")}</b></summary>
     <p class="petit" style="margin:0 0 10px">Photographiez chaque document avec votre téléphone (bien à plat, lisible en entier) ou ajoutez un fichier PDF.</p>
     ${DOCUMENTS_CLEANEUR.map(d => {
       // Pièce redéposée après un refus : l'ancienne version refusée ne s'affiche plus (10/12/2026).
@@ -940,7 +943,7 @@ function blocDossier(p, docs) {
           : modifiable ? `<div class="boutons-photo"><label class="bouton secondaire">${icone("photo")} Scanner avec l'appareil photo<input type="file" accept="image/*" capture="environment" hidden data-doc="${d.type}"></label>
           <label class="bouton secondaire">Choisir un fichier<input type="file" accept="image/*,application/pdf" hidden data-doc="${d.type}"></label></div>` : ""}
       </div>`;
-    }).join("")}
+    }).join("")}</details>
     <div id="contrat-prestataire"></div>
     <p class="erreur" id="erreur-dossier" style="margin:6px 0 0"></p>
     ${modifiable ? `<button type="button" class="bouton plein" id="envoyer-dossier" style="margin-top:8px" data-manquants="${esc(manquants.map(d => d.nom).join(", "))}" ${manquants.length ? "disabled" : ""}>Envoyer mon dossier pour vérification</button>
@@ -978,6 +981,7 @@ function majEnvoiDossier(vue) {
 }
 
 function brancherDossier(vue, p) {
+  brancherGuide(vue, () => pageCompte(vue, "cleaneur"));
   blocContrat(vue.querySelector("#contrat-prestataire"), p);
   vue.querySelectorAll("[data-question-doc] input[type=radio]").forEach(r => r.onchange = () => {
     const q = r.closest("[data-question-doc]");

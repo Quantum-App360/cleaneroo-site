@@ -5867,3 +5867,6 @@ tr.stock-bas td { color: var(--erreur, #e5484d); }
 .etapes-demarrage li.attente .num { background: color-mix(in srgb, currentColor 25%, transparent); }
 .etapes-demarrage li.attente .num svg { width: 14px; height: 14px; }
 .bilan-mois { margin: 10px 0; }
+
+/* 26/12/2026 : un champ caché l'est vraiment (« Précisez » s'affichait toujours à l'inscription des Cleaners). */
+.champ[hidden] { display: none; }

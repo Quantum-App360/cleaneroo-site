@@ -184,12 +184,12 @@ let onglet = "accueil";
 
 /** Rubriques du back-office : identifiant, nom, icône. */
 const RUBRIQUES_BO = [["prelancement", "Préparation du lancement", "equipe"], ["villes-ouverture", "Carte d'ouverture", "position"], ["conformite", "Dossier de conformité", "garantie"],
-  ["parrainage", "Parrainage", "coeur"], ["reponses", "Réponses toutes prêtes", "message"], ["controle-auto", "Contrôle automatique", "recherche"], ["sante", "Santé du site", "garantie"], ["concurrents", "Concurrents", "recherche"], ["coffre", "Coffre-fort", "cle"], ["affaires", "Centre des affaires", "paiement"], ["prospection", "Prospection", "equipe"], ["ouverture", "Ouverture des réservations", "cle"], ["demandes", "Demandes", "calendrier"], ["inscriptions", "Formulaires et rappels", "avis"], ["dossiers", "Dossiers Cleaners", "cleaneurs"], ["carte", "Carte des Cleaners", "position"], ["cesu", "Emploi sans SIRET (CESU et TESE)", "document"],
+  ["parrainage", "Parrainage", "coeur"], ["reponses", "Réponses toutes prêtes", "message"], ["controle-auto", "Contrôle automatique", "recherche"], ["sante", "Santé du site", "garantie"], ["concurrents", "Concurrents", "recherche"], ["coffre", "Coffre-fort", "cle"], ["affaires", "Centre des affaires", "paiement"], ["prospection", "Prospection", "equipe"], ["recrutement", "Recrutement", "cleaneurs"], ["ouverture", "Ouverture des réservations", "cle"], ["demandes", "Demandes", "calendrier"], ["inscriptions", "Formulaires et rappels", "avis"], ["dossiers", "Dossiers Cleaners", "cleaneurs"], ["carte", "Carte des Cleaners", "position"], ["cesu", "Emploi sans SIRET (CESU et TESE)", "document"],
   ["litiges", "Litiges", "garantie"], ["controle", "Selfies et avertissements", "photo"], ["support", "Support", "telephone"], ["secteurs", "Villes où recruter", "position"], ["zones", "Zones et partenaires", "position"], ["risques", "Risques de contournement", "garantie"], ["visites", "Visites", "instantane"], ["ia", "Cleaneroo AI", "instantane"], ["tarifs", "Tarifs", "paiement"], ["design", "Nouveau design (aperçu)", "instantane"], ["signature", "Signature îles (aperçu)", "position"], ["connexions", "Connexions logiciels", "logement"], ["comptes", "Comptes clients", "equipe"], ["notifications", "Notifications", "cloche"], ["moncompte", "Mon compte", "equipe"],
   ["corriger", "À corriger (démo)", "document"], ["pilote", "Pilote et agents", "instantane"]];
 /** Menu du haut (2 décembre 2026) : 5 groupes ; le menu de gauche liste les rubriques du groupe ouvert. */
 const GROUPES = [["accueil", "Aujourd'hui", ["accueil", "notifications", "moncompte"]], ["pilote", "Pilote", ["pilote", "controle-auto", "sante", "concurrents", "coffre", "affaires"]], ["operations", "Demandes", ["demandes", "litiges", "support", "reponses"]],
-  ["cleaners", "Cleaners", ["dossiers", "carte", "secteurs", "controle", "cesu"]], ["clients", "Clients", ["comptes", "inscriptions", "parrainage", "zones", "visites", "connexions"]], ["prospection", "Prospection", ["prospection"]],
+  ["cleaners", "Cleaners", ["dossiers", "carte", "secteurs", "controle", "cesu"]], ["clients", "Clients", ["comptes", "inscriptions", "parrainage", "zones", "visites", "connexions"]], ["prospection", "Prospection", ["prospection", "recrutement"]],
   ["reglages", "Réglages", ["villes-ouverture", "prelancement", "ouverture", "conformite", "tarifs", "design", "ia", "risques", "corriger"]]];
 /** Rubriques déjà passées au style sombre (les autres suivront). */
 const RUBRIQUES_SOMBRES = RUBRIQUES_BO.map(x => x[0]);   // toutes les rubriques (harmonisation du 02/12/2026)
@@ -263,6 +263,7 @@ const DESCRIPTIONS = {
   cesu: "Emploi sans SIRET : salariés CESU (chez les particuliers) et TESE (chez les professionnels) : vérifier, valider, régler le service.",
   comptes: "Les comptes clients. Cleaners et salariés CESU se gèrent dans le groupe Cleaners ; « Tous les comptes », en fin de filtres, les montre tous. Cliquez une ligne pour ouvrir la fiche.",
   inscriptions: "Les formulaires remplis sans compte : demandes de rappel, liste d'attente.",
+  recrutement: "Faire venir des Cleaners, territoire par territoire : quoi faire, pubs prêtes, résultats et ambassadeurs.",
   zones: "Les zones où l'on démarche, et les partenaires.", visites: "La fréquentation du site.",
   connexions: "Les conciergeries qui veulent relier leur logiciel de gestion.",
   prelancement: "Les inscrits et les secteurs, avant l'ouverture des réservations.",
@@ -1000,6 +1001,7 @@ async function afficherRubrique(charge) {
   if (onglet === "conformite") { const { ecranConformite } = await import("./gestion-conformite.js"); return ecranConformite(vue, titreBO(), brancherOnglets); }
   if (onglet === "parrainage") { const { ecranParrainage } = await import("./gestion-parrainage.js"); return ecranParrainage(vue, titreBO(), brancherOnglets); }
   if (onglet === "prospection") { const { ecranProspection } = await import("./gestion-prospection.js"); return ecranProspection(vue, titreBO(), brancherOnglets); }   // 25/12/2026
+  if (onglet === "recrutement") { const { ecranRecrutement } = await import("./gestion-recrutement.js"); return ecranRecrutement(vue, titreBO(), brancherOnglets, o => { onglet = o; liste(); window.scrollTo(0, 0); }); }   // 26/12/2026
   if (onglet === "affaires") { const { ecranAffaires } = await import("./gestion-affaires.js"); return ecranAffaires(vue, titreBO(), brancherOnglets); }   // 23/12/2026
   if (onglet === "coffre") { const { ecranCoffre } = await import("./gestion-coffre.js"); return ecranCoffre(vue, titreBO(), brancherOnglets); }   // 23/12/2026
   if (onglet === "concurrents") { const { ecranConcurrents } = await import("./gestion-concurrents.js"); return ecranConcurrents(vue, titreBO(), brancherOnglets); }   // 23/12/2026
