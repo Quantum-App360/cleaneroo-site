@@ -11,18 +11,25 @@ create policy invitations_ambassadeur_lecture on public.invitations_ambassadeur 
 insert into public.infos_cleaneroo (cle, valeur) select 'ambassadeur_emails', 'non'
  where not exists (select 1 from public.infos_cleaneroo where cle = 'ambassadeur_emails');
 
+-- 26/12/2026 (Michael) : deux publics, l'indépendant avec SIRET et le salarié CESU sans SIRET. Le CESU n'est cité que là où il existe
+-- (pas à Mayotte, Saint-Martin ni Saint-Barthélemy) ; les récompenses ne concernent que les indépendants (pas de commission en CESU).
 create or replace function public.texte_invitation_ambassadeur(p_id uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('titre', 'Créons ensemble le réseau Cleaneroo près de chez vous', 'texte',
     'Vous faites partie des tout premiers Cleaners inscrits, et c''est avec vous que le réseau commence.' || E'\n\n'
-    || 'Avant d''ouvrir les réservations, il nous faut assez de Cleaners dans chaque secteur pour répondre aux demandes des clients. Vous connaissez sûrement de bons professionnels du ménage autour de vous : invitez-les.' || E'\n\n'
+    || 'Avant d''ouvrir les réservations, il nous faut assez de monde dans chaque secteur pour répondre aux demandes des clients. Vous connaissez sûrement des personnes sérieuses qui font du ménage autour de vous : '
+    || case when z.cesu then 'avec ou sans SIRET, elles ont leur place.' else 'invitez-les.' end || E'\n\n'
+    || '## Un indépendant, avec SIRET' || E'\n'
+    || 'Il est à son compte et choisit ses missions. Envoyez-lui votre lien personnel :' || E'\n' || z.lien || E'\n\n'
+    || case when z.cesu then '## Une personne sans SIRET, en CESU' || E'\n'
+       || 'Elle est salariée d''un particulier, qui la déclare et la paie. C''est gratuit pour elle, sans entreprise à créer. Envoyez-lui cette page :' || E'\n' || 'https://cleaneroo.fr/sans-siret/' || E'\n\n' else '' end
     || '## Ce que vous y gagnez' || E'\n'
-    || '• Le dossier de votre collègue est validé : 1 mission sans commission pour vous, et 1 pour lui.' || E'\n'
-    || '• Votre collègue a terminé 3 missions : 3 missions sans commission pour vous.' || E'\n'
+    || '• Le dossier d''un indépendant venu par votre lien est validé : 1 mission sans commission pour vous, et 1 pour lui.' || E'\n'
+    || '• Il a terminé 3 missions : 3 missions sans commission pour vous.' || E'\n'
     || '• 3 dossiers validés, et le vôtre aussi : le badge Ambassadeur fondateur.'
-    || case when z.t is not null then ' Places restantes dans votre territoire : ' || z.places || ' sur 3.' else '' end || E'\n\n'
-    || '## Comment faire' || E'\n'
-    || 'Votre affiche personnelle, avec votre QR code, est prête dans votre espace Ambassadeur. Vous pouvez aussi envoyer ce lien, il est à vous :' || E'\n' || z.lien || E'\n\n'
+    || case when z.t is not null then ' Places restantes dans votre territoire : ' || z.places || ' sur 3.' else '' end || E'\n'
+    || case when z.cesu then 'Ces avantages concernent les indépendants : en CESU, il n''y a pas de commission.' || E'\n' else '' end || E'\n'
+    || 'Votre affiche personnelle, avec votre QR code, est prête dans votre espace Ambassadeur.' || E'\n\n'
     || case when p.dossier is distinct from 'VALIDE' then '## Pensez aussi à votre dossier' || E'\n'
        || 'Il n''est pas encore validé. Terminez-le depuis votre espace Cleaner : il est nécessaire pour recevoir des missions et pour devenir Ambassadeur.' || E'\n\n' else '' end
     || 'Rien n''est obligatoire. Les missions sans commission sont valables 12 mois et s''utilisent une fois les réservations ouvertes. Nous vous préviendrons dès l''ouverture.' || E'\n\n'
@@ -30,6 +37,7 @@ language sql stable security definer set search_path = '' as $$
   from public.profils p
   cross join lateral (select public.territoire_recrutement(p.code_postal) t) a
   cross join lateral (select a.t, greatest(0, 3 - (select count(*) from public.ambassadeurs x where x.territoire = a.t)) places,
+    coalesce(public.cesu_visible() and (coalesce(p.code_postal, '') = '' or public.cesu_territoire_ok(p.code_postal)), false) cesu,
     case when public.territoire_om(trim(p.code_postal)) is not null then 'https://cleaneroo.fr/recrutement-' || a.t || '/?parrain=' else 'https://cleaneroo.fr/cleaneur/?parrain=' end || p.code_parrainage lien) z
   where p.id = p_id and p.code_parrainage is not null;
 $$;
