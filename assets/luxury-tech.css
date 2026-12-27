@@ -1421,3 +1421,22 @@ body.accueil-globe #lancement { display: none; }
   .lt .glb-texte-photo .glb-ambiance { display: none; }
   .lt .glb-texte-photo .alt-sous { color: #2F4A49; }
 }
+
+/* 27/12/2026 (Vincent) : compteur des inscrits sous le globe, au total et par territoire, visible sans cliquer. */
+.lt .glb-compteur { width: 100%; max-width: 420px; box-sizing: border-box; margin-top: 14px; padding: 16px 18px; border-radius: 20px; }
+.lt .glbc-tete { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.lt .glbc-total { font-size: 44px; font-weight: 800; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+  background: linear-gradient(110deg, #0A7FA0, #12B886); -webkit-background-clip: text; background-clip: text; color: transparent; min-width: 1.6em; }
+.lt .glbc-legende { display: flex; flex-direction: column; gap: 2px; }
+.lt .glbc-legende b { font-size: 16px; color: #0B2F33; }
+.lt .glbc-legende small { font-size: 13px; color: #47605F; }
+.lt .glbc-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.lt .glbc-ligne { width: 100%; display: grid; grid-template-columns: 134px 1fr 30px; align-items: center; gap: 10px; min-height: 34px; padding: 4px 6px;
+  border: 0; border-radius: 10px; background: transparent; font: inherit; color: #0B2F33; cursor: pointer; text-align: left; }
+.lt .glbc-ligne:hover, .lt .glbc-ligne:focus-visible { background: rgba(10,127,160,.08); }
+.lt .glbc-nom { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lt .glbc-barre { height: 8px; border-radius: 99px; background: rgba(11,47,51,.08); overflow: hidden; }
+.lt .glbc-barre i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #19E3A1, #0A9FC6); transition: width .9s cubic-bezier(.2,.8,.2,1); }
+.lt .glbc-nb { font-size: 14px; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+.lt .glbc-ligne.vide .glbc-nom, .lt .glbc-ligne.vide .glbc-nb { color: #7A8C8C; font-weight: 500; }
+@media (max-width: 860px) { .lt .glb-compteur { max-width: none; } .lt .glbc-total { font-size: 38px; } .lt .glbc-ligne { grid-template-columns: 128px 1fr 28px; } }

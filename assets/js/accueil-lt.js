@@ -100,6 +100,8 @@ export function pageAccueilLT({ visiteur = true, fermees = false } = {}) {
         <p class="glb-legende" aria-hidden="true">${tr("Jour et nuit en temps réel")}</p>
         <div class="glb-repli" data-glb-repli>${terr.map(([id, nom]) => `<button type="button" class="lt-btn lt-btn-verre" data-glb-repli-t="${id}">${tr(nom)}</button>`).join("")}</div>
       </div>
+      <!-- 27/12/2026 (Vincent) : nombre d'inscrits, au total et par territoire, visible sans cliquer sur le globe -->
+      <div class="glb-compteur lt-carte" data-glb-compteur hidden></div>
       </div>
     </div>
     <div class="alt-conteneur glb-fiche-zone"><div class="glb-fiche lt-carte" data-glb-fiche aria-live="polite"></div></div>
@@ -251,6 +253,38 @@ function brancherGlobe(racine) {
       ouvrirFrance(id); };
   };
   montrer("metropole");
+  // Compteur des inscrits (27/12/2026, Vincent : « le nombre d'inscrits total, et le nombre par île, en visu », sans avoir à cliquer).
+  // Mêmes chiffres que la fiche et la carte (points publics, position arrondie) ; un clic sur une ligne ouvre la carte du territoire.
+  const compteur = racine.querySelector("[data-glb-compteur]");
+  inscrits.then(async () => {
+    if (!compteur?.isConnected) return;
+    const lignes = await Promise.all([["metropole", "Métropole"], ...REGLES.OUTRE_MER.map(t => [t.id, t.nom])].map(async ([id, nom]) => [id, nom, await nbInscrits(id)]));
+    const total = lignes.reduce((n, l) => n + l[2], 0);
+    if (!total) return;
+    const om = lignes.filter(l => l[0] !== "metropole"), nOm = om.reduce((n, l) => n + l[2], 0);
+    const max = Math.max(...lignes.map(l => l[2]), 1);
+    const ordre = [lignes[0], ...om.sort((a, b) => b[2] - a[2] || a[1].localeCompare(b[1], "fr"))];
+    compteur.innerHTML = `<div class="glbc-tete"><span class="glbc-total" data-glbc-total>${total}</span>
+        <span class="glbc-legende"><b>${tr(total > 1 ? "Cleaners déjà inscrits" : "Cleaner déjà inscrit")}</b>${nOm ? `<small>${tr("dont")} ${nOm} ${tr("en outre-mer")}</small>` : ""}</span></div>
+      <ul class="glbc-liste">${ordre.map(([id, nom, n]) => `<li><button type="button" class="glbc-ligne${n ? "" : " vide"}" data-glbc="${id}" aria-label="${esc(tr(nom))} : ${n}">
+        <span class="glbc-nom">${esc(tr(nom))}</span><span class="glbc-barre" aria-hidden="true"><i style="width:${n ? Math.max(6, Math.round(n / max * 100)) : 0}%"></i></span>
+        <span class="glbc-nb">${n}</span></button></li>`).join("")}</ul>`;
+    compteur.hidden = false;
+    // Le total monte de 0 au chiffre réel (court, et rien si l'utilisateur préfère moins d'animations).
+    const el = compteur.querySelector("[data-glbc-total]");
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const t0 = performance.now(); el.textContent = "0";
+      const pas = t => { const k = Math.min(1, (t - t0) / 900); el.textContent = String(Math.round(total * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(pas); };
+      requestAnimationFrame(pas);
+    }
+    compteur.querySelectorAll("[data-glbc]").forEach(b => b.onclick = async () => {
+      const id = b.dataset.glbc;
+      montrer(id); globe?.choisir?.(id);
+      if (france) { france.querySelector(".glbf-retour")?.click(); await new Promise(ok => setTimeout(ok, 750)); }
+      boite.scrollIntoView({ behavior: "smooth", block: "center" });
+      ouvrirFrance(id);
+    });
+  });
   racine.querySelectorAll("[data-glb-repli-t]").forEach(b => b.onclick = () => montrer(b.dataset.glbRepliT));
   // Barre fixe « Réserver / Devenir Cleaner » : visible dès que la fiche sort de l'écran
   const acces = racine.querySelector("[data-glb-acces]");
