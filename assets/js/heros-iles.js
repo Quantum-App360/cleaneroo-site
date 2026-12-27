@@ -347,6 +347,13 @@ export function heroImmersif(t, info, c) {
       </form>
       <div class="hi-resultat" data-hi-resultat aria-live="polite" hidden></div>
       <p class="hi-mention">${t.metro ? tr("Les réservations ouvriront bientôt : les inscrits sont prévenus en premier.") : tr("Les réservations ouvriront bientôt dans votre territoire : les inscrits sont prévenus en premier.")}</p>
+      <!-- 27/12/2026 (Vincent : « comble ce vide sous la ligne Votre besoin ») : accès rapide aux besoins du territoire et trois repères vrais -->
+      <div class="hi-rapide"><span>${tr("Accès rapide")}</span>${besoins.map(k => `<button type="button" class="hi-puce" data-hi-puce="${esc(k)}">${tr(BESOIN_COURT[k] || k)}</button>`).join("")}</div>
+      <div class="hi-reperes">
+        <div class="hi-repere">${(n => n >= 5 ? `<b>${n}</b><span>${tr("Cleaners déjà inscrits")}</span>` : `<b>${tr("Top départ")}</b><span>${tr("Soyez parmi les premiers inscrits")}</span>`)((c ? (c.cleaners || 0) + (c.sans_siret || 0) : 0))}</div>
+        <div class="hi-repere"><b data-hi-heure="${esc(t.fuseau || "Europe/Paris")}">--:--</b><span>${tr("Heure locale")}</span></div>
+        <div class="hi-repere"><b>${tr("Inscription gratuite")}</b><span>${tr("Sans engagement")}</span></div>
+      </div>
     </div>
     <figure class="hi-illu" aria-hidden="true">
       <div class="hi-illu-cadre">${I.illu ? `<img src="${IMG}${esc(I.illu)}" style="object-position:${esc(I.illuPos || "50% 50%")}" width="1672" height="941" alt="" fetchpriority="high">`
@@ -409,6 +416,13 @@ export function brancherHeroImmersif(vue, t, BESOINS = {}) {
   });
   // recherche : la rubrique choisie, la commune gardée pour la réservation
   const f = sec.querySelector("[data-hi-recherche]");
+  // accès rapide (27/12/2026) : un besoin en un clic, comme si on l'avait choisi puis cherché
+  sec.querySelectorAll("[data-hi-puce]").forEach(b => b.onclick = () => { f.besoin.value = b.dataset.hiPuce; f.requestSubmit(); });
+  // heure locale du territoire, mise à jour chaque minute tant que la page est affichée
+  const hEl = sec.querySelector("[data-hi-heure]");
+  const majHeure = () => { if (!hEl?.isConnected) return clearInterval(hMin);
+    try { hEl.textContent = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: hEl.dataset.hiHeure }).format(new Date()); } catch { hEl.parentElement.hidden = true; } };
+  const hMin = setInterval(majHeure, 30000); majHeure();
   const res = sec.querySelector("[data-hi-resultat]");
   f.onsubmit = e => { e.preventDefault();
     const k = f.besoin.value, b = BESOINS[k] || [k, ""], commune = f.commune.value.trim() || tr(t.nom);
@@ -525,7 +539,7 @@ function stylesHi() {
     backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 18px 40px rgba(0,0,0,.35);color:#fff;will-change:transform}
   .hi-flottant b{font-size:15px}.hi-flottant span{font-size:12.5px;color:rgba(255,255,255,.8)}
   .hi-flottant::before{content:"";position:absolute;left:-6px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--c1);box-shadow:0 0 16px var(--c1)}
-  .hi-f1{left:-56px;bottom:18%}.hi-f2{right:-34px;top:12%}
+  .hi-f1{left:22px;bottom:-26px}.hi-f2{right:-34px;top:12%}
   .hi-badge{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;padding:7px 12px;border-radius:999px;color:#04161c;background:var(--c1)}
   .hi-titre{margin:18px 0 10px;line-height:.95;font-weight:800;color:#fff;letter-spacing:-.02em}
   .hi-marque{display:block;font-size:clamp(20px,2.4vw,28px);font-weight:600;letter-spacing:.02em;color:rgba(255,255,255,.75);margin-bottom:8px}
@@ -558,6 +572,16 @@ function stylesHi() {
   .hi-lien{color:#fff;font-weight:700}
   .hi-apparait{animation:hi-monte .5s ease both}
   .hi-mention{font-size:13px;color:rgba(230,245,243,.7);margin:12px 0 0;opacity:0;animation:hi-monte .8s 1.15s ease forwards}
+  .hi-rapide{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:22px 0 0;opacity:0;animation:hi-monte .8s 1.25s ease forwards}
+  .hi-rapide>span{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--c1);margin-right:4px}
+  .hi-puce{font:inherit;font-size:13.5px;font-weight:600;color:#fff;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(2,16,20,.45);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+  .hi-puce:hover,.hi-puce:focus-visible{background:rgba(255,255,255,.14);border-color:var(--c1);transform:translateY(-1px)}
+  .hi-reperes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0 0;max-width:640px;opacity:0;animation:hi-monte .8s 1.35s ease forwards}
+  .hi-repere{display:flex;flex-direction:column;gap:3px;padding:14px 16px;border-radius:18px;background:rgba(2,16,20,.5);border:1px solid rgba(255,255,255,.16);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  .hi-repere b{font-size:22px;font-weight:800;color:#fff;line-height:1.1;font-variant-numeric:tabular-nums}
+  .hi-repere span{font-size:12.5px;color:rgba(230,245,243,.75)}
   .hi-defile{position:absolute;left:50%;bottom:26px;width:26px;height:42px;margin-left:-13px;border:2px solid rgba(255,255,255,.5);border-radius:14px;z-index:2}
   .hi-defile i{position:absolute;left:50%;top:8px;width:4px;height:8px;margin-left:-2px;border-radius:2px;background:#fff;animation:hi-roule 1.8s ease-in-out infinite}
   @keyframes hi-roule{0%{opacity:0;transform:translateY(0)}30%{opacity:1}100%{opacity:0;transform:translateY(14px)}}
@@ -595,7 +619,7 @@ function stylesHi() {
   .hi-photo{aspect-ratio:4/3;overflow:hidden}.hi-photo img{width:100%;height:100%;object-fit:cover;transition:transform 1.2s cubic-bezier(.2,.8,.2,1)}
   .hi-carte:hover .hi-photo img{transform:scale(1.06)}
   .hi-txt{padding:16px 18px 20px}.hi-txt h3{margin:0 0 6px;color:#fff;font-size:18px}.hi-txt p{margin:0;color:#CFE3E0;line-height:1.55}
-  @media (max-width:1100px) and (min-width:761px){.hi-contenu{padding-right:calc(30px + 36vw)}.hi-illu{width:34vw}.hi-f2{right:10px;top:-14px}.hi-f1{left:-30px}.hi-recherche{grid-template-columns:1fr 1fr}.hi-go{grid-column:1/-1;min-height:50px}.hi-nom{font-size:clamp(40px,6vw,72px)}}
+  @media (max-width:1100px) and (min-width:761px){.hi-contenu{padding-right:calc(30px + 36vw)}.hi-illu{width:34vw}.hi-f2{right:10px;top:-14px}.hi-f1{left:16px}.hi-recherche{grid-template-columns:1fr 1fr}.hi-go{grid-column:1/-1;min-height:50px}.hi-nom{font-size:clamp(40px,6vw,72px)}}
   @media (max-width:760px){
     .hi{min-height:auto}
     .hi-contenu{padding:96px 18px 40px}
@@ -604,13 +628,14 @@ function stylesHi() {
     .hi-f1{left:-10px;bottom:-24px}.hi-f2{right:-8px;top:-18px}
     .hi-voile{background:linear-gradient(0deg,rgba(2,12,16,.9) 10%,rgba(2,12,16,.35) 70%,rgba(2,12,16,.2))}
     .hi-recherche{grid-template-columns:1fr}.hi-nom{white-space:normal}
+    .hi-reperes{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.hi-repere{padding:10px 10px;border-radius:14px}.hi-repere b{font-size:16px}.hi-repere span{font-size:11.5px}
     .hi-go{min-height:52px}
     .hi-defile{display:none}
     .hi-cadre{aspect-ratio:4/3}
     .hi-resultat{flex-direction:column}.hi-resultat img{width:100%;height:140px}
   }
   @media (prefers-reduced-motion:reduce){
-    .hi-nom span,.hi-accroche,.hi-sous,.hi-recherche,.hi-mention{animation:none;opacity:1;transform:none}
+    .hi-nom span,.hi-accroche,.hi-sous,.hi-recherche,.hi-mention,.hi-rapide,.hi-reperes{animation:none;opacity:1;transform:none}
     .hi-a-reveler{opacity:1;transform:none;transition:none}.hi-defile i{animation:none}
     .hi-illu{animation:none;opacity:1}.hi-reflet{animation:none;opacity:0}
   }`;
