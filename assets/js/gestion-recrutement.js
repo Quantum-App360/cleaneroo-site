@@ -7,6 +7,8 @@ import { supabase } from "./donnees.js";
 import { annoncer, confirmer } from "./gestion-dialogue.js";
 import { ILES, REGIONS, TERRITOIRES, PLACES, nomTerritoire, estIle, lienPub } from "./territoires-recrutement.js";
 import { INFOS, BESOINS } from "./outre-mer.js";
+import { departementDuCp, territoireDu } from "./departements.js";
+import { manqueZone } from "./gestion-zones.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const RESEAUX = [["facebook", "Facebook"], ["instagram", "Instagram"], ["tiktok", "TikTok"], ["whatsapp", "WhatsApp"], ["groupe", "Groupe Facebook local"]];
@@ -62,11 +64,15 @@ const STYLE = `<style>.rec-visuels{display:grid;grid-template-columns:repeat(aut
 
 export async function ecranRecrutement(vue, titre = "", rebrancher = () => {}, ouvrirRubrique = null) {
   vue.innerHTML = `${titre}<p class="bo-pied">Chargement du recrutement…</p>`;
+  // Arrivée depuis « Zones et partenaires » › Recruter (27/12/2026) : atelier du territoire de la zone.
+  let t = null; try { t = sessionStorage.getItem("bo-recrutement-territoire"); sessionStorage.removeItem("bo-recrutement-territoire"); } catch { /* rien */ }
+  if (t && TERRITOIRES.some(x => x.id === t)) { S.id = t; S.vue = "atelier"; }
   await charger(); dessiner(vue, titre, rebrancher, ouvrirRubrique);
 }
 async function charger() {
   const [r, e] = await Promise.all([supabase.rpc("tableau_recrutement").then(x => x, () => ({ error: true })), supabase.rpc("emails_ambassadeur").then(x => x.data, () => null)]);
   S.emails = e || null;
+  S.zones = await supabase.rpc("etat_zones").then(x => x.data || [], () => []);
   S.base = !r.error && !!r.data; S.d = r.data || { territoires: {}, pubs: [], historique: [], ambassadeurs: [], manques: {} };
 }
 const val = (id, k) => S.d.territoires?.[id]?.[k] || 0;
@@ -94,7 +100,11 @@ function dessiner(vue, titre, rebrancher, ouvrirRubrique) {
 function suivi() {
   const P = S.base ? priorites(S.d.territoires) : [], reg = REGIONS.filter(r => S.d.territoires?.[r.id]), man = Object.entries(S.d.manques || {}).sort((a, b) => b[1] - a[1]);
   const lib = c => { const [r, t] = String(c).split("."); return `${RESEAUX.find(x => x[0] === r)?.[1] || ({ direct: "Lien direct", ambassadeur: "Ambassadeur", ig: "Instagram", fb: "Facebook" })[r] || r}${t ? ` · ${nomTerritoire(t)}` : ""}`; };
-  return `${S.base ? `<section class="rec-bloc"><h2>Quoi faire maintenant</h2>${P.length ? `<ul class="rec-prio">${P.slice(0, 6).map(p => `<li><div><b>${esc(p.titre)}</b><br><small>${esc(p.raison)}</small></div><button type="button" class="rec-btn" data-agir="${p.action}" data-terr="${p.id}">${({ dossiers: "Voir les dossiers", prospection: "Ouvrir Prospection", atelier: "Préparer la pub", ambassadeurs: "Voir" })[p.action]}</button></li>`).join("")}</ul>` : `<p class="rec-note">Rien d'urgent.</p>`}</section>` : ""}
+  const manquent = (S.zones || []).filter(z => z.etat === "en_attente" || z.etat === "en_pause");
+  const blocZones = manquent.length ? `<section class="rec-bloc"><h2>Zones qui attendent des Cleaners</h2><ul class="rec-prio">${manquent.map(z => { const terr = territoireDu(departementDuCp(z.code_postal));
+    return `<li><div><b>${esc(z.ville)} : ${z.cleaneurs_actifs} Cleaner(s) actif(s) sur 5</b><br><small>${esc(manqueZone(z).join(", ") || "En pause")} · ${z.attentes} client(s) attendent sur « Être prévenu »</small></div>${terr ? `<button type="button" class="rec-btn" data-agir="atelier" data-terr="${terr}">Préparer la pub</button>` : ""}</li>`; }).join("")}</ul>
+    <p class="rec-note">Venu de Back-office › Zones et partenaires. Une zone s'ouvre aux clients avec 5 Cleaners actifs (mission test réussie), dont au moins un pour le logement et un pour la location saisonnière.</p></section>` : "";
+  return `${blocZones}${S.base ? `<section class="rec-bloc"><h2>Quoi faire maintenant</h2>${P.length ? `<ul class="rec-prio">${P.slice(0, 6).map(p => `<li><div><b>${esc(p.titre)}</b><br><small>${esc(p.raison)}</small></div><button type="button" class="rec-btn" data-agir="${p.action}" data-terr="${p.id}">${({ dossiers: "Voir les dossiers", prospection: "Ouvrir Prospection", atelier: "Préparer la pub", ambassadeurs: "Voir" })[p.action]}</button></li>`).join("")}</ul>` : `<p class="rec-note">Rien d'urgent.</p>`}</section>` : ""}
     <section class="rec-bloc"><h2>Outre-mer, territoire par territoire</h2><div class="rec-iles">${ILES.map(t => `<button type="button" class="rec-ile" data-ile="${t.id}"><span class="ph" style="background-image:linear-gradient(transparent,rgba(3,17,20,.85)),url(/assets/img/outre-mer/en-tete-${t.id}-480.webp)">${esc(t.nom)}</span><span class="co" style="display:block">${entonnoir(t.id)}<small style="display:block;margin-top:8px">${val(t.id, "publications") ? `${val(t.id, "publications")} publication${val(t.id, "publications") > 1 ? "s" : ""}, la dernière le ${new Date(S.d.territoires[t.id].derniere).toLocaleDateString("fr-FR")}` : "Aucune publication notée"}</small></span></button>`).join("")}</div>
       <p class="rec-note">Visites et inscriptions commencées : 90 derniers jours, comptées depuis le 26 décembre 2026, sans donnée personnelle. Une personne qui revient un autre jour est comptée de nouveau. Inscrits, complets et validés : depuis le début, hors comptes de test.</p></section>
     ${reg.length ? `<section class="rec-bloc"><h2>Régions de métropole</h2><div class="rec-def"><table><thead><tr><th>Région</th><th class="n">Inscrits</th><th class="n">Complets</th><th class="n">Validés</th></tr></thead><tbody>${reg.sort((a, b) => val(b.id, "inscrits") - val(a.id, "inscrits")).map(r => `<tr><td>${esc(r.nom)}</td><td class="n">${val(r.id, "inscrits")}</td><td class="n">${val(r.id, "complets")}</td><td class="n">${val(r.id, "valides")}</td></tr>`).join("")}</tbody></table></div></section>` : ""}

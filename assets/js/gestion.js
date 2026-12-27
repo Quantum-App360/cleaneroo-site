@@ -1025,7 +1025,7 @@ async function afficherRubrique(charge) {
     return ecranCarte(vue, titreBO(), ouvrir, brancherOnglets);
   }
   if (onglet === "cesu") { const { ecranCesu } = await import("./gestion-cesu.js"); return ecranCesu(vue, titreBO(), brancherOnglets); }
-  if (onglet === "zones") { const { ecranZones } = await import("./gestion-zones.js"); await ecranZones(vue, titreBO()); return brancherOnglets(); }
+  if (onglet === "zones") { const { ecranZones } = await import("./gestion-zones.js"); await ecranZones(vue, titreBO(), o => { onglet = o; liste(); window.scrollTo(0, 0); }); return brancherOnglets(); }
   if (onglet === "litiges") return listeLitiges();
   if (onglet === "support") return listeSupport();
   if (onglet === "controle") return listeControle();

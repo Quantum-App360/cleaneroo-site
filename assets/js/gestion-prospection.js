@@ -61,6 +61,9 @@ const etat = { famille: "cleaners", onglet: "jour", zone: "", type: "", etape: "
 
 export async function ecranProspection(vue, titre = "", rebrancher = () => {}) {
   vue.innerHTML = `${titre}<p class="bo-pied">Chargement de la prospection…</p>`;
+  // Arrivée depuis « Zones et partenaires » › Prospecter (27/12/2026) : département et famille de la zone.
+  try { const v = JSON.parse(sessionStorage.getItem("bo-prospection-zone") || "null"); sessionStorage.removeItem("bo-prospection-zone");
+    if (v?.zone) { etat.zone = v.zone; etat.page = 0; if (FAMILLES.some(f => f[0] === v.famille)) etat.famille = v.famille; etat.depuisZone = v.zone; } } catch { /* rien */ }
   await charger();
   dessiner(vue, titre); rebrancher();
 }
@@ -104,7 +107,8 @@ function dessiner(vue, titre) {
     <nav class="pr-familles" aria-label="Qui prospecter">${FAMILLES.map(([k, l]) => `<button type="button" data-famille="${k}" class="${etat.famille === k ? "choisi" : ""}">${esc(l)}${etat.compteurs?.familles ? ` <span>${(etat.compteurs.familles[k] || 0).toLocaleString("fr-FR")}</span>` : ""}</button>`).join("")}</nav>
     <section class="pr-bloc"><div class="pr-filtres" style="justify-content:space-between">
       <div class="pr-onglets">${onglets.map(([k, l]) => `<button type="button" data-pr-onglet="${k}" class="${etat.onglet === k ? "choisi" : ""}">${esc(l)}</button>`).join("")}</div>
-      <label>Département<select data-zone><option value="">${etat.reglages?.zones?.length ? "Zones de départ" : "Tous"}</option>${zones.map(z => `<option value="${esc(z.zone)}"${z.zone === etat.zone ? " selected" : ""}>${esc(z.zone)} (${z.n})</option>`).join("")}</select></label></div>
+      <label>Département<select data-zone><option value="">${etat.reglages?.zones?.length ? "Zones de départ" : "Tous"}</option>${zones.map(z => `<option value="${esc(z.zone)}"${z.zone === etat.zone ? " selected" : ""}>${esc(z.zone)} (${z.n})</option>`).join("")}${etat.zone && !zones.some(z => z.zone === etat.zone) ? `<option value="${esc(etat.zone)}" selected>${esc(etat.zone)} (0)</option>` : ""}</select></label></div>
+      ${etat.depuisZone ? `<p class="pr-note" style="margin:8px 0 0">Filtré sur ${esc(etat.depuisZone)}, depuis Zones et partenaires.${!etat.total ? " Aucun professionnel enregistré dans ce département pour l'instant : ajoutez-en avec « Ajouter des contacts »." : ""}</p>` : ""}
       <div class="pr-entonnoir" style="margin-top:10px">${["a_contacter", "contacte", "repondu", "inscrit", "verifie"].map(e => `<button type="button" data-filtre-etape="${e}" class="${etat.etape === e && etat.onglet === "tous" ? "choisi" : ""}"><b>${(c[e] || 0).toLocaleString("fr-FR")}</b><span>${ETAPES[e][0]}</span></button>`).join("")}</div></section>
     ${etat.onglet === "jour" ? ongletJour() : etat.onglet === "relances" ? `<section class="pr-bloc" data-relances><p>Chargement des dossiers…</p></section>` : etat.onglet === "carte" ? `<section class="pr-bloc" data-carte><p>Chargement de la carte…</p></section>` : etat.onglet === "reseaux" ? `<section class="pr-bloc" data-reseaux><p>Chargement des réseaux…</p></section>` : etat.onglet === "tous" ? ongletTous() : ongletReglages()}</div>`;
   brancher(vue, titre);
