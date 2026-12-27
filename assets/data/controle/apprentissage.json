@@ -199,6 +199,15 @@
       "cause": "La passerelle de la fonction vérifie un jeton avant même d'exécuter le code : sans en-tête Authorization, la clé privée n'est jamais lue.",
       "regle": "Un appel de la base vers une fonction serveur dont la vérification du jeton est active envoie aussi la clé publique du site en Authorization ; l'accès réel reste contrôlé par x-cle-alertes.",
       "prevention": "Après chaque nouvel appel de la base, lire net._http_response pour vérifier le code 200."
+    },
+    {
+      "id": "hidden-ecrase-par-display",
+      "depuis": "2026-12-27",
+      "vu": 1,
+      "probleme": "La répartition des inscrits restait affichée alors qu'elle devait être repliée.",
+      "cause": "L'attribut hidden était écrasé par un display: grid posé dans la feuille de style sur le même élément.",
+      "regle": "Tout élément masqué avec hidden qui reçoit un display dans la feuille de style a aussi sa règle [hidden] { display: none } ; vérifier l'état replié sur une capture.",
+      "prevention": "Capture de l'état fermé et de l'état ouvert avant de présenter."
     }
   ]
 }

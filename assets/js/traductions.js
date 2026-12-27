@@ -8893,4 +8893,5 @@ export const T = [
   ["Mes versements (IBAN)", "My payouts (IBAN)", "I miei versamenti (IBAN)", "Mis pagos (IBAN)"],
   ["Dans votre espace Cleaner, ouvrez « Mon compte », puis « Mes versements (IBAN) », et touchez « Activer mes versements ». Le bouton ci-dessous vous y emmène. Vous partez sur la page sécurisée de Stripe.", "In your Cleaner space, open “My account”, then “My payouts (IBAN)”, and tap “Activate my payouts”. The button below takes you there. You go to Stripe’s secure page.", "Nel tuo spazio Cleaner, apri «Il mio account», poi «I miei versamenti (IBAN)», e tocca «Attiva i miei versamenti». Il pulsante qui sotto ti ci porta. Andrai sulla pagina sicura di Stripe.", "En tu espacio Cleaner, abre «Mi cuenta», luego «Mis pagos (IBAN)», y toca «Activar mis pagos». El botón de abajo te lleva allí. Irás a la página segura de Stripe."],
   ["en outre-mer", "in the overseas territories", "nei territori d'oltremare", "en los territorios de ultramar"],
+  ["Voir par territoire", "See by territory", "Vedi per territorio", "Ver por territorio"],
 ];

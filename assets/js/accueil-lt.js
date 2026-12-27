@@ -264,12 +264,17 @@ function brancherGlobe(racine) {
     const om = lignes.filter(l => l[0] !== "metropole"), nOm = om.reduce((n, l) => n + l[2], 0);
     const max = Math.max(...lignes.map(l => l[2]), 1);
     const ordre = [lignes[0], ...om.sort((a, b) => b[2] - a[2] || a[1].localeCompare(b[1], "fr"))];
-    compteur.innerHTML = `<div class="glbc-tete"><span class="glbc-total" data-glbc-total>${total}</span>
-        <span class="glbc-legende"><b>${tr(total > 1 ? "Cleaners déjà inscrits" : "Cleaner déjà inscrit")}</b>${nOm ? `<small>${tr("dont")} ${nOm} ${tr("en outre-mer")}</small>` : ""}</span></div>
-      <ul class="glbc-liste">${ordre.map(([id, nom, n]) => `<li><button type="button" class="glbc-ligne${n ? "" : " vide"}" data-glbc="${id}" aria-label="${esc(tr(nom))} : ${n}">
+    // 27/12/2026 (Vincent : « plus petit… on clique sur le total et la répartition s'affiche ») : repliée par défaut.
+    compteur.innerHTML = `<button type="button" class="glbc-tete" aria-expanded="false" aria-controls="glbc-liste"><span class="glbc-total" data-glbc-total>${total}</span>
+        <span class="glbc-legende"><b>${tr(total > 1 ? "Cleaners déjà inscrits" : "Cleaner déjà inscrit")}</b><small>${nOm ? `${tr("dont")} ${nOm} ${tr("en outre-mer")} · ` : ""}${tr("Voir par territoire")}</small></span>
+        <span class="glbc-chevron" aria-hidden="true">›</span></button>
+      <ul class="glbc-liste" id="glbc-liste" hidden>${ordre.map(([id, nom, n]) => `<li><button type="button" class="glbc-ligne${n ? "" : " vide"}" data-glbc="${id}" aria-label="${esc(tr(nom))} : ${n}">
         <span class="glbc-nom">${esc(tr(nom))}</span><span class="glbc-barre" aria-hidden="true"><i style="width:${n ? Math.max(6, Math.round(n / max * 100)) : 0}%"></i></span>
         <span class="glbc-nb">${n}</span></button></li>`).join("")}</ul>`;
     compteur.hidden = false;
+    const tete = compteur.querySelector(".glbc-tete"), liste = compteur.querySelector(".glbc-liste");
+    tete.onclick = () => { const ouvert = tete.getAttribute("aria-expanded") !== "true";
+      tete.setAttribute("aria-expanded", String(ouvert)); liste.hidden = !ouvert; compteur.classList.toggle("ouvert", ouvert); };
     // Le total monte de 0 au chiffre réel (court, et rien si l'utilisateur préfère moins d'animations).
     const el = compteur.querySelector("[data-glbc-total]");
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
