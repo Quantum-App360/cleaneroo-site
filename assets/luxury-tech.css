@@ -1446,3 +1446,11 @@ body.accueil-globe #lancement { display: none; }
 .lt .glbc-ligne.vide .glbc-nom, .lt .glbc-ligne.vide .glbc-nb { color: #7A8C8C; font-weight: 500; }
 @media (prefers-reduced-motion: reduce) { .lt .glb-compteur.ouvert .glbc-liste { animation: none; } .lt .glbc-chevron { transition: none; } }
 .lt .glbc-liste[hidden] { display: none; }
+
+/* 27/12/2026 (Vincent) : légende de la carte réductible. */
+.lt .glbf-leg-touche { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: #0B2F33; cursor: pointer; text-align: left; }
+.lt .glbf-leg-touche b { margin-left: auto; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: rgba(11,47,51,.08); font-size: 13px; line-height: 1; }
+.lt .glbf-leg-touche:hover b, .lt .glbf-leg-touche:focus-visible b { background: rgba(10,127,160,.16); }
+.lt .glbf-legende.reduite > span { display: none; }
+.lt .glbf-legende.reduite .glbf-leg-titre { font-weight: 600; }
+@media (max-width: 620px) { .lt .glbf-leg-touche b { width: 15px; height: 15px; font-size: 11px; } }

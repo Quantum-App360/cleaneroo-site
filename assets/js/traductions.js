@@ -8902,4 +8902,7 @@ export const T = [
   ["Non, nous voulons faire nettoyer nos locaux", "No, we want our premises cleaned", "No, vogliamo far pulire i nostri locali", "No, queremos que limpien nuestros locales"],
   ["J'ai une société de nettoyage", "I have a cleaning company", "Ho un'impresa di pulizie", "Tengo una empresa de limpieza"],
   ["Avec des salariés : je référence ma société, je reçois des missions et je les confie à mes équipes.", "With employees: I list my company, receive jobs and assign them to my teams.", "Con dipendenti: registro la mia azienda, ricevo incarichi e li affido alle mie squadre.", "Con empleados: registro mi empresa, recibo encargos y los asigno a mis equipos."],
+  ["Légende", "Legend", "Legenda", "Leyenda"],
+  ["Réduire la légende", "Collapse the legend", "Riduci la legenda", "Reducir la leyenda"],
+  ["Afficher la légende", "Show the legend", "Mostra la legenda", "Mostrar la leyenda"],
 ];

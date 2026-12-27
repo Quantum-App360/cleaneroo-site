@@ -89,7 +89,17 @@ export async function carteFranceAccueil(boite, { points = [], territoire = "met
   const legende = document.createElement("div"); legende.className = "glbf-legende";
   legende.innerHTML = coords.length ? [["siret", tr("Avec SIRET"), nbSiret], ["sans", tr("Sans SIRET (CESU, TESE)"), nbSans, "CESU"]]
     .map(([k, nom, n, court]) => `<span><i style="--c:${COULEURS_INSCRITS[k][0]};--h:${COULEURS_INSCRITS[k][1]}"></i>${court ? `<em class="glbf-long">${nom}</em><em class="glbf-court">${court}</em>` : nom}<b>${n}</b></span>`).join("") : "";
-  if (coords.length) boite.appendChild(legende);
+  // 27/12/2026 (Vincent) : une touche pour réduire ou rouvrir la légende ; le choix est gardé pour la visite suivante.
+  if (coords.length) {
+    legende.insertAdjacentHTML("afterbegin", `<button type="button" class="glbf-leg-touche" aria-expanded="true"><span class="glbf-leg-titre">${tr("Légende")}</span><b aria-hidden="true">−</b></button>`);
+    const touche = legende.querySelector(".glbf-leg-touche");
+    const poser = ouvert => { legende.classList.toggle("reduite", !ouvert); touche.setAttribute("aria-expanded", String(ouvert));
+      touche.setAttribute("aria-label", tr(ouvert ? "Réduire la légende" : "Afficher la légende")); touche.querySelector("b").textContent = ouvert ? "−" : "+"; };
+    let ouvert = true; try { ouvert = localStorage.getItem("cleaneroo-legende") !== "reduite"; } catch {}
+    poser(ouvert);
+    touche.addEventListener("click", e => { e.stopPropagation(); ouvert = !ouvert; poser(ouvert); try { localStorage.setItem("cleaneroo-legende", ouvert ? "ouverte" : "reduite"); } catch {} });
+    boite.appendChild(legende);
+  }
 
   const appliquer = () => {
     if (!carte.getLayer("monde")) return;
