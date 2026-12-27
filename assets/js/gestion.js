@@ -32,7 +32,7 @@ const messageErreur = e => /ouverture/.test(e?.message || "") ? "Les réservatio
 const SUIVANT = { VERIFICATION: "PUBLIEE", PUBLIEE: "CONFIRMEE", CONFIRMEE: "EN_ROUTE", EN_ROUTE: "SUR_PLACE", SUR_PLACE: "EN_COURS", EN_COURS: "A_VALIDER", A_VALIDER: "TERMINEE" };
 const ACCUEIL = { PRESENT: "Client présent", TIERS: "Concierge / tiers", BOITE: "Boîte à clés", AUTONOME: "Accès autonome" };
 let filtre = null;
-const DOUBLE_AUTH = false;   // double authentification des administrateurs : à remettre à true au lancement officiel
+const DOUBLE_AUTH = true;   // double authentification des administrateurs : réactivée le 27/12/2026 (Vincent : « Go MFA »)
 
 async function demarrer() {
   const { data } = await supabase.auth.getSession();

@@ -98,9 +98,15 @@ export function controles(d = {}, maintenant = Date.now()) {
       der ? `Dernière : ${der.date} · ${der.fichiers} fichiers${der.sommaire ? "" : " · sommaire absent"}` : "Aucune sauvegarde trouvée");
   }
   pousser("phoenix", "Copie hors de Supabase", "attention", "Pas en place : décision à prendre (où ranger la copie).");
+  if (d.mfa) {
+    const sans = d.mfa.admins.filter(a => !a.double_auth);
+    pousser("titan", "Double authentification des admins", sans.length ? "critique" : d.mfa.exigee_par_la_base ? "ok" : "attention",
+      sans.length ? `Pas encore activée : ${sans.map(a => a.nom).join(", ")}` : d.mfa.exigee_par_la_base ? "Activée pour tous et exigée par la base" : "Activée pour tous ; reste à la faire exiger par la base (étape 2)");
+  }
   if (d.audit) {
     const mfa = d.audit.admins ? d.audit.admins_double_auth >= d.audit.admins : true;
-    pousser("titan", "Double authentification des admins", mfa ? "ok" : "critique", `${d.audit.admins_double_auth || 0}/${d.audit.admins} administrateur(s)`);
+    if (!d.mfa)
+      pousser("titan", "Double authentification des admins", mfa ? "ok" : "critique", `${d.audit.admins_double_auth || 0}/${d.audit.admins} administrateur(s)`);
     const n = (d.audit.tables_sans_rls || []).length;
     pousser("titan", "Règles d'accès de la base", n ? "critique" : "ok", n ? `${n} table(s) sans protection par ligne` : `${d.audit.tables_total} tables protégées`);
   }
@@ -141,6 +147,7 @@ function donneesDemo() {
     sauv: [0, 1, 2, 3, 4, 5, 6].map(n => ({ date: jour(n), fichiers: 104, octets: 2.1e6, sommaire: true })),
     sante: { taches: [{ nom: "demo", frequence: "*/15 * * * *", active: true, statut: "succeeded", dernier: new Date(maint - 3e5).toISOString(), echecs_24h: 0 }], appels_24h: { 200: 120 } },
     journal: [{ le: new Date(maint - 864e5).toISOString(), agent: "archivist", niveau: "info", titre: "Exemple de note (démo)", detail: "Aucune donnée réelle en mode démo." }],
+    mfa: { admins: [{ id: "a1", nom: "Admin DÉMO", moi: true, double_auth: true }, { id: "a2", nom: "Second admin (démo)", moi: false, double_auth: false }], ma_session_aal2: true, exigee_par_la_base: false },
     robots: [{ nom: "Tests", conclusion: "success", le: new Date(maint - 36e5).toISOString() }, { nom: "Sécurité", conclusion: "success", le: new Date(maint - 2 * 864e5).toISOString() }]
   };
 }
@@ -148,10 +155,10 @@ function donneesDemo() {
 async function charger() {
   if (modeDemo()) return { ...donneesDemo(), lecons: await lecons(), demo: true };
   const rpc = async n => { const { data, error } = await supabase.rpc(n); return error ? null : data; };
-  const [audit, conn, sauv, dispo, sante, robots, lec, jr] = await Promise.all([rpc("sentinel_audit"), rpc("sentinel_connexions"), rpc("sentinel_sauvegardes"),
+  const [audit, conn, sauv, dispo, sante, robots, lec, jr, mfa] = await Promise.all([rpc("sentinel_audit"), rpc("sentinel_connexions"), rpc("sentinel_sauvegardes"),
     rpc("sentinel_disponibilite"), rpc("sante_site"), robotsGitHub(), lecons(),
-    supabase.from("sentinel_journal").select("*").order("le", { ascending: false }).limit(30).then(r => r.error ? null : r.data, () => null)]);
-  return { audit, conn, sauv, dispo, sante, robots, lecons: lec, journal: jr };
+    supabase.from("sentinel_journal").select("*").order("le", { ascending: false }).limit(30).then(r => r.error ? null : r.data, () => null), rpc("admins_double_auth")]);
+  return { audit, conn, sauv, dispo, sante, robots, lecons: lec, journal: jr, mfa };
 }
 
 const pastille = n => `<span class="sx-pastille" style="--c:${NIVEAUX[n][1]}">${NIVEAUX[n][0]}</span>`;
@@ -170,7 +177,7 @@ function schema(l, d) {
   const briques = [["site", "Site cleaneroo.fr", "GitHub Pages", 70, 40, resume(l.filter(x => x.titre === "Le site répond" || x.titre.startsWith("Robot")))],
     ["base", "Base de données", "Supabase · Postgres", 250, 40, etat("titan")], ["auth", "Connexions", "Supabase Auth", 250, 120, d.audit ? (d.audit.admins_double_auth >= d.audit.admins ? "ok" : "critique") : "info"],
     ["taches", "Tâches et fonctions", "pg_cron · 29 fonctions", 430, 40, resume(l.filter(x => x.agent === "watchtower" && x.titre !== "Le site répond"))],
-    ["sauv", "Sauvegardes", "stockage privé · 7 j", 430, 120, etat("phoenix")], ["ext", "Services extérieurs", "Stripe · Resend · Anthropic", 610, 80, "info"]];
+    ["sauv", "Sauvegardes", "stockage privé · 7 j", 430, 120, etat("phoenix")], ["ext", "Services extérieurs", "Stripe, Resend, IA", 610, 80, "info"]];
   const pos = Object.fromEntries(briques.map(b => [b[0], b]));
   const lien = (a, b) => `<path d="M${pos[a][3] + 70} ${pos[a][4] + 22}C${(pos[a][3] + pos[b][3]) / 2 + 70} ${pos[a][4] + 22} ${(pos[a][3] + pos[b][3]) / 2 + 30} ${pos[b][4] + 22} ${pos[b][3] - 0} ${pos[b][4] + 22}" class="sx-lien"/>`;
   return `<svg class="sx-schema" viewBox="0 0 760 180" role="img" aria-label="Architecture de Cleaneroo et état de chaque brique">
@@ -184,6 +191,10 @@ function vueCommand(d, l) {
   const ph = d.dispo?.par_heure || [];
   return `<div class="sx-grille">${l.map(x => `<article class="sx-carte sx-ctrl" style="--c:${NIVEAUX[x.niveau][1]}"><header><span>${esc(x.agent.toUpperCase())}</span>${pastille(x.niveau)}</header>
       <h3>${esc(x.titre)}</h3><p>${esc(x.detail)}</p></article>`).join("")}</div>
+    ${d.mfa ? `<section class="sx-carte"><h3>Double authentification des administrateurs</h3><table class="sx-table"><tr><th>Administrateur</th><th>Code à 6 chiffres</th><th></th></tr>
+      ${d.mfa.admins.map(a => `<tr><td>${esc(a.nom || "—")}${a.moi ? " <span class=\"sx-muet\">(vous)</span>" : ""}</td><td><span class="sx-pastille" style="--c:${NIVEAUX[a.double_auth ? "ok" : "critique"][1]}">${a.double_auth ? "Activée" : "Pas encore activée"}</span></td>
+        <td>${!a.moi && a.double_auth ? `<button type="button" class="sx-petit" data-sx-reinit="${esc(a.id)}" data-nom="${esc(a.nom)}">Réinitialiser (téléphone perdu)</button>` : ""}</td></tr>`).join("")}</table>
+      <p class="sx-muet">${d.mfa.exigee_par_la_base ? "La base exige le code : un mot de passe seul n'ouvre plus aucune donnée réservée." : "Le back-office demande le code. Quand tous l'ont activé, la base pourra l'exiger elle-même (outils/base-mfa-obligatoire.sql)."}</p></section>` : ""}
     <section class="sx-carte"><h3>Architecture</h3><p class="sx-muet">Cliquez une brique pour voir son état.</p>${schema(l, d)}<div class="sx-detail" data-sx-detail hidden></div></section>
     <section class="sx-carte"><h3>Disponibilité du site, 48 h</h3>${ph.length ? barres(ph.map(p => ({ v: p.n, c: p.ok < p.n ? NIVEAUX.critique[1] : NIVEAUX.ok[1], t: `${quand(p.h)} : ${p.ok}/${p.n} réponses` })), NIVEAUX.ok[1], "Disponibilité par heure")
       + `<p class="sx-muet">${d.dispo.ok_30j}/${d.dispo.mesures_30j} réponses sur 30 jours · une mesure toutes les 15 minutes, faite par la base.</p>` : `<p class="sx-muet">Pas encore de mesure : elles démarrent avec outils/base-sentinel.sql.</p>`}</section>`;
@@ -265,6 +276,13 @@ export async function ecranSentinel(vue, titre, rebrancher = () => {}) {
       const lignes = l.filter(x => lie.some(m => x.titre.startsWith(m)));
       det.hidden = false; det.innerHTML = lignes.length ? lignes.map(x => `<p>${pastille(x.niveau)} <b>${esc(x.titre)}</b> · ${esc(x.detail)}</p>`).join("") : `<p class="sx-muet">Pas encore de mesure pour cette brique (état des services extérieurs : lot 2).</p>`; };
       b.addEventListener("click", voir); b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); voir(); } }); });
+    contenu.querySelectorAll("[data-sx-reinit]").forEach(b => b.onclick = async () => {
+      if (b.dataset.confirme !== "1") { b.dataset.confirme = "1"; b.textContent = `Confirmer : ${b.dataset.nom} refera son QR code`; return; }
+      if (d.demo) { b.textContent = "Démo : rien n'est enregistré"; return; }
+      b.disabled = true;
+      const { error } = await supabase.rpc("reinitialiser_double_auth", { p_admin: b.dataset.sxReinit });
+      if (error) { b.disabled = false; b.textContent = error.message.slice(0, 120); return; }
+      ecranSentinel(vue, titre, rebrancher); });
     const f = contenu.querySelector("[data-sx-noter]");
     if (f) f.onsubmit = async e => { e.preventDefault(); if (d.demo) { f.querySelector("button").textContent = "Démo : rien n'est enregistré"; return; }
       const { error } = await supabase.rpc("sentinel_noter", { p_agent: "archivist", p_niveau: f.niveau.value, p_titre: f.titre.value.trim() });
@@ -288,6 +306,7 @@ function styles() {
   .sx-prime .r3{inset:24px;border-width:3px;border-right-color:transparent;border-bottom-color:transparent;animation:sx-tourne 3s linear infinite}
   .sx-prime b{position:absolute;inset:36px;border-radius:50%;background:radial-gradient(circle,#fff,var(--g) 55%,transparent 75%);box-shadow:0 0 30px var(--g);animation:sx-pouls 2.4s ease-in-out infinite}
   .sx-tete-txt{flex:1;min-width:220px}.sx-sur{margin:0;font-size:11px;letter-spacing:.18em;color:var(--cyan);font-weight:700}.sx-tete h2{margin:4px 0;font-size:24px;color:#fff}.sx-tete p{margin:0;color:#9FB8D8;font-size:14px}
+  .sx-petit{font:inherit;font-size:12.5px;font-weight:700;color:#FFD8DD;background:rgba(255,90,110,.12);border:1px solid rgba(255,90,110,.45);border-radius:10px;padding:6px 10px;cursor:pointer}
   .sx-relire,.sx-noter button{font:inherit;font-weight:700;color:#03121F;background:linear-gradient(90deg,#5AC8FA,#2EE6A6);border:0;border-radius:12px;padding:10px 16px;cursor:pointer}
   .sx-agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:14px 0}
   .sx-agent{display:flex;flex-direction:column;gap:3px;padding:12px;border-radius:16px;background:var(--verre);border:1px solid var(--bord);transition:transform .2s,border-color .2s}
