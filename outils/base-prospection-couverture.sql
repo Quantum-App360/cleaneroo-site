@@ -2,6 +2,8 @@
 -- (décision de Michael, 25/12/2026 : « chercher les contacts partout » ; dans une zone pas encore couverte, inviter à
 -- s'inscrire et prévenir dès qu'un Cleaner vérifié est disponible). Les zones déjà couvertes passent en premier.
 -- Aucune promesse de date ni de résultat : Cleaneroo met en relation et n'est jamais tenu de couvrir une zone.
+-- 27/12/2026 : fusionné avec les réglages venus après (familles « Cleaners d'abord » et zones de départ, interrupteur des e-mails),
+-- pour ne pas les perdre en remplaçant envoyer_emails_prospection. Appliqué en production le 27/12/2026.
 
 alter table public.prospects add column if not exists attente_couverture boolean not null default false;
 alter table public.prospects add column if not exists prevenu_couverture_le timestamptz;
@@ -53,6 +55,9 @@ begin
              from public.prospects p
            where p.email is not null and p.statut in ('a_contacter', 'contacte') and p.clique_le is null
              and p.type <> 'sans_siret'
+             -- Familles et zones de départ choisies au back-office (base-prospection-cleaners-dabord.sql, repris ici le 27/12/2026).
+             and exists (select 1 from public.prospection_reglages r where r.id = 1 and public.famille_prospect(p.type) = any (r.familles)
+               and (cardinality(coalesce(r.zones, '{}')) = 0 or p.departement = any (r.zones)))
              and ((p.email_envoye_le is null and p.statut = 'a_contacter')
                   or (p.email_envoye_le < now() - interval '7 days' and p.email_relance_le is null))
              and not exists (select 1 from public.profils q join auth.users u on u.id = q.id where lower(u.email) = lower(p.email))
@@ -100,8 +105,11 @@ end $$;
 -- Tous les jours : ceux à qui l'on a dit « pas encore de Cleaner » sont prévenus dès qu'un Cleaner vérifié est inscrit dans leur département.
 create or replace function public.prevenir_couverture_prospects()
 returns integer language plpgsql security definer set search_path = '' as $$
-declare x record; cle text; n integer := 0; sujet text; corps text; lien text; stop text;
+declare x record; cle text; n integer := 0; sujet text; corps text; lien text; stop text; actif boolean;
 begin
+  -- Même interrupteur que les e-mails de prospection (27/12/2026) : éteint au back-office, rien ne part.
+  select r.emails_actifs into actif from public.prospection_reglages r where r.id = 1;
+  if not coalesce(actif, false) then return 0; end if;
   select decrypted_secret into cle from vault.decrypted_secrets where name = 'resend_cle' limit 1;
   if cle is null or cle = '' then return 0; end if;
   for x in select p.* from public.prospects p
