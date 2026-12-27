@@ -136,13 +136,16 @@ function dessiner() {
   const proches = etat.echeances.filter(x => x.statut === "a_faire" && x.le && (new Date(x.le) - new Date()) / 864e5 <= 10).length;
   v.innerHTML = `${etat.titre}<div class="se">
     <p class="se-intro">Claude prépare, vous vérifiez et vous envoyez. L'expert-comptable reste le professionnel qui tient et valide les comptes.</p>
-    <nav class="se-onglets" role="tablist">${[["documents", `Documents${aVerifier ? ` (${aVerifier} à vérifier)` : ""}`], ["mois", "Dossier du mois"], ["echeances", `Échéances${proches ? ` (${proches} proche${proches > 1 ? "s" : ""})` : ""}`], ["charges", "Charges"], ["financements", "Financements"], ["veille", `Veille${(etat.veille || []).some(x => x.statut === "changement") ? " (à regarder)" : ""}`]]
+    <nav class="se-onglets" role="tablist">${[["documents", `Documents${aVerifier ? ` (${aVerifier} à vérifier)` : ""}`], ["compta", "Comptabilité"], ["mois", "Dossier du mois"], ["echeances", `Échéances${proches ? ` (${proches} proche${proches > 1 ? "s" : ""})` : ""}`], ["charges", "Charges"], ["financements", "Financements"], ["veille", `Veille${(etat.veille || []).some(x => x.statut === "changement") ? " (à regarder)" : ""}`]]
       .map(([k, l]) => `<button type="button" role="tab" aria-selected="${etat.onglet === k}" data-se-onglet="${k}">${esc(l)}</button>`).join("")}</nav>
-    <div id="se-contenu">${etat.onglet === "documents" ? vueDocuments() : etat.onglet === "mois" ? vueMois() : etat.onglet === "charges" ? vueCharges() : etat.onglet === "financements" ? vueFinancements() : etat.onglet === "veille" ? vueVeille() : vueEcheances()}</div>
+    <div id="se-contenu">${etat.onglet === "documents" ? vueDocuments() : etat.onglet === "compta" ? `<div id="se-compta"><p class="bo-pied">Ouverture de la comptabilité…</p></div>` : etat.onglet === "mois" ? vueMois() : etat.onglet === "charges" ? vueCharges() : etat.onglet === "financements" ? vueFinancements() : etat.onglet === "veille" ? vueVeille() : vueEcheances()}</div>
     <p class="se-etat" role="status" aria-live="polite"></p></div>`;
   v.querySelectorAll("[data-se-onglet]").forEach(b => b.onclick = () => { etat.onglet = b.dataset.seOnglet; dessiner(); });
   brancher();
   etat.rebrancher();
+  // Comptabilité (27/12/2026) : module à part, qui redessine seulement son bloc.
+  const cp = v.querySelector("#se-compta");
+  if (cp) import("./gestion-comptabilite.js").then(m => m.blocComptabilite(cp, { dire, pieces: etat.pieces, mvts: etat.mvts })).catch(() => { cp.innerHTML = `<p class="se-alerte">La comptabilité n'a pas pu s'ouvrir. Rechargez la page.</p>`; });
 }
 const dire = t => { const e = etat.vue.querySelector(".se-etat"); if (e) e.textContent = t; };
 
@@ -486,6 +489,7 @@ function styles() {
 .se-btn{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:inherit;border-radius:999px;padding:8px 14px;font:inherit;font-size:.9em;font-weight:700;cursor:pointer}
 .se-btn.se-plein{background:#7CE3C1;color:#06121A;border-color:#7CE3C1}.se-btn:disabled{opacity:.5;cursor:wait}
 .se-alerte{color:#ffcf7a}
+.cp-onglets{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.cp-ctl{list-style:none;padding:0;margin:0}.cp-ctl li{padding:5px 0}
 .se-entree{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media (max-width:700px){.se-entree{grid-template-columns:1fr}}
 .se-entree:not(.tel) .se-scan{order:2}.se-scan{all:unset;box-sizing:border-box;cursor:pointer;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:4px;text-align:center;background:rgba(124,227,193,.14);border:2px solid rgba(124,227,193,.5)}
 .se-scan span{opacity:.8;font-size:.92em}.se-scan:focus-visible{outline:2px solid #7CE3C1}
