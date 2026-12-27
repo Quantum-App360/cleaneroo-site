@@ -7,8 +7,9 @@
 import { tr } from "./langue.js";
 
 const API = "https://data.geopf.fr/geocodage/search";
-const SELECTEUR = 'input[name="rue"], input[name="adresse"]';
-const CP = ["codePostal", "code_postal", "cpEntreprise"], VILLE = ["ville", "communeEntreprise"];
+// 27/12/2026 (Vincent) : aussi l'adresse du logement à la création du compte client (adresse_rue, adresse_cp, adresse_ville).
+const SELECTEUR = 'input[name="rue"], input[name="adresse"], input[name="adresse_rue"]';
+const CP = ["adresse_cp", "codePostal", "code_postal", "cpEntreprise"], VILLE = ["adresse_ville", "ville", "communeEntreprise"];
 const cache = new Map();
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 

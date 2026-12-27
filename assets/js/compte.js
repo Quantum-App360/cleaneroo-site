@@ -310,7 +310,8 @@ function blocInscriptionCleaneur(type) {
 const PHOTO_CHOIX = { "#/compte/particulier": "/assets/img/espaces/client-particulier-640.webp", "#/compte/entreprise": "/assets/img/espaces/client-entreprise-bureaux-640.webp",
   "#/compte/hotellerie": "/assets/img/espaces/hotel-chambre-claire.webp", "#/compte/pro": "/assets/img/espaces/conciergerie-salon-clair.webp",
   "#/compte/cleaneur/independant": "/assets/img/espaces/cleaner-independant-640.webp", "#/devenir-cleaneur/inscription/independant": "/assets/img/espaces/cleaner-independant-640.webp",
-  "#/devenir-cleaneur/inscription/societe": "/assets/img/espaces/cleaner-societe-640.webp" };
+  "#/devenir-cleaneur/inscription/societe": "/assets/img/espaces/cleaner-societe-640.webp",
+  "#/sans-siret": "/assets/img/espaces/cleaner-cesu-640.webp" };   // 27/12/2026 : la carte « Salarié(e) sans SIRET » n'avait pas de photo (icône coupée)
 /** Mode Cleaner (02/12/2026, Vincent) : « Créer un compte » ne propose que les façons de travailler comme Cleaner. */
 const CHOIX_CLEANER = [["#/devenir-cleaneur/inscription/independant", "Cleaner indépendant", "cleaneurs", "Je travaille à mon compte, en auto-entrepreneur (SIRET)."],
   ["#/devenir-cleaneur/inscription/societe", "Société de nettoyage", "bureaux", "J'ai une entreprise avec des salariés."],
