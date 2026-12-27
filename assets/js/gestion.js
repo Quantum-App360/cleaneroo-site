@@ -184,11 +184,11 @@ let onglet = "accueil";
 
 /** Rubriques du back-office : identifiant, nom, icône. */
 const RUBRIQUES_BO = [["prelancement", "Préparation du lancement", "equipe"], ["villes-ouverture", "Carte d'ouverture", "position"], ["conformite", "Dossier de conformité", "garantie"],
-  ["parrainage", "Parrainage", "coeur"], ["reponses", "Réponses toutes prêtes", "message"], ["controle-auto", "Contrôle automatique", "recherche"], ["sante", "Santé du site", "garantie"], ["concurrents", "Concurrents", "recherche"], ["coffre", "Coffre-fort", "cle"], ["mise-en-route", "Mise en route des conciergeries", "cle"], ["secretariat", "Secrétariat", "document"], ["affaires", "Centre des affaires", "paiement"], ["prospection", "Prospection", "equipe"], ["recrutement", "Recrutement", "cleaneurs"], ["ouverture", "Ouverture des réservations", "cle"], ["demandes", "Demandes", "calendrier"], ["inscriptions", "Formulaires et rappels", "avis"], ["dossiers", "Dossiers Cleaners", "cleaneurs"], ["carte", "Carte des Cleaners", "position"], ["cesu", "Emploi sans SIRET (CESU et TESE)", "document"],
+  ["parrainage", "Parrainage", "coeur"], ["reponses", "Réponses toutes prêtes", "message"], ["controle-auto", "Contrôle automatique", "recherche"], ["sante", "Santé du site", "garantie"], ["sentinel", "Sentinel X", "garantie"], ["concurrents", "Concurrents", "recherche"], ["coffre", "Coffre-fort", "cle"], ["mise-en-route", "Mise en route des conciergeries", "cle"], ["secretariat", "Secrétariat", "document"], ["affaires", "Centre des affaires", "paiement"], ["prospection", "Prospection", "equipe"], ["recrutement", "Recrutement", "cleaneurs"], ["ouverture", "Ouverture des réservations", "cle"], ["demandes", "Demandes", "calendrier"], ["inscriptions", "Formulaires et rappels", "avis"], ["dossiers", "Dossiers Cleaners", "cleaneurs"], ["carte", "Carte des Cleaners", "position"], ["cesu", "Emploi sans SIRET (CESU et TESE)", "document"],
   ["litiges", "Litiges", "garantie"], ["controle", "Selfies et avertissements", "photo"], ["support", "Support", "telephone"], ["secteurs", "Villes où recruter", "position"], ["zones", "Zones et partenaires", "position"], ["risques", "Risques de contournement", "garantie"], ["visites", "Visites", "instantane"], ["ia", "Cleaneroo AI", "instantane"], ["tarifs", "Tarifs", "paiement"], ["design", "Nouveau design (aperçu)", "instantane"], ["signature", "Signature îles (aperçu)", "position"], ["connexions", "Connexions logiciels", "logement"], ["comptes", "Comptes clients", "equipe"], ["notifications", "Notifications", "cloche"], ["moncompte", "Mon compte", "equipe"],
   ["corriger", "À corriger (démo)", "document"], ["pilote", "Pilote et agents", "instantane"]];
 /** Menu du haut (2 décembre 2026) : 5 groupes ; le menu de gauche liste les rubriques du groupe ouvert. */
-const GROUPES = [["accueil", "Aujourd'hui", ["accueil", "notifications", "moncompte"]], ["pilote", "Pilote", ["pilote", "controle-auto", "sante", "concurrents", "coffre", "secretariat", "affaires"]], ["operations", "Demandes", ["demandes", "litiges", "support", "reponses"]],
+const GROUPES = [["accueil", "Aujourd'hui", ["accueil", "notifications", "moncompte"]], ["pilote", "Pilote", ["pilote", "controle-auto", "sante", "sentinel", "concurrents", "coffre", "secretariat", "affaires"]], ["operations", "Demandes", ["demandes", "litiges", "support", "reponses"]],
   ["cleaners", "Cleaners", ["dossiers", "carte", "secteurs", "controle", "cesu"]], ["clients", "Clients", ["comptes", "mise-en-route", "inscriptions", "parrainage", "zones", "visites", "connexions"]], ["prospection", "Prospection", ["prospection", "recrutement"]],
   ["reglages", "Réglages", ["villes-ouverture", "prelancement", "ouverture", "conformite", "tarifs", "design", "ia", "risques", "corriger"]]];
 /** Rubriques déjà passées au style sombre (les autres suivront). */
@@ -250,6 +250,7 @@ const DESCRIPTIONS = {
   conformite: "Les preuves que Cleaneroo n'est l'employeur de personne, à jour et exportables en PDF.",
   parrainage: "Qui parraine qui, et les avantages gagnés (jamais d'argent versé).",
   "controle-auto": "Le robot contrôle chaque nuit tous les écrans, corrige ce qu'il peut et vous montre ce qui reste.",
+  sentinel: "Le centre de sécurité : chaque chiffre vient d'une vraie source, chaque agent non branché est marqué en attente. Rien n'est modifié d'ici.",
   sante: "L'état technique du site : tâches automatiques, programmes serveur, stockage. Lecture seule ; une veille vous prévient en cas de problème.",
   reponses: "Des réponses vérifiées, dans les 4 langues, à copier dans WhatsApp ou un e-mail.",
   pilote: "Les agents lisent vos données et proposent quoi faire, avec leur raison. Rien ne part sans votre accord.",
@@ -1008,6 +1009,7 @@ async function afficherRubrique(charge) {
   if (onglet === "coffre") { const { ecranCoffre } = await import("./gestion-coffre.js"); return ecranCoffre(vue, titreBO(), brancherOnglets); }   // 23/12/2026
   if (onglet === "concurrents") { const { ecranConcurrents } = await import("./gestion-concurrents.js"); return ecranConcurrents(vue, titreBO(), brancherOnglets); }   // 23/12/2026
   if (onglet === "sante") { const { ecranSante } = await import("./gestion-sante.js"); return ecranSante(vue, titreBO(), brancherOnglets); }
+  if (onglet === "sentinel") { const { ecranSentinel } = await import("./gestion-sentinel.js"); return ecranSentinel(vue, titreBO(), brancherOnglets); }   // 27/12/2026, lot 1
   if (onglet === "controle-auto") { const { ecranControleAuto } = await import("./gestion-controle-auto.js"); return ecranControleAuto(vue, titreBO(), brancherOnglets); }
   if (onglet === "reponses") { const { ecranReponses } = await import("./gestion-reponses.js"); return ecranReponses(vue, titreBO(), brancherOnglets); }
   if (onglet === "inscriptions") return listeInscriptions();
