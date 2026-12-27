@@ -217,6 +217,15 @@
       "cause": "Des bandeaux 640 × 360 (sujet à droite, mur à gauche pour un texte) étaient affichés dans des cartes verticales 4:5 : agrandis plus de 4 fois sur un écran Retina et recadrés au centre.",
       "regle": "Une photo affichée dans un cadre d'une autre forme a son propre recadrage sur le sujet, et une version assez grande pour le téléphone (srcset) ; jamais un petit bandeau agrandi.",
       "prevention": "Capture téléphone en densité 3 de chaque nouvelle carte photo avant de présenter."
+    },
+    {
+      "id": "nom-de-classe-en-double",
+      "depuis": "2026-12-27",
+      "vu": 1,
+      "probleme": "Au back-office sur téléphone, les sections « À décider » et « Pièces en attente » avaient une forme de pilule, un fond orangé et un texte jaune.",
+      "cause": "Le même nom de classe (bo-file) servait à deux choses : les sections de l'accueil et la petite pastille « autres dossiers à vérifier » ; la règle de la pastille, plus bas dans la page, l'emportait.",
+      "regle": "Avant de créer une classe, chercher si son nom existe déjà dans gestion.html, style.css et les modules ; un nom par usage.",
+      "prevention": "Capture du back-office sur téléphone après tout ajout de style."
     }
   ]
 }

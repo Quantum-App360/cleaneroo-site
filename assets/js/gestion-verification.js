@@ -164,7 +164,7 @@ export async function ecranVerification(vue, d, { restants = 0, retour = () => {
       <div><h1>${esc(nomDe(d))}</h1>
         <p class="bo-verif-infos">${typeDossier} · ${esc(d.ville || "ville non renseignée")}${d.code_postal ? ` (${esc(d.code_postal)})` : ""} · ${d.dossier_soumis_le ? `envoyé le ${jourCourt(d.dossier_soumis_le)}` : `inscrit le ${jourCourt(d.cree_le)}`}
           ${d.telephone ? ` · <a href="tel:${esc(d.telephone)}">${esc(d.telephone)}</a>` : ""}</p></div>
-      <div class="bo-verif-tete-droite">${restants ? `<span class="bo-file">${restants} autre${restants > 1 ? "s" : ""} dossier${restants > 1 ? "s" : ""} à vérifier</span>` : ""}
+      <div class="bo-verif-tete-droite">${restants ? `<span class="bo-file-reste">${restants} autre${restants > 1 ? "s" : ""} dossier${restants > 1 ? "s" : ""} à vérifier</span>` : ""}
         <button type="button" class="bo-bouton-verre" data-fiche>Fiche complète</button></div>
     </header>
     <ol class="bo-etapes" data-etapes></ol>
