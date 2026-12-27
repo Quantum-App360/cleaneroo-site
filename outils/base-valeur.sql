@@ -23,13 +23,14 @@ begin
   with p as (select * from public.profils where role <> 'admin' and not coalesce(compte_test, false))
   select count(*) filter (where role = 'cleaneur' or 'cleaneur' = any(coalesce(statuts, '{}'))),
          count(*) filter (where (role = 'cleaneur' or 'cleaneur' = any(coalesce(statuts, '{}'))) and dossier = 'VALIDE'),
-         count(*) filter (where role = 'client' and coalesce(espace, 'particulier') in ('particulier', 'entreprise')),
+         count(*) filter (where role = 'client' and coalesce(espace, 'particulier') in ('particulier', 'entreprise')
+                           and not exists (select 1 from public.cesu_profils c where c.id = p.id)),   -- 27/12 : salariés CESU comptés à part
          count(*) filter (where role = 'client' and espace in ('pro', 'conciergerie')),
          count(*) filter (where role = 'client' and espace = 'hotellerie'),
          count(*) filter (where cree_le > now() - interval '28 days'),
          count(*) filter (where cree_le <= now() - interval '28 days' and cree_le > now() - interval '56 days')
     into cl, cv, cli, co, ho, n28, p28 from p;
-  select count(*) into ce from public.cesu_profils;
+  select count(*) into ce from public.cesu_profils c join public.profils q on q.id = c.id where q.role <> 'admin' and not coalesce(q.compte_test, false);
   select count(*) into pre from public.inscriptions;
   select count(*), coalesce(sum(case when d.versement_c is not null then d.paiement_c - d.versement_c else round(d.paiement_c / 1.05 * 0.25) end), 0)
     into miss, rev90 from public.demandes d
