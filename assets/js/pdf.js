@@ -83,7 +83,7 @@ ${lignes.map((l, i) => `<ram:IncludedSupplyChainTradeLineItem><ram:AssociatedDoc
 <ram:ApplicableHeaderTradeAgreement>${d.reference_acheteur ? `<ram:BuyerReference>${x(d.reference_acheteur)}</ram:BuyerReference>` : ""}${partie("SellerTradeParty", e)}${partie("BuyerTradeParty", d)}</ram:ApplicableHeaderTradeAgreement>
 <ram:ApplicableHeaderTradeDelivery><ram:ActualDeliverySupplyChainEvent><ram:OccurrenceDateTime><udt:DateTimeString format="102">${datePresta}</udt:DateTimeString></ram:OccurrenceDateTime></ram:ActualDeliverySupplyChainEvent></ram:ApplicableHeaderTradeDelivery>
 <ram:ApplicableHeaderTradeSettlement><ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>${ventilation}<ram:SpecifiedTradePaymentTerms><ram:Description>Facture acquittée : réglée en ligne par l'intermédiaire de Cleaneroo.</ram:Description></ram:SpecifiedTradePaymentTerms>
-<ram:SpecifiedTradeSettlementHeaderMonetarySummation><ram:LineTotalAmount>${m2(f.total_ht_c)}</ram:LineTotalAmount><ram:TaxBasisTotalAmount>${m2(f.total_ht_c)}</ram:TaxBasisTotalAmount><ram:TaxTotalAmount currencyID="EUR">${m2(f.tva_c)}</ram:TaxTotalAmount><ram:GrandTotalAmount>${m2(f.total_ttc_c)}</ram:GrandTotalAmount><ram:TotalPrepaidAmount>${m2(f.total_ttc_c)}</ram:TotalPrepaidAmount><ram:DuePayableAmount>0.00</ram:DuePayableAmount></ram:SpecifiedTradeSettlementHeaderMonetarySummation></ram:ApplicableHeaderTradeSettlement>
+<ram:SpecifiedTradeSettlementHeaderMonetarySummation><ram:LineTotalAmount>${m2(f.total_ht_c)}</ram:LineTotalAmount><ram:TaxBasisTotalAmount>${m2(f.total_ht_c)}</ram:TaxBasisTotalAmount><ram:TaxTotalAmount currencyID="EUR">${m2(f.tva_c)}</ram:TaxTotalAmount><ram:GrandTotalAmount>${m2(f.total_ttc_c)}</ram:GrandTotalAmount><ram:TotalPrepaidAmount>${f.type === "vente" ? "0.00" : m2(f.total_ttc_c)}</ram:TotalPrepaidAmount><ram:DuePayableAmount>${f.type === "vente" ? m2(f.total_ttc_c) : "0.00"}</ram:DuePayableAmount></ram:SpecifiedTradeSettlementHeaderMonetarySummation></ram:ApplicableHeaderTradeSettlement>
 </rsm:SupplyChainTradeTransaction>
 </rsm:CrossIndustryInvoice>`;
 }
@@ -101,12 +101,12 @@ function xmpFacturX(titre, date) {
 }
 
 /* ------------------------------------------------------------------ Facture */
-const TYPES = { prestation: "Prestation de ménage", frais: "Frais de service", commission: "Commission Cleaneroo" };
+const TYPES = { prestation: "Prestation de ménage", frais: "Frais de service", commission: "Commission Cleaneroo", vente: "Prestation de services" };
 export async function facturePdf(f) {
   const { doc, page: pg } = await nouveauDoc(`Facture ${f.numero}`);
   const e = f.emetteur || {}, d = f.destinataire || {}, pro = !!d.siret;
   const det = f.details || {};
-  enTete(pg, `Facture ${f.numero}`, `Émise le ${dateFr(f.date_emission)}${f.reference ? ` · prestation ${f.reference}` : ""} · ${TYPES[f.type] || ""}`
+  enTete(pg, `Facture ${f.numero}`, `Émise le ${dateFr(f.date_emission)}${f.reference && f.type !== "vente" ? ` · prestation ${f.reference}` : det.devis ? ` · devis ${det.devis}` : ""} · ${TYPES[f.type] || ""}`
     + ` · Catégorie de l'opération : prestation de services${det.date_prestation ? ` · Date de la prestation : ${dateFr(det.date_prestation)}` : ""}`);
   const haut = pg.y, bloc = (titre, lignes, xx) => { let y = haut; pg.p.drawText(propre(titre), { x: xx, y, size: 9, font: pg.f.gras, color: lib.rgb(0.05, 0.55, 0.5) }); y -= 14;
     lignes.filter(Boolean).forEach(l => { pg.p.drawText(propre(l).slice(0, 60), { x: xx, y, size: 10, font: pg.f.normal, color: lib.rgb(0.09, 0.2, 0.23) }); y -= 13; }); return y; };
@@ -139,7 +139,9 @@ export async function facturePdf(f) {
   (f.lignes || []).forEach(l => ligneTab([l.libelle, String(l.quantite || 1), eur(l.prix_ht_c), `${l.tva_pct || 0} %`, eur(l.prix_ht_c * (l.quantite || 1))]));
   pg.trait(pg.y + 11); pg.espace(6);
   [["Total HT", f.total_ht_c], ["TVA", f.tva_c], ["Total TTC", f.total_ttc_c]].forEach(([t, v], i) => { pg.place(16); pg.droite(t, 450, pg.y, { gras: i === 2, taille: i === 2 ? 12 : 10 }); pg.droite(eur(v), 545, pg.y, { gras: i === 2, taille: i === 2 ? 12 : 10 }); pg.y -= i === 2 ? 20 : 15; });
-  pg.texte("Facture acquittée : réglée en ligne par l'intermédiaire de Cleaneroo. Net à payer : 0,00 €.", { taille: 9, gras: true });
+  // Vente hors plateforme (27/12/2026) : facture à régler, avec son échéance ; les autres sont réglées en ligne par la plateforme.
+  if (f.type === "vente") pg.texte(`Net à payer : ${eur(f.total_ttc_c)}. Paiement ${det.echeance ? `au plus tard le ${dateFr(det.echeance)}` : "à réception de la facture"}, par virement. Pas d'escompte pour paiement anticipé.`, { taille: 9, gras: true });
+  else pg.texte("Facture acquittée : réglée en ligne par l'intermédiaire de Cleaneroo. Net à payer : 0,00 €.", { taille: 9, gras: true });
   if (e.mention_tva) pg.texte(e.mention_tva, { taille: 8.5 });
   if (e.mention_sap) pg.texte(e.mention_sap, { taille: 8.5 });
   if (e.mandat) pg.texte(e.mandat, { taille: 8.5 });
@@ -487,4 +489,42 @@ export async function remettre(octets, nom, type, { partager = false } = {}) {
   a.href = URL.createObjectURL(fichier); a.download = nom; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   return "telecharge";
+}
+
+/* ------------------------------------------------------------------ Devis (secrétariat, 27/12/2026) */
+export async function devisPdf(dv, emetteur = {}) {
+  const { doc, page: pg } = await nouveauDoc(`Devis ${dv.numero}`);
+  const c = dv.client || {};
+  enTete(pg, `Devis ${dv.numero}`, `Établi le ${dateFr(dv.date_devis)}${dv.validite ? ` · valable jusqu'au ${dateFr(dv.validite)}` : ""}`);
+  pg.texte([emetteur.nom, emetteur.siret && `SIRET ${emetteur.siret}`, emetteur.adresse, emetteur.tva_intracom && `TVA ${emetteur.tva_intracom}`].filter(Boolean).join("\n") || "Cleaneroo", { taille: 9.5 });
+  pg.espace(6);
+  pg.texte(`Client : ${[c.societe || c.nom, c.societe && c.nom, c.siret && `SIRET ${c.siret}`, c.adresse].filter(Boolean).join(", ")}`, { taille: 9.5, gras: true });
+  pg.espace(8); pg.trait(); pg.espace(4);
+  for (const l of dv.lignes || []) { pg.texte(`${l.libelle} — ${l.quantite || 1} x ${eur(l.prix_ht_c)} HT (TVA ${l.tva_pct || 0} %)`, { taille: 9.5 }); }
+  pg.trait(); pg.espace(6);
+  [["Total HT", dv.total_ht_c], ["TVA", dv.tva_c], ["Total TTC", dv.total_ttc_c]].forEach(([t, v], i) => { pg.place(16); pg.droite(t, 450, pg.y, { gras: i === 2 }); pg.droite(eur(v), 545, pg.y, { gras: i === 2 }); pg.y -= 15; });
+  if (dv.note) { pg.espace(6); pg.texte(dv.note, { taille: 9 }); }
+  pg.espace(14);
+  pg.texte("Bon pour accord (date, nom et signature du client) :", { taille: 9.5 });
+  pg.espace(40);
+  return doc.save();
+}
+
+/* ------------------------------------------------------------------ Courrier type (secrétariat, 27/12/2026) */
+export async function courrierPdf({ titre, expediteur = [], destinataire = [], lieuDate = "", objet = "", corps = "", signature = "" }) {
+  const { doc, page: pg } = await nouveauDoc(titre || objet || "Courrier");
+  enTete(pg, "", "");
+  pg.y = 790;
+  pg.texte(expediteur.filter(Boolean).join("\n"), { taille: 9.5 });
+  pg.espace(10);
+  pg.texte(destinataire.filter(Boolean).join("\n"), { taille: 10, x: 330, largeur: 215 });
+  pg.espace(14);
+  if (lieuDate) pg.texte(lieuDate, { taille: 10, x: 330, largeur: 215 });
+  pg.espace(10);
+  if (objet) pg.texte(`Objet : ${objet}`, { taille: 10, gras: true });
+  pg.espace(10);
+  pg.texte(corps, { taille: 10.5, interligne: 1.45 });
+  pg.espace(24);
+  pg.texte(signature, { taille: 10, x: 330, largeur: 215 });
+  return doc.save();
 }

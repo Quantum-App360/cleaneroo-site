@@ -16,7 +16,7 @@ const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", 
 
 /** Comptes proposés du plan comptable général (à confirmer par l'expert-comptable). */
 export const COMPTES = {
-  entree: { commissions: ["706", "Prestations de services"], abonnements: ["706", "Prestations de services"], emploi: ["706", "Prestations de services"], autre: ["758", "Produits divers de gestion"] },
+  entree: { ventes: ["706", "Prestations de services"], commissions: ["706", "Prestations de services"], abonnements: ["706", "Prestations de services"], emploi: ["706", "Prestations de services"], autre: ["758", "Produits divers de gestion"] },
   sortie: { hebergement: ["6135", "Locations mobilières (logiciels, hébergement)"], domaine: ["6135", "Locations mobilières (logiciels, hébergement)"],
     juridique: ["6226", "Honoraires"], assurance: ["616", "Primes d'assurance"], banque: ["627", "Services bancaires"], marketing: ["623", "Publicité"],
     materiel: ["6063", "Petit équipement"], impots: ["635", "Autres impôts et taxes"], autre: ["628", "Charges diverses"] },
@@ -24,13 +24,13 @@ export const COMPTES = {
   banque: ["512", "Banque"], tvaCollectee: ["44571", "TVA collectée"], tvaDeductible: ["44566", "TVA déductible sur biens et services"],
 };
 /** Factures de Cleaneroo (ses ventes) ; « prestation » = facture du Cleaner émise en son nom (mandat de facturation), pas une vente de Cleaneroo. */
-export const VENTES_CLEANEROO = ["frais", "commission"];
+export const VENTES_CLEANEROO = ["frais", "commission", "vente"];   // « vente » : facture hors plateforme (secrétariat, 27/12/2026)
 
 /** Opérations comptables à partir des factures et des mouvements (une opération = une date, un sens, des montants). */
 export function operations(factures = [], mvts = []) {
   const ops = [];
   for (const f of factures.filter(f => VENTES_CLEANEROO.includes(f.type)))
-    ops.push({ le: String(f.date_emission).slice(0, 10), sens: "entree", categorie: "commissions", libelle: `Facture ${f.numero}`, piece: f.numero,
+    ops.push({ le: String(f.date_emission).slice(0, 10), sens: "entree", categorie: f.type === "vente" ? "ventes" : "commissions", libelle: `Facture ${f.numero}`, piece: f.numero,
       ht: f.total_ht_c || 0, tva: f.tva_c || 0, ttc: f.total_ttc_c || 0, source: "facture" });
   for (const x of mvts) {
     const ttc = x.montant_c || 0, tva = x.tva_c || 0;
@@ -127,7 +127,7 @@ function vueFactures() {
   const table = a => a.length ? `<div class="bo-defile"><table class="se-table"><thead><tr><th>Date</th><th>Numéro</th><th>Client</th><th>HT</th><th>TVA</th><th>TTC</th><th></th></tr></thead><tbody>
     ${a.slice(0, 300).map(f => `<tr><td>${new Date(f.date_emission).toLocaleDateString("fr-FR")}</td><td>${esc(f.numero)}</td><td>${esc(f.destinataire?.societe || f.destinataire?.nom || "")}</td>
       <td>${euros(f.total_ht_c)}</td><td>${euros(f.tva_c)}</td><td><b>${euros(f.total_ttc_c)}</b></td><td><button type="button" class="se-btn" data-cp-pdf="${esc(f.id)}">PDF</button></td></tr>`).join("")}</tbody></table></div>` : `<p class="petit muet">Aucune facture sur la période.</p>`;
-  return `<h3 style="margin:0 0 4px">Ventes de Cleaneroo (frais de service, commissions) : ${euros(tot(ventes, "total_ttc_c"))} TTC</h3>
+  return `<h3 style="margin:0 0 4px">Ventes de Cleaneroo (frais de service, commissions, factures hors plateforme) : ${euros(tot(ventes, "total_ttc_c"))} TTC</h3>
     <p class="petit muet">HT ${euros(tot(ventes, "total_ht_c"))} · TVA ${euros(tot(ventes, "tva_c"))} · ${ventes.length} facture${ventes.length > 1 ? "s" : ""}</p>${table(ventes)}
     <h3 style="margin:16px 0 4px">Factures des Cleaners émises en leur nom : ${euros(tot(mandat, "total_ttc_c"))} TTC</h3>
     <p class="petit muet">Mandat de facturation : ces sommes ne sont pas des ventes de Cleaneroo. ${mandat.length} facture${mandat.length > 1 ? "s" : ""}.</p>${table(mandat)}

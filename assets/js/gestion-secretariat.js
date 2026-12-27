@@ -108,6 +108,7 @@ export async function ecranSecretariat(vue, titre, rebrancher = () => {}) {
   await charger();
   dessiner();
 }
+const LUS_EMAIL = new Set();   // une seule tentative de lecture par pièce reçue par e-mail et par ouverture
 async function charger() {
   const lire = q => q.then(r => r, () => ({ data: null, error: { message: "réseau" } }));
   const [p, m, e, ec, co, d, cs, us, ve] = await Promise.all([
@@ -126,9 +127,15 @@ async function charger() {
       const prix = x.paiement_c || 0, f = (REGLES.FRAIS_SERVICE_PARTICULIER_PCT ?? 5) / 100, com = (REGLES.COMMISSION_GRATUIT_PB || 2000) / 10000;
       return { le: String(x.creneau || x.cree_le).slice(0, 10), reference: x.reference, prix, revenu: x.versement_c != null ? prix - x.versement_c : Math.round(prix / (1 + f) * (f + com)), estime: x.versement_c == null };
     }) });
+  // Dépôt par e-mail (27/12/2026) : les pièces reçues par e-mail sont lues par l'IA à l'ouverture (5 à la fois).
+  etat.pieces.filter(x => !x.ia_le && /^Reçu par e-mail/.test(x.note || "") && !LUS_EMAIL.has(x.id)).slice(0, 5)
+    .forEach(x => LUS_EMAIL.add(x.id) && supabase.functions.invoke("lire-piece", { body: { id: x.id } }).then(() => rafraichir(false), () => null));
+  const rg = await lire(supabase.from("secretariat_reglages").select("valeur").eq("cle", "depot_expediteurs").maybeSingle());
+  etat.depot = rg.error ? null : (rg.data?.valeur || []);
   if (!etat.mois) { const d0 = new Date(); d0.setDate(1); d0.setMonth(d0.getMonth() - 1); etat.mois = d0.toISOString().slice(0, 7); }
 }
 
+const OUTILS = ["banque", "ventes", "contrats", "frais", "courriers"];
 function dessiner() {
   const v = etat.vue;
   if (!etat.installe) { v.innerHTML = `${etat.titre}<section class="bo-verre se-bloc"><h2>Secrétariat</h2><p>La base du secrétariat n'est pas encore installée (outils/base-secretariat.sql).</p></section>`; return; }
@@ -136,15 +143,18 @@ function dessiner() {
   const proches = etat.echeances.filter(x => x.statut === "a_faire" && x.le && (new Date(x.le) - new Date()) / 864e5 <= 10).length;
   v.innerHTML = `${etat.titre}<div class="se">
     <p class="se-intro">Claude prépare, vous vérifiez et vous envoyez. L'expert-comptable reste le professionnel qui tient et valide les comptes.</p>
-    <nav class="se-onglets" role="tablist">${[["documents", `Documents${aVerifier ? ` (${aVerifier} à vérifier)` : ""}`], ["compta", "Comptabilité"], ["mois", "Dossier du mois"], ["echeances", `Échéances${proches ? ` (${proches} proche${proches > 1 ? "s" : ""})` : ""}`], ["charges", "Charges"], ["financements", "Financements"], ["veille", `Veille${(etat.veille || []).some(x => x.statut === "changement") ? " (à regarder)" : ""}`]]
+    <nav class="se-onglets" role="tablist">${[["documents", `Documents${aVerifier ? ` (${aVerifier} à vérifier)` : ""}`], ["compta", "Comptabilité"], ["banque", "Banque et trésorerie"], ["ventes", "Devis et factures"], ["mois", "Dossier du mois"], ["echeances", `Échéances${proches ? ` (${proches} proche${proches > 1 ? "s" : ""})` : ""}`], ["charges", "Charges"], ["contrats", "Contrats"], ["frais", "Notes de frais"], ["courriers", "Courriers"], ["financements", "Financements"], ["veille", `Veille${(etat.veille || []).some(x => x.statut === "changement") ? " (à regarder)" : ""}`]]
       .map(([k, l]) => `<button type="button" role="tab" aria-selected="${etat.onglet === k}" data-se-onglet="${k}">${esc(l)}</button>`).join("")}</nav>
-    <div id="se-contenu">${etat.onglet === "documents" ? vueDocuments() : etat.onglet === "compta" ? `<div id="se-compta"><p class="bo-pied">Ouverture de la comptabilité…</p></div>` : etat.onglet === "mois" ? vueMois() : etat.onglet === "charges" ? vueCharges() : etat.onglet === "financements" ? vueFinancements() : etat.onglet === "veille" ? vueVeille() : vueEcheances()}</div>
+    <div id="se-contenu">${etat.onglet === "documents" ? vueDocuments() : etat.onglet === "compta" ? `<div id="se-compta"><p class="bo-pied">Ouverture de la comptabilité…</p></div>` : OUTILS.includes(etat.onglet) ? `<div id="se-outil"><p class="bo-pied">Ouverture…</p></div>` : etat.onglet === "mois" ? vueMois() : etat.onglet === "charges" ? vueCharges() : etat.onglet === "financements" ? vueFinancements() : etat.onglet === "veille" ? vueVeille() : vueEcheances()}</div>
     <p class="se-etat" role="status" aria-live="polite"></p></div>`;
   v.querySelectorAll("[data-se-onglet]").forEach(b => b.onclick = () => { etat.onglet = b.dataset.seOnglet; dessiner(); });
   brancher();
   etat.rebrancher();
   // Comptabilité (27/12/2026) : module à part, qui redessine seulement son bloc.
   const cp = v.querySelector("#se-compta");
+  // Lot 2 (27/12/2026) : banque, devis et factures, contrats, notes de frais, courriers (module à part).
+  const ou = v.querySelector("#se-outil");
+  if (ou) import("./gestion-secretariat-outils.js").then(m => m.blocOutil(ou, etat.onglet, { dire, mvts: etat.mvts, pieces: etat.pieces })).catch(() => { ou.innerHTML = `<p class="se-alerte">Cet outil n'a pas pu s'ouvrir. Rechargez la page.</p>`; });
   if (cp) import("./gestion-comptabilite.js").then(m => m.blocComptabilite(cp, { dire, pieces: etat.pieces, mvts: etat.mvts })).catch(() => { cp.innerHTML = `<p class="se-alerte">La comptabilité n'a pas pu s'ouvrir. Rechargez la page.</p>`; });
 }
 const dire = t => { const e = etat.vue.querySelector(".se-etat"); if (e) e.textContent = t; };
@@ -179,6 +189,11 @@ function vueDocuments() {
       ${Object.keys(arbre[a]).sort().reverse().map(an => `<details class="se-dossier" ${etat.recherche || an === String(new Date().getFullYear()) ? "open" : ""}><summary>${esc(an)}</summary>
         ${Object.keys(arbre[a][an]).sort().reverse().map(m => `${m ? `<p class="se-mois">${esc(m)}</p>` : ""}<ul class="se-liste">${arbre[a][an][m].map(ligne).join("")}</ul>`).join("")}</details>`).join("")}</details>`).join("")}
     ${coffre.length ? `<h3>Dans le coffre-fort</h3><ul class="se-liste">${coffre.map(d => `<li><span class="se-nom">${esc(d.titre)}</span> <small class="muet">rubrique Coffre-fort</small></li>`).join("")}</ul>` : ""}
+    ${etat.depot ? `<details class="se-dossier"><summary>Recevoir les factures par e-mail</summary>
+      <p class="petit">Transférez une facture reçue par e-mail à l'adresse de réception de Cleaneroo : ses pièces jointes (PDF, photos) arrivent ici, lues, nommées et rangées « à vérifier ». Seules les adresses ci-dessous sont acceptées.</p>
+      <p class="petit muet">${etat.depot.length ? "" : "Pas encore actif : "}l'adresse de réception et le secret du webhook sont à créer dans Resend (voir la liste « ce qu'il me reste à faire »).</p>
+      <form class="se-champs" id="se-depot-mails"><label class="se-large">Adresses autorisées (séparées par des virgules)<input name="mails" value="${esc(etat.depot.join(", "))}" maxlength="400"></label>
+      <div class="se-actions"><button class="se-btn">Enregistrer</button></div></form></details>` : ""}
     ${!liste.length && !coffre.length ? `<p class="muet">${etat.recherche ? "Aucun document ne correspond." : "Aucun document pour l'instant. Déposez la première facture ci-dessus."}</p>` : ""}</section>`;
 }
 function fiche(p) {
@@ -403,6 +418,12 @@ function vueVeille() {
 
 /* ------------------------------------------------------------------ branchements */
 function brancher() {
+  etat.vue.querySelector("#se-depot-mails")?.addEventListener("submit", async e => {
+    e.preventDefault();
+    const mails = String(new FormData(e.target).get("mails") || "").split(/[,;\s]+/).map(x => x.trim().toLowerCase()).filter(x => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+    const { error } = await supabase.from("secretariat_reglages").upsert({ cle: "depot_expediteurs", valeur: mails });
+    if (error) dire("Non enregistré."); else { etat.depot = mails; dire(`${mails.length} adresse${mails.length > 1 ? "s" : ""} autorisée${mails.length > 1 ? "s" : ""}.`); }
+  });
   const v = etat.vue;
   const depot = v.querySelector("#se-depot"), input = v.querySelector("#se-fichiers");
   if (depot) {
@@ -483,6 +504,8 @@ function styles() {
 .se-fiche{margin:6px 0 12px 8px;padding:12px;border-radius:12px;background:rgba(0,0,0,.18)}
 .se-champs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:8px}
 .se-champs label{display:flex;flex-direction:column;font-size:.85em;gap:3px}.se-champs .se-large{grid-column:1/-1}
+.se-champs textarea,.se-table input,.se-table select,.se-fiche > label input{font:inherit;padding:7px 9px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.2);color:inherit;width:100%;box-sizing:border-box}
+.se-champs label:has(> input[type=checkbox]){flex-direction:row;align-items:center;gap:8px}.so-ligne{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}
 .se-champs input,.se-champs select{font:inherit;padding:7px 9px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.2);color:inherit}
 .se-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .se-resume{display:flex;flex-wrap:wrap;gap:16px;list-style:none;padding:0;margin:12px 0}
