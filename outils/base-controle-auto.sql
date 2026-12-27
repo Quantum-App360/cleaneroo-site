@@ -13,7 +13,9 @@ declare cle text := (select valeur from public.config_privee where cle = 'alerte
 begin
   if cle is null then return; end if;
   perform net.http_post(url := 'https://wmxrmnujuqkdgvdtlnai.supabase.co/functions/v1/controle-document',
-    headers := jsonb_build_object('Content-Type', 'application/json', 'x-cle-alertes', cle),
+    -- La passerelle de la fonction exige un jeton : clé publique du site (comme la météo) ; l'accès réel est vérifié par x-cle-alertes.
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-cle-alertes', cle,
+      'Authorization', 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndteHJtbnVqdXFrZGd2ZHRsbmFpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM3Mzk1MTUsImV4cCI6MjEwOTMxNTUxNX0.jZrS3hgXb6DQ5i8Xfi4rwFKJbQbqqD9_nqQbQN5X0Xk'),
     body := jsonb_build_object('id', p_id, 'force', p_force), timeout_milliseconds := 90000);
 end $$;
 revoke all on function public.lancer_controle_piece(uuid, boolean) from public, anon, authenticated;

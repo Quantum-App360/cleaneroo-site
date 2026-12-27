@@ -190,6 +190,15 @@
       "cause": "L'analyse partait du navigateur du Cleaner juste après l'envoi : si la page se fermait ou si le réseau coupait, elle ne se faisait pas.",
       "regle": "Un traitement qui doit toujours avoir lieu après un enregistrement est lancé par la base (déclencheur + rattrapage programmé), jamais seulement par la page de l'utilisateur ; la fonction appelée ne fait le travail qu'une fois, même si plusieurs appels arrivent.",
       "prevention": "outils/base-controle-auto.sql (déclencheur à l'insertion, rattrapage toutes les 10 minutes) et tests « contrôle IA » de tests.html."
+    },
+    {
+      "id": "passerelle-fonctions-jeton",
+      "depuis": "2026-12-27",
+      "vu": 1,
+      "probleme": "L'appel de la base vers controle-document était refusé (401 « Missing authorization header ») malgré la clé x-cle-alertes.",
+      "cause": "La passerelle de la fonction vérifie un jeton avant même d'exécuter le code : sans en-tête Authorization, la clé privée n'est jamais lue.",
+      "regle": "Un appel de la base vers une fonction serveur dont la vérification du jeton est active envoie aussi la clé publique du site en Authorization ; l'accès réel reste contrôlé par x-cle-alertes.",
+      "prevention": "Après chaque nouvel appel de la base, lire net._http_response pour vérifier le code 200."
     }
   ]
 }
