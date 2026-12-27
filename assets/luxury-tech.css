@@ -234,7 +234,7 @@
 .lt .alt-profil b { font-size: 20px; } .lt .alt-profil em { font-style: normal; font-size: 26px; color: var(--lt-a2); }
 .lt .alt-cleaner { display: grid; grid-template-columns: minmax(0, 220px) 1fr; gap: 22px; align-items: center; border-radius: var(--lt-r-l);
   background: linear-gradient(140deg, rgba(26,217,52,.14), rgba(255,255,255,.03)); --lt-a2: #1AD934; --lt-a3: #7CF08B; }
-.lt .alt-cleaner img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 20px; }
+.lt .alt-cleaner img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; object-position: 72% 40%; border-radius: 20px; } /* 27/12/2026 : cadré sur la Cleaner, pas sur le mur */
 @media (max-width: 620px) { .lt .alt-cleaner { grid-template-columns: 1fr; } .lt .alt-cleaner img { aspect-ratio: 16 / 9; } }
 .lt .alt-carte { height: clamp(420px, 62vw, 640px); }
 .lt .alt-panneau { right: 14px; top: 14px; z-index: 3; max-width: 240px; border-radius: 20px; }

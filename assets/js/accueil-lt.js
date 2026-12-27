@@ -28,8 +28,10 @@ export function chargerFeuilleLT() {
 
 const PREUVES = [["instantane", "Prix affiché avant de réserver", "Sans devis ni négociation"], ["bouclier-coche", "Cleaners vérifiés", "Identité, SIRET et assurance contrôlés"],
   ["carte-bancaire", "Paiement protégé", "Réglé en réservant, versé au Cleaner après validation"], ["appareil-photo", "Compte rendu photo", "Chaque pièce, avant et après"]];
-const PROFILS = [["particulier", "Particulier", "espaces/client-particulier-640.webp"], ["entreprise", "Professionnel", "espaces/client-entreprise-640.webp"],
-  ["pro", "Conciergerie", "espaces/client-pro-640.webp"], ["hotellerie", "Hôtel ou camping", "espaces/client-hotellerie-640.webp"]];
+// 27/12/2026 (Vincent : images floues et coupées sur téléphone) : recadrages verticaux 4:5 sur le sujet, tirés des photos
+// d'origine (480 × 600 et 753 × 941), au lieu des bandeaux 640 × 360 agrandis et coupés au milieu du mur.
+const PROFILS = [["particulier", "Particulier", "espaces/client-particulier-carte"], ["entreprise", "Professionnel", "espaces/client-entreprise-carte"],
+  ["pro", "Conciergerie", "espaces/client-pro-carte"], ["hotellerie", "Hôtel ou camping", "espaces/client-hotellerie-carte"]];
 // Dos des cartes « Un espace pour chacun » (17/12/2026) : ce que contient chaque espace, uniquement des fonctions qui existent.
 const CONTENU_ESPACES = {
   particulier: ["Prix affiché tout de suite, réservation en deux minutes", "Suivi en direct et compte rendu photo de chaque pièce", "Crédit d'impôt selon éligibilité, attestation chaque mois"],
@@ -127,10 +129,10 @@ export function pageAccueilLT({ visiteur = true, fermees = false } = {}) {
     <div class="alt-conteneur lt-pile" style="gap:22px">
       <div class="lt-pile" style="gap:8px"><span class="lt-sur">${tr("Pour qui ?")}</span><h2 class="lt-titre-2">${tr("Un espace pour chacun")}</h2></div>
       <div class="alt-profils">${PROFILS.map(([id, nom, img]) => `<a class="esp-carte" href="#/compte/${id}" data-esp>
-        <span class="esp-face"><img src="${IMG}${img}" alt="" loading="lazy"><span class="esp-nom"><b>${tr(nom)}</b><em>›</em></span></span>
+        <span class="esp-face"><img src="${IMG}${img}-480.webp" srcset="${IMG}${img}-480.webp 480w, ${IMG}${img}.webp 753w" sizes="(max-width: 700px) 92vw, 300px" width="480" height="600" alt="" loading="lazy" decoding="async"><span class="esp-nom"><b>${tr(nom)}</b><em>›</em></span></span>
         <span class="esp-dos"><b>${tr(nom)}</b><ul>${CONTENU_ESPACES[id].map(t => `<li>${icone("valide")}<span>${tr(t)}</span></li>`).join("")}</ul><em class="esp-entrer">${tr("Entrer dans l'espace")} ›</em></span></a>`).join("")}</div>
       <div class="lt-carte lt-aura alt-cleaner">
-        <img src="${IMG}espaces/cleaner-independant-640.webp" alt="" loading="lazy">
+        <img src="${IMG}espaces/cleaner-independant-640.webp" srcset="${IMG}espaces/cleaner-independant-640.webp 640w, ${IMG}espaces/cleaner-independant.webp 1672w" sizes="(max-width: 620px) 92vw, 220px" width="640" height="360" alt="" loading="lazy" decoding="async">
         <div class="lt-pile" style="gap:10px"><span class="lt-sur" style="color:#7CF08B">${tr("Je suis Cleaner")}</span><h3 class="lt-titre-2">${tr("Missions près de chez vous, à votre rythme, payées chaque semaine.")}</h3>
           <div class="lt-ligne"><button type="button" class="lt-btn lt-btn-plein" style="--lt-degrade:linear-gradient(110deg,#12B82A,#1AD934,#7CF08B);color:#04210A" data-bascule-mode>${tr("Passer en mode Cleaner")}</button>
           <a class="lt-btn lt-btn-verre" href="#/sans-siret">${tr("Pas de SIRET ?")}</a></div></div>

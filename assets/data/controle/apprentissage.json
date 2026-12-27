@@ -208,6 +208,15 @@
       "cause": "L'attribut hidden était écrasé par un display: grid posé dans la feuille de style sur le même élément.",
       "regle": "Tout élément masqué avec hidden qui reçoit un display dans la feuille de style a aussi sa règle [hidden] { display: none } ; vérifier l'état replié sur une capture.",
       "prevention": "Capture de l'état fermé et de l'état ouvert avant de présenter."
+    },
+    {
+      "id": "image-recadree-pour-son-cadre",
+      "depuis": "2026-12-27",
+      "vu": 1,
+      "probleme": "Sur téléphone, les photos des cartes « Un espace pour chacun » étaient floues et coupées sur le mur vide.",
+      "cause": "Des bandeaux 640 × 360 (sujet à droite, mur à gauche pour un texte) étaient affichés dans des cartes verticales 4:5 : agrandis plus de 4 fois sur un écran Retina et recadrés au centre.",
+      "regle": "Une photo affichée dans un cadre d'une autre forme a son propre recadrage sur le sujet, et une version assez grande pour le téléphone (srcset) ; jamais un petit bandeau agrandi.",
+      "prevention": "Capture téléphone en densité 3 de chaque nouvelle carte photo avant de présenter."
     }
   ]
 }
