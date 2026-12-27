@@ -202,11 +202,16 @@ export async function pageCompte(vue, param) {
   if (vue.querySelector("#renfort-saison")) import("./renfort-saison.js").then(m => m.blocRenfortSaison(vue.querySelector("#renfort-saison"), p)).catch(() => null);
   blocEquipe(vue.querySelector("#equipe"), onglet === "pro", biens);   // Équipe et propriétaires   // onglet « Factures » de l'espace
   document.body.classList.remove("salarie");
+  // Arrivée depuis « Inscrire ma société de nettoyage » (orientation.js) : rubrique « Mon compte », bloc « Ma société » ouvert.
+  if (onglet === "cleaneur" && cleaneur) { let aller = null; try { aller = sessionStorage.getItem("cleaneroo-aller"); } catch { /* rien */ }
+    const bloc = vue.querySelector("#activer-societe");
+    if (aller === "activer-societe" && bloc) { try { sessionStorage.removeItem("cleaneroo-aller"); } catch { /* rien */ }
+      document.querySelector('[data-sous-onglet="compte"]:not([data-alias])')?.click(); bloc.open = true; setTimeout(() => bloc.scrollIntoView({ behavior: "smooth", block: "start" }), 150); } }
   if (onglet === "cleaneur" && cleaneur) { brancherEspaceSociete(vue, p); brancherActiverSociete(vue, () => pageCompte(vue, "cleaneur")); brancherSalarie(vue, p, () => pageCompte(vue, "cleaneur")); }
   if (onglet === "cleaneur" && cleaneur) { brancherDossier(vue, p); brancherDossierEnAvant(vue); brancherMissions(vue, p); brancherFormulesCleaneur(vue, p, () => pageCompte(vue, "cleaneur")); brancherCodeInvitation(vue); blocActivite(vue.querySelector("#mon-activite"), p); import("./niveaux.js").then(m => m.badgesDuCleaneur(vue.querySelector("[data-badges-moi]"), p)).catch(() => null); }
   if (onglet === "entreprise") brancherSociete(vue, majProfil, () => pageCompte(vue, "entreprise"));
   brancherVitrine(vue, p, () => pageCompte(vue, onglet));   // vitrine des professionnels (23/11/2026)
-  if (!admin && onglet !== "cleaneur") import("./orientation.js").then(m => m.blocOrientation(vue.querySelector(".contenu-onglet"))).catch(() => null);   // bon espace (25/12/2026)
+  if (!admin && onglet !== "cleaneur") import("./orientation.js").then(m => m.blocOrientation(vue.querySelector(".contenu-onglet"), p)).catch(() => null);   // bon espace (25/12/2026)
   if (vue.querySelector("[data-espace-cesu]")) import("./emploi-cesu.js").then(m => m.brancherEspaceCesu(vue)).catch(() => {});   // Emploi CESU (01/12/2026), aperçu
   if (onglet === "hotellerie") { brancherPro(vue, p, biens.filter(l => categorieBien(l) === "logement"), demandes, { majProfil, recharger: () => pageCompte(vue, "hotellerie") }); brancherRotation(vue); brancherHubHotellerie(vue, p); }
   if (onglet === "pro") { brancherPro(vue, p, biens.filter(l => categorieBien(l) === "logement"), demandes, { majProfil, recharger: () => pageCompte(vue) }); brancherInvitationsPro(vue); brancherAbonnementPro(vue, () => { majLienCompte(); pageCompte(vue, "pro"); }); }
@@ -595,6 +600,8 @@ function ecranConnexion(vue, mode, message = "", ok = false, roleDefaut = "clien
     if (!e) { fiche.textContent = tr("Entreprise introuvable dans le registre officiel : vérifiez le numéro."); return; }
     if (f.societe && !f.societe.value.trim()) f.societe.value = e.nom;
     fiche.innerHTML = e.active ? `✓ ${esc(e.nom)}${e.adresse ? ` · ${esc(e.adresse)}` : ""}` : `${tr("Cette entreprise est fermée dans le registre officiel.")}`;
+    // Société de nettoyage qui s'inscrit comme cliente (27/12/2026) : on lui montre le bon parcours, sans l'empêcher de réserver.
+    if (!inscriptionCleaneur && e.active) import("./orientation.js").then(m => { if (m.estSocieteNettoyage({ societe: e.nom, naf: e.naf })) { fiche.insertAdjacentHTML("beforeend", `<br>${m.avisInscriptionNettoyage()}`); traduire(fiche); } }).catch(() => null);
   });
   // Erreur affichée sous le formulaire : ce qui a été saisi est conservé.
   const erreur = t => { f.querySelector("#erreur-compte").textContent = tr(t); f.querySelector("[type=submit]").disabled = false; };

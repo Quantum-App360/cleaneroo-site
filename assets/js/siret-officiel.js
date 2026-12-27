@@ -50,7 +50,8 @@ export async function ficheEntreprise(numero) {
     const e = ((await r.json()).results || []).find(x => x.siren === n.slice(0, 9));
     if (!e) return null;
     const et = n.length === 14 ? [e.siege, ...(e.matching_etablissements || [])].find(x => x?.siret === n) || e.siege : e.siege;
-    return { nom: e.nom_complet || e.nom_raison_sociale || "", adresse: et?.adresse || "", active: e.etat_administratif !== "C" && et?.etat_administratif !== "F" };
+    return { nom: e.nom_complet || e.nom_raison_sociale || "", adresse: et?.adresse || "", active: e.etat_administratif !== "C" && et?.etat_administratif !== "F",
+      naf: et?.activite_principale || e.activite_principale || "" };   // code d'activité : repère une société de nettoyage (orientation.js)
   } catch { return null; }
 }
 
