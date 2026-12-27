@@ -1,5 +1,7 @@
 // Contrôle automatique d'une pièce du dossier Cleaner par IA (10 décembre 2026, demande de Vincent).
-// Appelée juste après le dépôt (par le Cleaner) ou depuis le back-office (« Analyser avec l'IA »).
+// Appelée juste après le dépôt (par le Cleaner), par la base elle-même à chaque nouvelle pièce (27/12/2026, Vincent : « directement
+// à l'ajout du document, sans que nous devions le demander » : outils/base-controle-auto.sql, en-tête x-cle-alertes), ou depuis le
+// back-office (« Analyser de nouveau », force: true). Une pièce n'est analysée qu'une fois, même si plusieurs appels arrivent ensemble.
 // L'IA lit la pièce et donne un AVIS (conforme / à vérifier / non conforme) avec ses raisons. La décision « Conforme » ou
 // « À refaire » reste celle de l'administrateur : cette fonction ne change jamais le statut de la pièce.
 // Résultat enregistré dans documents_cleaneur (ia_avis, ia_resultat, ia_le) : outils/base-documents-ia.sql.
@@ -82,16 +84,37 @@ Deno.serve(async (req) => {
   const enregistrer = (avis: string, resultat: unknown) =>
     service.from("documents_cleaneur").update({ ia_avis: avis, ia_resultat: resultat, ia_le: new Date().toISOString() }).eq("id", id);
   try {
-    ({ id } = await req.json());
-    const jeton = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-    const { data: u } = await service.auth.getUser(jeton);
-    if (!u?.user) return rep({ erreur: "connexion" }, 401);
+    const corps = await req.json();
+    id = corps.id;
+    // Appel de la base (nouvelle pièce ou rattrapage) : clé privée des tâches automatiques, comme les autres fonctions.
+    const cleServeur = req.headers.get("x-cle-alertes");
+    let estAdmin = false;
+    if (cleServeur) {
+      const { data: cle } = await service.from("config_privee").select("valeur").eq("cle", "alertes").maybeSingle();
+      if (!cle?.valeur || cleServeur !== cle.valeur) { id = ""; return rep({ erreur: "refuse" }, 403); }
+    }
     const { data: doc } = await service.from("documents_cleaneur").select("*").eq("id", id).maybeSingle();
-    if (!doc) return rep({ erreur: "introuvable" }, 404);
-    const { data: moi } = await service.from("profils").select("role").eq("id", u.user.id).maybeSingle();
-    if (doc.cleaneur_id !== u.user.id && moi?.role !== "admin") return rep({ erreur: "interdit" }, 403);
+    if (!doc) { id = ""; return rep({ erreur: "introuvable" }, 404); }
+    if (!cleServeur) {
+      const jeton = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+      const { data: u } = await service.auth.getUser(jeton);
+      if (!u?.user) { id = ""; return rep({ erreur: "connexion" }, 401); }
+      const { data: moi } = await service.from("profils").select("role").eq("id", u.user.id).maybeSingle();
+      estAdmin = moi?.role === "admin";
+      if (doc.cleaneur_id !== u.user.id && !estAdmin) { id = ""; return rep({ erreur: "interdit" }, 403); }
+    }
     let piece = PIECES[doc.type];
-    if (!piece) return rep({ avis: null, raison: "type" });
+    if (!piece) { id = ""; return rep({ avis: null, raison: "type" }); }
+    // Une seule analyse à la fois (27/12/2026) : la pièce est « réservée » (ia_le posé, avis vide) pendant 5 minutes.
+    // Seul un administrateur peut relancer une pièce déjà analysée (« Analyser de nouveau »).
+    const force = corps.force === true && (estAdmin || !!cleServeur);
+    if (!force) {
+      if (doc.ia_avis) { id = ""; return rep({ avis: doc.ia_avis, resultat: doc.ia_resultat, deja: true }); }
+      const limite = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+      const { data: pris } = await service.from("documents_cleaneur").update({ ia_le: new Date().toISOString() })
+        .eq("id", id).is("ia_avis", null).or(`ia_le.is.null,ia_le.lt.${limite}`).select("id");
+      if (!pris?.length) { id = ""; return rep({ avis: null, en_cours: true }); }
+    }
     if (!Deno.env.get("ANTHROPIC_API_KEY")) { await enregistrer("erreur", { raison: "indisponible" }); return rep({ avis: "erreur", raison: "indisponible" }); }
 
     const { data: p } = await service.from("profils").select("*").eq("id", doc.cleaneur_id).maybeSingle();

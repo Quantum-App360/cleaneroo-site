@@ -5,6 +5,7 @@
 // d'une personne sont conformes, l'écran le signale : la validation du dossier reste dans « Vérifier » (message prêt).
 // Aucune nouvelle fonction de la base : pieces_en_attente, documents_cleaneur, profils, decider_document, controle-document.
 import { supabase, deciderDocument, lienDocument, analyserDocument } from "./donnees.js";
+import { modeDemo } from "./demo.js";
 import { nomPiece, pointsControle, motifsRefus, blocAvisIA, ORDRE_PIECES } from "./gestion-verification.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -33,6 +34,7 @@ export async function ouvrirRafale({ aller = () => {}, fini = () => {} } = {}) {
   const bilan = { conformes: 0, refaire: 0, passees: 0, prets: [] };
   const profils = new Map();
   let i = 0, refus = null;
+  const lancees = new Set();   // pièces dont l'analyse a été lancée depuis cet écran
   const fermer = () => { document.removeEventListener("keydown", touches); voile.remove(); document.body.style.overflow = ""; fini(bilan); };
 
   async function dessiner() {
@@ -65,7 +67,12 @@ export async function ouvrirRafale({ aller = () => {}, fini = () => {} } = {}) {
     voile.querySelector("[data-non]").onclick = () => { const m = voile.querySelector(".rf-motifs"); m.hidden = false; refus = doc; m.querySelector("button")?.focus(); };
     voile.querySelector("[data-passer]").onclick = () => { bilan.passees++; i++; dessiner(); };
     voile.querySelectorAll("[data-motif]").forEach(b => b.onclick = () => decider(doc, false, b.dataset.motif));
-    voile.querySelectorAll("[data-analyser]").forEach(b => b.onclick = async () => { b.disabled = true; b.textContent = "Analyse en cours…"; await analyserDocument(doc.id); dessiner(); });
+    voile.querySelectorAll("[data-analyser]").forEach(b => b.onclick = async () => { b.disabled = true; b.textContent = "Analyse en cours…"; await analyserDocument(doc.id, true); dessiner(); });
+    // 27/12/2026 : pièce pas encore analysée (ajoutée avant le contrôle automatique, ou panne) : l'IA l'analyse dès qu'elle s'affiche, une fois.
+    if (!doc.ia_avis && !modeDemo() && !lancees.has(doc.id)) {
+      lancees.add(doc.id);
+      analyserDocument(doc.id).then(r => { if (r?.avis && voile.isConnected && file[i] === p && !refus) dessiner(); });
+    }
     voile.querySelector("[data-ok]").focus();
   }
   async function decider(doc, accepte, motif = "") {

@@ -53,6 +53,9 @@ export function blocAvisIA(doc, { court = false } = {}) {
   if (!doc) return "";
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const a = AVIS_IA[doc.ia_avis], r = doc.ia_resultat || {};
+  // 27/12/2026 : l'analyse part toute seule à l'ajout de la pièce ; pendant qu'elle tourne (moins de 5 minutes), pas de bouton.
+  const enCours = !doc.ia_avis && doc.ia_le && Date.now() - new Date(doc.ia_le).getTime() < 5 * 60 * 1000;
+  if (!a && enCours) return court ? "" : `<div class="bo-avis-ia"><p><b>Contrôle par l'IA</b> · analyse automatique en cours</p></div>`;
   if (!a) return court ? "" : `<div class="bo-avis-ia"><p><b>Contrôle par l'IA</b> · pas encore analysée</p><button type="button" class="bo-mini" data-analyser="${esc(doc.id)}">Analyser avec l'IA</button></div>`;
   if (court) return ` · <span class="bo-etat ${a[0]}">${a[1]}</span>${r.resume ? ` ${esc(r.resume)}` : ""}`;
   const points = [...(r.bloquant || []).map(t => ["probleme", t]), ...(r.points || []).map(p => [p.statut, p.texte])];
@@ -308,7 +311,7 @@ export async function ecranVerification(vue, d, { restants = 0, retour = () => {
     corps.querySelector("[data-conforme]")?.addEventListener("click", conforme);
     corps.querySelectorAll("[data-analyser]").forEach(b => b.onclick = async () => {
       b.disabled = true; b.textContent = "Analyse en cours…";
-      await analyserDocument(b.dataset.analyser); await recharger(); dessiner();
+      await analyserDocument(b.dataset.analyser, true); await recharger(); dessiner();
     });
     corps.querySelector("[data-refaire]")?.addEventListener("click", aRefaire);
     corps.querySelector("[data-suivant-dossier]")?.addEventListener("click", suivant);

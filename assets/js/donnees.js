@@ -429,10 +429,12 @@ export async function deposerDocument(type, fichier, expireLe = null) {
 }
 /** Contrôle automatique d'une pièce par IA (fonction controle-document, 10/12/2026) : un avis avec ses raisons, jamais une décision.
  * Ne bloque jamais : en cas de panne, la pièce reste simplement « À vérifier » par l'équipe. */
-export async function analyserDocument(id) {
+export async function analyserDocument(id, force = false) {
   if (!id) return null;
   try {
-    const { data, error } = await supabase.functions.invoke("controle-document", { body: { id } });
+    // 27/12/2026 : la base lance aussi l'analyse à l'ajout (base-controle-auto.sql) ; la fonction n'analyse qu'une fois.
+    // force : « Analyser de nouveau » d'un administrateur.
+    const { data, error } = await supabase.functions.invoke("controle-document", { body: { id, ...(force ? { force: true } : {}) } });
     return error ? null : data;
   } catch { return null; }
 }
