@@ -59,6 +59,19 @@ function arc([lo1, la1], [lo2, la2], n = 64) {
  * Carte de pilotage dans [boite]. points : [{ id, lat, lon, couleur, zoneKm, zoneLat, zoneLon, titre }], popup(id) : HTML de la fiche,
  * onOuvrir(id) : bouton « Ouvrir le dossier » de la fiche. Renvoie { maj(points, avecZones), voler(id), vue(mode), relief(on), detruire() }.
  */
+/** Points posés exactement au même endroit (souvent la commune ou le centre de l'île) écartés en petit cercle, sinon un seul point est
+ * visible pour plusieurs personnes (28/12/2026, Vincent : 5 Cleaners à Saint-Barthélemy sur la carte publique, 2 points en gestion).
+ * Renvoie des copies ; la position d'origine reste dans lat0/lon0, la zone d'intervention n'est pas déplacée. */
+export function ecarterPoints(liste, r0 = .01) {
+  const cases = new Map();
+  for (const p of liste) { if (p.lat == null || p.lon == null) continue; const k = `${(+p.lat).toFixed(3)},${(+p.lon).toFixed(3)}`; cases.set(k, [...(cases.get(k) || []), p]); }
+  return [...cases.values()].flatMap(g => g.map((p, i) => {
+    if (g.length < 2) return { ...p, lat0: p.lat, lon0: p.lon };
+    const a = i / g.length * 2 * Math.PI, r = r0 * (1 + g.length * .09);
+    return { ...p, lat0: p.lat, lon0: p.lon, lat: +p.lat + r * Math.sin(a), lon: +p.lon + r * Math.cos(a) / Math.cos(p.lat * Math.PI / 180) };
+  }));
+}
+
 export async function cartePilotage(boite, { points = [], avecZones = true, popup = () => "", onOuvrir = () => {} } = {}) {
   if (!webglDisponible()) return null;
   const gl = await chargerMaplibre();

@@ -4,7 +4,7 @@
 // outils/base-inscription-cleaners.sql). Rien n'est modifié depuis cet écran ; « Ouvrir le dossier » mène à Dossiers Cleaneurs.
 import { supabase } from "./donnees.js";
 import { chargerLeaflet, chercherAdresse, webglDisponible } from "./cartes.js";
-import { cartePilotage, TERRITOIRES_VUES } from "./carte-pilotage.js";   // carte détaillée Luxury Tech (16/12/2026)
+import { cartePilotage, ecarterPoints, TERRITOIRES_VUES } from "./carte-pilotage.js";   // carte détaillée Luxury Tech (16/12/2026)
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ETATS = {
@@ -116,7 +116,7 @@ export async function ecranCarte(vue, titre, ouvrirDossier = () => {}, rebranche
     pilotage?.detruire?.(); pilotage = null;
     const pointsDe = () => {
       const zones = vue.querySelector("[data-zones]").checked, avecCesu = vue.querySelector("[data-cesu]")?.checked ?? true;
-      return { zones, pts: places().filter(c => choisis.has(c.etat) && (avecCesu || !c.cesu)).map(c => ({ id: c.id, lat: c.lat, lon: c.lon, couleur: ETATS[c.etat][1],
+      return { zones, pts: ecarterPoints(places().filter(c => choisis.has(c.etat) && (avecCesu || !c.cesu))).map(c => ({ id: c.id, lat: c.lat, lon: c.lon, couleur: ETATS[c.etat][1],
         zoneKm: c.zone_km, zoneLat: c.zone_lat, zoneLon: c.zone_lon })) };
     };
     try {
@@ -164,7 +164,7 @@ export async function ecranCarte(vue, titre, ouvrirDossier = () => {}, rebranche
     couche.clearLayers(); marqueurs.clear();
     const zones = vue.querySelector("[data-zones]").checked;
     const avecCesu = vue.querySelector("[data-cesu]")?.checked ?? true;
-    const visibles = places().filter(c => choisis.has(c.etat) && (avecCesu || !c.cesu));
+    const visibles = ecarterPoints(places().filter(c => choisis.has(c.etat) && (avecCesu || !c.cesu)));
     for (const c of visibles) {
       const coul = ETATS[c.etat][1];
       if (zones && c.zone_km) L.circle([c.zone_lat ?? c.lat, c.zone_lon ?? c.lon], { radius: c.zone_km * 1000, color: coul, weight: 1, fillColor: coul, fillOpacity: .06 }).addTo(couche);

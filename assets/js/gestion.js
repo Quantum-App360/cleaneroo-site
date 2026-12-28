@@ -184,12 +184,12 @@ let onglet = "accueil";
 
 /** Rubriques du back-office : identifiant, nom, icône. */
 const RUBRIQUES_BO = [["prelancement", "Préparation du lancement", "equipe"], ["villes-ouverture", "Carte d'ouverture", "position"], ["conformite", "Dossier de conformité", "garantie"],
-  ["parrainage", "Parrainage", "coeur"], ["reponses", "Réponses toutes prêtes", "message"], ["controle-auto", "Contrôle automatique", "recherche"], ["sante", "Santé du site", "garantie"], ["sentinel", "Sentinel X", "garantie"], ["concurrents", "Concurrents", "recherche"], ["coffre", "Coffre-fort", "cle"], ["mise-en-route", "Mise en route des conciergeries", "cle"], ["secretariat", "Secrétariat", "document"], ["affaires", "Centre des affaires", "paiement"], ["prospection", "Prospection", "equipe"], ["recrutement", "Recrutement", "cleaneurs"], ["ouverture", "Ouverture des réservations", "cle"], ["demandes", "Demandes", "calendrier"], ["inscriptions", "Formulaires et rappels", "avis"], ["dossiers", "Dossiers Cleaners", "cleaneurs"], ["carte", "Carte des Cleaners", "position"], ["cesu", "Emploi sans SIRET (CESU et TESE)", "document"],
+  ["parrainage", "Parrainage", "coeur"], ["reponses", "Réponses toutes prêtes", "message"], ["controle-auto", "Contrôle automatique", "recherche"], ["sante", "Santé du site", "garantie"], ["sentinel", "Sentinel X", "garantie"], ["concurrents", "Concurrents", "recherche"], ["coffre", "Coffre-fort", "cle"], ["mise-en-route", "Mise en route des conciergeries", "cle"], ["secretariat", "Secrétariat", "document"], ["affaires", "Centre des affaires", "paiement"], ["prospection", "Prospection", "equipe"], ["recrutement", "Recrutement", "cleaneurs"], ["ouverture", "Ouverture des réservations", "cle"], ["demandes", "Demandes", "calendrier"], ["inscriptions", "Formulaires et rappels", "avis"], ["dossiers", "Dossiers Cleaners", "cleaneurs"], ["carte", "Carte des Cleaners", "position"], ["carte-clients", "Carte des clients", "position"], ["cesu", "Emploi sans SIRET (CESU et TESE)", "document"],
   ["litiges", "Litiges", "garantie"], ["controle", "Selfies et avertissements", "photo"], ["support", "Support", "telephone"], ["secteurs", "Villes où recruter", "position"], ["zones", "Zones et partenaires", "position"], ["risques", "Risques de contournement", "garantie"], ["visites", "Visites", "instantane"], ["ia", "Cleaneroo AI", "instantane"], ["tarifs", "Tarifs", "paiement"], ["design", "Nouveau design (aperçu)", "instantane"], ["signature", "Signature îles (aperçu)", "position"], ["connexions", "Connexions logiciels", "logement"], ["comptes", "Comptes clients", "equipe"], ["notifications", "Notifications", "cloche"], ["moncompte", "Mon compte", "equipe"],
   ["corriger", "À corriger (démo)", "document"], ["pilote", "Pilote et agents", "instantane"]];
 /** Menu du haut (2 décembre 2026) : 5 groupes ; le menu de gauche liste les rubriques du groupe ouvert. */
 const GROUPES = [["accueil", "Aujourd'hui", ["accueil", "notifications", "moncompte"]], ["pilote", "Pilote", ["pilote", "controle-auto", "sante", "sentinel", "concurrents", "coffre", "secretariat", "affaires"]], ["operations", "Demandes", ["demandes", "litiges", "support", "reponses"]],
-  ["cleaners", "Cleaners", ["dossiers", "carte", "secteurs", "controle", "cesu"]], ["clients", "Clients", ["comptes", "mise-en-route", "inscriptions", "parrainage", "zones", "visites", "connexions"]], ["prospection", "Prospection", ["prospection", "recrutement"]],
+  ["cleaners", "Cleaners", ["dossiers", "carte", "secteurs", "controle", "cesu"]], ["clients", "Clients", ["comptes", "carte-clients", "mise-en-route", "inscriptions", "parrainage", "zones", "visites", "connexions"]], ["prospection", "Prospection", ["prospection", "recrutement"]],
   ["reglages", "Réglages", ["villes-ouverture", "prelancement", "ouverture", "conformite", "tarifs", "design", "ia", "risques", "corriger"]]];
 /** Rubriques déjà passées au style sombre (les autres suivront). */
 const RUBRIQUES_SOMBRES = RUBRIQUES_BO.map(x => x[0]);   // toutes les rubriques (harmonisation du 02/12/2026)
@@ -259,6 +259,7 @@ const DESCRIPTIONS = {
   support: "Les questions des clients et des Cleaners, et leurs conversations avec l'équipe.",
   dossiers: "Les Cleaners inscrits : vérifier leurs pièces, relancer, valider. Cliquez une ligne pour ouvrir sa fiche.",
   carte: "Où sont les Cleaners et la zone que chacun couvre.",
+  "carte-clients": "Où sont les clients (commune), colorés par situation.",
   secteurs: "Les villes où des clients attendent un Cleaner : où recruter d'abord.",
   controle: `Les photos du jour à comparer à la pièce d'identité, et les avertissements (au-delà de ${REGLES.AVERTISSEMENTS_MAX} sur 12 mois : compte désactivé).`,
   cesu: "Emploi sans SIRET : salariés CESU (chez les particuliers) et TESE (chez les professionnels) : vérifier, valider, régler le service.",
@@ -1017,6 +1018,10 @@ async function afficherRubrique(charge) {
   if (onglet === "visites") return listeVisites();
   if (onglet === "secteurs") return listeSecteurs();
   if (onglet === "risques") { const { ecranRisques } = await import("./gestion-risques.js"); await ecranRisques(vue, titreBO()); return brancherOnglets(); }
+  if (onglet === "carte-clients") {   // 28/12/2026 : carte des clients, comme celle des Cleaners
+    const { ecranCarteClients } = await import("./gestion-carte-clients.js");
+    return ecranCarteClients(vue, titreBO(), c => ouvrirFicheClient(c), brancherOnglets);
+  }
   if (onglet === "carte") {
     const { ecranCarte } = await import("./gestion-carte.js");
     const ouvrir = async id => {

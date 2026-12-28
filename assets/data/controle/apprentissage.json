@@ -1,5 +1,5 @@
 {
-  "maj": "2026-12-27",
+  "maj": "2026-12-28",
   "explication": "Mémoire du robot de contrôle : chaque type de défaut déjà rencontré, sa cause, la règle retenue et la prévention. Lue au début de chaque passage, complétée à la fin.",
   "lecons": [
     {
@@ -226,6 +226,15 @@
       "cause": "Le même nom de classe (bo-file) servait à deux choses : les sections de l'accueil et la petite pastille « autres dossiers à vérifier » ; la règle de la pastille, plus bas dans la page, l'emportait.",
       "regle": "Avant de créer une classe, chercher si son nom existe déjà dans gestion.html, style.css et les modules ; un nom par usage.",
       "prevention": "Capture du back-office sur téléphone après tout ajout de style."
+    },
+    {
+      "id": "points-superposes-carte",
+      "depuis": "2026-12-28",
+      "vu": 1,
+      "probleme": "Saint-Barthélemy : 5 Cleaners sur la carte publique, seulement 2 points sur la carte de gestion.",
+      "cause": "Quatre Cleaners avaient exactement la même position (le centre de l'île choisi comme zone) : en gestion, leurs points étaient posés l'un sur l'autre, alors que la carte publique les écarte en petit cercle. Le nombre était juste, l'affichage trompeur.",
+      "regle": "Sur toute carte qui montre des personnes, écarter les points posés au même endroit (ecarterPoints de carte-pilotage.js) ; un point = une personne.",
+      "prevention": "Test « cartes de gestion : 5 personnes = 5 points distincts » dans tests.html ; la carte des clients utilise la même fonction."
     }
   ]
 }
