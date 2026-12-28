@@ -169,8 +169,9 @@ function brancherGlobe(racine) {
   const centres = { metropole: [46.6, 2.4, 800], guadeloupe: [16.2, -61.55, 80], martinique: [14.64, -61.02, 60], guyane: [4.2, -53.1, 350],
     reunion: [-21.13, 55.53, 70], mayotte: [-12.82, 45.15, 40], "saint-barthelemy": [17.9, -62.835, 10], "saint-martin": [18.07, -63.05, 12] };
   const km = (a, b, c, d) => { const r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.hypot(x, y) * 6371; };
-  const nbInscrits = async id => { const l = await inscrits; const c = centres[id];
-    if (!c) return 0; return l.filter(p => p.lat != null && km(c[0], c[1], +p.lat, +p.lon) <= c[2]).length; };
+  const inscritsDu = async id => { const l = await inscrits; const c = centres[id];
+    if (!c) return []; return (l || []).filter(p => p.lat != null && km(c[0], c[1], +p.lat, +p.lon) <= c[2]); };
+  const nbInscrits = async id => (await inscritsDu(id)).length;
   // Carte de France des Cleaners inscrits (18/12/2026, Vincent : le globe vu de près « n'est pas beau, on ne voit rien ») :
   // un clic sur la France remplace le globe par une carte dessinée de la France (contours officiels simplifiés), un point vert par inscrit.
   let france = null;
@@ -222,7 +223,7 @@ function brancherGlobe(racine) {
     import("./carte-france-accueil.js").then(async m => {
       const el = document.createElement("div"); el.className = "glbf-gl"; zoneCarte.appendChild(el);
       zoneCarte.classList.add("avec-gl");
-      const c = await m.carteFranceAccueil(el, { points: liste || [], territoire: id, contour: M,
+      const c = await m.carteFranceAccueil(el, { points: liste || [], duTerritoire: await inscritsDu(id), territoire: id, contour: M,
         pret: () => { if (france !== ici) return; clearTimeout(delai); boite.classList.add("glb-vue-france"); ici.classList.add("visible"); },
         pose: () => { if (france === ici) ici.classList.add("posee"); } });
       if (!c || france !== ici) { c?.detruire(); el.remove(); zoneCarte.classList.remove("avec-gl"); clearTimeout(delai); secours(); return; }

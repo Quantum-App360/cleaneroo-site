@@ -57,7 +57,7 @@ function cadrage([[o, su], [e, n]], boite) {
 }
 
 /** Ouvre la carte dans [boite] (élément déjà posé à sa place). Renvoie { detruire } ou null sans WebGL. */
-export async function carteFranceAccueil(boite, { points = [], territoire = "metropole", contour = null, pret = () => {}, pose = () => {} } = {}) {
+export async function carteFranceAccueil(boite, { points = [], duTerritoire = null, territoire = "metropole", contour = null, pret = () => {}, pose = () => {} } = {}) {
   const FRANCE = CADRES[territoire] || CADRES.metropole;
   const depart = [(FRANCE[0][0] + FRANCE[1][0]) / 2, (FRANCE[0][1] + FRANCE[1][1]) / 2];
   if (!webglDisponible()) return null;
@@ -85,12 +85,15 @@ export async function carteFranceAccueil(boite, { points = [], territoire = "met
   choix.innerHTML = `<button type="button" data-vue="plan" aria-pressed="false">${tr("Plan")}</button><button type="button" data-vue="satellite" aria-pressed="true">${tr("Satellite")}</button>`;
   boite.appendChild(choix);
   // Légende en bas à gauche, au-dessus du choix de vue : une ligne par type, avec le nombre de points sur ce territoire
-  const nbSans = coords.filter(c => c[2]).length, nbSiret = coords.length - nbSans;
+  // 28/12/2026 (Vincent : « 66 Cleaners » en titre, 73 + 22 dans la légende) : la légende compte les inscrits du territoire affiché,
+  // avec la même règle que le titre (duTerritoire), et plus tous les inscrits.
+  const aCompter = (duTerritoire || points).filter(p => p.lat != null && p.lon != null);
+  const nbSans = aCompter.filter(sansSiret).length, nbSiret = aCompter.length - nbSans;
   const legende = document.createElement("div"); legende.className = "glbf-legende";
-  legende.innerHTML = coords.length ? [["siret", tr("Avec SIRET"), nbSiret], ["sans", tr("Sans SIRET (CESU, TESE)"), nbSans, "CESU"]]
+  legende.innerHTML = aCompter.length ? [["siret", tr("Avec SIRET"), nbSiret], ["sans", tr("Sans SIRET (CESU, TESE)"), nbSans, "CESU"]]
     .map(([k, nom, n, court]) => `<span><i style="--c:${COULEURS_INSCRITS[k][0]};--h:${COULEURS_INSCRITS[k][1]}"></i>${court ? `<em class="glbf-long">${nom}</em><em class="glbf-court">${court}</em>` : nom}<b>${n}</b></span>`).join("") : "";
   // 27/12/2026 (Vincent) : une touche pour réduire ou rouvrir la légende ; le choix est gardé pour la visite suivante.
-  if (coords.length) {
+  if (aCompter.length) {
     legende.insertAdjacentHTML("afterbegin", `<button type="button" class="glbf-leg-touche" aria-expanded="true"><span class="glbf-leg-titre">${tr("Légende")}</span><b aria-hidden="true">−</b></button>`);
     const touche = legende.querySelector(".glbf-leg-touche");
     const poser = ouvert => { legende.classList.toggle("reduite", !ouvert); touche.setAttribute("aria-expanded", String(ouvert));
