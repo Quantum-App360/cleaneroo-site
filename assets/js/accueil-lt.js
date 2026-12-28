@@ -246,7 +246,7 @@ function brancherGlobe(racine) {
       <div class="glb-corps"><div class="glb-nom"><b>${esc(tr(om?.nom || "Métropole"))}</b>${om?.premium ? `<span class="glb-prem">${tr("PREMIUM")}</span>` : ""}</div>
         <p>${esc(besoins.join(" · "))}</p><small>${tr("Heure locale")} : ${heure}</small>
         <div class="glb-inscrits" data-glb-inscrits></div>
-        ${om ? `<a class="glb-plus" href="#/outre-mer/${id}">${tr("Voir la page")} ${esc(tr(om.nom))} ›</a>` : ""}</div>`;
+        <a class="glb-plus" href="#/outre-mer/${id}">${tr("Voir la page")} ${esc(tr(om?.nom || "Métropole"))} ›</a></div>`;   // Métropole aussi (28/12/2026, Vincent)
     const n = await nbInscrits(id), zone = fiche.querySelector("[data-glb-inscrits]");
     if (!zone || !n) return;
     zone.innerHTML = `<span class="glb-inscrits-nb"><span class="lt-point"></span>${n} ${tr(n > 1 ? "Cleaners déjà inscrits" : "Cleaner déjà inscrit")}</span>
