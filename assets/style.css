@@ -5890,3 +5890,13 @@ tr.stock-bas td { color: var(--erreur, #e5484d); }
 .demande-type { border: 1px solid color-mix(in srgb, var(--primaire, #12A2B8) 35%, transparent); border-radius: 14px; padding: 10px 14px 4px; margin: 14px 0 10px; }
 .demande-type legend { font-weight: 700; padding: 0 6px; }
 .option.a-configurer { opacity: .85; }
+/* Sécurité du salaire (28/12/2026) : question « reçu ? », salaire non reçu, Cesu+ */
+.czr-question { margin: 14px 0 0; padding: 14px 16px; border-radius: 14px; background: rgba(245,196,81,.10); border: 1px solid rgba(245,196,81,.45); color: #EEF6F9; font-size: 17px; }
+.czr-alerte { margin: 14px 0 0; padding: 14px 16px; border-radius: 14px; background: rgba(250,140,102,.10); border: 1px solid rgba(250,140,102,.5); color: #EEF6F9; }
+.czr-alerte p { margin: 6px 0 0; color: #D6E3E9; font-size: 15px; }
+.czr-reponses { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; } .czr-reponses .bouton { min-height: 44px; min-width: 96px; }
+.czm-alerte { margin: 12px 0 0; padding: 12px 14px; border-radius: 12px; background: #FFF1EC; border: 1px solid #F3B49C; color: #7A2E12; }
+.czm-alerte p { margin: 4px 0 0; font-size: 14px; }
+.cesu-plus { margin: 12px 0; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(245,196,81,.5); background: rgba(245,196,81,.08); }
+.cesu-plus p { margin: 6px 0; } .cesu-plus-etapes { list-style: none; padding: 0; margin: 8px 0 10px; display: grid; gap: 4px; font-size: 15px; }
+.cesu-plus-etapes li::before { content: "○ "; } .cesu-plus-etapes li.fait::before { content: "● "; color: #1AD934; }

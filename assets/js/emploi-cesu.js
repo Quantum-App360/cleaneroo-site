@@ -388,11 +388,12 @@ function blocSalaires(d, P = null) {
     <p class="petit">${lienExt(R.CESU_URL.cesu, tr("Mon espace salarié Cesu (bulletins de salaire)"))}</p>
     <details class="carte cesu-non-recu"><summary>${tr("Je n'ai pas reçu mon salaire")}</summary>
       <p>${t("Votre employeur déclare vos heures au plus tard le {jourLimite} du mois suivant. Avec Cesu+, le salaire est versé au plus tard le {joursVersement}e jour ouvré après sa déclaration. Parlez-en d'abord avec votre employeur.")}</p>
-      <p class="petit">${tr("Cleaneroo ne verse aucun salaire. Votre signalement est transmis à l'équipe Cleaneroo.")}</p>
+      <p class="petit">${tr("Cleaneroo ne verse, n'avance ni ne garantit aucun salaire. Votre employeur est prévenu le jour même, ses nouvelles offres sont suspendues jusqu'à votre confirmation, et l'équipe Cleaneroo suit votre dossier.")}</p>
       <label class="champ">${tr("Précisez (facultatif)")}<textarea data-texte-signalement maxlength="1000" rows="3"></textarea></label>
       <button type="button" class="bouton" data-signaler>${tr("Envoyer le signalement")}</button> <span class="petit" data-retour-signalement></span></details>`;
 }
 function brancherSalaires(vue, d) {
+  vue.querySelectorAll("[data-ouvrir-non-recu]").forEach(x => x.onclick = () => { const det = vue.querySelector(".cesu-non-recu"); if (det) { det.open = true; det.scrollIntoView({ behavior: "smooth", block: "center" }); } });
   const b = vue.querySelector("[data-signaler]");
   if (!b) return;
   b.onclick = async () => {

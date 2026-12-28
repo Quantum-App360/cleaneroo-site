@@ -83,11 +83,19 @@ export async function ecranCesu(vue, titre, rebrancher = () => {}) {
       <p class="petit">Minimum de salaire niveau I : ${euros(r.minima_brut_c?.["1"] ?? 0)} brut · Smic : ${euros(r.smic_brut_c ?? 0)} brut · frais de mise en relation : ${euros(r.frais_mer_c ?? 0)} · frais de service : ${euros(r.frais_service_heure_c ?? 0)} par heure.
       ${ecarts.length ? `<br><b class="erreur">Différents de regles.js : ${esc(ecarts.join(", "))}.</b>` : "<br>Identiques à regles.js."} Modification depuis cet écran : prochaine étape.</p></div>
     <h2 class="titre-section">Signalements ouverts</h2>
-    ${(g.signalements || []).length ? `<ul>${g.signalements.map(s => `<li>${date(s.cree_le)} · <b>${esc(SIGNALEMENTS[s.type] || s.type)}</b> · ${esc(s.texte)}</li>`).join("")}</ul>` : `<p class="petit">Aucun signalement.</p>`}
+    ${(g.signalements || []).length ? `<ul>${g.signalements.map(s => `<li data-zone>${date(s.cree_le)} · <b>${esc(SIGNALEMENTS[s.type] || s.type)}</b> · ${esc(s.texte)}
+      ${s.type === "salaire_non_recu" ? `<br><span class="petit">Offres de l'employeur suspendues jusqu'au oui du salarié ou à la levée par l'équipe.</span>` : ""}
+      <br><button type="button" class="bouton petit-bouton" data-traiter-signalement="${esc(s.id)}">${s.type === "salaire_non_recu" ? "Traité : lever la suspension" : "Marquer traité"}</button> <span class="petit" data-retour-traite></span></li>`).join("")}</ul>` : `<p class="petit">Aucun signalement.</p>`}
     <p class="petit muet">Offres publiées : ${g.compteurs?.offres ?? 0} · contrats en cours : ${g.compteurs?.contrats ?? 0} · déclarations en retard : ${g.compteurs?.retards ?? 0}.</p>
     <div data-placement-prefet></div>
     <div data-tese-gestion></div>`;
   blocTeseGestion(vue).catch(() => {});
+  // Signalement traité (28/12/2026) : pour un salaire non reçu, lève aussi la suspension des offres de l'employeur.
+  vue.querySelectorAll("[data-traiter-signalement]").forEach(b => b.onclick = async () => {
+    if (!confirm("Marquer ce signalement comme traité ?")) return;
+    b.disabled = true; const { data, error } = await supabase.rpc("cesu_traiter_signalement", { p_id: b.dataset.traiterSignalement });
+    const r = b.parentElement.querySelector("[data-retour-traite]"); r.textContent = error ? error.message : data === "ok" ? "Traité." : "Déjà traité.";
+    if (error) b.disabled = false; });
   import("./gestion-placement.js").then(m => m.blocPlacementPrefet(vue)).catch(() => {});
   const recharger = () => ecranCesu(vue, titre, rebrancher);
   vue.querySelectorAll("[data-etat]").forEach(b => b.onclick = async () => {

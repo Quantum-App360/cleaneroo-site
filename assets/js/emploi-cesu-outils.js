@@ -178,6 +178,7 @@ export function blocPointage(v, contrat) {
   return `<div class="cz cz-nuit cz-pointage" data-zone>
     <span class="cz-sur">${tr("Aujourd'hui")} · ${v.debut || ""} · ${esc(v.employeur || "")}</span>
     <button class="cz-gros-bouton" data-pointer="${v.id}" data-moment="debut"><span>${tr("Je commence")}</span><small>${heures(v.minutes_prevues)}</small></button>
+    <p class="cz-note">${tr("Facultatif : vous pouvez noter vos heures ici, ou plus tard.")}</p>
     <button class="lien-bouton" data-absence="${v.id}">${tr("Je ne pourrai pas venir")}</button><p class="erreur" data-erreur hidden></p></div>`;
 }
 let minuteur = null;
@@ -328,6 +329,22 @@ export function herosSalarie(d) {
   </header>`;
 }
 
+/** Question « Avez-vous reçu votre salaire ? » (28/12/2026) : seule la réponse du salarié ferme le mois ; « non » prévient l'employeur
+ *  le jour même et suspend ses nouvelles offres. Le clic « J'ai payé » de l'employeur ne fait qu'indiquer un versement. Fonction pure, testée. */
+export function questionSalaire(m) {
+  const date = x => new Date(x + "T12:00:00").toLocaleDateString(LOCALE || "fr-FR");
+  if (m.paye_le) return m.paye_indique_par === "employeur" ? `<p class="czr-note">${tr("Versement indiqué par votre employeur.")}</p>` : "";
+  if (!["DECLARE", "A_DECLARER", "EN_RETARD"].includes(m.statut)) return "";
+  const verse = m.verse_indique_le ? `<p class="czr-note">${tr("Votre employeur indique avoir versé ce salaire le")} ${date(m.verse_indique_le)}.</p>` : "";
+  if (m.non_recu_le) return `${verse}<div class="czr-alerte"><b>${tr("Vous avez indiqué ne pas avoir reçu ce salaire")} (${date(m.non_recu_le)}).</b>
+      <p>${tr("Votre employeur est prévenu et ses nouvelles offres sont suspendues. Dès que le salaire arrive, répondez oui.")}</p>
+      <div class="czr-reponses"><button class="bouton plein" data-salaire-recu="${m.contrat_id}" data-mois="${m.mois}" data-recu-oui="1">${tr("Oui, je l'ai reçu")}</button>
+      <button type="button" class="bouton secondaire" data-ouvrir-non-recu>${tr("Suivi et recours")}</button></div></div>`;
+  return `${verse}<div class="czr-question"><b>${tr("Avez-vous reçu votre salaire de ce mois ?")}</b>
+      <div class="czr-reponses"><button class="bouton plein" data-salaire-recu="${m.contrat_id}" data-mois="${m.mois}" data-recu-oui="1">${tr("Oui")}</button>
+      <button class="bouton secondaire" data-salaire-recu="${m.contrat_id}" data-mois="${m.mois}" data-recu-oui="0">${tr("Non")}</button></div></div>`;
+}
+
 /** Relevés du salarié : un relevé par mois et par employeur, les heures qui arrivent au fil des passages, et le suivi
  *  heures confirmées → déclaré à l'Urssaf → payé. « Payé » est indiqué par l'employeur ou confirmé par le salarié (Cleaneroo ne verse rien). */
 export function relevesSalarie(d) {
@@ -350,8 +367,7 @@ export function relevesSalarie(d) {
       <dl class="czr-totaux"><div><dt>${tr("Heures")}</dt><dd>${heures((m.minutes_effectuees || 0) + (m.minutes_dues || 0))}</dd></div>
         <div><dt>${tr(m.dispositif === "TESE" ? "Salaire brut du mois" : "Salaire net attendu")}</dt><dd>${euros(m.net_total_c || 0)}</dd></div></dl>
       ${m.dispositif === "TESE" ? `<p class="czr-note">${tr("Le salaire net à recevoir figure sur votre bulletin, établi par l'Urssaf avec le TESE.")}</p>` : ""}
-      ${m.statut === "DECLARE" && !m.paye_le ? `<button class="bouton plein" data-recu="${m.contrat_id}" data-mois="${m.mois}">${tr("J'ai reçu mon salaire")}</button>` : ""}
-      ${m.paye_le && m.paye_indique_par === "employeur" ? `<p class="czr-note">${tr("Versement indiqué par votre employeur.")}</p>` : ""}
+      ${questionSalaire(m)}
       <p class="erreur" data-erreur hidden></p></article>`;
   }).join("")}</div>
   <p class="czr-note">${tr("Votre salaire est versé par votre employeur (virement, Cesu ou Cesu+) ; Cleaneroo ne verse aucun salaire. Votre bulletin de salaire officiel est disponible dans votre espace salarié Cesu de l'Urssaf (ou envoyé par votre employeur avec le TESE).")}</p>`;

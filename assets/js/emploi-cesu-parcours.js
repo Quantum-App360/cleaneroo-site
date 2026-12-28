@@ -35,7 +35,7 @@ const pastille = (texte, ton = "") => `<span class="cesu-pastille ${ton}">${tr(t
 
 const MESSAGES = {
   ferme: "Ce service n'est pas encore ouvert.", territoire: "Le CESU n'est pas encore disponible dans votre territoire (Mayotte, Saint-Barthélemy, Saint-Martin, Saint-Pierre-et-Miquelon).",
-  sous_plancher: "Le salaire est inférieur au minimum légal.", heures: "Entre 2 h et 7 h par semaine, par demi-heure.", trop_offres: "Trois offres au plus en même temps.",
+  sous_plancher: "Le salaire est inférieur au minimum légal.", heures: "Entre 2 h et 7 h par semaine, par demi-heure.", retard_salaire: "Un salaire est signalé non reçu par votre salarié(e) : vos nouvelles offres sont suspendues jusqu'à sa confirmation.", trop_offres: "Trois offres au plus en même temps.",
   numero_secu: "N'écrivez jamais de numéro de sécurité sociale.", profil: "Votre profil doit d'abord être validé.", introuvable: "Cette action n'est plus possible : rechargez la page.",
   etat: "Cette action n'est plus possible : rechargez la page.", champs: "Indiquez au moins un créneau à venir et le lieu ou le numéro de téléphone.",
   creneau: "Ce créneau n'est plus disponible.", jours: "Indiquez au moins un jour de travail.", date: "La date ne peut pas être passée.",
@@ -57,6 +57,20 @@ async function agir(bouton, appel, apres, tese = false) {
     bouton.disabled = false;
     if (err) { err.hidden = false; err.textContent = message(x.message, tese); } else alert(message(x.message, tese));
   }
+}
+
+/* ====================================================================== Cesu+ (28/12/2026) */
+/** Cesu+ confirmé par les deux parties (contrat CESU) ; tant qu'il en manque une, les passages restent « à confirmer ». Fonction pure, testée. */
+export const cesuPlusComplet = c => !c || estTese(c) || (!!c.cesu_plus_employeur_le && !!c.cesu_plus_salarie_le);
+function blocCesuPlus(c, role) {
+  if (estTese(c) || !["EN_COURS", "A_SIGNER"].includes(c.statut) || cesuPlusComplet(c)) return "";
+  const moi = role === "employeur" ? c.cesu_plus_employeur_le : c.cesu_plus_salarie_le;
+  const ligne = (nom, ok) => `<li class="${ok ? "fait" : ""}">${tr(nom)} : ${tr(ok ? "confirmé" : "à confirmer")}</li>`;
+  return `<div class="cesu-plus" data-zone><b>${tr("Cesu+ à confirmer avant le premier passage")}</b>
+    <p class="petit">${tr("Avec Cesu+, l'Urssaf prélève l'employeur et verse le salaire. Chacun confirme ici l'avoir activé pour ce contrat ; Cleaneroo ne verse aucun salaire.")}</p>
+    <ul class="cesu-plus-etapes">${ligne("Employeur", !!c.cesu_plus_employeur_le)}${ligne(role === "employeur" ? "Salarié(e)" : "Vous", !!c.cesu_plus_salarie_le)}</ul>
+    ${moi ? "" : `<button class="bouton" data-cesu-plus="${c.id}">${tr(role === "employeur" ? "J'ai activé Cesu+ pour ce contrat" : "Cesu+ est activé pour ce contrat")}</button>`}
+    <p class="erreur" data-erreur hidden></p></div>`;
 }
 
 /* ====================================================================== salarié */
@@ -82,6 +96,7 @@ export function blocsSalarie(d, partie = "tout") {
       <p class="erreur" data-erreur hidden></p>
       <div class="cesu-boutons"><button class="bouton plein" data-signer="${c.id}">${tr("Signer le contrat")}</button>
         <button class="bouton secondaire" data-refuser-contrat="${c.id}">${tr("Ne pas signer")}</button></div></div>`).join("")}
+    ${!T("aujourdhui") ? "" : (d.contrats || []).map(c => blocCesuPlus(c, "salarie")).join("")}
     ${partie === "tout" ? `<h2 class="titre-section">${icone("calendrier", { tuile: true })}${tr("Mes passages")}</h2>` : ""}
     ${T("aujourdhui") && partie === "tout" ? duJour.map(v => blocPointage(v, contratDe(v.contrat_id))).join("") : ""}
     ${!T("aujourdhui") ? "" : aSaisir.map(v => `<div class="carte cesu-passage" data-zone><b>${dateJour(v.date)}</b> · ${esc(v.employeur || "")} · ${tr("prévu")} ${heures(v.minutes_prevues)}
@@ -90,6 +105,7 @@ export function blocsSalarie(d, partie = "tout") {
         <button class="bouton" data-saisir="${v.id}">${tr("Envoyer")}</button></div><p class="erreur" data-erreur hidden></p></div>`).join("")}
     ${T("planning") && (d.passages || []).length ? planningVivant(d) : ""}
     ${!T("planning") ? "" : aVenir.length ? `<ul class="cesu-liste">${aVenir.map(v => `<li data-zone>${dateJour(v.date)} · ${v.debut || ""} · ${heures(v.minutes_prevues)} · ${esc(v.employeur || "")}
+        ${v.statut === "PREVU" && !cesuPlusComplet(contratDe(v.contrat_id)) ? pastille("À confirmer (Cesu+)", "or") : ""}
         ${v.statut === "FERIE" ? pastille("Jour férié", "or") : v.statut !== "PREVU" ? pastille(LIBELLE_PASSAGE[v.statut] || v.statut, "doux")
         : `<button class="lien-bouton" data-absence="${v.id}">${tr("Je ne pourrai pas venir")}</button>`}<p class="erreur" data-erreur hidden></p></li>`).join("")}</ul>`
       : !duJour.length && !aSaisir.length ? `<p class="petit">${tr("Aucun passage prévu pour l'instant.")}</p>` : ""}
@@ -138,7 +154,10 @@ export function brancherSalarie(vue, d, recharger) {
     }, recharger, !!c && estTese(c));
   });
   vue.querySelectorAll("[data-refuser-contrat]").forEach(b => b.onclick = () => confirm(tr("Ne pas signer ce contrat ? L'employeur sera prévenu.")) && agir(b, () => rpc("cesu_refuser_contrat", { p_contrat: b.dataset.refuserContrat }), recharger));
-  vue.querySelectorAll("[data-recu]").forEach(b => b.onclick = () => confirm(tr("Confirmez-vous avoir reçu ce salaire ?")) && agir(b, () => rpc("cesu_marquer_paye", { p_contrat: b.dataset.recu, p_mois: b.dataset.mois }), recharger));
+  vue.querySelectorAll("[data-cesu-plus]").forEach(b => b.onclick = () => agir(b, () => rpc("cesu_confirmer_cesu_plus", { p_contrat: b.dataset.cesuPlus }), recharger));
+  vue.querySelectorAll("[data-salaire-recu]").forEach(b => b.onclick = () => { const oui = b.dataset.recuOui === "1";
+    if (!confirm(tr(oui ? "Confirmez-vous avoir reçu ce salaire ?" : "Vous n'avez pas reçu ce salaire ? Votre employeur sera prévenu aujourd'hui."))) return;
+    agir(b, () => rpc("cesu_salaire_recu", { p_contrat: b.dataset.salaireRecu, p_mois: b.dataset.mois, p_recu: oui }), recharger); });
   vue.querySelectorAll("[data-pointer]").forEach(b => b.onclick = () => agir(b, () => rpc("cesu_pointer", { p_passage: b.dataset.pointer, p_moment: b.dataset.moment }), recharger));
   vue.querySelectorAll("[data-saisir]").forEach(b => b.onclick = () => agir(b, () => rpc("cesu_saisir_passage", { p_passage: b.dataset.saisir,
     p_minutes: Number(b.closest("[data-zone]").querySelector("[data-duree]").value), p_motif: "" }), recharger));
@@ -252,7 +271,10 @@ function blocMois(m) {
       <div><dt>${tr("Après crédit d'impôt")}</dt><dd class="vert">${euros(m.cout_estime_c - Math.round(m.cout_estime_c / 2))}</dd></div>
     </dl>
     ${aFaire ? `${blocDeclaration(m)}<button class="bouton plein" data-declarer="${m.contrat_id}" data-mois="${m.mois}">${tr("J'ai déclaré ce mois")}</button>` : ""}
+    ${m.non_recu_le && !m.paye_le ? `<div class="czm-alerte"><b>${tr("Votre salarié(e) indique ne pas avoir reçu ce salaire.")}</b>
+      <p>${tr("Vérifiez votre déclaration et votre versement aujourd'hui. Vos nouvelles offres sont suspendues jusqu'à sa confirmation.")}</p></div>` : ""}
     ${m.statut === "DECLARE" ? m.paye_le ? `<p class="czm-paye">${tr(m.paye_indique_par === "salarie" ? "Salaire payé : réception confirmée par votre salarié(e)." : "Salaire payé.")}</p>`
+      : m.verse_indique_le ? `<p class="czm-note">${tr("Versement indiqué le")} ${new Date(m.verse_indique_le + "T12:00:00").toLocaleDateString(LOCALE || "fr-FR")}. ${tr("En attente de la confirmation de votre salarié(e) : seule sa réponse ferme le mois.")}</p>`
       : `<p class="czm-note">${tr("Déclaré à l'Urssaf. Si vous payez par virement, versez le salaire puis indiquez-le ici ; avec Cesu+, l'Urssaf s'en charge.")}</p>
         <button class="bouton plein" data-paye="${m.contrat_id}" data-mois="${m.mois}">${tr("J'ai payé le salaire")}</button>` : ""}
     <p class="czm-note">${tr("Estimation : les cotisations exactes sont calculées par l'Urssaf. Frais de service Cleaneroo :")} ${euros(m.frais_c || r.fraisC)}.</p>
@@ -278,6 +300,7 @@ function blocContratEmployeur(c) {
       ${c.date_fin ? ` · ${tr("fin le")} ${dateJour(c.date_fin)}` : ""}${c.telephone && c.statut === "EN_COURS" ? ` · ${esc(c.telephone)}` : ""}</p>
     ${c.fin_essai && c.statut === "EN_COURS" ? `<p class="petit">${tr("Fin de la période d'essai :")} ${dateJour(c.fin_essai)}</p>` : ""}
     <details><summary>${tr("Lire le contrat")}</summary><pre class="cesu-texte-contrat">${esc(c.texte_fige || "")}</pre></details>
+    ${blocCesuPlus(c, "employeur")}
     ${c.statut === "A_PAYER" ? `<p class="petit">${tr("Le contrat part au salarié dès le paiement des frais de mise en relation, par carte sur la page sécurisée Stripe. Votre carte est gardée par Stripe pour les frais de service mensuels.")} <a href="#/paiements/employeur">${tr("Paiements : le pas à pas")} ›</a></p>
       <button class="bouton plein" data-payer-frais="${c.id}">${tr("Payer les frais et envoyer le contrat")} (${estTese(c) ? fraisMerTexte(c.code_postal) : euros(R.CESU_FRAIS_MER_C)})</button>` : ""}
     ${c.statut === "EN_COURS" && estTese(c) && c.signe_salarie_le && new Date(c.date_debut) > new Date() ? `<p class="petit">${tr("Avant le premier jour : faites la déclaration préalable à l'embauche dans votre espace TESE (letese.urssaf.fr).")}</p>` : ""}
@@ -436,6 +459,7 @@ function brancherEmployeur(vue, d, recharger) {
     const prevue = confirm(tr("S'agit-il d'une absence prévue au contrat ?\nOK : absence prévue (non payée). Annuler : vous annulez ce passage, il reste payé au salarié."));
     agir(b, () => rpc("cesu_annuler_passage", { p_passage: b.dataset.annuler, p_type: prevue ? "absence_prevue" : "employeur", p_motif: "" }), recharger);
   });
+  q("[data-cesu-plus]").forEach(b => b.onclick = () => agir(b, () => rpc("cesu_confirmer_cesu_plus", { p_contrat: b.dataset.cesuPlus }), recharger));
   q("[data-paye]").forEach(b => b.onclick = () => confirm(tr("Confirmez-vous avoir versé ce salaire ?")) && agir(b, () => rpc("cesu_marquer_paye", { p_contrat: b.dataset.paye, p_mois: b.dataset.mois }), recharger));
   q("[data-declarer]").forEach(b => b.onclick = () => confirm(tr(b.dataset.tese ? "Confirmez-vous avoir déclaré ce mois dans votre espace TESE ?" : "Confirmez-vous avoir déclaré ce mois sur cesu.urssaf.fr ?")) && agir(b, () => rpc("cesu_declarer_mois", { p_contrat: b.dataset.declarer, p_mois: b.dataset.mois }), recharger));
   q("[data-ouvrir-fin]").forEach(b => b.onclick = () => { const x = b.closest("[data-zone]").querySelector("[data-boite-fin]"); x.hidden = !x.hidden; });

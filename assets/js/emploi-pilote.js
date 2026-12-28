@@ -250,8 +250,8 @@ export async function brancherRemplacementsEmployeur(racine, recharger, agir) {
     const ok = (a.propositions || []).find(p => p.statut === "ACCEPTE");
     return `<article class="pil-rempl" data-zone data-passage="${esc(a.passage)}">
       <header><span class="pil-ico">${ico("remplacement")}</span><div><b>${esc(a.salarie || "")} ${tr("absent(e)")} · ${esc(jourNom(a.date))} ${esc(heureCourte(a.debut))}</b>
-        <small>${ok ? `${tr("Remplacé(e) par")} ${esc(ok.prenom || "")}. ${tr("Le contrat de remplacement est signé.")}` : tr("Cleaneroo a cherché les Cleaners validés, libres à ce moment-là, près de chez vous.")}</small></div></header>
-      ${ok ? "" : `<div class="pil-rempl-liste" data-liste><button type="button" class="bouton petit-bouton" data-voir-rempl>${tr("Voir les remplaçants disponibles")}</button></div>`}
+        <small>${ok ? `${tr("Remplacé(e) par")} ${esc(ok.prenom || "")}. ${tr("Le contrat de remplacement est signé.")}` : tr("Le passage n'est pas dû. Si vous le souhaitez, vous pouvez chercher un remplaçant : c'est vous qui décidez.")}</small></div></header>
+      ${ok ? "" : `<div class="pil-rempl-liste" data-liste><button type="button" class="bouton petit-bouton" data-voir-rempl>${tr("Chercher un remplaçant")}</button></div>`}
       <p class="erreur" data-erreur hidden></p></article>`;
   }).join("");
   zone.querySelectorAll("[data-voir-rempl]").forEach(b => b.onclick = async () => {

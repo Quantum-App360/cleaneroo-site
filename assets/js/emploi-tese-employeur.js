@@ -20,7 +20,7 @@ export const MESSAGES_TESE = {
   convention: "Choisissez la convention collective de l'établissement.", tese: "Pour répondre, activez d'abord « employeurs professionnels (TESE) » dans votre espace.",
   age: "Le TESE est réservé aux 18 ans et plus.", essai: "Période d'essai trop longue pour ce contrat.",
   territoire: "Le TESE n'est pas disponible dans ce territoire (Mayotte, Saint-Barthélemy, Saint-Pierre-et-Miquelon).",
-  sous_plancher: "Le salaire brut est inférieur au SMIC.", heures: "Entre 1 h et 35 h par semaine.", trop_offres: "Dix offres au plus en même temps.",
+  retard_salaire: "Un salaire est signalé non reçu par votre salarié(e) : vos nouvelles offres sont suspendues jusqu'à sa confirmation.", sous_plancher: "Le salaire brut est inférieur au SMIC.", heures: "Entre 1 h et 35 h par semaine.", trop_offres: "Dix offres au plus en même temps.",
 };
 const heures = min => { const h = Math.floor(min / 60), m = Math.round(min % 60); return m ? `${h} h ${String(m).padStart(2, "0")}` : `${h} h`; };
 const aujourdhui = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
@@ -168,7 +168,10 @@ export function blocMoisTese(m, { moisAn, pastille, blocDeclaration }) {
     ${aFaire ? `<p class="czm-note">${tr("À déclarer dans votre espace TESE (letese.urssaf.fr) : les heures du mois et le salaire brut. L'Urssaf calcule les cotisations et établit le bulletin.")}</p>
       ${blocDeclaration ? blocDeclaration({ ...m, cout_estime_c: 0 }) : ""}
       <button class="bouton plein" data-declarer="${m.contrat_id}" data-mois="${m.mois}" data-tese="1">${tr("J'ai déclaré ce mois au TESE")}</button>` : ""}
+    ${m.non_recu_le && !m.paye_le ? `<div class="czm-alerte"><b>${tr("Votre salarié(e) indique ne pas avoir reçu ce salaire.")}</b>
+      <p>${tr("Vérifiez votre déclaration et votre versement aujourd'hui. Vos nouvelles offres sont suspendues jusqu'à sa confirmation.")}</p></div>` : ""}
     ${m.statut === "DECLARE" ? m.paye_le ? `<p class="czm-paye">${tr(m.paye_indique_par === "salarie" ? "Salaire payé : réception confirmée par votre salarié(e)." : "Salaire payé.")}</p>`
+      : m.verse_indique_le ? `<p class="czm-note">${tr("Versement indiqué le")} ${new Date(m.verse_indique_le + "T12:00:00").toLocaleDateString(LOCALE || "fr-FR")}. ${tr("En attente de la confirmation de votre salarié(e) : seule sa réponse ferme le mois.")}</p>`
       : `<p class="czm-note">${tr("Déclaré au TESE. Versez le salaire net indiqué sur le bulletin, puis indiquez-le ici.")}</p>
         <button class="bouton plein" data-paye="${m.contrat_id}" data-mois="${m.mois}">${tr("J'ai payé le salaire")}</button>` : ""}
     <p class="czm-note">${tr("Montants indicatifs : le salaire net et les cotisations figurent sur le bulletin établi par l'Urssaf.")}</p>
