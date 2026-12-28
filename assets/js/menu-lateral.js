@@ -57,7 +57,8 @@ export function entreesMenu(type, societe = aUneSociete()) {
 
 /** Menu secondaire (sous les onglets sur ordinateur, dans le menu ☰ sur téléphone). */
 export function entreesSecondaires(type) {
-  const fin = [["#/paiements", "Paiements : le pas à pas", "carte-bancaire"], ["#/notifications", "Notifications", "cloche"], ["#/aide", "Aide et assistance", "message"], ["#/compte", "Changer d'espace", "repeter"], ["#/", "Accueil Cleaneroo", "logement"]];
+  const fin = [["#/paiements", "Paiements : le pas à pas", "carte-bancaire"], ["#/notifications", "Notifications", "cloche"], ["#/aide", "Aide et assistance", "message"], ["#/compte", "Changer d'espace", "repeter"], ["#/", "Accueil Cleaneroo", "logement"],
+    ["#/deconnexion", "Se déconnecter", "cadenas"]];   // 28/12/2026 : toujours visible dans le menu ☰, dans tous les espaces
   switch (type) {
     case "particulier": return [["#/reserver", "Réserver un ménage", "ajouter"], ["#/favoris", "Mes Cleaneurs favoris", "coeur"],
       ["#/compte/particulier", "Mes factures", "document", "factures"], ...fin];

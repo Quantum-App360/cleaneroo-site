@@ -38,7 +38,7 @@ import { transitionVitre } from "./vitre.js";
 import { compterPage } from "./compteur.js";
 import { suivreEnDirect, demoSuivi } from "./suivi-live.js";
 import { pageCompte, pageMesPrestations, arreterEcouteDemandes, retourEmail, majLienCompte, afficherAccesCleaneur, noterRetourConnexion } from "./compte.js";
-import { marquerActif, profilMemorise, rendreEntete, accueilDuCompte, typeEspace } from "./entete.js";
+import { marquerActif, profilMemorise, rendreEntete, accueilDuCompte, typeEspace, memoriserProfil } from "./entete.js";
 const rendreEnteteMemorise = () => rendreEntete(profilMemorise());
 window.addEventListener("cleaneroo-mode", () => rendreEnteteMemorise());
 import { icone, teinte, ICONES_RUBRIQUES, ICONES_INTERFACE } from "./icones.js";
@@ -864,6 +864,9 @@ async function afficherPage() {
   if (route === "chambre" && param) { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageChambre } = await import("./hotellerie.js"); await pageChambre(vue, param); return; }
   if (route === "tournee-etablissement") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageTourneeEtablissement } = await import("./hotellerie.js"); await pageTourneeEtablissement(vue, chemin); return; }
   if (route === "compte") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); await pageCompte(vue, param); return; }
+  // « Se déconnecter » du menu ☰ (28/12/2026, Vincent : « je peux pas me déco de cet espace » sur le téléphone, espace Salarié d'entreprise).
+  if (route === "deconnexion") { vue.innerHTML = pageChargement(); traduire(vue); const { deconnecter } = await import("./donnees.js");
+    await deconnecter().catch(() => null); memoriserProfil(null); rendreEntete(null); location.replace("/#/"); location.reload(); return; }
   if (route === "rejoindre") { window.scrollTo(0, 0); vue.innerHTML = pageChargement(); traduire(vue); const { pageRejoindre } = await import("./societe.js"); const { session: sessionCompte } = await import("./donnees.js"); await pageRejoindre(vue, param, !!(await sessionCompte().catch(() => null))); return; }
   if (route === "carte" || route === "recherche") { window.scrollTo(0, 0); const { pageCarteClient, brancherCarteClient } = await import("./carte-client.js"); vue.innerHTML = pageCarteClient(); traduire(vue); brancherCarteClient(vue); return; }
   // Emploi CESU (01/12/2026) : n'existe que si le serveur le permet (aperçu : gestion et testeurs) ; sinon « Page introuvable ».
