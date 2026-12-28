@@ -759,17 +759,23 @@ async function blocGroupe(boite) {
 export const CLE_CODE_EQUIPE = "cleaneroo-code-equipe";
 export async function pageRejoindre(vue, code, connecte) {
   const inv = await supabase.rpc("invitation_salarie", { p_code: code }).then(r => r.data, () => null);
+  // 28/12/2026 (compte client de test devenu « Salarié d'entreprise ») : on montre avec quel compte on rejoint, et on prévient
+  // qu'un compte client deviendrait un compte Cleaner salarié. Rejoindre se fait toujours par un clic, jamais tout seul.
+  const moi = connecte ? await supabase.from("profils").select("email, role, espace").eq("id", (await supabase.auth.getUser()).data?.user?.id || "").maybeSingle().then(r => r.data, () => null) : null;
+  const client = moi && moi.role === "client";
   vue.innerHTML = `<section class="bloc"><div class="etroit">
     ${inv ? `<h1>${tr("Rejoindre l'équipe")} ${esc(inv.societe)}</h1>
       <p class="muet">${tr("Bonjour")} ${esc(inv.prenom)}, ${esc(inv.societe)} ${tr("vous invite à intervenir avec Cleaneroo : vos missions, votre photo de vérification du jour, le trajet et le compte rendu, depuis votre téléphone.")}</p>
       <ol class="petit"><li>${tr("Créez votre accès (ou connectez-vous)")}</li><li>${tr("Envoyez votre pièce d'identité")}</li><li>${tr("Votre employeur vous attribue vos missions")}</li></ol>
-      ${connecte ? `<button type="button" class="bouton plein" data-rejoindre>${tr("Rejoindre l'équipe")}</button>`
+      ${moi ? `<p class="petit">${tr("Compte connecté :")} <b>${esc(moi.email)}</b></p>` : ""}
+      ${client ? `<p class="avertissement">${tr("Ce compte est un compte client. En rejoignant l'équipe, il deviendra un compte Cleaner salarié. Pour garder votre compte client, déconnectez-vous et créez un accès avec une autre adresse e-mail.")}</p>` : ""}
+      ${connecte ? `<button type="button" class="bouton plein" data-rejoindre>${tr(client ? "Rejoindre quand même avec ce compte" : "Rejoindre l'équipe")}</button>`
         : `<a class="bouton plein" href="#/compte/salarie" data-garder-code>${tr("Créer mon accès")}</a> <a class="bouton secondaire" href="#/compte" data-garder-code>${tr("J'ai déjà un compte")}</a>`}
       <p class="erreur" id="erreur-rejoindre"></p>`
     : `<h1>${tr("Lien d'invitation non valable")}</h1><p class="muet">${tr("Ce lien a expiré ou a été retiré. Demandez un nouveau lien à votre employeur.")}</p>`}
   </div></section>`;
   traduire(vue);
-  vue.querySelectorAll("[data-garder-code]").forEach(a => a.addEventListener("click", () => { try { localStorage.setItem(CLE_CODE_EQUIPE, code); } catch { /* rien */ } }));
+  vue.querySelectorAll("[data-garder-code]").forEach(a => a.addEventListener("click", () => { try { localStorage.setItem(CLE_CODE_EQUIPE, JSON.stringify({ code, le: Date.now() })); } catch { /* rien */ } }));
   vue.querySelector("[data-rejoindre]")?.addEventListener("click", async () => {
     const r = await appel("rejoindre_equipe", { p_code: code }).catch(() => "erreur");
     if (r === "ok") { try { localStorage.removeItem(CLE_CODE_EQUIPE); } catch { /* rien */ } location.hash = "#/compte/cleaneur"; return; }
@@ -777,11 +783,15 @@ export async function pageRejoindre(vue, code, connecte) {
       : r === "code" ? "Ce lien a expiré ou a été retiré. Demandez un nouveau lien à votre employeur." : "Le service est momentanément indisponible. Réessayez dans quelques minutes.");
   });
 }
-/** Après la connexion : un lien d'invitation gardé est utilisé automatiquement. */
-export async function utiliserCodeEquipeGarde() {
-  let code = null; try { code = localStorage.getItem(CLE_CODE_EQUIPE); } catch { /* rien */ }
-  if (!code) return false;
-  const r = await appel("rejoindre_equipe", { p_code: code }).catch(() => null);
-  try { localStorage.removeItem(CLE_CODE_EQUIPE); } catch { /* rien */ }
-  return r === "ok";
+/** Lien d'invitation gardé avant la connexion (fonction pure, testée) : valable 2 heures ; l'ancien format (code seul, sans date) n'est plus utilisé. */
+export function codeEquipeValable(brut, maintenant = Date.now()) {
+  try { const v = JSON.parse(brut); return v && typeof v.code === "string" && maintenant - Number(v.le) < 2 * 3600e3 ? v.code : null; } catch { return null; }
+}
+/** Après la connexion : un lien d'invitation gardé ramène à la page d'invitation, où la personne confirme d'un clic.
+ * Jusqu'au 28/12/2026 il était utilisé tout seul, et sans date : un compte client de test, connecté plus tard sur le même téléphone,
+ * a ainsi été transformé en « Salarié d'entreprise ». Renvoie le lien vers la page d'invitation, ou null. */
+export function utiliserCodeEquipeGarde() {
+  let brut = null; try { brut = localStorage.getItem(CLE_CODE_EQUIPE); localStorage.removeItem(CLE_CODE_EQUIPE); } catch { /* rien */ }
+  const code = brut && codeEquipeValable(brut);
+  return code ? `#/rejoindre/${encodeURIComponent(code)}` : null;
 }

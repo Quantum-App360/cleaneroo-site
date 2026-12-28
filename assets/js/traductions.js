@@ -8905,4 +8905,7 @@ export const T = [
   ["Légende", "Legend", "Legenda", "Leyenda"],
   ["Réduire la légende", "Collapse the legend", "Riduci la legenda", "Reducir la leyenda"],
   ["Afficher la légende", "Show the legend", "Mostra la legenda", "Mostrar la leyenda"],
+  ["Compte connecté :", "Signed-in account:", "Account connesso:", "Cuenta conectada:"],
+  ["Ce compte est un compte client. En rejoignant l'équipe, il deviendra un compte Cleaner salarié. Pour garder votre compte client, déconnectez-vous et créez un accès avec une autre adresse e-mail.", "This is a client account. If you join the team, it will become an employed Cleaner account. To keep your client account, sign out and create access with another email address.", "Questo è un account cliente. Unendosi al team, diventerà un account Cleaner dipendente. Per mantenere il suo account cliente, si disconnetta e crei un accesso con un altro indirizzo e-mail.", "Esta es una cuenta de cliente. Al unirse al equipo, se convertirá en una cuenta de Cleaner asalariado. Para conservar su cuenta de cliente, cierre la sesión y cree un acceso con otra dirección de correo."],
+  ["Rejoindre quand même avec ce compte", "Join anyway with this account", "Unirsi comunque con questo account", "Unirse de todos modos con esta cuenta"],
 ];

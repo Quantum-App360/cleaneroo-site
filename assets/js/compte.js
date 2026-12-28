@@ -131,7 +131,7 @@ export async function pageCompte(vue, param) {
   if (p?.role === "admin") { memoriserProfil(p); location.replace("gestion.html"); return; }   // compte administrateur : back-office seulement
   if (!p) { vue.innerHTML = `<section class="bloc"><div class="etroit">${titre("Mon espace")}<p class="erreur">${tr("Le service est momentanément indisponible. Réessayez dans quelques minutes.")}</p></div></section>`; traduire(vue); return; }
   memoriserCoordonnees(p);
-  if (await utiliserCodeEquipeGarde()) { location.hash = "#/compte/cleaneur"; return; }
+  { const invitation = utiliserCodeEquipeGarde(); if (invitation) { location.hash = invitation; return; } }   // confirmer d'un clic, jamais tout seul (28/12/2026)
   const arrivee = pageArrivee(p);
   if (arrivee) { location.replace(arrivee); return; }
   // Un espace par statut coché (particulier, pro, cleaneur ; cumulables) ; l'administrateur a les trois.

@@ -244,6 +244,15 @@
       "cause": "La légende était déclarée « pointer-events: none » (pour ne pas gêner la carte) ; quand une touche y a été ajoutée, elle ne recevait plus le clic, qui passait à la carte en dessous.",
       "regle": "Quand on ajoute un bouton dans un calque posé sur une carte, vérifier que le calque (ou le bouton) accepte les clics : pointer-events auto une fois visible.",
       "prevention": "Essayer chaque nouveau bouton en cliquant réellement dessus (navigateur ou robot), pas seulement en lisant le code."
+    },
+    {
+      "id": "action-engageante-jamais-automatique",
+      "depuis": "2026-12-28",
+      "vu": 1,
+      "probleme": "Le compte client de test (facturation) s'est retrouvé « Salarié d'entreprise » à sa connexion.",
+      "cause": "Un lien d'invitation « Rejoindre l'équipe » ouvert sur le téléphone avait été gardé dans le navigateur, sans date ; à la connexion suivante, quel que soit le compte, il était utilisé tout seul, ce qui transforme le compte en Cleaner salarié.",
+      "regle": "Une action qui change la nature d'un compte (rôle, espace, employeur) ne se fait jamais toute seule : la personne voit avec quel compte elle agit et confirme d'un clic. Ce qui est gardé dans le navigateur pour plus tard porte une date et expire.",
+      "prevention": "Tests « invitation d'équipe » dans tests.html ; la page d'invitation montre le compte connecté et prévient si c'est un compte client."
     }
   ]
 }

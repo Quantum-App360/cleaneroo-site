@@ -5882,3 +5882,5 @@ tr.stock-bas td { color: var(--erreur, #e5484d); }
 
 /* Pages « Devenir Cleaner à … » (26/12/2026) */
 .etapes-simples{padding-left:1.2em;line-height:1.6}.etapes-simples li{margin:8px 0}
+/* Page « Rejoindre l'équipe » : prévenir qu'un compte client deviendrait un compte Cleaner salarié (28/12/2026) */
+.etroit > p.avertissement { padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--alerte, #E3A955) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--alerte, #E3A955) 55%, transparent); }
