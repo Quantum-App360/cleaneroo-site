@@ -15,6 +15,7 @@ import { calculer, entreeEstimation, SALISSURE, disponibilite, meilleurPack, tac
 import { REGLES, euros, duree, heure, dateCourte, dateLongue, dateHeure, reservationsFermees, MESSAGE_LANCEMENT, photosAvantObligatoires, delaiFavoriH, palierPass, accesToit } from "./regles.js";
 import { envoyerDemande, secteurCouvert, rejoindreAttente, enregistrerBien, synchroniserBiens, marquerDonneesInvite } from "./donnees.js";
 import { etapesPhotoDe, etapesPersoDe } from "./etapes-bien.js";
+import { bienConfigure } from "./config-bien.js";
 import { maPosition, adresseDe, chercherAdresse, afficherCarte } from "./cartes.js";
 import { traduire, langue, tr } from "./langue.js";
 import { profilMemorise } from "./entete.js";
@@ -100,8 +101,18 @@ function avecLogement(br, l) {
     ? { typeLogementId: l.typeLogementId || "appartement", surface: l.surface, chambres: l.chambres ?? 0, sdb: l.sdb || 1, niveaux: l.niveaux || 1, modifierLogement: false } : {};
   // Étapes à valider en photo fixées pour ce bien (espace Pro) : reprises en location saisonnière.
   const etapes = br.rubriqueId === "rental" && l.etapesPhoto ? { etapesChoisies: etapesPhotoDe(l), etapesPerso: etapesPersoDe(l) } : {};
-  return { ...br, ...dims, ...etapes, ...Object.fromEntries(CHAMPS_LOGEMENT.map(k => [k, l[k] || ""])), logementId: l.id, code: "", guide: Array.isArray(l.guide) ? l.guide : [],
-    lat: Number.isFinite(l.lat) ? l.lat : null, lon: Number.isFinite(l.lon) ? l.lon : null };
+  return demandeTypeAppliquee({ ...br, ...dims, ...etapes, ...Object.fromEntries(CHAMPS_LOGEMENT.map(k => [k, l[k] || ""])), logementId: l.id, code: "", guide: Array.isArray(l.guide) ? l.guide : [],
+    lat: Number.isFinite(l.lat) ? l.lat : null, lon: Number.isFinite(l.lon) ? l.lon : null }, l);
+}
+/** Demande type du bien (28/12/2026) : le ménage habituel prérempli (type de ménage et fréquence), toujours modifiable. Fonction pure, testée. */
+export function demandeTypeAppliquee(br, l) {
+  const d = l?.demandeType;
+  if (!d || d.rubriqueId !== br.rubriqueId || br.demandeTypeDe === l.id || br.rubriqueId !== "home") return br;
+  const regulier = d.frequence && d.frequence !== "ponctuel";
+  const formules = formulesPour(rubrique("home")).map(f => f.id);
+  const occasion = (rubrique("home")?.occasions || []).some(o => o.id === d.occasion) ? d.occasion : br.occasion;
+  return { ...br, demandeTypeDe: l.id, occasion, taches: occasion ? tachesPourOccasion(br, occasion) : br.taches,
+    ...(formules.includes(regulier ? "regulier" : "ponctuel") ? { formuleId: regulier ? "regulier" : "ponctuel" } : {}), ...(regulier ? { frequence: d.frequence } : {}) };
 }
 
 /* ------------------------------------------------------------------ Pré-remplissage depuis le calculateur ou une page ville
@@ -153,7 +164,8 @@ function brouillonInitialSansFavori(rubriqueId, espace = "personnel", rapide = f
   const lieux = lieuxDuSecteur(rubriqueId, TYPES_LIEU[rubriqueId], profilMemorise()?.secteur);
   const p = profil() || {};
   const m = lire(CLE_MODELES, {})[rubriqueId];
-  const log = biensPour(rubriqueId).find(l => l.id === m?.logementId) || biensPour(rubriqueId)[0];
+  const prets = biensPour(rubriqueId).filter(bienConfigure);   // 28/12/2026 : seuls les biens configurés sont repris
+  const log = prets.find(l => l.id === m?.logementId) || prets[0];
   // Déjà commandé : tout est repris ; « rapide » ouvre directement l'adresse et le créneau.
   if (m) return avecLogement({ ...vierge(rubriqueId, espace, r, lieux), ...m, prenom: p.prenom || "", nom: p.nom || "", email: p.email || "", telephone: p.telephone || "",
     etape: rapide && log ? 4 : 2, jour: "", heure: -1, cgv: false }, log);
@@ -265,8 +277,26 @@ function avecLogementDepart(br, id) {
 
 /** « Réserver ici » (Mon suivi, Mes biens) : la réservation s'ouvre avec ce logement déjà choisi. */
 export function reserverPourLogement(id) {
+  const l = logements().find(x => x.id === id);
+  if (l && !bienConfigure(l)) return configurerBien(id);
+  if (l?.demandeType?.rubriqueId && bienCompatible(l.demandeType.rubriqueId, l)) {
+    ecrire(CLE_BROUILLON, { ...avecLogement(nouveauBrouillon(l.demandeType.rubriqueId, "personnel"), l), etape: 2, logementDepart: id });
+    location.hash = `#/reserver/${l.demandeType.rubriqueId}`; return;
+  }
   ecrire(CLE_BROUILLON, { etape: 1, espace: "personnel", logementDepart: id });
   if (location.hash === "#/reserver") dispatchEvent(new HashChangeEvent("hashchange")); else location.hash = "#/reserver";
+}
+
+/** Bien à configurer (28/12/2026) : ouvre « Mes biens » sur ce bien (id) ou sur un nouveau bien de la catégorie, puis revient à la réservation. */
+export function configurerBien(id = "", categorie = "", retour = false) {
+  try { sessionStorage.setItem("cleaneroo-configurer-bien", JSON.stringify({ id, categorie })); if (retour) sessionStorage.setItem("cleaneroo-retour-reservation", "1"); } catch { /* rien */ }
+  if (location.hash === "#/mes-biens") dispatchEvent(new HashChangeEvent("hashchange")); else location.hash = "#/mes-biens";
+}
+/** Retour à la réservation après la configuration d'un bien : le brouillon reprend avec ce bien s'il convient à la prestation. */
+export function reprendreReservationAvec(id) {
+  const br = charger(), l = logements().find(x => x.id === id);
+  if (br && br.rubriqueId && l && bienCompatible(br.rubriqueId, l)) ecrire(CLE_BROUILLON, { ...avecLogement(br, l), modifierLogement: false });
+  location.hash = br?.rubriqueId ? `#/reserver/${br.rubriqueId}` : "#/reserver";
 }
 
 function sauver() { try { localStorage.setItem(sim ? CLE_SIMULATION : CLE_BROUILLON, JSON.stringify(b)); } catch { /* rien */ } if (!sim) garderBrouillon(b); }
@@ -677,12 +707,21 @@ const LIBELLES_BIENS = { logement: ["Mes logements", "+ Nouveau logement"], loca
   loisirs: ["Mes vans et camping-cars", "+ Nouveau van, camping-car ou caravane"], bateau: ["Mes bateaux", "+ Nouveau bateau"] };
 function choixDuBien() {
   const liste = biensPour(b.rubriqueId);
-  if (!liste.length) return "";
+  // 28/12/2026 : sans bien enregistré, la réservation demande d'abord d'en configurer un.
+  if (!liste.length) return blocConfigurerBien();
   const cats = categoriesDeRubrique(b.rubriqueId);
   const [titreListe, nouveau] = cats.length > 1 ? (["professionnel", "hotellerie"].includes(b.espace) ? ["Mes adresses", "+ Nouvelle adresse"] : ["Mes logements et adresses", "+ Nouvelle adresse"]) : LIBELLES_BIENS[cats[0]];
-  return titre(titreListe) + liste.map(l => `<button type="button" class="option option-bien ${b.logementId === l.id ? "choisi" : ""}" data-bien-etape2="${esc(l.id)}">${icone(iconeBien(l))}
-      <span><b>${esc(nomLogement(l))}</b><span class="detail">${esc(l.immatriculation ? `${l.immatriculation} · ` : "")}${esc(categorieBien(l) === "bateau" && l.port ? [l.port, l.place].filter(Boolean).join(", ") : `${l.rue}, ${l.codePostal} ${l.ville}`)}</span></span></button>`).join("")
-    + `<button type="button" class="option ${b.logementId ? "" : "choisi"}" data-bien-etape2="">${tr(nouveau)}</button>`;
+  return titre(titreListe) + liste.map(l => `<button type="button" class="option option-bien ${b.logementId === l.id ? "choisi" : ""}${bienConfigure(l) ? "" : " a-configurer"}" ${bienConfigure(l) ? `data-bien-etape2="${esc(l.id)}"` : `data-configurer-bien="${esc(l.id)}"`}>${icone(iconeBien(l))}
+      <span><b>${esc(nomLogement(l))}</b>${bienConfigure(l) ? "" : ` <span class="tampon orange">${tr("À configurer")}</span>`}<span class="detail">${esc(l.immatriculation ? `${l.immatriculation} · ` : "")}${esc(categorieBien(l) === "bateau" && l.port ? [l.port, l.place].filter(Boolean).join(", ") : `${l.rue}, ${l.codePostal} ${l.ville}`)}</span></span></button>`).join("")
+    + `<button type="button" class="option" data-configurer-bien="" data-categorie="${cats[0]}">${tr(nouveau)}</button>`;
+}
+
+/** Aucun bien configuré pour cette prestation : on le configure d'abord (« Mes biens »), puis la réservation reprend. */
+function blocConfigurerBien() {
+  const cat = categorieDeRubrique(b.rubriqueId, b.espace);
+  return `<div class="note alerte bloc-configurer-bien" style="margin-top:12px"><span><b>${tr("Configurez d'abord votre bien")}</b><br>
+    ${tr("Surface, pièces, usage et ménage habituel : quelques informations, une seule fois. Votre réservation reprend ensuite ici.")}</span></div>
+    <button type="button" class="bouton plein" style="margin-top:10px" data-configurer-bien="" data-categorie="${cat}">${tr(LIBELLES_BIENS[cat]?.[1] || "+ Nouveau logement")}</button>`;
 }
 
 /** Questions qui font le prix (étape 2 de la réservation, et simulateur « Estimer mon prix » sans l'en-tête). */
@@ -1268,14 +1307,18 @@ function etape4() {
   const creneauOk = calendrierFerme || b.flexible || (b.jour && b.heure >= 0 && heures.includes(b.heure) && (!b.plage || (heures.includes(b.heureFin) && b.heureFin > b.heure)));
   const vehicule = b.rubriqueId === "car";
   const vehiculeOk = !vehicule || ((b.vehRepere || "").trim() && (b.vehModele || "").trim() && (b.vehImmat || "").trim());
-  const manque = !adresseOk ? "Vérifiez l'adresse pour continuer."
+  // 28/12/2026 (Vincent) : on ne réserve que sur un bien configuré par le client (« Mes biens »).
+  const bienOk = !!b.logementId && bienConfigure(logements().find(x => x.id === b.logementId));
+  const manque = !bienOk ? "Choisissez un bien configuré, ou configurez-en un, pour continuer."
+    : !adresseOk ? "Vérifiez l'adresse pour continuer."
     : !vehiculeOk ? "Indiquez où trouver le véhicule (repère, modèle et couleur, immatriculation)."
     : !tient ? "Le ménage ne tient pas entre le départ et l'arrivée suivante : avancez le départ ou retardez l'arrivée." : !creneauOk ? "Choisissez un créneau." : "";
   return `<h2>Adresse et créneau</h2>
     ${logementChoisiEtape4()}
-    ${biensPour(b.rubriqueId).length && (!b.logementId || changerLogement) ? `${titre(categoriesDeRubrique(b.rubriqueId).includes("logement") ? "Choisissez une adresse déjà renseignée" : "Choisissez un bien déjà enregistré")}${biensPour(b.rubriqueId).map(l => `<button type="button" class="option ${b.logementId === l.id ? "choisi" : ""}" data-logement="${l.id}">${esc(nomLogement(l))}<span class="detail">${esc(l.rue)}, ${esc(l.codePostal)} ${esc(l.ville)}</span></button>`).join("")}
-      <button type="button" class="option ${b.logementId ? "" : "choisi"}" data-logement="">+ Ajouter une nouvelle adresse</button>` : ""}
-    <div class="carte ${b.logementId ? "masque" : ""}" style="margin-top:14px">
+    ${biensPour(b.rubriqueId).filter(bienConfigure).length && (!b.logementId || changerLogement) ? `${titre(categoriesDeRubrique(b.rubriqueId).includes("logement") ? "Choisissez une adresse déjà renseignée" : "Choisissez un bien déjà enregistré")}${biensPour(b.rubriqueId).filter(bienConfigure).map(l => `<button type="button" class="option ${b.logementId === l.id ? "choisi" : ""}" data-logement="${l.id}">${esc(nomLogement(l))}<span class="detail">${esc(l.rue)}, ${esc(l.codePostal)} ${esc(l.ville)}</span></button>`).join("")}
+      <button type="button" class="option" data-configurer-bien="" data-categorie="${categorieDeRubrique(b.rubriqueId, b.espace)}">${tr("+ Configurer un nouveau bien")}</button>` : ""}
+    ${bienOk ? "" : blocConfigurerBien()}
+    <div class="carte masque" style="margin-top:14px">
       <button type="button" class="bouton secondaire plein bouton-geoloc" data-geoloc>${icone("position")}<span>Me géolocaliser</span></button>
       <p class="petit centre" style="margin:6px 0 2px">Vous êtes dans le logement ? Sélectionnez « Me géolocaliser » : l'adresse se remplit toute seule. Sinon, saisissez-la.</p>
       ${messageGeoloc ? `<p class="${messageGeoloc.startsWith("Recherche") ? "petit" : "erreur"}" style="margin:6px 0 0">${messageGeoloc}</p>` : ""}
@@ -1717,6 +1760,7 @@ document.addEventListener("click", async e => {
   }
   if (ds.espace) { b = b ? { ...b, espace: ds.espace } : { espace: ds.espace, etape: 1 }; sauver(); return rendre(); }
   if (ds.modifierLogement !== undefined) return maj({ modifierLogement: true });
+  if (ds.configurerBien !== undefined) { sauver(); return configurerBien(ds.configurerBien, ds.categorie || "", true); }
   if (ds.bienEtape2 !== undefined) {
     const l = logements().find(x => x.id === ds.bienEtape2);
     if (l) return maj({ ...avecLogement(b, l), modifierLogement: false });

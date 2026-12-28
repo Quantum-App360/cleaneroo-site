@@ -19,6 +19,7 @@ import { verrouillerPrestations } from "./prestations-cleaneur.js";
 import { verifierSiret, MESSAGES_SIRET, SIRET_REFUSE, ficheEntreprise } from "./siret-officiel.js";
 import { blocInvitationsPro, brancherInvitationsPro, blocCodeInvitation, brancherCodeInvitation } from "./invitations.js";
 import { RUBRIQUES, rubrique, TYPES_LOGEMENT, CATEGORIES_BIEN, categorieBien, typesDeCategorie, SECTEURS_ENTREPRISE } from "./catalogue.js";
+import { CUISINES, USAGES_LOGEMENT, FREQUENCES_BIEN, SOURCES_CALENDRIER, rubriquesDuBien, manquesBien, bienConfigure, calendriersValables, lienCalendrierOk } from "./config-bien.js";
 import { euros, dateLongue, heure, REGLES, sirenSiretValide, reservationsFermees, offreConciergerieOuverte , creditImpotPossible } from "./regles.js";
 import { icone } from "./icones.js";
 import { VITRINES, vitrineEspace } from "./vitrine-espaces.js";
@@ -1111,9 +1112,11 @@ export async function pageMesPrestations(vue, mode = "demandes", sous = null) {
     <nav class="onglets-biens" aria-label="${esc(tr("Catégories de biens"))}">${CATEGORIES_BIEN.map(([c, nomCat, ico]) => { const n = biens.filter(l => categorieBien(l) === c).length;
       return `<button type="button" class="${c === ongletBiens ? "actif" : ""}" data-onglet-biens="${c}">${icone(ico)}<span>${tr({ logement: "Logements", local: "Locaux", vehicule: "Voitures", loisirs: "Camping-cars", bateau: "Bateaux" }[c])}</span>${n ? `<em>${n}</em>` : ""}</button>`; }).join("")}</nav>
     ${(() => { const liste = biens.filter(l => categorieBien(l) === ongletBiens);
-      return liste.length ? liste.map(l => { const c = ongletBiens; return `<div class="carte ligne-compte bien-particulier">${icone(iconeBien(l), { tuile: true })}
-      <div class="corps"><b>${esc(nomDuBien(l))}</b><div class="petit">${c === "bateau" ? esc([l.port, l.place].filter(Boolean).join(", ") || l.ville) : `${esc(l.rue)}, ${esc(l.codePostal)} ${esc(l.ville)}`}${l.immatriculation ? ` · ${esc(l.immatriculation)}` : ""}${c === "logement" ? `${l.surface ? ` · ${l.surface} m²` : ""}${l.chambres ? ` · ${l.chambres} ${tr("ch.")}` : ""}${l.sdb ? ` · ${l.sdb} ${tr("sdb")}` : ""}` : ["loisirs", "bateau"].includes(c) && l.surface ? ` · ${l.surface} m` : ""}
-        <div class="actions-bien"><button type="button" class="bouton petit" data-reserver-bien="${esc(l.id)}">${tr("Réserver")}</button>
+      return liste.length ? liste.map(l => { const c = ongletBiens, ok = bienConfigure(l); return `<div class="carte ligne-compte bien-particulier${ok ? "" : " bien-a-configurer"}">${icone(iconeBien(l), { tuile: true })}
+      <div class="corps"><b>${esc(nomDuBien(l))}</b>${ok ? "" : ` <span class="tampon orange">${tr("À configurer")}</span>`}<div class="petit">${c === "bateau" ? esc([l.port, l.place].filter(Boolean).join(", ") || l.ville) : `${esc(l.rue)}, ${esc(l.codePostal)} ${esc(l.ville)}`}${l.immatriculation ? ` · ${esc(l.immatriculation)}` : ""}${c === "logement" ? `${l.surface ? ` · ${l.surface} m²` : ""}${l.chambres ? ` · ${l.chambres} ${tr("ch.")}` : ""}${l.sdb ? ` · ${l.sdb} ${tr("sdb")}` : ""}` : ["loisirs", "bateau"].includes(c) && l.surface ? ` · ${l.surface} m` : ""}
+        ${ok ? "" : `<p class="petit bien-manques">${tr("Avant de réserver, complétez :")} ${manquesBien(l).map(x => tr(x)).join(", ")}.</p>`}
+        <div class="actions-bien">${ok ? `<button type="button" class="bouton petit" data-reserver-bien="${esc(l.id)}">${tr("Réserver")}</button>`
+          : `<button type="button" class="bouton petit" data-modifier-bien="${esc(l.id)}">${tr("Configurer pour réserver")}</button>`}
           <details class="plus-bien"><summary class="bouton secondaire petit">${tr("Plus")} <span aria-hidden="true">▾</span></summary><div class="plus-bien-menu">
           <button type="button" data-besoin-bien="${esc(l.id)}">${icone("instantane")} ${tr("Décrire un besoin")}</button>
           <button type="button" data-modifier-bien="${esc(l.id)}">${tr("Modifier")}</button>
@@ -1125,7 +1128,7 @@ export async function pageMesPrestations(vue, mode = "demandes", sous = null) {
       <form id="form-bien" novalidate style="margin-top:12px">
         <label class="champ">Nom (facultatif)<input name="nom" maxlength="60"></label>
         <label class="champ">Type<select name="type"></select></label>
-        <div data-pour="vehicule loisirs bateau"><label class="champ">Immatriculation (facultatif)<input name="immatriculation" maxlength="20" autocomplete="off" style="text-transform:uppercase"></label></div>
+        <div data-pour="vehicule loisirs bateau"><label class="champ"><span data-libelle-immat>Immatriculation (facultatif)</span><input name="immatriculation" maxlength="20" autocomplete="off" style="text-transform:uppercase"></label></div>
         <div data-pour="loisirs bateau"><label class="champ" data-libelle-longueur>Longueur (m)<input name="longueur" type="number" min="3" max="40" step="0.5"></label></div>
         <div data-pour="bateau"><div class="grille-2"><label class="champ">Port<input name="port" maxlength="80"></label>
           <label class="champ">Ponton et place<input name="place" maxlength="60"></label></div>
@@ -1133,9 +1136,27 @@ export async function pageMesPrestations(vue, mode = "demandes", sous = null) {
         <label class="champ" data-libelle-adresse>Adresse<input name="rue" maxlength="200" autocomplete="street-address"></label>
         <div class="grille-2"><label class="champ">Code postal<input name="codePostal" inputmode="numeric" maxlength="5" autocomplete="postal-code"></label>
           <label class="champ">Ville<input name="ville" maxlength="100" autocomplete="address-level2"></label></div>
-        <div data-pour="logement"><div class="grille-3"><label class="champ">Surface (m²)<input name="surface" type="number" min="5" max="1000"></label>
-          <label class="champ">Chambres<input name="chambres" type="number" min="0" max="20"></label>
-          <label class="champ">Salles de bain<input name="sdb" type="number" min="0" max="10"></label></div></div>
+        <div data-pour="logement local"><div class="grille-3"><label class="champ">Surface (m²)<input name="surface" type="number" inputmode="numeric" min="5" max="100000" required></label>
+          <label class="champ" data-pour="logement">Chambres<input name="chambres" type="number" inputmode="numeric" min="0" max="20" required></label>
+          <label class="champ" data-pour="logement">Salles de bain<input name="sdb" type="number" inputmode="numeric" min="0" max="10" required></label></div></div>
+        <div data-pour="logement"><div class="grille-2"><label class="champ">${tr("Cuisine")}<select name="cuisine" required><option value="">${tr("Choisissez")}</option>
+            ${CUISINES.map(([v, t]) => `<option value="${v}">${tr(t)}</option>`).join("")}</select></label>
+          <label class="champ" data-champ-nbcuisines>${tr("Nombre de cuisines")}<input name="nbCuisines" type="number" inputmode="numeric" min="1" max="5" required></label></div>
+          <label class="champ">${tr("Usage du logement")}<select name="usage" required><option value="">${tr("Choisissez")}</option>
+            ${USAGES_LOGEMENT.map(([v, t]) => `<option value="${v}">${tr(t)}</option>`).join("")}</select></label>
+          <div data-bloc-calendriers hidden><p class="petit" style="margin:2px 0 6px">${tr("Facultatif : reliez le calendrier de l'annonce. Les ménages entre deux voyageurs pourront être programmés d'après les départs.")}</p>
+            ${SOURCES_CALENDRIER.map(([id, nom]) => `<label class="champ">${tr("Lien du calendrier")} ${nom}<input name="cal_${id}" type="url" inputmode="url" maxlength="600" placeholder="https://…ics"></label>`).join("")}
+            <details class="aide-ical petit"><summary>${tr("Où trouver le lien de mon calendrier ?")}</summary>
+              <p><b>Airbnb</b> : ${tr("Annonces › votre annonce › Disponibilités › Synchroniser les calendriers › Exporter le calendrier. Copiez le lien.")}</p>
+              <p><b>Booking.com</b> : ${tr("Extranet › Tarifs et disponibilités › Synchronisation des calendriers › Exporter le calendrier. Copiez le lien.")}</p>
+              <p>${tr("Le lien se termine souvent par « .ics ». Il ne donne accès qu'aux dates, jamais aux coordonnées de vos voyageurs.")}</p></details></div></div>
+        <fieldset class="demande-type"><legend>${tr("Votre demande type")}</legend>
+          <p class="petit" style="margin:0 0 8px">${tr("Le ménage que vous demandez d'habitude pour ce bien : il sera prérempli à chaque réservation, et modifiable.")}</p>
+          <label class="champ">${tr("Ménage habituel")}<select name="dtRubrique" required></select></label>
+          <label class="champ" data-champ-occasion>${tr("Type de ménage")}<select name="dtOccasion" required><option value="">${tr("Choisissez")}</option>
+            ${(rubrique("home")?.occasions || []).map(o => `<option value="${o.id}">${tr(o.nom)}</option>`).join("")}</select></label>
+          <label class="champ">${tr("Fréquence souhaitée")}<select name="dtFrequence" required><option value="">${tr("Choisissez")}</option>
+            ${FREQUENCES_BIEN.map(([v, t]) => `<option value="${v}">${tr(t)}</option>`).join("")}</select></label></fieldset>
         <p class="erreur" id="erreur-bien"></p>
         <button class="bouton plein" type="submit">Enregistrer ce bien</button></form></details>
     ${biens.length ? `<p style="margin-top:18px"><button type="button" class="lien-bouton" style="color:var(--erreur);padding:0" id="oublier">Oublier mes informations sur cet appareil</button></p>` : ""}
@@ -1165,13 +1186,25 @@ export async function pageMesPrestations(vue, mode = "demandes", sous = null) {
   const choisirCategorie = (c, garder = false) => {
     categorie = c;
     vue.querySelectorAll("[data-pour]").forEach(d => { d.hidden = !d.dataset.pour.split(" ").includes(c); });
+    f.querySelector("[data-libelle-immat]").textContent = tr(c === "vehicule" ? "Immatriculation" : "Immatriculation (facultatif)");
+    remplirMenages();
     const types = typesDeCategorie(c);
     f.type.innerHTML = types.map(t => `<option value="${t.id}">${esc(tr(t.nom))}</option>`).join("");
     f.querySelector("[data-libelle-adresse]").firstChild.textContent = tr(LIBELLE_ADRESSE[c]);
     f.nom.placeholder = tr({ logement: "Ex. : Appartement du centre", local: "Ex. : Agence du port, Camping des Pins", vehicule: "Ex. : Clio grise", loisirs: "Ex. : Fourgon Hymer", bateau: "Ex. : Jeanneau Sun Odyssey « Belle Bleue »" }[c]);
     if (!garder) { f.type.value = c === "logement" ? "appartement" : types[0].id; defauts(); f.longueur.value = c === "bateau" ? 10 : c === "loisirs" ? 7 : ""; }
   };
-  const defauts = () => { if (categorie !== "logement") return; const t = TYPES_LOGEMENT.find(x => x.id === f.type.value); if (!t) return; f.surface.value = t.surface; f.chambres.value = t.chambres; f.sdb.value = t.sdb; };
+  // 28/12/2026 (Vincent) : le client saisit lui-même surface, chambres et salles de bain ; le type ne sert plus qu'à proposer un exemple.
+  const defauts = () => { if (categorie !== "logement") return; const t = TYPES_LOGEMENT.find(x => x.id === f.type.value); if (!t) return;
+    f.surface.placeholder = `${tr("Ex. :")} ${t.surface}`; f.chambres.placeholder = `${tr("Ex. :")} ${t.chambres}`; f.sdb.placeholder = `${tr("Ex. :")} ${t.sdb}`; };
+  const remplirMenages = (garder = f.dtRubrique.value) => { const ids = rubriquesDuBien({ categorie: categorie === "logement" ? undefined : categorie });
+    f.dtRubrique.innerHTML = `<option value="">${tr("Choisissez")}</option>` + ids.map(id => `<option value="${id}">${esc(tr(rubrique(id)?.nom || id))}</option>`).join("");
+    if (ids.includes(garder)) f.dtRubrique.value = garder; majChampsConfig(); };
+  const majChampsConfig = () => { f.querySelector("[data-champ-occasion]").hidden = f.dtRubrique.value !== "home";
+    f.querySelector("[data-champ-nbcuisines]").hidden = f.cuisine.value === "aucune";
+    f.querySelector("[data-bloc-calendriers]").hidden = !(categorie === "logement" && f.usage.value === "courte"); };
+  f.dtRubrique.onchange = f.cuisine.onchange = majChampsConfig;
+  f.usage.onchange = () => { if (f.usage.value === "courte" && !f.dtRubrique.value) f.dtRubrique.value = "rental"; majChampsConfig(); };
   vue.querySelectorAll("[data-onglet-biens]").forEach(x => x.onclick = () => { ongletBiens = x.dataset.ongletBiens; pageMesPrestations(vue, "biens"); });
   f.type.onchange = defauts;
   choisirCategorie(ongletBiens);
@@ -1179,20 +1212,32 @@ export async function pageMesPrestations(vue, mode = "demandes", sous = null) {
   f.onsubmit = async e => {
     e.preventDefault();
     const err = vue.querySelector("#erreur-bien");
-    if (f.rue.value.trim().length < 3 || !/^[0-9]{5}$/.test(f.codePostal.value.trim()) || !f.ville.value.trim()) { err.textContent = tr("Indiquez l'adresse, le code postal et la ville."); return; }
+    const cals = calendriersValables(SOURCES_CALENDRIER.map(([id]) => ({ source: id, url: f["cal_" + id].value })));
+    if (categorie === "logement" && f.usage.value === "courte" && cals.some(c => !lienCalendrierOk(c.url))) { err.textContent = tr("Collez le lien complet du calendrier (il commence par https://)."); return; }
     const ancien = biens.find(x => x.id === f.dataset.modifier) || {};
     const commun = { ...ancien, id: ancien.id || "l" + Date.now(), nom: f.nom.value.trim(), rue: f.rue.value.trim(), codePostal: f.codePostal.value.trim(), ville: f.ville.value.trim(),
-      accueil: ancien.accueil || "PRESENT", tiersNom: ancien.tiersNom || "", tiersTel: ancien.tiersTel || "", boiteEmplacement: ancien.boiteEmplacement || "", aCompleter: undefined };
+      accueil: ancien.accueil || "PRESENT", tiersNom: ancien.tiersNom || "", tiersTel: ancien.tiersTel || "", boiteEmplacement: ancien.boiteEmplacement || "", aCompleter: undefined,
+      demandeType: { rubriqueId: f.dtRubrique.value, occasion: f.dtRubrique.value === "home" ? f.dtOccasion.value : "", frequence: f.dtFrequence.value },
+      configureLe: new Date().toISOString() };
+    const nb = v => v.trim() === "" ? null : Number(v);
     let bien;
     ongletBiens = categorie;
-    if (categorie === "local") bien = { ...commun, categorie: "local", typeLocal: f.type.value };
+    if (categorie === "local") bien = { ...commun, categorie: "local", typeLocal: f.type.value, surface: nb(f.surface.value) };
     else if (categorie === "logement") {
       const t = TYPES_LOGEMENT.find(x => x.id === f.type.value);
-      bien = { ...commun, categorie: undefined, typeLogementId: t.id, surface: Number(f.surface.value) || t.surface, chambres: Number(f.chambres.value) || 0, sdb: Number(f.sdb.value) || 0, niveaux: t.niveaux };
+      bien = { ...commun, categorie: undefined, typeLogementId: t.id, surface: nb(f.surface.value), chambres: nb(f.chambres.value), sdb: nb(f.sdb.value), niveaux: t.niveaux,
+        cuisine: f.cuisine.value, nbCuisines: f.cuisine.value === "aucune" ? 0 : nb(f.nbCuisines.value), usage: f.usage.value,
+        calendriers: f.usage.value === "courte" ? [...(ancien.calendriers || []).filter(c => !SOURCES_CALENDRIER.some(s => s[0] === c.source)), ...cals] : (ancien.calendriers || []) };
     } else bien = { ...commun, categorie, typeLieuId: f.type.value, immatriculation: f.immatriculation.value.trim().toUpperCase(),
       ...(categorie !== "vehicule" ? { surface: Math.max(3, Math.min(40, Math.round(Number(f.longueur.value) || 0))) || (categorie === "bateau" ? 10 : 7) } : {}),
       ...(categorie === "bateau" ? { port: f.port.value.trim(), place: f.place.value.trim(), accesPonton: f.accesPonton.value.trim() } : {}) };
+    // Rien ne manque, sinon le bien n'est pas enregistré (28/12/2026 : on ne réserve que sur un bien configuré par le client).
+    const manque = manquesBien(bien);
+    if (manque.length) { err.textContent = `${tr("À compléter :")} ${manque.map(x => tr(x)).join(", ")}.`; return; }
     await enregistrerBien(bien).catch(() => null);
+    // Configuration demandée par la réservation : on y retourne, avec ce bien.
+    let retour = null; try { retour = sessionStorage.getItem("cleaneroo-retour-reservation"); sessionStorage.removeItem("cleaneroo-retour-reservation"); } catch { /* rien */ }
+    if (retour) { const { reprendreReservationAvec } = await import("./reserver.js"); reprendreReservationAvec(bien.id); return; }
     pageMesPrestations(vue, "biens");
   };
   // Modifier un bien : le formulaire se remplit avec ses informations.
@@ -1201,7 +1246,11 @@ export async function pageMesPrestations(vue, mode = "demandes", sous = null) {
     choisirCategorie(categorieBien(l), true);
     f.dataset.modifier = l.id; f.nom.value = l.nom || ""; f.type.value = categorieBien(l) === "logement" ? l.typeLogementId || "appartement" : categorieBien(l) === "local" ? l.typeLocal || "bureaux" : l.typeLieuId || f.type.options[0].value;
     f.rue.value = l.rue || ""; f.codePostal.value = l.codePostal || ""; f.ville.value = l.ville || "";
-    f.surface.value = l.surface || ""; f.chambres.value = l.chambres ?? ""; f.sdb.value = l.sdb ?? "";
+    f.surface.value = categorieBien(l) === "logement" || categorieBien(l) === "local" ? l.surface ?? "" : ""; f.chambres.value = l.chambres ?? ""; f.sdb.value = l.sdb ?? "";
+    f.cuisine.value = l.cuisine || ""; f.nbCuisines.value = l.nbCuisines || ""; f.usage.value = l.usage || "";
+    SOURCES_CALENDRIER.forEach(([id]) => { f["cal_" + id].value = (l.calendriers || []).find(c => c.source === id)?.url || ""; });
+    remplirMenages(l.demandeType?.rubriqueId || ""); f.dtOccasion.value = l.demandeType?.occasion || ""; f.dtFrequence.value = l.demandeType?.frequence || "";
+    majChampsConfig();
     f.immatriculation.value = l.immatriculation || ""; f.longueur.value = categorieBien(l) === "logement" ? "" : l.surface || ""; f.port.value = l.port || ""; f.place.value = l.place || ""; f.accesPonton.value = l.accesPonton || "";
     vue.querySelector("#titre-form-bien").textContent = `${tr("Modifier")} · ${nomDuBien(l)}`;
     f.querySelector("[type=submit]").textContent = tr("Enregistrer les modifications");
@@ -1215,6 +1264,13 @@ export async function pageMesPrestations(vue, mode = "demandes", sous = null) {
     const l = biens.find(x => x.id === b.dataset.besoinBien);
     import("./assistant-ia.js").then(m => m.ouvrirAssistantIA(l ? `${nomLogement(l)} : ` : "", { nouveau: true, bien: l?.id || "" })).catch(() => null);
   });
+  // Arrivée depuis la réservation ou « Réserver » sur un bien à configurer (28/12/2026) : le formulaire s'ouvre sur le bon bien.
+  { let demande = null; try { demande = JSON.parse(sessionStorage.getItem("cleaneroo-configurer-bien") || "null"); } catch { /* rien */ }
+    const viser = demande && (biens.find(x => x.id === demande.id) ? categorieBien(biens.find(x => x.id === demande.id)) : demande.categorie);
+    if (demande && viser && viser !== ongletBiens && CATEGORIES_BIEN.some(c => c[0] === viser)) { ongletBiens = viser; return pageMesPrestations(vue, "biens"); }
+    if (demande) { try { sessionStorage.removeItem("cleaneroo-configurer-bien"); } catch { /* rien */ }
+      const bouton = demande.id && vue.querySelector(`[data-modifier-bien="${CSS.escape(demande.id)}"]`);
+      if (bouton) bouton.click(); else { const d = vue.querySelector("#ajout-bien"); d.open = true; setTimeout(() => d.scrollIntoView({ behavior: "smooth", block: "start" }), 50); } } }
   brancherBadges(vue);
   brancherTemoins(vue, biens, () => pageMesPrestations(vue, "biens"));
   vue.querySelectorAll("[data-retirer-bien]").forEach(b => b.onclick = async () => {
