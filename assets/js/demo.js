@@ -286,7 +286,16 @@ export function clientDemo() {
       statut: S === "verification" && i === 1 ? "INVITE" : "ACTIF", formations: ["socle"], telephone: `060000000${i % 10}`, missions_a_venir: [3, 1, 2, 0][i % 4], missions_terminees: [12, 5, 8, 2][i % 4] })) : [],
     cesu_mon_espace: DEMO === "cesu" ? { profil: { statut: { nouveau: "INCOMPLET", verification: "EN_VERIFICATION", probleme: "RETIRE" }[S] || "VALIDE",
       motif: S === "probleme" ? "Profil retiré après un signalement : contactez le support." : "", code_postal: "05000", ville: "Gap", rayon_km: 15, creneaux: {}, taches: S === "nouveau" ? [] : ["menage", "repassage"],
-      experience_ans: 2, presentation: S === "nouveau" ? "" : "Sérieuse et discrète, j'aime le travail bien fait." }, charte: "cesu-salarie-2026-12-a", identite: null, plancher_net_c: 1090, contrats: [], mois: [], recommandations: [] } : null,
+      experience_ans: 2, presentation: S === "nouveau" ? "" : "Sérieuse et discrète, j'aime le travail bien fait." }, charte: "cesu-salarie-2026-12-a", identite: null, plancher_net_c: 1090,
+      // 28/12/2026 : un contrat et deux mois fictifs pour montrer la sécurité du salaire (Cesu+ à confirmer, versement indiqué, salaire non reçu).
+      contrats: S === "nouveau" || S === "verification" ? [] : [{ id: "demo-c1", statut: "EN_COURS", employeur: "Lucie", salaire_net_c: 1200, minutes_semaine: 180, rythme: "semaine",
+        date_debut: "2026-10-05", dispositif: "CESU", texte_fige: "Contrat de démonstration (fictif).", cesu_plus_employeur_le: "2026-10-01T09:00:00Z", cesu_plus_salarie_le: null }],
+      mois: S === "nouveau" || S === "verification" ? [] : [
+        { contrat_id: "demo-c1", mois: "2026-11-01", minutes_effectuees: 720, minutes_dues: 0, net_total_c: 14400, statut: "DECLARE", declare_le: "2026-12-03", employeur: "Lucie",
+          paye_le: null, verse_indique_le: "2026-12-08", non_recu_le: null, salaire_net_c: 1200, dispositif: "CESU", passages: [] },
+        { contrat_id: "demo-c1", mois: "2026-10-01", minutes_effectuees: 540, minutes_dues: 0, net_total_c: 10800, statut: "DECLARE", declare_le: "2026-11-04", employeur: "Lucie",
+          paye_le: null, verse_indique_le: null, non_recu_le: "2026-11-20", salaire_net_c: 1200, dispositif: "CESU", passages: [] }],
+      recommandations: [] } : null,
     // Emploi TESE (11/12/2026) : le salarié de démo a accepté les employeurs professionnels ; parcours pas encore ouvert.
     tese_mes_choix: DEMO === "cesu" ? { salarie: true, a_profil_cesu: true, pro: false } : DEMO === "hotellerie" ? { salarie: null, a_profil_cesu: false, pro: true } : { salarie: null, a_profil_cesu: false, pro: false },
     tese_ouvert: false,

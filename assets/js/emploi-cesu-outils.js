@@ -339,7 +339,7 @@ export function questionSalaire(m) {
   if (m.non_recu_le) return `${verse}<div class="czr-alerte"><b>${tr("Vous avez indiqué ne pas avoir reçu ce salaire")} (${date(m.non_recu_le)}).</b>
       <p>${tr("Votre employeur est prévenu et ses nouvelles offres sont suspendues. Dès que le salaire arrive, répondez oui.")}</p>
       <div class="czr-reponses"><button class="bouton plein" data-salaire-recu="${m.contrat_id}" data-mois="${m.mois}" data-recu-oui="1">${tr("Oui, je l'ai reçu")}</button>
-      <button type="button" class="bouton secondaire" data-ouvrir-non-recu>${tr("Suivi et recours")}</button></div></div>`;
+      <a class="bouton secondaire" href="#/emploi-cesu/non-recu/${esc(m.contrat_id)}/${esc(String(m.mois).slice(0, 7))}">${tr("Suivi et recours")}</a></div></div>`;
   return `${verse}<div class="czr-question"><b>${tr("Avez-vous reçu votre salaire de ce mois ?")}</b>
       <div class="czr-reponses"><button class="bouton plein" data-salaire-recu="${m.contrat_id}" data-mois="${m.mois}" data-recu-oui="1">${tr("Oui")}</button>
       <button class="bouton secondaire" data-salaire-recu="${m.contrat_id}" data-mois="${m.mois}" data-recu-oui="0">${tr("Non")}</button></div></div>`;

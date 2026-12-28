@@ -5900,3 +5900,19 @@ tr.stock-bas td { color: var(--erreur, #e5484d); }
 .cesu-plus { margin: 12px 0; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(245,196,81,.5); background: rgba(245,196,81,.08); }
 .cesu-plus p { margin: 6px 0; } .cesu-plus-etapes { list-style: none; padding: 0; margin: 8px 0 10px; display: grid; gap: 4px; font-size: 15px; }
 .cesu-plus-etapes li::before { content: "○ "; } .cesu-plus-etapes li.fait::before { content: "● "; color: #1AD934; }
+/* Écran « Salaire non reçu » (28/12/2026, maquette espace salarié CESU) : fond sombre du salarié */
+.czn { background: #06121A; color: #EEF6F9; border-radius: 24px; padding: 18px 20px 28px; font-size: 17px; line-height: 1.45; max-width: 560px; }
+.czn a { color: #7FDDF2; } .czn-retour { display: inline-flex; min-height: 44px; align-items: center; font-weight: 600; text-decoration: none; }
+.czn-titre { margin: 4px 0 0; font-size: 30px; line-height: 1.15; font-weight: 800; color: #EEF6F9; background: none; -webkit-text-fill-color: #EEF6F9; }
+.czn-sous, .czn-doux { color: #C5D3DA; } .czn h2 { margin: 26px 0 6px; font-size: 21px; color: #EEF6F9; }
+.czn-suivi { list-style: none; margin: 22px 0 0; padding: 0; }
+.czn-pas { position: relative; padding: 0 0 20px 34px; font-weight: 600; } .czn-pas::before { content: ""; position: absolute; left: 3px; top: 6px; width: 13px; height: 13px; border-radius: 50%; background: #7FDDF2; }
+.czn-pas::after { content: ""; position: absolute; left: 9px; top: 24px; bottom: 0; width: 2px; background: #29404D; } .czn-pas:last-child::after { display: none; }
+.czn-pas.probleme::before { background: #FA8C66; } .czn-pas.a-faire::before { background: #F5C451; } .czn-pas.a-faire .czn-date { color: #F5C451; }
+.czn-date { display: block; color: #A6B9C3; font-size: 15px; font-weight: 500; }
+.czn-clair, .czn-cadre, .czn-vert { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px; margin-top: 12px; border-radius: 16px; font: inherit; font-weight: 800; text-decoration: none; cursor: pointer; box-sizing: border-box; }
+.czn-clair { border: 0; background: #EEF6F9; color: #06121A; } .czn-cadre { border: 1.5px solid #4C6471; background: transparent; color: #EEF6F9 !important; } .czn-vert { border: 0; background: #1AD934; color: #04210A; }
+.czn-recours { border-bottom: 1px solid rgba(166,185,195,.18); } .czn-recours summary { min-height: 56px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+.czn-recours p { margin: 0 0 14px; color: #C5D3DA; font-size: 16px; }
+.czn-limites { margin-top: 22px; padding: 4px 18px 16px; border-radius: 20px; background: #0D1E28; } .czn-limites p { color: #C5D3DA; font-size: 16px; }
+.doc-lettre { white-space: pre-wrap; font: 13pt/1.5 Georgia, "Times New Roman", serif; }

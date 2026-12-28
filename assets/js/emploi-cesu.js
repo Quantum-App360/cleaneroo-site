@@ -187,6 +187,7 @@ export async function pageEmploiCesu(vue, sous = "") {
     return ecranInscription(vue, donnees);
   }
   if (sous === "compte") return ecranCompte(vue, donnees);
+  if (sous === "non-recu") { const [, , , contrat, mois] = location.hash.split("?")[0].split("/"); const { ecranNonRecu } = await import("./emploi-cesu-salaire.js"); return ecranNonRecu(vue, donnees, contrat, mois); }
   return ecranAccueil(vue, donnees);
 }
 
