@@ -1357,7 +1357,7 @@ body.accueil-globe #lancement { display: none; }
 .lt .glbf-legende { position: absolute; z-index: 3; bottom: 52px; left: 10px; display: flex; flex-direction: column; gap: 4px; padding: 7px 11px; border-radius: 12px;
   background: rgba(255,255,255,.94); box-shadow: 0 6px 18px -10px rgba(0,0,0,.45); font: 600 11.5px/1.25 var(--lt-police, inherit); color: #2B4A4E;
   opacity: 0; transform: translateY(6px); transition: opacity .5s ease .25s, transform .5s cubic-bezier(.2,.8,.2,1) .25s; pointer-events: none; }
-.lt .glb-france.posee .glbf-legende { opacity: 1; transform: none; }
+.lt .glb-france.posee .glbf-legende { opacity: 1; transform: none; pointer-events: auto; }   /* 28/12/2026 : la touche « réduire » doit recevoir le clic */
 .lt .glbf-legende span { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
 .lt .glbf-legende i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); border: 2px solid #fff; box-shadow: 0 0 0 3px color-mix(in srgb, var(--h) 45%, transparent); flex: none; }
 .lt .glbf-legende em { font-style: normal; } .lt .glbf-legende .glbf-court { display: none; }

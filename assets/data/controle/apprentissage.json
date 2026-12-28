@@ -235,6 +235,15 @@
       "cause": "Quatre Cleaners avaient exactement la même position (le centre de l'île choisi comme zone) : en gestion, leurs points étaient posés l'un sur l'autre, alors que la carte publique les écarte en petit cercle. Le nombre était juste, l'affichage trompeur.",
       "regle": "Sur toute carte qui montre des personnes, écarter les points posés au même endroit (ecarterPoints de carte-pilotage.js) ; un point = une personne.",
       "prevention": "Test « cartes de gestion : 5 personnes = 5 points distincts » dans tests.html ; la carte des clients utilise la même fonction."
+    },
+    {
+      "id": "bouton-dans-calque-sans-clic",
+      "depuis": "2026-12-28",
+      "vu": 1,
+      "probleme": "Accueil, carte d'un territoire : la touche pour réduire la légende ne faisait rien.",
+      "cause": "La légende était déclarée « pointer-events: none » (pour ne pas gêner la carte) ; quand une touche y a été ajoutée, elle ne recevait plus le clic, qui passait à la carte en dessous.",
+      "regle": "Quand on ajoute un bouton dans un calque posé sur une carte, vérifier que le calque (ou le bouton) accepte les clics : pointer-events auto une fois visible.",
+      "prevention": "Essayer chaque nouveau bouton en cliquant réellement dessus (navigateur ou robot), pas seulement en lisant le code."
     }
   ]
 }
