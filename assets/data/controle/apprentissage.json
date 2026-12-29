@@ -1,5 +1,5 @@
 {
-  "maj": "2026-12-28",
+  "maj": "2026-12-29",
   "explication": "Mémoire du robot de contrôle : chaque type de défaut déjà rencontré, sa cause, la règle retenue et la prévention. Lue au début de chaque passage, complétée à la fin.",
   "lecons": [
     {
@@ -262,6 +262,15 @@
       "cause": "« Se déconnecter » n'existait que dans Mon compte et dans le menu du prénom ; le menu ☰ du téléphone n'en avait pas.",
       "regle": "Chaque espace connecté garde une sortie visible dans le menu ☰ : « Se déconnecter » (#/deconnexion).",
       "prevention": "Test « menu ☰ : Se déconnecter dans tous les espaces connectés » dans tests.html."
+    },
+    {
+      "id": "regle-base-refaite-sans-un-type",
+      "depuis": "2026-12-29",
+      "vu": 1,
+      "probleme": "Les Cleaners ne pouvaient plus envoyer leur photo d'identité : 45 envois de 7 personnes perdus depuis le 8 décembre, dossiers bloqués.",
+      "cause": "Un script (base-cesu-mineurs.sql) a refait la règle des types de pièces (documents_cleaneur_type_check) en recopiant une ancienne liste, sans « photo_identite ». Le fichier partait dans le stockage, la ligne était refusée, sans message clair.",
+      "regle": "Avant de refaire une règle de la base qui liste des valeurs, partir de la règle en service (pg_get_constraintdef), jamais d'une copie ancienne ; la liste doit contenir toutes les valeurs utilisées par le site.",
+      "prevention": "Test « pièces Cleaner : chaque type du site est accepté par la règle de la base » dans tests.html (compare DOCUMENTS_CLEANEUR et outils/base-photo-identite-type.sql)."
     }
   ]
 }
