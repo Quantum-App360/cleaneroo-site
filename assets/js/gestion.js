@@ -400,6 +400,7 @@ function parcoursDossiers(data, n, actif) {
   return `<div class="bo-parcours" role="group" aria-label="Parcours des Cleaners">${ETAPES.map(([id, nom, aide, c], i) => { const k = n(id);
     return `<button type="button" class="bo-parcours-etape ${actif === id ? "choisi" : ""}" data-filtre-dossier="${id}" style="--c:${c}" aria-pressed="${actif === id}">
       <span class="bo-parcours-num">0${i + 1}</span><b>${k}</b><span class="bo-parcours-nom">${nom}</span><span class="bo-parcours-aide">${aide}</span>
+      ${(c2 => c2 && c2 < k ? `<span class="bo-parcours-detail">${k - c2} Cleaner${k - c2 > 1 ? "s" : ""} indépendant${k - c2 > 1 ? "s" : ""} · ${c2} salarié${c2 > 1 ? "s" : ""} CESU</span>` : "")(data.filter(d => d.dossier === id && d.cesu).length)}
       <span class="bo-parcours-jauge"><i style="width:${total ? Math.round(k / total * 100) : 0}%"></i></span></button>`; }).join('<span class="bo-parcours-fleche" aria-hidden="true">›</span>')}</div>`;
 }
 /* « Comment avez-vous connu Cleaneroo ? » (22/12/2026) : réponses des Cleaners, liste de REGLES.CONNU_PAR (outils/base-connu-par.sql). */
