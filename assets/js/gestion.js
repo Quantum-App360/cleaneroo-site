@@ -871,8 +871,8 @@ async function listeSupport() {
   if (onglet !== "support") return;
   // Demandes à valider (assistant Cleaneroo, 20 novembre 2026) : réponse sous 48 h, notifiée au client.
   const attente = (dem || []).filter(d => ["A_VALIDER", "EN_COURS"].includes(d.statut));
-  const blocDemandes = `<h2 class="titre-section" id="demandes-support">Demandes à valider (${attente.length})</h2>
-    ${(dem || []).map(d => { const retard = ["A_VALIDER", "EN_COURS"].includes(d.statut) && new Date(d.echeance) < new Date();
+  // 29/12/2026 (Vincent) : les demandes résolues ou refusées quittent la liste à valider et vont dans « Demandes traitées ».
+  const carteDemande = d => { const retard = ["A_VALIDER", "EN_COURS"].includes(d.statut) && new Date(d.echeance) < new Date();
       return `<details class="carte" style="margin-bottom:10px" ${["A_VALIDER", "EN_COURS"].includes(d.statut) ? "open" : ""}><summary><b>${esc(d.numero)}</b> · ${esc(d.categorie)} · ${esc(d.email)}
         <span class="tampon">${{ A_VALIDER: "À valider", EN_COURS: "En cours", RESOLUE: "Résolue", REFUSEE: "Refusée" }[d.statut]}</span>
         <span class="petit" style="${retard ? "color:var(--corail-texte);font-weight:800" : ""}">avant le ${new Date(d.echeance).toLocaleString("fr-FR")}</span></summary>
@@ -882,7 +882,12 @@ async function listeSupport() {
         ${d.reponse ? `<p class="petit"><b>Réponse :</b> ${esc(d.reponse)}</p>` : ""}
         <form data-rep-support="${esc(d.id)}"><label class="champ">Réponse au client<textarea name="reponse" rows="3" maxlength="4000">${esc(d.reponse || "")}</textarea></label>
           <select name="statut">${[["EN_COURS", "En cours"], ["RESOLUE", "Résolue"], ["REFUSEE", "Refusée"]].map(([v, t]) => `<option value="${v}" ${d.statut === v ? "selected" : ""}>${t}</option>`).join("")}</select>
-          <button class="bouton" type="submit">Enregistrer et notifier</button> <a class="lien-bouton" href="mailto:${esc(d.email)}?subject=${encodeURIComponent(`Votre demande ${d.numero}`)}">Répondre par e-mail</a></form></details>`; }).join("") || `<p class="muet">Aucune demande pour l'instant.</p>`}`;
+          <button class="bouton" type="submit">Enregistrer et notifier</button> <a class="lien-bouton" href="mailto:${esc(d.email)}?subject=${encodeURIComponent(`Votre demande ${d.numero}`)}">Répondre par e-mail</a></form></details>`; };
+  const traitees = (dem || []).filter(d => !["A_VALIDER", "EN_COURS"].includes(d.statut));
+  const blocDemandes = `<h2 class="titre-section" id="demandes-support">Demandes à valider (${attente.length})</h2>
+    ${attente.map(carteDemande).join("") || `<p class="muet">Aucune demande à valider.</p>`}
+    ${traitees.length ? `<details class="support-traitees"><summary><h2 class="titre-section" style="display:inline">Demandes traitées (${traitees.length})</h2></summary>
+      ${traitees.sort((a, b) => String(b.maj_le || b.echeance).localeCompare(String(a.maj_le || a.echeance))).map(carteDemande).join("")}</details>` : ""}`;
   vue.innerHTML = `${titreBO()}
     ${attente.length ? `<p class="msgr-rappel">${icone("horloge")} ${attente.length} demande${attente.length > 1 ? "s" : ""} de l'assistant à valider sous 48 h. <button type="button" class="lien-bouton" data-vers-demandes>Les voir ›</button></p>` : ""}
     <div data-messenger></div>${blocDemandes}`;

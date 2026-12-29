@@ -5916,3 +5916,4 @@ tr.stock-bas td { color: var(--erreur, #e5484d); }
 .czn-recours p { margin: 0 0 14px; color: #C5D3DA; font-size: 16px; }
 .czn-limites { margin-top: 22px; padding: 4px 18px 16px; border-radius: 20px; background: #0D1E28; } .czn-limites p { color: #C5D3DA; font-size: 16px; }
 .doc-lettre { white-space: pre-wrap; font: 13pt/1.5 Georgia, "Times New Roman", serif; }
+.support-traitees { margin-top: 18px; } .support-traitees > summary { cursor: pointer; margin-bottom: 10px; }
