@@ -11,7 +11,7 @@ import { verifierSiret, MESSAGES_SIRET } from "./siret-officiel.js";
 import { supabase, deconnecter, secteursARecruter, dossiersCleaneurs, documentsDe, deciderDossier, deciderDocument, lienDocument, DOCUMENTS_CLEANEUR, nomPieceCleaneur } from "./donnees.js";
 import { rubrique } from "./catalogue.js";
 import { icone } from "./icones.js";
-import { REGLES, euros, duree, heure, dateLongue, libelleConnuPar } from "./regles.js";
+import { REGLES, euros, duree, heure, dateLongue, libelleConnuPar, reservationsOuvertes } from "./regles.js";
 import { ecranAccueil, alertesAdmin, rubriqueAlerte } from "./gestion-accueil.js";
 import { chargerPilotage, chiffres, GROUPES_DEMANDES, groupeDemande, manquesDossier, actionDossier, estRemplacee } from "./gestion-pilotage.js";
 import { blocAvisIA } from "./gestion-verification.js";
@@ -741,7 +741,7 @@ async function detailDossier(d, { messagerie = false, pieces = false, brouillon 
     try { await deciderDocument(b.dataset.docNon, false, motif); annoncer("Pièce marquée à refaire"); } catch (e) { erreur(e); } recharger("dossier");
   });
   document.getElementById("valider")?.addEventListener("click", async () => {
-    if (!await confirmer({ titre: `Valider le dossier de ${d.prenom || "ce Cleaner"} ?`, texte: "Toutes ses pièces sont acceptées et il ou elle peut recevoir des missions. Pour contrôler pièce par pièce, utilisez plutôt « Vérifier le dossier ».", bouton: "Valider le dossier" })) return;
+    if (!await confirmer({ titre: `Valider le dossier de ${d.prenom || "ce Cleaner"} ?`, texte: `Toutes ses pièces sont acceptées et il ou elle ${reservationsOuvertes() ? "peut recevoir des missions" : "pourra recevoir des missions dès l'ouverture des réservations (printemps)"}. Pour contrôler pièce par pièce, utilisez plutôt « Vérifier le dossier ».`, bouton: "Valider le dossier" })) return;
     try { await deciderDossier(d.id, true); annoncer("Dossier validé"); } catch (e) { erreur(e); } recharger();
   });
   document.getElementById("invalider")?.addEventListener("click", async () => {

@@ -34,6 +34,22 @@ export async function reduirePhoto(fichier, taille = 1280, qualite = 0.6) {
   return new Promise(ok => c.toBlob(ok, "image/jpeg", qualite));
 }
 
+/** Pièce d'identité en deux photos (29/12/2026, Vincent : « un onglet recto, un onglet verso ») : le recto en haut, le verso en bas,
+ *  chacun dans une case de même taille (CASE_RV), séparés par une bande blanche. Une seule pièce en base, que le contrôle automatique
+ *  lit en entier ; la gestion affiche chaque face dans son onglet en coupant l'image en deux (chemin « identite-rv-… »). */
+export const CASE_RV = { l: 1600, h: 1100, bande: 24 };
+export async function assemblerRectoVerso(recto, verso) {
+  const [a, b] = await Promise.all([createImageBitmap(recto), createImageBitmap(verso)]);
+  const { l, h, bande } = CASE_RV, c = document.createElement("canvas");
+  c.width = l; c.height = h * 2 + bande;
+  const g = c.getContext("2d"); g.fillStyle = "#ffffff"; g.fillRect(0, 0, c.width, c.height);
+  [[a, 0], [b, h + bande]].forEach(([img, y]) => { const r = Math.min(l / img.width, h / img.height), w = img.width * r, hh = img.height * r;
+    g.drawImage(img, (l - w) / 2, y + (h - hh) / 2, w, hh); });
+  return new Promise(ok => c.toBlob(ok, "image/jpeg", 0.85));
+}
+/** Chemin d'une pièce recto verso assemblée (fonction pure, testée). */
+export const estRectoVerso = chemin => /\/identite-rv-\d+\.jpg$/.test(chemin || "");
+
 /** Retire d'un JPEG ses informations cachées (EXIF : position GPS, modèle du téléphone, date ; IPTC) sans toucher à l'image.
  *  Renvoie null pour un autre format, qu'on ne sait pas nettoyer (24/12/2026, protection des données). */
 export async function sansExif(fichier) {
@@ -415,12 +431,12 @@ export async function mesDocuments() {
   return data;
 }
 /** Dépose un document : photo réduite (2 000 px, nette pour la lecture) ou PDF tel quel. */
-export async function deposerDocument(type, fichier, expireLe = null) {
+export async function deposerDocument(type, fichier, expireLe = null, { rectoVerso = false } = {}) {
   const s = await session();
   const pdf = fichier.type === "application/pdf";
   if (fichier.size > 10 * 1024 * 1024) throw new Error("Fichier trop lourd (10 Mo maximum).");
-  const contenu = pdf ? fichier : await reduirePhoto(fichier, 2000, 0.8);
-  const chemin = `${s.user.id}/${type}-${Date.now()}.${pdf ? "pdf" : "jpg"}`;
+  const contenu = pdf || rectoVerso ? fichier : await reduirePhoto(fichier, 2000, 0.8);   // recto verso : déjà assemblée et réduite
+  const chemin = `${s.user.id}/${type}${rectoVerso ? "-rv" : ""}-${Date.now()}.${pdf ? "pdf" : "jpg"}`;
   const { error: e1 } = await supabase.storage.from("documents-cleaneurs").upload(chemin, contenu, { contentType: pdf ? "application/pdf" : "image/jpeg" });
   if (e1) throw new Error(e1.message);
   const { data: ajout, error: e2 } = await supabase.from("documents_cleaneur").insert({ cleaneur_id: s.user.id, type, chemin, ...(expireLe ? { expire_le: expireLe } : {}) }).select("id").single();

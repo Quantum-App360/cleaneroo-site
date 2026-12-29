@@ -5917,3 +5917,12 @@ tr.stock-bas td { color: var(--erreur, #e5484d); }
 .czn-limites { margin-top: 22px; padding: 4px 18px 16px; border-radius: 20px; background: #0D1E28; } .czn-limites p { color: #C5D3DA; font-size: 16px; }
 .doc-lettre { white-space: pre-wrap; font: 13pt/1.5 Georgia, "Times New Roman", serif; }
 .support-traitees { margin-top: 18px; } .support-traitees > summary { cursor: pointer; margin-bottom: 10px; }
+/* Pièce d'identité recto verso (29/12/2026) : dépôt en deux faces, onglets Recto / Verso dans la gestion.
+   L'image assemblée fait 1600 px de large : recto de 0 à 1100 px, bande de 24 px, verso de 1124 à 2224 px (CASE_RV de donnees.js). */
+.rv-cotes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.rv-cote { border: 1px dashed var(--separateur); border-radius: 12px; padding: 10px 12px; display: grid; gap: 4px; }
+.rv-cote [data-etat-cote].ok { color: var(--vert-texte, #1f9d55); font-weight: 700; }
+.bo-rv-onglets { display: flex; gap: 6px; padding: 8px 12px 0; } .bo-rv-onglets button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.bo-rv-onglets button.actif { background: #2BC4B4; color: #04211E; border-color: transparent; }
+.bo-rv { overflow: hidden; width: 100%; } .bo-rv[data-face-zone="recto"], .bo-rv[data-face-zone="verso"] { aspect-ratio: 1600 / 1100; }
+.bo-rv img { display: block; width: 100%; } .bo-rv[data-face-zone="verso"] img { margin-top: -70.25%; }

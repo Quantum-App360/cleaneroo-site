@@ -34,7 +34,7 @@ import { traduire, tr, langue } from "./langue.js";
 import {
   supabase, session, creerCompte, connecter, deconnecter, mdpOublie, nouveauMdp, monProfil, majProfil, ajouterStatut, ecouterDemandes,
   renvoyerConfirmation, confirmerCode, garderInscription, inscriptionEnAttente, oublierInscription,
-  DOCUMENTS_CLEANEUR, documentsCleaneur, AIDE_REGULARITE, mesDocuments, deposerDocument, analyserDocument, retirerDocument, lienDocument, soumettreDossier,
+  DOCUMENTS_CLEANEUR, documentsCleaneur, AIDE_REGULARITE, mesDocuments, deposerDocument, assemblerRectoVerso, analyserDocument, retirerDocument, lienDocument, soumettreDossier,
   demandesDuCompte, mesDemandes, synchroniserBiens, enregistrerBien, supprimerBien,
 } from "./donnees.js";
 import { oublierMesInformations, reserverPourLogement, nomLogement, iconeBien } from "./reserver.js";
@@ -952,6 +952,7 @@ function blocDossier(p, docs) {
           ${x.statut !== "ACCEPTE" && modifiable ? `<button type="button" class="lien-bouton" style="padding:0;min-height:36px;color:var(--erreur)" data-retirer="${x.id}">Retirer</button>` : ""}</div>`).join("")}
         ${modifiable && ["identite", "rc_pro", "urssaf", "certibiocide"].includes(d.type) ? `<label class="champ petit" style="max-width:240px;margin-top:6px">${tr("Valable jusqu'au (facultatif)")}<input type="date" data-expire="${d.type}"></label>` : ""}
         ${d.camera ? (modifiable || !liste.some(x => x.statut !== "REFUSE") ? `<div class="boutons-photo"><label class="bouton secondaire">${icone("photo")} ${tr("Prendre ma photo")}<input type="file" accept="image/*" capture="user" hidden data-doc="${d.type}"></label></div>` : "")
+          : modifiable && d.type === "identite" ? blocRectoVerso()
           : modifiable ? `<div class="boutons-photo"><label class="bouton secondaire">${icone("photo")} Scanner avec l'appareil photo<input type="file" accept="image/*" capture="environment" hidden data-doc="${d.type}"></label>
           <label class="bouton secondaire">Choisir un fichier<input type="file" accept="image/*,application/pdf" hidden data-doc="${d.type}"></label></div>` : ""}
       </div>`;
@@ -961,6 +962,19 @@ function blocDossier(p, docs) {
     ${modifiable ? `<button type="button" class="bouton plein" id="envoyer-dossier" style="margin-top:8px" data-manquants="${esc(manquants.map(d => d.nom).join(", "))}" ${manquants.length ? "disabled" : ""}>Envoyer mon dossier pour vérification</button>
       <p class="petit" style="margin:6px 0 0" data-il-manque>${manquants.length ? `Il manque : ${manquants.map(d => d.nom).join(", ")}.` : ""}</p>` : ""}
   </div>`;
+}
+
+/** Pièce d'identité (29/12/2026, Vincent) : carte d'identité ou titre de séjour en deux photos, recto puis verso, assemblées en une
+ *  seule pièce ; passeport ou PDF déjà recto verso : un seul fichier. */
+function blocRectoVerso() {
+  const cote = (c, nom) => `<div class="rv-cote" data-cote="${c}"><b>${tr(nom)}</b><span class="petit" data-etat-cote>${tr("À ajouter")}</span>
+    <div class="boutons-photo"><label class="bouton secondaire">${icone("photo")} ${tr("Scanner")}<input type="file" accept="image/*" capture="environment" hidden data-rv="${c}"></label>
+    <label class="bouton secondaire">${tr("Choisir")}<input type="file" accept="image/*" hidden data-rv="${c}"></label></div></div>`;
+  return `<div class="rv-bloc" data-rv-bloc><p class="petit" style="margin:8px 0 4px"><b>${tr("Carte d'identité ou titre de séjour : les deux faces")}</b></p>
+    <div class="rv-cotes">${cote("recto", "Recto (face avec la photo)")}${cote("verso", "Verso")}</div>
+    <details class="petit" style="margin-top:6px"><summary>${tr("Passeport, ou PDF déjà recto verso : un seul fichier")}</summary>
+      <div class="boutons-photo"><label class="bouton secondaire">${icone("photo")} Scanner avec l'appareil photo<input type="file" accept="image/*" capture="environment" hidden data-doc="identite"></label>
+      <label class="bouton secondaire">Choisir un fichier<input type="file" accept="image/*,application/pdf" hidden data-doc="identite"></label></div></details></div>`;
 }
 
 /** Avis du contrôle automatique (10/12/2026), montré au Cleaner tant que l'équipe n'a pas décidé :
@@ -1016,6 +1030,22 @@ function brancherDossier(vue, p) {
       analyserDocument(id).then(r => { if (r?.avis && vue.isConnected && vue.querySelector("#dossier")) pageCompte(vue); });
     }
     catch (e) { err.textContent = /lourd/.test(e.message) ? tr("Fichier trop lourd (10 Mo maximum).") : tr("Le document n'a pas pu être envoyé. Réessayez."); }
+  });
+  // Recto puis verso : envoyés ensemble, en une seule pièce, dès que les deux faces sont là.
+  const faces = {};
+  vue.querySelectorAll("[data-rv]").forEach(inp => inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    if (!/^image\//.test(f.type)) { err.textContent = tr("Choisissez une photo (JPEG ou PNG)."); return; }
+    faces[inp.dataset.rv] = f;
+    const etat = inp.closest("[data-cote]").querySelector("[data-etat-cote]"); etat.textContent = tr("Ajouté"); etat.classList.add("ok");
+    if (!faces.recto || !faces.verso) { err.textContent = tr(faces.recto ? "Recto ajouté : ajoutez maintenant le verso." : "Verso ajouté : ajoutez maintenant le recto."); return; }
+    err.textContent = tr("Envoi en cours…");
+    try {
+      const image = await assemblerRectoVerso(faces.recto, faces.verso);
+      const id = await deposerDocument("identite", image, vue.querySelector('[data-expire="identite"]')?.value || null, { rectoVerso: true });
+      pageCompte(vue);
+      analyserDocument(id).then(r => { if (r?.avis && vue.isConnected && vue.querySelector("#dossier")) pageCompte(vue); });
+    } catch (e) { err.textContent = tr("Le document n'a pas pu être envoyé. Réessayez."); }
   });
   vue.querySelectorAll("[data-voir]").forEach(b => b.onclick = async () => {
     const fen = window.open("", "_blank");

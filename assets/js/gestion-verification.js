@@ -3,7 +3,8 @@
 // ou « À refaire » avec des motifs prêts ; puis la décision : valider le dossier, ou demander la correction avec le message déjà
 // écrit ; puis le dossier suivant. Aucune nouvelle fonction de la base : documents_cleaneur, decider_document,
 // decider_dossier_cleaneur, infos_dossier, definir_activites_rc_pro, envoyer_message.
-import { supabase, documentsDe, deciderDocument, deciderDossier, lienDocument, analyserDocument, DOCUMENTS_CLEANEUR, nomPieceCleaneur } from "./donnees.js";
+import { reservationsOuvertes } from "./regles.js";
+import { supabase, documentsDe, deciderDocument, deciderDossier, lienDocument, analyserDocument, DOCUMENTS_CLEANEUR, nomPieceCleaneur, estRectoVerso } from "./donnees.js";
 import { ficheTerritoire } from "./territoires.js";
 import { verifierSiret } from "./siret-officiel.js";
 import { ACTIVITES_RC_PRO } from "./dossier.js";
@@ -122,7 +123,10 @@ export function texteCorrection(etapes, d) {
   return lignes.join(" ; ").slice(0, 500);
 }
 /** Messages prêts à envoyer au Cleaner (relus et modifiables avant l'envoi). */
-export const messageValidation = d => `Bonjour ${d.prenom || ""},\n\nBonne nouvelle : votre dossier Cleaneroo est validé. Vous verrez les missions de votre secteur dans votre espace Cleaner.\n\nÀ bientôt,\nL'équipe Cleaneroo`;
+// 29/12/2026 (Vincent) : les réservations ouvrent au printemps ; tant qu'elles sont fermées, le message ne promet pas de missions tout de suite.
+export const messageValidation = d => reservationsOuvertes()
+  ? `Bonjour ${d.prenom || ""},\n\nBonne nouvelle : votre dossier Cleaneroo est validé. Vous verrez les missions de votre secteur dans votre espace Cleaner.\n\nÀ bientôt,\nL'équipe Cleaneroo`
+  : `Bonjour ${d.prenom || ""},\n\nBonne nouvelle : votre dossier Cleaneroo est validé. Vous faites partie des premiers Cleaners prêts pour l'ouverture des réservations, prévue au printemps.\n\nD'ici là, complétez votre profil (zone, disponibilités, prestations) : il sera visible des clients dès l'ouverture, et nous vous préviendrons le jour même.\n\nÀ bientôt,\nL'équipe Cleaneroo`;
 export const messageCorrection = (d, motif) => `Bonjour ${d.prenom || ""},\n\nMerci pour votre dossier. Pour le valider, il nous faut encore :\n- ${motif.split(" ; ").join("\n- ")}\n\nVous pouvez tout corriger depuis votre espace Cleaner, rubrique « Mon dossier ».\n\nÀ bientôt,\nL'équipe Cleaneroo`;
 
 /** Contrôle du registre officiel, dit pour l'administrateur. */
@@ -194,7 +198,11 @@ export async function ecranVerification(vue, d, { restants = 0, retour = () => {
     return `<figure class="bo-vision" data-vision><figcaption><b>${esc(titre)}</b>
         <span class="bo-vision-outils">${pdf ? "" : `<button type="button" class="bo-icone" data-zoom aria-label="Agrandir ou réduire">${icone("agrandir")}</button>${compact ? "" : `<button type="button" class="bo-icone" data-tourner aria-label="Tourner d'un quart de tour">${ICONE_TOURNER}</button>`}`}
           <a class="bo-icone bo-icone-texte" href="${esc(url)}" target="_blank" rel="noopener"${compact ? ` aria-label="Ouvrir ${esc(titre)} dans un onglet"` : ""}>${compact ? "Ouvrir" : `<span class="bo-long">Ouvrir dans un onglet</span><span class="bo-court">Ouvrir</span>`}</a></span></figcaption>
-      <div class="bo-vision-zone">${pdf ? `<iframe src="${esc(url)}" title="${esc(titre)}"></iframe>` : `<img src="${esc(url)}" alt="${esc(titre)}" data-image>`}</div></figure>`;
+      ${!pdf && estRectoVerso(doc.chemin) ? `<div class="bo-rv-onglets" role="tablist">${[["recto", "Recto"], ["verso", "Verso"], ["les-deux", "Les deux"]].map(([v, t], k) =>
+        `<button type="button" role="tab" aria-selected="${k === 0}" class="${k === 0 ? "actif" : ""}" data-face="${v}">${t}</button>`).join("")}</div>` : ""}
+      <div class="bo-vision-zone">${pdf ? `<iframe src="${esc(url)}" title="${esc(titre)}"></iframe>`
+        : estRectoVerso(doc.chemin) ? `<div class="bo-rv" data-face-zone="recto"><img src="${esc(url)}" alt="${esc(titre)}" data-image></div>`
+        : `<img src="${esc(url)}" alt="${esc(titre)}" data-image>`}</div></figure>`;
   };
 
   const corpsPiece = async i => {
@@ -262,7 +270,7 @@ export async function ecranVerification(vue, d, { restants = 0, retour = () => {
         <p>Chaque pièce obligatoire doit être vue avant de décider.</p>
         <button type="button" class="bo-bouton-plein" data-revoir="${etapes.indexOf(b.aVerifier[0])}">Vérifier « ${esc(nomPiece(b.aVerifier[0].type))} » ›</button>`;
     else if (b.peutValider) action = `<h2>Tout est conforme</h2>
-        <p>En validant, ${prenom} devient Cleaner validé : ses pièces sont acceptées et il ou elle peut recevoir des missions.</p>
+        <p>En validant, ${prenom} devient Cleaner validé : ses pièces sont acceptées et ${reservationsOuvertes() ? "il ou elle peut recevoir des missions" : "il ou elle pourra recevoir des missions dès l'ouverture des réservations (printemps)"}.</p>
         <label class="bo-prevenir"><input type="checkbox" data-prevenir checked> Prévenir ${prenom} par message (Messages de son espace)</label>
         <textarea data-message rows="6" maxlength="2000" aria-label="Message envoyé au Cleaner">${esc(messageValidation(d))}</textarea>
         <button type="button" class="bo-bouton-plein" data-valider>${icone("valide")} Valider le dossier</button>`;
@@ -305,6 +313,10 @@ export async function ecranVerification(vue, d, { restants = 0, retour = () => {
       fig.querySelector("[data-zoom]")?.addEventListener("click", () => fig.classList.toggle("zoom"));
       img.addEventListener("click", () => fig.classList.toggle("zoom"));
       fig.querySelector("[data-tourner]")?.addEventListener("click", () => { tourne = (tourne + 90) % 360; img.style.setProperty("--tourne", `${tourne}deg`); fig.classList.toggle("tourne", tourne % 180 !== 0); }); });
+    // Pièce d'identité recto verso (29/12/2026) : un onglet par face, ou les deux.
+    corps.querySelectorAll("[data-face]").forEach(b => b.onclick = () => { const fig = b.closest("[data-vision]");
+      fig.querySelectorAll("[data-face]").forEach(x => { x.classList.toggle("actif", x === b); x.setAttribute("aria-selected", String(x === b)); });
+      fig.querySelector("[data-face-zone]").dataset.faceZone = b.dataset.face; });
     corps.querySelector("[data-precedent]")?.addEventListener("click", () => aller(Math.max(0, actuelle - 1)));
     corps.querySelector("[data-suivant]")?.addEventListener("click", () => aller(actuelle >= etapes.length - 1 ? "decision" : actuelle + 1));
     corps.querySelectorAll("[data-revoir]").forEach(b => b.onclick = () => aller(Number(b.dataset.revoir)));
