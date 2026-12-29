@@ -640,7 +640,9 @@ async function detailDossier(d, { messagerie = false, pieces = false, brouillon 
   const [tousDocs, missions] = await Promise.all([documentsDe(d.id).catch(() => []),
     supabase.from("demandes").select("*").eq("cleaneur_id", d.id).order("creneau", { ascending: false }).limit(200).then(r => r.data || [], () => [])]);
   // Pièce redéposée après « À refaire » : l'ancienne version passe dans « Anciennes versions », sans boutons (10/12/2026).
-  const remplacees = tousDocs.filter(x => estRemplacee(x, tousDocs));
+  // 29/12/2026 (Vincent) : une seule ligne par pièce, la plus récente ; toutes les versions plus anciennes (refusées, à vérifier ou
+  // conformes) passent aussi dans « Anciennes versions ». La vérification pièce par pièce regarde déjà la plus récente.
+  const remplacees = tousDocs.filter(x => estRemplacee(x, tousDocs) || tousDocs.some(y => y.id !== x.id && y.type === x.type && new Date(y.cree_le) > new Date(x.cree_le)));
   const docs = tousDocs.filter(x => !remplacees.includes(x));
   const m = manquesDossier(d, docs);
   const ouvert = ongletFiche || (messagerie || brouillon ? "messages" : "dossier");
@@ -677,7 +679,7 @@ async function detailDossier(d, { messagerie = false, pieces = false, brouillon 
       ${manque.length && d.dossier !== "VALIDE" ? `<div class="bo-manques"><b>Ce qui manque</b><ul>${manque.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
       ${docs.length ? `<ul class="bo-pieces">${docs.map(pieceLigne).join("")}</ul>` : `<div class="bo-vide-bloc"><p><b>Aucune pièce déposée.</b></p><p>${esc(d.prenom || "Le Cleaner")} dépose ses pièces depuis son espace, rubrique « Mon dossier ».</p></div>`}
       ${remplacees.length ? `<details class="bo-replie"><summary>Anciennes versions remplacées · ${remplacees.length}</summary>
-        <ul class="bo-pieces">${remplacees.map(x => `<li class="bo-piece"><span class="bo-etat BROUILLON">Remplacée</span>
+        <ul class="bo-pieces">${remplacees.map(x => `<li class="bo-piece"><span class="bo-etat BROUILLON">${x.statut === "ACCEPTE" ? "Ancienne, conforme" : x.statut === "A_VERIFIER" ? "Ancienne, non vérifiée" : "Remplacée"}</span>
           <span class="bo-piece-texte"><b>${esc(nomPieceCleaneur(x.type, d.code_postal) || NOM_DOC[x.type] || x.type)}</b><small>Déposée le ${new Date(x.cree_le).toLocaleDateString("fr-FR")}${x.motif ? ` · motif : ${esc(x.motif)}` : ""}</small></span>
           <span class="bo-piece-actions"><button type="button" class="bo-mini" data-voir="${esc(x.chemin)}">Voir</button></span></li>`).join("")}</ul></details>` : ""}
       <details class="bo-replie bo-plus-actions"><summary>Autres actions sur le dossier</summary>
