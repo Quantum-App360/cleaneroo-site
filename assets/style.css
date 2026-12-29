@@ -5927,3 +5927,4 @@ tr.stock-bas td { color: var(--erreur, #e5484d); }
 .bo-rv { overflow: hidden; width: 100%; } .bo-rv[data-face-zone="recto"], .bo-rv[data-face-zone="verso"] { aspect-ratio: 1600 / 1100; }
 .bo-rv img { display: block; width: 100%; } .bo-rv[data-face-zone="verso"] img { margin-top: -70.25%; }
 .bo-parcours-detail { display: block; margin-top: 4px; font-size: 12px; opacity: .85; }
+.rs-terr { max-width: 220px; min-height: 36px; font: inherit; }

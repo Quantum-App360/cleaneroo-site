@@ -111,13 +111,13 @@ function dessiner(boite) {
     ${E.lieu ? `<div class="rs-act">${MOTS_GROUPES.map(m => `<a class="pr-btn gris" href="${rechercheGroupes(E.lieu, m)}" target="_blank" rel="noopener">${esc(m)} ${esc(E.lieu)}</a>`).join("")}</div>` : ""}
     <h2 style="margin-top:18px">Mes canaux</h2>
     ${E.canaux.length ? `<div class="bo-defile"><table class="pr-table"><thead><tr><th>Canal</th><th>Territoire</th><th>Dernière publication</th><th>Publications</th><th>Visites</th><th>Inscrits</th><th></th></tr></thead><tbody>
-      ${E.canaux.map(c => `<tr class="${c.actif ? "" : "muet"}"><td>${esc(c.nom)}<br><span class="petit muet">${esc(PLATEFORMES[c.plateforme])}</span></td><td>${esc(nomTerritoire(c.territoire))}</td><td>${date(d[c.id])}</td><td>${E.pubs.filter(p => p.canal_id === c.id).length}</td>
+      ${E.canaux.map(c => `<tr class="${c.actif ? "" : "muet"}"><td>${esc(c.nom)}<br><span class="petit muet">${esc(PLATEFORMES[c.plateforme])}</span></td><td><select class="rs-terr" data-territoire-canal="${c.id}" aria-label="Territoire de ${esc(c.nom)}">${options.replace(`value="${c.territoire}"`, `value="${c.territoire}" selected`)}</select></td><td>${date(d[c.id])}</td><td>${E.pubs.filter(p => p.canal_id === c.id).length}</td>
         <td>${E.stats[c.code]?.visites ?? 0}</td><td><b>${E.stats[c.code]?.inscrits ?? 0}</b></td><td><button type="button" class="pr-btn gris" data-basculer="${c.id}">${c.actif ? "Mettre en pause" : "Réactiver"}</button></td></tr>`).join("")}</tbody></table></div>
       <p class="petit muet">Visites et inscrits : comptés par le lien du canal (90 jours), outre-mer et métropole. Aucune donnée personnelle.</p>` : ""}
     <form class="rs-form" data-ajout style="margin-top:12px"><label>Plateforme<select name="plateforme">${Object.entries(PLATEFORMES).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("")}</select></label>
       <label>Nom du groupe ou du compte<input name="nom" required maxlength="120" placeholder="Ex. : Emploi Guadeloupe"></label>
       <label>Adresse (facultatif)<input name="url" type="url" maxlength="300" placeholder="https://www.facebook.com/groups/…"></label>
-      <label>Territoire<select name="territoire">${options}</select></label>
+      <label>Territoire<select name="territoire" required><option value="">Choisissez le territoire du groupe</option>${options}</select></label>
       <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="liens_ok" checked> Liens acceptés dans les publications</label>
       <button type="submit" class="pr-btn plein">Ajouter le canal</button></form>`;
   brancher(boite);
@@ -128,6 +128,11 @@ function brancher(boite) {
   const copier = async (id, texte, ok) => { try { await navigator.clipboard.writeText(texte); etat(id, ok); } catch { etat(id, "Copie impossible : ouvrez « Lire le texte » et sélectionnez-le."); } };
   boite.querySelectorAll("[data-copier-texte]").forEach(b => b.onclick = () => copier(b.dataset.copierTexte, texteCanal(canal(b.dataset.copierTexte), nbPubs(canal(b.dataset.copierTexte))), "Texte copié."));
   boite.querySelectorAll("[data-copier-lien]").forEach(b => b.onclick = () => copier(b.dataset.copierLien, lienCanal(canal(b.dataset.copierLien)), "Lien copié : collez-le dans la bio du compte."));
+  // Territoire d'un canal modifiable (29/12/2026, Vincent : groupe « Alpes-Maritimes » enregistré en Guadeloupe, donc mauvais visuel).
+  boite.querySelectorAll("[data-territoire-canal]").forEach(sel => sel.onchange = async () => { sel.disabled = true;
+    const { error } = await supabase.from("reseaux_canaux").update({ territoire: sel.value }).eq("id", sel.dataset.territoireCanal);
+    if (error) { sel.disabled = false; return annoncer("Pas enregistré. Réessayez dans un instant."); }
+    await charger(); dessiner(boite); annoncer("Territoire changé : le visuel, le texte et le lien suivent."); });
   boite.querySelectorAll("[data-publie]").forEach(b => b.onclick = async () => { const c = canal(b.dataset.publie); b.disabled = true;
     const { error } = await supabase.from("reseaux_publications").insert({ canal_id: c.id, visuel: visuelPour(c) });
     if (error) { b.disabled = false; return annoncer("Pas enregistré. Réessayez dans un instant."); }
