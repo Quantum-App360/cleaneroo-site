@@ -863,9 +863,11 @@ async function listeVisites() {
 /* Support (12 novembre 2026) : conversations « Cleaneroo · Support » ouvertes par les clients et les Cleaneurs.
  * 09/12/2026 : les conversations s'ouvrent ici, façon Messenger (gestion-messenger.js), au lieu de la messagerie du site public. */
 async function listeSupport() {
-  const [{ data: dem }, dossiers] = await Promise.all([
+  const [{ data: dem }, dossiers, { data: comptes }] = await Promise.all([
     supabase.from("demandes_support").select("*").order("echeance", { ascending: true }).limit(300).then(r => r, () => ({ data: [] })),
-    dossiersCleaneurs().catch(() => [])]);
+    dossiersCleaneurs().catch(() => []), supabase.rpc("admin_liste_comptes").then(r => r, () => ({ data: [] }))]);
+  // Raccourci vers le profil quand l'auteur de la demande est déjà inscrit (29/12/2026, Vincent) : par son compte, sinon par son e-mail.
+  const compteDe = d => (comptes || []).find(c => (d.auteur && c.id === d.auteur) || (d.email && (c.email || "").toLowerCase() === d.email.trim().toLowerCase()));
   if (onglet !== "support") return;
   // Demandes à valider (assistant Cleaneroo, 20 novembre 2026) : réponse sous 48 h, notifiée au client.
   const attente = (dem || []).filter(d => ["A_VALIDER", "EN_COURS"].includes(d.statut));
@@ -874,6 +876,8 @@ async function listeSupport() {
       return `<details class="carte" style="margin-bottom:10px" ${["A_VALIDER", "EN_COURS"].includes(d.statut) ? "open" : ""}><summary><b>${esc(d.numero)}</b> · ${esc(d.categorie)} · ${esc(d.email)}
         <span class="tampon">${{ A_VALIDER: "À valider", EN_COURS: "En cours", RESOLUE: "Résolue", REFUSEE: "Refusée" }[d.statut]}</span>
         <span class="petit" style="${retard ? "color:var(--corail-texte);font-weight:800" : ""}">avant le ${new Date(d.echeance).toLocaleString("fr-FR")}</span></summary>
+        ${(c => c ? `<p><button type="button" class="lien-bouton" data-profil-support="${esc(c.id)}">${icone("equipe")} Voir le profil de ${esc(`${c.prenom || ""} ${c.nom || ""}`.trim() || c.email)} (${roleCompte(c) === "cleaneur" ? "Cleaner" : c.salarie_cesu ? "salarié CESU" : "client"}) ›</button></p>`
+          : `<p class="petit muet">Aucun compte Cleaneroo avec cette adresse e-mail.</p>`)(compteDe(d))}
         <p style="white-space:pre-wrap">${esc(d.resume)}</p>${d.reference ? `<p class="petit">Prestation ${esc(d.reference)}</p>` : ""}
         ${d.reponse ? `<p class="petit"><b>Réponse :</b> ${esc(d.reponse)}</p>` : ""}
         <form data-rep-support="${esc(d.id)}"><label class="champ">Réponse au client<textarea name="reponse" rows="3" maxlength="4000">${esc(d.reponse || "")}</textarea></label>
@@ -884,6 +888,11 @@ async function listeSupport() {
     <div data-messenger></div>${blocDemandes}`;
   brancherOnglets();
   vue.querySelector("[data-vers-demandes]")?.addEventListener("click", () => vue.querySelector("#demandes-support")?.scrollIntoView({ behavior: "smooth" }));
+  vue.querySelectorAll("[data-profil-support]").forEach(b => b.onclick = () => {
+    const c = (comptes || []).find(x => x.id === b.dataset.profilSupport); if (!c) return;
+    const dossier = roleCompte(c) === "cleaneur" && (dossiers || []).find(x => x.id === c.id);
+    if (dossier) { detailDossier(dossier); window.scrollTo(0, 0); } else ouvrirFicheClient(c);
+  });
   vue.querySelectorAll("[data-rep-support]").forEach(f => f.onsubmit = async e => {
     e.preventDefault();
     const { error: er } = await supabase.rpc("repondre_support", { p_id: f.dataset.repSupport, p_statut: f.statut.value, p_reponse: f.reponse.value.trim() });
