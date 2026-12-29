@@ -5,7 +5,7 @@
 // - Mes canaux : groupes et comptes, dernière publication, inscriptions apportées par le lien du canal.
 // Rien n'est publié tout seul (Facebook ne le permet plus dans les groupes) : on publie, puis on clique « Publié ». Base : outils/base-reseaux.sql.
 import { supabase } from "./donnees.js";
-import { annoncer } from "./gestion-dialogue.js";
+import { annoncer, confirmer } from "./gestion-dialogue.js";
 import { ILES, REGIONS, nomTerritoire, estIle, lienPub } from "./territoires-recrutement.js";
 import { VISUELS } from "./gestion-recrutement.js";
 
@@ -112,7 +112,8 @@ function dessiner(boite) {
     <h2 style="margin-top:18px">Mes canaux</h2>
     ${E.canaux.length ? `<div class="bo-defile"><table class="pr-table"><thead><tr><th>Canal</th><th>Territoire</th><th>Dernière publication</th><th>Publications</th><th>Visites</th><th>Inscrits</th><th></th></tr></thead><tbody>
       ${E.canaux.map(c => `<tr class="${c.actif ? "" : "muet"}"><td>${esc(c.nom)}<br><span class="petit muet">${esc(PLATEFORMES[c.plateforme])}</span></td><td><select class="rs-terr" data-territoire-canal="${c.id}" aria-label="Territoire de ${esc(c.nom)}">${options.replace(`value="${c.territoire}"`, `value="${c.territoire}" selected`)}</select></td><td>${date(d[c.id])}</td><td>${E.pubs.filter(p => p.canal_id === c.id).length}</td>
-        <td>${E.stats[c.code]?.visites ?? 0}</td><td><b>${E.stats[c.code]?.inscrits ?? 0}</b></td><td><button type="button" class="pr-btn gris" data-basculer="${c.id}">${c.actif ? "Mettre en pause" : "Réactiver"}</button></td></tr>`).join("")}</tbody></table></div>
+        <td>${E.stats[c.code]?.visites ?? 0}</td><td><b>${E.stats[c.code]?.inscrits ?? 0}</b></td><td><button type="button" class="pr-btn gris" data-basculer="${c.id}">${c.actif ? "Mettre en pause" : "Réactiver"}</button>
+          <button type="button" class="pr-btn gris rs-supprimer" data-supprimer-canal="${c.id}" aria-label="Supprimer ${esc(c.nom)}">Supprimer</button></td></tr>`).join("")}</tbody></table></div>
       <p class="petit muet">Visites et inscrits : comptés par le lien du canal (90 jours), outre-mer et métropole. Aucune donnée personnelle.</p>` : ""}
     <form class="rs-form" data-ajout style="margin-top:12px"><label>Plateforme<select name="plateforme">${Object.entries(PLATEFORMES).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("")}</select></label>
       <label>Nom du groupe ou du compte<input name="nom" required maxlength="120" placeholder="Ex. : Emploi Guadeloupe"></label>
@@ -133,6 +134,14 @@ function brancher(boite) {
     const { error } = await supabase.from("reseaux_canaux").update({ territoire: sel.value }).eq("id", sel.dataset.territoireCanal);
     if (error) { sel.disabled = false; return annoncer("Pas enregistré. Réessayez dans un instant."); }
     await charger(); dessiner(boite); annoncer("Territoire changé : le visuel, le texte et le lien suivent."); });
+  // Supprimer un canal (29/12/2026, Vincent) : ses publications notées partent avec lui ; les inscriptions déjà faites restent.
+  boite.querySelectorAll("[data-supprimer-canal]").forEach(b => b.onclick = async () => { const c = canal(b.dataset.supprimerCanal);
+    const n = E.pubs.filter(p => p.canal_id === c.id).length;
+    if (!await confirmer({ titre: `Supprimer « ${c.nom} » ?`, texte: `Le canal disparaît de la liste${n ? `, avec ses ${n} publication${n > 1 ? "s" : ""} notée${n > 1 ? "s" : ""}` : ""}. Les inscriptions déjà venues par son lien restent comptées dans les inscriptions. Pour l'arrêter sans l'effacer, utilisez plutôt « Mettre en pause ».`, bouton: "Supprimer", danger: true })) return;
+    b.disabled = true;
+    const { error } = await supabase.from("reseaux_canaux").delete().eq("id", c.id);
+    if (error) { b.disabled = false; return annoncer("Pas supprimé. Réessayez dans un instant."); }
+    await charger(); dessiner(boite); annoncer(`« ${c.nom} » supprimé.`); });
   boite.querySelectorAll("[data-publie]").forEach(b => b.onclick = async () => { const c = canal(b.dataset.publie); b.disabled = true;
     const { error } = await supabase.from("reseaux_publications").insert({ canal_id: c.id, visuel: visuelPour(c) });
     if (error) { b.disabled = false; return annoncer("Pas enregistré. Réessayez dans un instant."); }
