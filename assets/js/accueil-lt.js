@@ -83,8 +83,8 @@ export function pageAccueilLT({ visiteur = true, fermees = false } = {}) {
           <a class="lt-btn lt-btn-plein glb-acces-client" href="#/compte/creer">${tr("Créer mon espace client")}</a>
           <a class="lt-btn glb-acces-cleaner" href="#/devenir-cleaneur/inscription">${tr("Devenir Cleaner")}</a>
         </div>
-        <!-- 30/12/2026 (Vincent) : « Demander une prestation » dès le premier écran, vers toutes les prestations proposées -->
-        <a class="glb-demander" href="#/reserver">${icone("ajouter")}<span><b>${tr("Demander une prestation")}</b>
+        <!-- 30/12/2026 (Vincent) : « Demander une prestation » dès le premier écran, vers la page de toutes les prestations (#/prestations) -->
+        <a class="glb-demander" href="#/prestations">${icone("ajouter")}<span><b>${tr("Demander une prestation")}</b>
           <small>${tr("Toutes nos prestations : ménage, vitres, canapés, véhicules, extérieurs…")}</small></span><em aria-hidden="true">›</em></a>
         ${fermees ? `<p class="glb-etat"><span class="lt-point attente"></span><span><b>${tr("Inscriptions ouvertes :")}</b> ${tr("créez votre compte dès maintenant.")} ${tr("Les réservations ouvriront au lancement.")}</span></p>` : ""}
         ${PHOTO_AMBIANCE ? `<figure class="glb-ambiance"><img src="${PHOTO_AMBIANCE}-800.webp" srcset="${PHOTO_AMBIANCE}-800.webp 800w, ${PHOTO_AMBIANCE}-1600.webp 1600w"
