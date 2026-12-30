@@ -6,7 +6,7 @@
 import { tr, LOCALE } from "./langue.js";
 import { icone } from "./icones.js";
 import { REGLES, offreConciergerieOuverte } from "./regles.js";
-import { RACCOURCIS_VITRINE, chercherRubriques } from "./catalogue.js";
+import { RACCOURCIS_VITRINE } from "./catalogue.js";
 import { PARCOURS, GARANTIES } from "./commun.js";
 import { recitAccueil, coffreAccueil, brancherRecitCoffre, friseLancementAccueil, brancherFriseLancement, brancherAvantApresIA, finaleAccueil } from "./accueil-recit.js";
 export { friseLancementAccueil, finaleAccueil };
@@ -83,13 +83,9 @@ export function pageAccueilLT({ visiteur = true, fermees = false } = {}) {
           <a class="lt-btn lt-btn-plein glb-acces-client" href="#/compte/creer">${tr("Créer mon espace client")}</a>
           <a class="lt-btn glb-acces-cleaner" href="#/devenir-cleaneur/inscription">${tr("Devenir Cleaner")}</a>
         </div>
-        <!-- 30/12/2026 (Vincent) : recherche de prestation dès le premier écran (plus besoin de descendre jusqu'aux prestations) -->
-        <form class="glb-recherche" role="search" data-glb-recherche autocomplete="off">
-          <label class="glb-recherche-champ">${icone("recherche")}<input type="search" data-glb-recherche-texte
-            placeholder="${esc(tr("Rechercher une prestation : canapé, vitres, Airbnb…"))}" aria-label="${esc(tr("Rechercher une prestation"))}"
-            aria-controls="glb-recherche-res" aria-expanded="false"></label>
-          <div class="glb-recherche-res" id="glb-recherche-res" data-glb-recherche-res role="listbox" hidden></div>
-        </form>
+        <!-- 30/12/2026 (Vincent) : « Demander une prestation » dès le premier écran, vers toutes les prestations proposées -->
+        <a class="glb-demander" href="#/reserver">${icone("ajouter")}<span><b>${tr("Demander une prestation")}</b>
+          <small>${tr("Toutes nos prestations : ménage, vitres, canapés, véhicules, extérieurs…")}</small></span><em aria-hidden="true">›</em></a>
         ${fermees ? `<p class="glb-etat"><span class="lt-point attente"></span><span><b>${tr("Inscriptions ouvertes :")}</b> ${tr("créez votre compte dès maintenant.")} ${tr("Les réservations ouvriront au lancement.")}</span></p>` : ""}
         ${PHOTO_AMBIANCE ? `<figure class="glb-ambiance"><img src="${PHOTO_AMBIANCE}-800.webp" srcset="${PHOTO_AMBIANCE}-800.webp 800w, ${PHOTO_AMBIANCE}-1600.webp 1600w"
           sizes="(max-width: 860px) calc(100vw - 40px), 560px" width="800" height="500" alt="${esc(tr(PHOTO_AMBIANCE_ALT))}" decoding="async" fetchpriority="high"></figure>` : ""}
@@ -162,25 +158,6 @@ export function brancherAccueilLT(vue) {
     c.onpointerleave = () => { ["--rx", "--ry"].forEach(p => c.style.setProperty(p, "0deg")); };
   });
   brancherGlobe(racine);
-  brancherRecherchePrestation(racine);
-}
-
-/** Recherche de prestation du haut de page : suggestions au fil de la frappe, Entrée ouvre la première (« Estimer mon prix »). */
-function brancherRecherchePrestation(racine) {
-  const f = racine.querySelector("[data-glb-recherche]"); if (!f) return;
-  const champ = f.querySelector("[data-glb-recherche-texte]"), res = f.querySelector("[data-glb-recherche-res]");
-  const afficher = () => {
-    const texte = champ.value.trim(), liste = chercherRubriques(texte, tr);
-    res.hidden = !texte; champ.setAttribute("aria-expanded", String(!!texte));
-    res.innerHTML = liste.length ? liste.map(r => `<a role="option" class="glb-recherche-lien" href="#/estimer/${r.id}">${icone(r.icone, { tuile: true })}
-        <span class="glb-recherche-txt"><b>${esc(tr(r.nom))}</b><small>${esc(tr(r.sousTitre))}</small></span><em>${tr("Estimer mon prix")} ›</em></a>`).join("")
-      : `<p class="glb-recherche-vide">${tr("Aucune prestation ne correspond.")} <button type="button" class="lien-bouton" data-assistant-ia>${tr("Décrire mon besoin")}</button></p>`;
-  };
-  champ.addEventListener("input", afficher);
-  champ.addEventListener("focus", () => { if (champ.value.trim()) afficher(); });
-  f.addEventListener("submit", e => { e.preventDefault(); const a = res.querySelector("a"); if (a) location.hash = a.getAttribute("href"); });
-  document.addEventListener("click", e => { if (!f.contains(e.target)) { res.hidden = true; champ.setAttribute("aria-expanded", "false"); } });
-  champ.addEventListener("keydown", e => { if (e.key === "Escape") { res.hidden = true; champ.blur(); } });
 }
 
 /** Haut de page « globe » (refonte du 17/12/2026) : fiche du territoire avec les deux accès, globe 3D, barre fixe. */

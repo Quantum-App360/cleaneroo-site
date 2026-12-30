@@ -9097,4 +9097,6 @@ export const T = [
   ["Faire évacuer les déchets", "Have the waste removed", "Far sgomberare i rifiuti", "Retirar los residuos"],
   ["Rechercher une prestation : canapé, vitres, Airbnb…", "Search for a service: sofa, windows, Airbnb…", "Cerca una prestazione: divano, vetri, Airbnb…", "Buscar un servicio: sofá, ventanas, Airbnb…"],
   ["Aucune prestation ne correspond.", "No service matches.", "Nessuna prestazione corrisponde.", "Ningún servicio coincide."],
+  ["Demander une prestation", "Request a service", "Richiedere una prestazione", "Solicitar un servicio"],
+  ["Toutes nos prestations : ménage, vitres, canapés, véhicules, extérieurs…", "All our services: cleaning, windows, sofas, vehicles, outdoors…", "Tutte le nostre prestazioni: pulizie, vetri, divani, veicoli, esterni…", "Todos nuestros servicios: limpieza, ventanas, sofás, vehículos, exteriores…"],
 ];

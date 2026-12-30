@@ -1455,22 +1455,12 @@ body.accueil-globe #lancement { display: none; }
 .lt .glbf-legende.reduite .glbf-leg-titre { font-weight: 600; }
 @media (max-width: 620px) { .lt .glbf-leg-touche b { width: 15px; height: 15px; font-size: 11px; } }
 
-/* Recherche de prestation du haut de page (30/12/2026, Vincent) */
-.lt .glb-recherche { position: relative; max-width: 520px; margin-top: 2px; }
-.lt .glb-recherche-champ { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; border-radius: 16px; background: #fff;
-  border: 1.5px solid rgba(11,47,51,.14); box-shadow: 0 10px 26px -18px rgba(11,47,51,.45); cursor: text; }
-.lt .glb-recherche-champ:focus-within { border-color: #3BA7D6; box-shadow: 0 0 0 4px rgba(59,167,214,.16); }
-.lt .glb-recherche-champ svg { width: 20px; height: 20px; flex: none; color: #5B7478; }
-.lt .glb-recherche-champ input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 16px; color: #0B2F33; padding: 0; }
-.lt .glb-recherche-res { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px); background: #fff; border-radius: 16px; padding: 6px;
-  border: 1px solid rgba(11,47,51,.1); box-shadow: 0 24px 48px -20px rgba(11,47,51,.45); max-height: 360px; overflow-y: auto; }
-.lt .glb-recherche-res[hidden] { display: none; }
-.lt .glb-recherche-lien { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 12px; color: #0B2F33; text-decoration: none; min-height: 48px; }
-.lt .glb-recherche-lien:hover, .lt .glb-recherche-lien:focus { background: #EEF7F6; outline: 0; }
-.lt .glb-recherche-txt { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-.lt .glb-recherche-lien > :first-child:not(.glb-recherche-txt) { width: 40px; height: 40px; flex: none; }
-.lt .glb-recherche-lien b { font-size: 15px; }
-.lt .glb-recherche-lien small { font-size: 13px; color: #5B7478; }
-.lt .glb-recherche-lien em { font-style: normal; font-size: 13px; font-weight: 700; color: #1F8A80; white-space: nowrap; }
-.lt .glb-recherche-vide { margin: 0; padding: 10px 12px; font-size: 14px; color: #5B7478; }
-@media (max-width: 520px) { .lt .glb-recherche-lien em { display: none; } }
+/* « Demander une prestation » du haut de page (30/12/2026, Vincent) : vers toutes les prestations proposées */
+.lt .glb-demander { display: flex; align-items: center; gap: 12px; max-width: 520px; min-height: 60px; padding: 10px 18px; border-radius: 16px; background: #fff;
+  border: 1.5px solid rgba(11,47,51,.14); box-shadow: 0 10px 26px -18px rgba(11,47,51,.45); color: #0B2F33; text-decoration: none; transition: border-color .2s, transform .2s; }
+.lt .glb-demander:hover, .lt .glb-demander:focus-visible { border-color: #3BA7D6; transform: translateY(-1px); }
+.lt .glb-demander svg { width: 22px; height: 22px; flex: none; color: #1F8A80; }
+.lt .glb-demander span { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.lt .glb-demander b { font-size: 16px; }
+.lt .glb-demander small { font-size: 13px; color: #5B7478; }
+.lt .glb-demander em { font-style: normal; font-size: 22px; color: #1F8A80; }
