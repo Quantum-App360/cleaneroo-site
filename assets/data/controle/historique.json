@@ -646,5 +646,24 @@
    "Leaflet",
    "adresses IGN"
   ]
+ },
+ {
+  "date": "2026-12-30T14:33:31+00:00",
+  "controles": 1008,
+  "problemes": 0,
+  "sains": 1008,
+  "parType": {},
+  "parEspace": {},
+  "duree": 395,
+  "complet": true,
+  "corrections": [
+   "Le robot n'ouvre plus « Se déconnecter » comme un écran : cette action faisait quitter la démo et tous les écrans suivants restaient en français (22 482 faux problèmes au premier passage)"
+  ],
+  "cartesRemplacees": [
+   "fonds de carte OpenFreeMap",
+   "fonds OpenStreetMap",
+   "Leaflet",
+   "adresses IGN"
+  ]
  }
 ]

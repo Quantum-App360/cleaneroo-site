@@ -54,6 +54,9 @@ export function ecransEspace(type) {
   for (const [route, nom, icone, onglet] of brut) {
     const cle = `${route}|${onglet || ""}`;
     if (vus.has(cle) || route === "#/compte" || route === "#/") continue;   // « Changer d'espace » et « Accueil Cleaneroo » : hors de l'espace
+    // « Se déconnecter » (menu ☰ depuis le 28/12/2026) : une action, pas un écran. L'ouvrir fait quitter la démo et efface la langue
+    // commune aux cadres : tout le contrôle suivant passait en français (robot de contrôle, 30/12/2026, leçon « action-dans-liste-ecrans »).
+    if (route === "#/deconnexion") continue;
     vus.add(cle);
     const m = route.match(/^#\/compte\/([a-z]+)/);
     liste.push({ nom, route, icone, onglet: onglet || null, espaceOnglet: onglet && m ? m[1] : null });

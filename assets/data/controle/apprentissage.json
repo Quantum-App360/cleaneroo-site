@@ -1,5 +1,5 @@
 {
-  "maj": "2026-12-29",
+  "maj": "2026-12-30",
   "explication": "Mémoire du robot de contrôle : chaque type de défaut déjà rencontré, sa cause, la règle retenue et la prévention. Lue au début de chaque passage, complétée à la fin.",
   "lecons": [
     {
@@ -271,6 +271,15 @@
       "cause": "Un script (base-cesu-mineurs.sql) a refait la règle des types de pièces (documents_cleaneur_type_check) en recopiant une ancienne liste, sans « photo_identite ». Le fichier partait dans le stockage, la ligne était refusée, sans message clair.",
       "regle": "Avant de refaire une règle de la base qui liste des valeurs, partir de la règle en service (pg_get_constraintdef), jamais d'une copie ancienne ; la liste doit contenir toutes les valeurs utilisées par le site.",
       "prevention": "Test « pièces Cleaner : chaque type du site est accepté par la règle de la base » dans tests.html (compare DOCUMENTS_CLEANEUR et outils/base-photo-identite-type.sql)."
+    },
+    {
+      "id": "action-dans-liste-ecrans",
+      "depuis": "2026-12-30",
+      "vu": 1,
+      "probleme": "22 482 « textes non traduits » d'un coup : après l'écran « Se déconnecter », tous les écrans en anglais, italien et espagnol restaient en français dans le contrôle (le vrai site, lui, était bien traduit).",
+      "cause": "Le 28/12/2026, « Se déconnecter » (#/deconnexion) a été ajouté au menu ☰ de tous les espaces. La liste des écrans de la démo (demo-ecrans.js) le prenait pour un écran : l'ouvrir fait vraiment quitter la démo et recharger la page, ce qui casse la langue commune aux cadres du contrôle.",
+      "regle": "Une entrée de menu qui fait une action (se déconnecter, quitter, supprimer, payer) n'est jamais un écran à contrôler : l'exclure dans ecransEspace (demo-ecrans.js).",
+      "prevention": "Test « Démo : « Se déconnecter » n'est jamais contrôlé comme un écran » dans tests.html. Si le nombre de problèmes explose d'un coup (des milliers) alors que le site s'affiche bien, chercher une nouvelle entrée de menu qui fait une action plutôt que d'ajouter des traductions."
     }
   ]
 }
