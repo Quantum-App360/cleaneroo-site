@@ -6,16 +6,26 @@ import { icone } from "./icones.js";
 
 const NOMS = { particulier: "Particuliers", entreprise: "Entreprises", pro: "Conciergeries", hotellerie: "Hôtellerie", cleaneur: "Cleaneurs" };
 const DOSSIERS = [["BROUILLON", "Documents à envoyer"], ["A_VERIFIER", "À vérifier"], ["VALIDE", "Validés"], ["REFUSE", "Refusés"]];
+const DOSSIERS_CESU = [["INCOMPLET", "Profil à compléter"], ["EN_VERIFICATION", "À vérifier"], ["VALIDE", "Validés"], ["RETIRE", "Retirés"]];
+const jourParis = d => new Date(d).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+const vraisCesu = comptes => (comptes || []).filter(c => c.salarie_cesu && !c.compte_test && c.role !== "admin");
+/** Salariés CESU inscrits par jour (AAAA-MM-JJ, heure de Paris) ; fonctions pures, testées. */
+export const cesuParJour = comptes => vraisCesu(comptes).reduce((o, c) => { if (c.cree_le) { const k = jourParis(c.cree_le); o[k] = (o[k] || 0) + 1; } return o; }, {});
+export const dossiersCesu = comptes => vraisCesu(comptes).reduce((o, c) => { const k = c.cesu_statut || "INCOMPLET"; o[k] = (o[k] || 0) + 1; return o; }, {});
 const dateHeure = d => new Date(d).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 export async function ecranPrelancement(vue, titre, brancherOnglets) {
-  const { data: t, error } = await supabase.rpc("tableau_prelancement");
+  const [{ data: t, error }, comptes] = await Promise.all([supabase.rpc("tableau_prelancement"),
+    supabase.rpc("admin_liste_comptes").then(r => r.data || [], () => [])]);
   if (error || !t) { vue.innerHTML = `${titre}<p class="erreur">${esc(error?.message || "Indisponible")}</p>`; brancherOnglets(); return; }
   const totaux = t.totaux || {}, jours = t.jours || [], secteurs = t.secteurs || [], incidents = t.incidents || [];
   // Salariés CESU et comptes de test (09/12/2026) : hors des clients ; les comptes de test sont déjà retirés par la base.
   const clients = Object.entries(totaux).filter(([k]) => k !== "cleaneur" && k !== "salarie_cesu").reduce((s, [, n]) => s + n, 0);
   const nbTest = (t.comptes_test || []).length;
-  const max = Math.max(1, ...jours.map(j => j.clients + j.cleaneurs));
+  // Salariés CESU (30/12/2026, Vincent : « intègre les CESU dedans ») : comptés par jour d'inscription (heure de Paris), comptes de test exclus.
+  const cesu = cesuParJour(comptes);
+  jours.forEach(j => { j.cesu = cesu[j.jour] || 0; });
+  const max = Math.max(1, ...jours.map(j => j.clients + j.cleaneurs + j.cesu));
   const s = t.sentinelle;
   const prets = secteurs.filter(x => x.valides > 0 && x.attente > 0);
   vue.innerHTML = `${titre}
@@ -48,16 +58,20 @@ export async function ecranPrelancement(vue, titre, brancherOnglets) {
           ${(h.liste || []).slice(0, 15).map(x => `<p class="petit muet" style="margin:4px 0">${esc(x.societe || "?")} · ${esc(x.ville || "")} · ${x.type === "hotel" ? "hôtel" : "camping"}${x.unites ? ` · ${x.unites}` : ""} · ${dateHeure(x.le)}</p>`).join("")}</div>`; })()}
       <div class="carte"><h2 style="margin:0 0 8px;font-size:17px">Dossiers des Cleaners</h2>
         ${DOSSIERS.map(([k, n]) => `<p class="petit" style="margin:4px 0">${n} : <b>${(t.dossiers || {})[k] || 0}</b></p>`).join("")}</div>
+      ${(() => { const st = dossiersCesu(comptes);
+        return `<div class="carte"><h2 style="margin:0 0 8px;font-size:17px">Dossiers des salariés CESU</h2>
+          ${DOSSIERS_CESU.map(([k, n]) => `<p class="petit" style="margin:4px 0">${n} : <b>${st[k] || 0}</b></p>`).join("")}</div>`; })()}
     </div>
     ${(() => {   // Courbe lisible (02/12/2026) : axe des jours, valeurs au-dessus des barres, total de la période, message si vide.
       const totC = jours.reduce((x, j) => x + j.clients, 0), totN = jours.reduce((x, j) => x + j.cleaneurs, 0);
+      const totS = jours.reduce((x, j) => x + j.cesu, 0);
       const court = d => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
       const graduations = [max, Math.ceil(max / 2), 0].filter((x, i, a) => a.indexOf(x) === i);
       return `<div class="carte" style="margin-top:12px"><h2 style="margin:0 0 4px;font-size:17px">Inscriptions des 30 derniers jours</h2>
-      <p class="petit" style="margin:0 0 10px"><span class="leg leg-clients"></span> Clients : <b>${totC}</b> &nbsp; <span class="leg leg-cleaneurs"></span> Cleaners : <b>${totN}</b> &nbsp;·&nbsp; comptes créés, administrateurs exclus</p>
-      ${totC + totN ? `<div class="histo-cadre"><div class="histo-axe-y">${graduations.map(g => `<span>${g}</span>`).join("")}</div>
-        <div class="histo-zone"><div class="histo-inscriptions">${jours.map(j => `<div class="histo-col" title="${court(j.jour)} : ${j.clients} client(s), ${j.cleaneurs} Cleaner(s)">
-          <span class="h-clients" style="height:${(j.clients / max) * 100}%"></span><span class="h-cleaneurs" style="height:${(j.cleaneurs / max) * 100}%"></span>${j.clients + j.cleaneurs ? `<b class="histo-val">${j.clients + j.cleaneurs}</b>` : ""}</div>`).join("")}</div>
+      <p class="petit" style="margin:0 0 10px"><span class="leg leg-clients"></span> Clients : <b>${totC}</b> &nbsp; <span class="leg leg-cleaneurs"></span> Cleaners : <b>${totN}</b> &nbsp; <span class="leg leg-cesu"></span> Salariés CESU : <b>${totS}</b> &nbsp;·&nbsp; comptes créés, administrateurs exclus</p>
+      ${totC + totN + totS ? `<div class="histo-cadre"><div class="histo-axe-y">${graduations.map(g => `<span>${g}</span>`).join("")}</div>
+        <div class="histo-zone"><div class="histo-inscriptions">${jours.map(j => `<div class="histo-col" title="${court(j.jour)} : ${j.clients} client(s), ${j.cleaneurs} Cleaner(s), ${j.cesu} salarié(s) CESU">
+          <span class="h-clients" style="height:${(j.clients / max) * 100}%"></span><span class="h-cleaneurs" style="height:${(j.cleaneurs / max) * 100}%"></span><span class="h-cesu" style="height:${(j.cesu / max) * 100}%"></span>${j.clients + j.cleaneurs + j.cesu ? `<b class="histo-val">${j.clients + j.cleaneurs + j.cesu}</b>` : ""}</div>`).join("")}</div>
         <div class="histo-axe-x">${jours.map((j, i) => `<span>${i % 5 === 0 || i === jours.length - 1 ? court(j.jour) : ""}</span>`).join("")}</div></div></div>`
         : `<p class="muet" style="margin:6px 0">Aucune inscription sur les 30 derniers jours. La courbe s'affichera dès le premier compte créé.</p>`}</div>`; })()}
     <div class="carte" style="margin-top:12px"><h2 style="margin:0 0 4px;font-size:17px">Secteurs</h2>

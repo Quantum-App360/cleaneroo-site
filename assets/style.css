@@ -3650,6 +3650,7 @@ body.avec-menu .resa-centre { width: min(1180px, 100% - 64px); }
 .histo-col span { display: block; min-height: 0; }
 .h-clients, .leg-clients { background: var(--primaire); }
 .h-cleaneurs, .leg-cleaneurs { background: var(--corail); }
+.h-cesu, .leg-cesu { background: #9B87F5; }   /* salariés CESU (30/12/2026) */
 .leg { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: middle; margin: 0 4px 0 10px; }
 /* Mes espaces (27/11/2026) : pastille de l'en-tête, présentation et simulateur */
 .pastille-espace { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; background: linear-gradient(135deg, var(--primaire), #19C37D); color: #fff !important; font-weight: 700; font-size: 13px; text-decoration: none; white-space: nowrap; box-shadow: 0 4px 12px rgba(16, 120, 110, .25); }
