@@ -175,7 +175,7 @@ async function prelever(d: Demande, montant: number, motif: string) {
 
 /** Session Stripe terminée : la demande est payée (bloquée) ; la carte est enregistrée pour les passages suivants du même entretien. */
 async function confirmerSession(admin: Admin, d: Demande, idSession: string) {
-  const s = await stripe(`checkout/sessions/${idSession}?expand[]=payment_intent`);
+  const s = await stripe(`checkout/sessions/${idSession}?expand[]=payment_intent&expand[]=payment_intent.payment_method`);
   const pi = s.payment_intent;
   if (s.status !== "complete" || !pi) return d.paiement_statut;
   const ancien = pi.capture_method === "manual";   // ancienne empreinte
@@ -187,6 +187,9 @@ async function confirmerSession(admin: Admin, d: Demande, idSession: string) {
   const moyen = typeof pi.payment_method === "string" ? pi.payment_method : pi.payment_method?.id ?? null;
   await admin.from("demandes").update({ paiement_statut: statut, paiement_intent: pi.id, paiement_c: pi.amount, paiement_client: client, paiement_moyen: moyen,
     paiement_journal: trace(d, { type: "paiement", montant_c: pi.amount, id: pi.id }) }).eq("id", d.id);
+  // Anti-fraude du parrainage (30/12/2026) : empreinte de la carte (jamais le numéro), à part pour ne rien bloquer si la colonne manque.
+  const empreinte = typeof pi.payment_method === "object" ? pi.payment_method?.card?.fingerprint ?? null : null;
+  if (empreinte) await admin.from("demandes").update({ carte_empreinte: empreinte }).eq("id", d.id);
   if (statut === "PAYE" && d.groupe_paiement && client && moyen) {
     // Passages suivants : carte enregistrée, prélevés 3 jours avant chacun ; visibles des Cleaneurs dès maintenant.
     await admin.from("demandes").update({ paiement_statut: "A_PRELEVER", paiement_client: client, paiement_moyen: moyen, paiement_test: d.paiement_test })
