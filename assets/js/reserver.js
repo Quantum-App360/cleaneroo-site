@@ -5,7 +5,7 @@ import { sensibleMeteo, risqueMeteo, PHRASES_METEO } from "./meteo-exterieur.js"
 import { classePhoto, varPhoto, bandeauRubrique } from "./photos-rubriques.js";
 // Parcours de réservation en 5 étapes : copie de Reservation.kt (application Android).
 // 1 prestation · 2 questionnaire · 3 photos · 4 adresse, accès et créneau · 5 estimation, coordonnées et envoi.
-import { PARTIES, partie, partiePour, PARTIE_DE_L_ESPACE, rubriquesProposees, lieuxDuSecteur, inclusLocation, SEJOURS_LOCATION, categorieBien, categorieDeRubrique, categoriesDeRubrique, bienCompatible, typesDeCategorie, CATEGORIES_BIEN, TARIFS_SPECIAUX, LOGEMENTS_SPECIAUX, NIVEAUX_ENCOMBREMENT, surfaceSpecialeDefaut, visiteConseillee, RUBRIQUES, rubrique, formulesPour, TYPES_LIEU, TYPES_LOGEMENT, BESOINS_SPECIAUX, ACCUEIL, accueilAutonomeInterdit, photosObligatoires,
+import { PARTIES, partie, partiePour, PARTIE_DE_L_ESPACE, rubriquesProposees, lieuxDuSecteur, inclusLocation, SEJOURS_LOCATION, categorieBien, categorieDeRubrique, categoriesDeRubrique, bienCompatible, typesDeCategorie, CATEGORIES_BIEN, TARIFS_SPECIAUX, MOTS_CLES_RUBRIQUES, sansAccents, LOGEMENTS_SPECIAUX, NIVEAUX_ENCOMBREMENT, surfaceSpecialeDefaut, visiteConseillee, RUBRIQUES, rubrique, formulesPour, TYPES_LIEU, TYPES_LOGEMENT, BESOINS_SPECIAUX, ACCUEIL, accueilAutonomeInterdit, photosObligatoires,
   ELEMENTS_TEXTILES, TAILLES_CANAPE, prixLigne, minutesLigne, libelleLigne, pastille, eurosRond,
   FREQUENCES, JOURS_SEMAINE, DERNIERS_NETTOYAGES, packsPour, remisePack,
   TACHES_A_TRAITER, TYPES_CHANTIER, photosPlusTardPossibles, equipementsPour, DELAIS_URGENCE, TYPES_IMMEUBLE, surfaceEffective, SELECTION_CONSEILLEE_VEHICULE, LIEUX_VEHICULE, FREQUENCES_VEHICULE, RUBRIQUES_LOGEMENT, vuesPhotos, vuesCompletes, PIECES_LOCATION, ETAPES_LOCATION, PACK_ETAPES_CONSEILLE, ETAPES_DEPART, prixEtapeLocationC, repetitionsEtape, CONSOMMABLES_LOCATION, PACK_CONSOMMABLES_CONSEILLE, PRIX_FORMULES, FORMULE_STANDARD_VEHICULE } from "./catalogue.js";
@@ -668,16 +668,7 @@ function blocMesBiensCentre(pid) {
 const FAMILLES = [["Maison et logement", ["home", "rental", "moving", "textiles", "windows", "kitchen"]],
   ["Véhicules et loisirs", ["car", "leisure", "boat"]], ["Extérieurs", ["outdoor", "pool"]],
   ["Professionnels et locaux", ["office", "commerce", "communal", "hospitality"]], ["Interventions spécifiques", ["construction", "event", "special"]]];
-/** Mots du quotidien → prestation, pour la recherche (« matelas » trouve Canapés et textiles). */
-const MOTS_CLES = { textiles: "canape sofa fauteuil matelas tapis moquette rideau tissu mattress carpet divano materasso tappeto sofa colchon alfombra",
-  car: "voiture auto siege interieur car voiture vehicule coche auto macchina", windows: "fenetre vitre baie vitrine window finestra ventana",
-  home: "menage maison appartement logement house cleaning casa pulizia limpieza", rental: "airbnb booking location saisonniere voyageurs gite",
-  moving: "demenagement etat des lieux depart moving trasloco mudanza", kitchen: "cuisine four hotte frigo kitchen cucina cocina",
-  outdoor: "toit toiture tuile tuiles gouttiere roof tetto tejado terrasse jardin allee garage balcon terrace facade mur muret cloture portail panneau solaire photovoltaique tag graffiti karcher haute pression mousse solar panel pannelli solari paneles solares", pool: "piscine pool piscina", boat: "bateau voilier pont boat barca barco",
-  leisure: "camping car van caravane camper", office: "bureau cabinet agence office ufficio oficina", commerce: "magasin boutique entrepot shop",
-  communal: "immeuble copropriete escalier hall", construction: "chantier travaux renovation poussiere", event: "fete mariage soiree evenement party",
-  special: "desinfection nuisibles punaises deces sinistre", hospitality: "hotel camping mobil-home chalet" };
-const sansAccents = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const MOTS_CLES = MOTS_CLES_RUBRIQUES;
 function carteRubrique(r) {
   const mots = sansAccents([r.nom, tr(r.nom), r.sousTitre, tr(r.sousTitre), MOTS_CLES[r.id] || ""].join(" "));
   return `<button type="button" class="carte prestation${classePhoto(r.id)}" data-rubrique="${r.id}" data-mots="${esc(mots)}" style="text-align:left;${varPhoto(r.id)}">

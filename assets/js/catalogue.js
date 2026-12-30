@@ -662,6 +662,25 @@ export function pastille(r) {
   }
 }
 
+/** Mots du quotidien → prestation, pour la recherche (« matelas » trouve Canapés et textiles). */
+export const MOTS_CLES_RUBRIQUES = { textiles: "canape sofa fauteuil matelas tapis moquette rideau tissu mattress carpet divano materasso tappeto sofa colchon alfombra",
+  car: "voiture auto siege interieur car voiture vehicule coche auto macchina", windows: "fenetre vitre baie vitrine window finestra ventana",
+  home: "menage maison appartement logement house cleaning casa pulizia limpieza", rental: "airbnb booking location saisonniere voyageurs gite",
+  moving: "demenagement etat des lieux depart moving trasloco mudanza", kitchen: "cuisine four hotte frigo kitchen cucina cocina",
+  outdoor: "toit toiture tuile tuiles gouttiere roof tetto tejado terrasse jardin allee garage balcon terrace facade mur muret cloture portail panneau solaire photovoltaique tag graffiti karcher haute pression mousse solar panel pannelli solari paneles solares", pool: "piscine pool piscina", boat: "bateau voilier pont boat barca barco",
+  leisure: "camping car van caravane camper", office: "bureau cabinet agence office ufficio oficina", commerce: "magasin boutique entrepot shop",
+  communal: "immeuble copropriete escalier hall", construction: "chantier travaux renovation poussiere", event: "fete mariage soiree evenement party",
+  special: "desinfection nuisibles punaises deces sinistre", hospitality: "hotel camping mobil-home chalet" };
+export const sansAccents = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+/** Recherche de prestation (accueil, 30/12/2026) : rubriques dont le nom, la description ou les mots du quotidien contiennent tous les mots tapés.
+ *  traduire : pour chercher aussi dans la langue affichée. */
+export function chercherRubriques(texte, traduire = x => x, max = 6) {
+  const mots = sansAccents(texte).split(/\s+/).filter(Boolean);
+  if (!mots.length) return [];
+  return RUBRIQUES.filter(r => { const m = sansAccents([r.nom, traduire(r.nom), r.sousTitre, traduire(r.sousTitre), MOTS_CLES_RUBRIQUES[r.id] || ""].join(" "));
+    return mots.every(x => m.includes(x)); }).slice(0, max);
+}
+
 export const RACCOURCIS_VITRINE = [
   ["home", "Ménage du logement", "Ponctuel ou régulier"], ["rental", "Location saisonnière", "Entre deux voyageurs"],
   ["textiles", "Canapés et textiles", "Shampoing, détachage"], ["windows", "Vitres et vitrines", "Fenêtres et baies"],

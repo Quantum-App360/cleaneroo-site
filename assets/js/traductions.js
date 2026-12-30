@@ -9095,4 +9095,6 @@ export const T = [
   ["Cochez la case pour accepter l'écart avec la fourchette.", "Tick the box to accept the difference with the range.", "Spunta la casella per accettare la differenza con la forbice.", "Marca la casilla para aceptar la diferencia con la horquilla."],
   ["Proposition introuvable.", "Proposal not found.", "Proposta non trovata.", "Propuesta no encontrada."],
   ["Faire évacuer les déchets", "Have the waste removed", "Far sgomberare i rifiuti", "Retirar los residuos"],
+  ["Rechercher une prestation : canapé, vitres, Airbnb…", "Search for a service: sofa, windows, Airbnb…", "Cerca una prestazione: divano, vetri, Airbnb…", "Buscar un servicio: sofá, ventanas, Airbnb…"],
+  ["Aucune prestation ne correspond.", "No service matches.", "Nessuna prestazione corrisponde.", "Ningún servicio coincide."],
 ];
