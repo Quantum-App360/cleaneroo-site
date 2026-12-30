@@ -85,8 +85,16 @@ export function brancherSaisie(form, envoyer) {
   if (zone.value) ajuster();
 }
 
-/** Filtre de la liste des discussions (26/12/2026, Michael : « Toutes, Non lues et Lues »). */
-export const filtreFil = (f, filtre) => filtre === "nonlues" ? !!f.non_lus : filtre === "lues" ? !f.non_lus : true;
+/** Filtre de la liste des discussions (26/12/2026, Michael : « Toutes, Non lues et Lues ») ; 30/12/2026 (Vincent) : « Échanges » (la
+ *  personne a écrit ou un administrateur a répondu lui-même) et « Automatiques » (seulement des messages envoyés tout seuls). */
+export const filtreFil = (f, filtre) => filtre === "nonlues" ? !!f.non_lus : filtre === "lues" ? !f.non_lus
+  : filtre === "echanges" ? f.echange === true : filtre === "auto" ? f.echange === false : true;
+/** Échange ou non, d'après fils_support_echanges() (outils/base-support-echanges.sql) ; sans ces chiffres : inconnu. */
+export const avecEchanges = (fils, echanges) => {
+  if (!echanges) return fils;
+  const parFil = new Map(echanges.map(e => [e.fil, e]));
+  return fils.map(f => { const e = parFil.get(f.fil); return { ...f, echange: e ? e.messages_personne + e.messages_equipe > 0 : false }; });
+};
 
 /** Envoi d'un message de l'équipe ; renvoie un texte d'erreur, ou "" si c'est parti. */
 export async function envoyerSupport(fil, texte) {
@@ -176,7 +184,7 @@ export async function ecranMessenger(zone, { dossiers = [], versDossier = null }
     <aside class="msgr-liste" aria-label="Conversations">
       <div class="msgr-liste-tete"><h2>Discussions</h2><span class="msgr-compte" data-compte></span></div>
       <label class="msgr-recherche">${icone("recherche")}<input type="search" data-recherche placeholder="Rechercher une personne" aria-label="Rechercher une personne"></label>
-      <div class="msgr-filtres" role="tablist"><button type="button" data-f="tous" class="choisi">Toutes</button><button type="button" data-f="nonlues">Non lues</button><button type="button" data-f="lues">Lues</button></div>
+      <div class="msgr-filtres" role="tablist"><button type="button" data-f="tous" class="choisi">Toutes</button><button type="button" data-f="nonlues">Non lues</button><button type="button" data-f="lues">Lues</button><button type="button" data-f="echanges" hidden>Échanges</button><button type="button" data-f="auto" hidden>Automatiques</button></div>
       <ul class="msgr-items" data-items><li class="msgr-chargement">Chargement…</li></ul>
     </aside>
     <section class="msgr-fil" data-fil aria-live="polite"></section></div>`;
@@ -192,19 +200,24 @@ export async function ecranMessenger(zone, { dossiers = [], versDossier = null }
     const nonLues = fils.filter(f => f.non_lus).length;
     zone.querySelector("[data-compte]").textContent = nonLues ? `${nonLues} non lue${nonLues > 1 ? "s" : ""}` : "";
     zone.querySelectorAll("[data-f]").forEach(b => { b.classList.toggle("choisi", b.dataset.f === filtre); if (b.dataset.f === "nonlues") b.innerHTML = `Non lues${nonLues ? ` <b>${nonLues}</b>` : ""}`; });
+    const connu = fils.some(f => f.echange !== undefined), nbEch = fils.filter(f => f.echange === true).length, nbAuto = fils.filter(f => f.echange === false).length;
+    zone.querySelectorAll("[data-f=echanges], [data-f=auto]").forEach(b => { b.hidden = !connu; });
+    const be = zone.querySelector("[data-f=echanges]"), ba = zone.querySelector("[data-f=auto]");
+    be.innerHTML = `Échanges${nbEch ? ` <b>${nbEch}</b>` : ""}`; ba.innerHTML = `Automatiques${nbAuto ? ` <b>${nbAuto}</b>` : ""}`;
     const r = recherche.toLowerCase();
     const vus = fils.filter(f => filtreFil(f, filtre) && (!r || infosPersonne(f).nom.toLowerCase().includes(r) || String(f.dernier || "").toLowerCase().includes(r)));
     items.innerHTML = vus.length ? vus.map(f => { const p = infosPersonne(f);
       return `<li><button type="button" class="msgr-item${f.non_lus ? " non-lu" : ""}${f.fil === fil ? " actif" : ""}" data-ouvrir="${esc(f.fil)}"${f.fil === fil ? ' aria-current="true"' : ""}>
         ${avatar(p.nom, p.cle)}<span class="msgr-item-texte"><span class="msgr-item-ligne"><b>${esc(p.nom)}</b><time datetime="${esc(f.dernier_le)}">${esc(heureListe(f.dernier_le))}</time></span>
         <span class="msgr-item-ligne"><span class="msgr-apercu">${esc(f.dernier === "📷" ? "Photo" : f.dernier || "")}</span>${f.non_lus ? `<span class="msgr-pastille" aria-label="${f.non_lus} non lu${f.non_lus > 1 ? "s" : ""}">${f.non_lus}</span>` : ""}</span></span></button></li>`; }).join("")
-      : `<li class="msgr-chargement">${fils.length ? (filtre === "nonlues" && !r ? "Tout est lu." : filtre === "lues" && !r ? "Aucune conversation lue." : "Personne ne correspond à la recherche.") : "Aucune conversation pour l'instant."}</li>`;
+      : `<li class="msgr-chargement">${fils.length ? (filtre === "nonlues" && !r ? "Tout est lu." : filtre === "lues" && !r ? "Aucune conversation lue." : filtre === "echanges" && !r ? "Aucun échange pour l'instant." : filtre === "auto" && !r ? "Aucune conversation automatique seulement." : "Personne ne correspond à la recherche.") : "Aucune conversation pour l'instant."}</li>`;
     items.querySelectorAll("[data-ouvrir]").forEach(b => b.onclick = () => ouvrir(b.dataset.ouvrir));
   };
   const chargerListe = async () => {
-    const { data, error } = await supabase.rpc("fils_support");
+    const [{ data, error }, echanges] = await Promise.all([supabase.rpc("fils_support"),
+      supabase.rpc("fils_support_echanges").then(r => (r.error ? null : r.data), () => null)]);
     if (error) { items.innerHTML = `<li class="erreur">${esc(error.message)}</li>`; return; }
-    fils = (data || []).map(f => f.fil === fil ? { ...f, non_lus: 0 } : f);   // la conversation ouverte est lue au fur et à mesure
+    fils = avecEchanges((data || []).map(f => f.fil === fil ? { ...f, non_lus: 0 } : f), echanges);   // la conversation ouverte est lue au fur et à mesure
     dessinerListe();
   };
   const videDroite = () => { panneau.innerHTML = `<div class="msgr-accueil">${icone("message", { tuile: true })}<b>Vos discussions</b><p>Choisissez une conversation à gauche pour la lire et répondre.</p></div>`; };

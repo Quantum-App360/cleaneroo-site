@@ -157,6 +157,9 @@ const FILS_ADMIN_DEMO = [
   { fil: "support:demo-c-hugo", prenom: "Hugo", non_lus: 0, messages: [
     ["support", "Bonjour Hugo, il manque seulement votre photo d'identité pour compléter le dossier.", -3, 14],
     ["client", "C'est fait, je viens de l'ajouter.", -3, 16]] },
+  // 30/12/2026 : une conversation seulement automatique (message d'après inscription), pour le filtre « Automatiques ».
+  { fil: "support:demo-c-lea", prenom: "Léa", non_lus: 0, messages: [
+    ["support", "Aidez-nous à ouvrir Cleaneroo près de chez vous : complétez votre dossier en quelques minutes.", -1, 10]] },
 ];
 function cleanersAdminDemo() {
   const c = (id, prenom, ville, code_postal, dossier, extra = {}) => (o => ({ ...o, bienvenue_le: new Date(new Date(o.cree_le).getTime() + 3 * 36e5).toISOString() }))({ id, prenom, nom: "Démo", email: `${prenom.toLowerCase().normalize("NFD").replace(/[^a-z]/g, "")}.demo@exemple.fr`,
@@ -351,6 +354,9 @@ export function clientDemo() {
     reservations_ouvertes: () => reservationsDemo(),
     // Back-office fictif : conversations « Support » façon Messenger (09/12/2026), avec les Cleaners fictifs des dossiers.
     fils_support: () => DEMO === "admin" ? FILS_ADMIN_DEMO.map(f => ({ fil: f.fil, prenom: f.prenom, nom: "Démo", dernier: f.messages.at(-1)[1], dernier_le: jour(f.messages.at(-1)[2], f.messages.at(-1)[3]), non_lus: f.non_lus })) : [],
+    // 30/12/2026 : échanges et messages automatiques (le premier message de l'équipe est automatique, comme la bienvenue).
+    fils_support_echanges: () => DEMO === "admin" ? FILS_ADMIN_DEMO.map(f => ({ fil: f.fil, messages_personne: f.messages.filter(m => m[0] !== "support").length,
+      messages_equipe: f.messages.filter((m, i) => m[0] === "support" && i > 0).length, messages_auto: f.messages[0]?.[0] === "support" ? 1 : 0 })) : [],
     messages_du_fil: a => { const f = DEMO === "admin" && FILS_ADMIN_DEMO.find(x => x.fil === a?.p_fil);
       return f ? f.messages.map(([role, texte, j, h], i) => ({ id: `${f.fil}-${i}`, role, texte, photo: "", cree_le: jour(j, h), de_moi: role === "support" && i > 0 })) : RPC.messages_du_fil; },
     // Back-office fictif : le Cleaner de la démo est le seul Cleaner inscrit.
