@@ -386,6 +386,10 @@ async function salariesCesu() {
       zone_km: f.rayon_km, siret: "", dossier: attendEquipe(p) && p.statut !== "VALIDE" ? "A_VERIFIER" : ETAT_CESU_DOSSIER[p.statut] || "BROUILLON", cree_le: p.cree_le, dossier_soumis_le: null, manques: f.manques || [] }; });
 }
 const ORDRE_DOSSIER = { A_VERIFIER: 0, REFUSE: 1, BROUILLON: 2, VALIDE: 3 };
+/* Jeton d'affichage (30/12/2026, Michael : « je n'arrive pas à ouvrir le dossier quand je clique dessus ») : une liste encore en
+ * chargement (filtre choisi pendant le premier chargement, téléphone lent) recouvrait la fiche qu'on venait d'ouvrir. Chaque écran
+ * des dossiers prend un jeton ; un chargement dépassé ne dessine plus rien. */
+let jetonDossiers = 0;
 /** Relance préremplie (l'administrateur la relit et l'envoie lui-même). */
 function messageRelance(d, m) {
   const manque = [...m.refusees.map(x => `${x} (à renvoyer)`), ...m.pieces.filter(x => !m.refusees.includes(x)), ...m.infos];
@@ -420,6 +424,7 @@ async function blocConnuPar(boite) {
   boite.hidden = false;
 }
 async function listeDossiers() {
+  const moi = ++jetonDossiers;
   let data;
   try { data = await dossiersCleaneurs(); } catch (e) { vue.innerHTML = `${titreBO()}<p class="erreur">${esc(e.message)}</p>`; brancherOnglets(); return; }
   const cesuL = await salariesCesu().catch(() => []);
@@ -428,7 +433,7 @@ async function listeDossiers() {
   data = tous.filter(d => typeDossiers === "TOUS" || (typeDossiers === "CESU") === !!d.cesu);
   const [microL, docsL] = await Promise.all([supabase.rpc("micro_en_cours").then(r => r.data, () => null),
     supabase.from("documents_cleaneur").select("cleaneur_id, type, statut").then(r => r.data, () => null)]);
-  if (onglet !== "dossiers") return;
+  if (onglet !== "dossiers" || moi !== jetonDossiers) return;
   const micro = new Map((microL || []).map(m => [m.id, m.micro_demande_le]));
   const docs = docsL || [];
   const n = e => data.filter(d => d.dossier === e).length;
@@ -508,6 +513,7 @@ async function listeDossiers() {
 
 /** Fiche d'un salarié CESU ouverte depuis « Dossiers Cleaners » (validation : rubrique Salariés CESU). */
 async function ficheCesuDansDossiers(d, verifier) {
+  ++jetonDossiers;
   if (verifier) return aller("cesu");
   vue.innerHTML = `<button class="lien-bouton" id="retour">‹ Tous les dossiers</button>
     <h1>${esc(`${d.prenom} ${d.nom}`.trim())}</h1><div class="trait-corail"></div>
@@ -557,9 +563,11 @@ export async function blocMessagerieCleaneur(zone, d, ouvrir, brouillon = "") {
 /* Vérification pas à pas (07/12/2026, Vincent : « on ne sait pas comment vérifier des profils ») : la file des dossiers « À vérifier »,
  * du plus ancien au plus récent ; d = un dossier précis (bouton de sa ligne ou de sa fiche). Écran : gestion-verification.js. */
 async function lancerVerification(d = null) {
+  const moi = ++jetonDossiers;
   onglet = "dossiers"; dessinerNav();
   vue.innerHTML = `${titreBO()}<p class="bo-pied">Chargement du dossier…</p>`;
   const tous = await dossiersCleaneurs().catch(() => []);
+  if (moi !== jetonDossiers) return;
   const file = tous.filter(x => x.dossier === "A_VERIFIER").sort((a, b) => new Date(a.dossier_soumis_le || a.cree_le) - new Date(b.dossier_soumis_le || b.cree_le));
   const cible = d ? (tous.find(x => x.id === d.id) || d) : file[0];
   if (!cible) { annoncer("Aucun dossier à vérifier pour l'instant."); filtreDossiers = "TOUS"; return listeDossiers(); }
@@ -638,9 +646,13 @@ async function ouvrirAlerte(n) {
 /* Fiche Cleaner (07/12/2026, lot 2) : en-tête avec l'action qui compte (vérifier, relancer, écrire), puis quatre onglets :
  * Dossier (pièces), Profil (contact, secteur, SIRET, contrat, première mission, RC Pro), Missions, Messages. */
 async function detailDossier(d, { messagerie = false, pieces = false, brouillon = "", ongletFiche = "" } = {}) {
+  const moi = ++jetonDossiers;
   onglet = "dossiers"; dessinerNav();
+  // Réponse immédiate au clic (30/12/2026) : sur un téléphone, le chargement de la fiche prend une ou deux secondes.
+  if (!vue.querySelector(".bo-fiche-tete")) { vue.innerHTML = `${titreBO()}<p class="bo-pied">Ouverture de la fiche de ${esc(`${d.prenom || ""} ${d.nom || ""}`.trim() || "ce Cleaner")}…</p>`; window.scrollTo(0, 0); }
   const [tousDocs, missions] = await Promise.all([documentsDe(d.id).catch(() => []),
     supabase.from("demandes").select("*").eq("cleaneur_id", d.id).order("creneau", { ascending: false }).limit(200).then(r => r.data || [], () => [])]);
+  if (moi !== jetonDossiers) return;
   // Pièce redéposée après « À refaire » : l'ancienne version passe dans « Anciennes versions », sans boutons (10/12/2026).
   // 29/12/2026 (Vincent) : une seule ligne par pièce, la plus récente ; toutes les versions plus anciennes (refusées, à vérifier ou
   // conformes) passent aussi dans « Anciennes versions ». La vérification pièce par pièce regarde déjà la plus récente.

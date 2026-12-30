@@ -37,6 +37,8 @@ export function manquesDossier(d, docs) {
 /** Prochaine action d'un dossier, dite simplement. */
 export function actionDossier(d, m) {
   if (d.dossier === "A_VERIFIER") return ["verifier", m.aVerifier ? `Vérifier ${m.aVerifier} pièce${m.aVerifier > 1 ? "s" : ""}` : "Vérifier le dossier"];
+  // 30/12/2026 : pièces refusées puis redéposées (Cleaner qui n'a pas encore renvoyé son dossier) : elles attendent l'équipe.
+  if (d.dossier === "REFUSE" && m.aVerifier && !(m.refusees || []).length) return ["verifier", `Pièces corrigées : vérifier ${m.aVerifier} pièce${m.aVerifier > 1 ? "s" : ""}`];
   if (d.dossier === "REFUSE") return ["relancer", "Attendre la correction ou relancer"];
   if (d.dossier === "VALIDE") return ["", m.infos.length ? `Profil à compléter : ${m.infos.join(", ")}` : "Rien à faire"];
   const reste = m.pieces.length + m.infos.length;

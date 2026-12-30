@@ -280,6 +280,15 @@
       "cause": "Le 28/12/2026, « Se déconnecter » (#/deconnexion) a été ajouté au menu ☰ de tous les espaces. La liste des écrans de la démo (demo-ecrans.js) le prenait pour un écran : l'ouvrir fait vraiment quitter la démo et recharger la page, ce qui casse la langue commune aux cadres du contrôle.",
       "regle": "Une entrée de menu qui fait une action (se déconnecter, quitter, supprimer, payer) n'est jamais un écran à contrôler : l'exclure dans ecransEspace (demo-ecrans.js).",
       "prevention": "Test « Démo : « Se déconnecter » n'est jamais contrôlé comme un écran » dans tests.html. Si le nombre de problèmes explose d'un coup (des milliers) alors que le site s'affiche bien, chercher une nouvelle entrée de menu qui fait une action plutôt que d'ajouter des traductions."
+    },
+    {
+      "id": "chargement-recouvre-fiche",
+      "depuis": "2026-12-30",
+      "vu": 1,
+      "probleme": "Back-office : un clic sur un dossier Cleaner semblait ne rien ouvrir (téléphone)",
+      "cause": "Une liste encore en chargement (filtre choisi pendant le premier chargement, réseau lent) se dessinait après la fiche ouverte et la recouvrait ; aucun signe de chargement pendant l'ouverture.",
+      "regle": "Tout écran qui attend des données avant de dessiner prend un jeton et vérifie, après chaque attente, qu'il est toujours le dernier écran demandé ; un clic affiche tout de suite « Ouverture… ».",
+      "prevention": "Test dans tests.html (jetonDossiers) ; appliquer le même jeton aux autres écrans à chargement long."
     }
   ]
 }
