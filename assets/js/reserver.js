@@ -5,7 +5,7 @@ import { sensibleMeteo, risqueMeteo, PHRASES_METEO } from "./meteo-exterieur.js"
 import { classePhoto, varPhoto, bandeauRubrique } from "./photos-rubriques.js";
 // Parcours de réservation en 5 étapes : copie de Reservation.kt (application Android).
 // 1 prestation · 2 questionnaire · 3 photos · 4 adresse, accès et créneau · 5 estimation, coordonnées et envoi.
-import { PARTIES, partie, partiePour, PARTIE_DE_L_ESPACE, rubriquesProposees, lieuxDuSecteur, inclusLocation, SEJOURS_LOCATION, categorieBien, categorieDeRubrique, categoriesDeRubrique, bienCompatible, typesDeCategorie, CATEGORIES_BIEN, TARIFS_SPECIAUX, RUBRIQUES, rubrique, formulesPour, TYPES_LIEU, TYPES_LOGEMENT, BESOINS_SPECIAUX, ACCUEIL, accueilAutonomeInterdit, photosObligatoires,
+import { PARTIES, partie, partiePour, PARTIE_DE_L_ESPACE, rubriquesProposees, lieuxDuSecteur, inclusLocation, SEJOURS_LOCATION, categorieBien, categorieDeRubrique, categoriesDeRubrique, bienCompatible, typesDeCategorie, CATEGORIES_BIEN, TARIFS_SPECIAUX, LOGEMENTS_SPECIAUX, NIVEAUX_ENCOMBREMENT, surfaceSpecialeDefaut, visiteConseillee, RUBRIQUES, rubrique, formulesPour, TYPES_LIEU, TYPES_LOGEMENT, BESOINS_SPECIAUX, ACCUEIL, accueilAutonomeInterdit, photosObligatoires,
   ELEMENTS_TEXTILES, TAILLES_CANAPE, prixLigne, minutesLigne, libelleLigne, pastille, eurosRond,
   FREQUENCES, JOURS_SEMAINE, DERNIERS_NETTOYAGES, packsPour, remisePack,
   TACHES_A_TRAITER, TYPES_CHANTIER, photosPlusTardPossibles, equipementsPour, DELAIS_URGENCE, TYPES_IMMEUBLE, surfaceEffective, SELECTION_CONSEILLEE_VEHICULE, LIEUX_VEHICULE, FREQUENCES_VEHICULE, RUBRIQUES_LOGEMENT, vuesPhotos, vuesCompletes, PIECES_LOCATION, ETAPES_LOCATION, PACK_ETAPES_CONSEILLE, ETAPES_DEPART, prixEtapeLocationC, repetitionsEtape, CONSOMMABLES_LOCATION, PACK_CONSOMMABLES_CONSEILLE, PRIX_FORMULES, FORMULE_STANDARD_VEHICULE } from "./catalogue.js";
@@ -232,6 +232,15 @@ export const estimerBrouillon = br => estimer(br, null);
 /** Montant affiché « Total à payer », comme le récapitulatif de la réservation. */
 export const totalAffiche = est => est.devisObligatoire ? null : (est.fraisServicePct || est.fraisOfferts || est.remiseParrainageC || est.cagnotteC ? est.totalAPayerC : est.totalC);
 
+/** Prestations spécialisées (30/12/2026) : « entre X € et Y € », frais de service compris ; jamais de « Total à payer ». */
+const sansCoupure = t => `<span style="white-space:nowrap">${t}</span>`;
+export const fourchetteTxt = est => `${tr("entre")} ${sansCoupure(euros(est.fourchette.basAPayerC))} ${tr("et")} ${sansCoupure(euros(est.fourchette.hautAPayerC))}`;
+const montantLigne = l => (l.hautC ? `${sansCoupure(euros(l.montantC))} – ${sansCoupure(euros(l.hautC))}` : euros(l.montantC));
+const MENTION_FOURCHETTE = "Le professionnel confirme son prix dans cette fourchette après avoir vu vos photos, ou après une visite pour les chantiers importants. Vous validez avant tout paiement.";
+const blocFourchette = est => `<div class="ligne-montant total" style="flex-wrap:wrap"><span>${tr("Prix estimé")}</span><span style="margin-left:auto;text-align:right">${fourchetteTxt(est)}</span></div>
+  ${est.fraisServicePct ? `<p class="petit" style="margin:2px 0 0">${tr("Frais de service Cleaneroo compris")} (${est.fraisServicePct} %).</p>` : ""}
+  <p class="petit">${tr(MENTION_FOURCHETTE)}</p>`;
+
 /** Prix conseillé Cleaneroo (grille) d'un ménage de location pour ce logement, en centimes. */
 export function prixConseilleBien(l) {
   const br = avecLogement(vierge("rental", "conciergerie", rubrique("rental"), TYPES_LIEU.rental), l);
@@ -318,17 +327,18 @@ function rendreSimulation() {
   const p = partie(b.espace), r = rubrique(b.rubriqueId);
   const est = enAttente(calculer(entreeEstimation(b, b.espace === "personnel", null)), b);
   const lignes = est.devisObligatoire ? "" : est.lignes.filter(l => !ligneZone(l)).map(l => { const inclus = l.montantC === 0 && l.note === "inclus";
-    return `<div class="ligne-montant"><span>${esc(l.libelle)}${l.note && !inclus ? `<span class="note-ligne">${l.note}</span>` : ""}</span><span>${inclus ? "Inclus" : euros(l.montantC)}</span></div>`; }).join("");
+    return `<div class="ligne-montant"><span>${esc(l.libelle)}${l.note && !inclus ? `<span class="note-ligne">${l.note}</span>` : ""}</span><span>${inclus ? "Inclus" : montantLigne(l)}</span></div>`; }).join("");
   const prix = est.devisObligatoire
     ? est.prixAttente ? `<h3 style="color:var(--primaire);margin:0">${tr(PRIX_ATTENTE)}</h3>`
       : `<h3 style="color:var(--primaire);margin:0">Sur devis</h3><p class="muet" style="margin:4px 0 0">Un professionnel qualifié évalue votre besoin et vous propose un devis. Aucun engagement.</p>`
+    : est.fourchette ? `${lignes}${blocFourchette(est)}`
     : `${lignes}<div class="ligne-montant total"><span>Prix de la prestation</span><span>${euros(est.totalC)}</span></div>
        ${est.fraisServicePct ? `<div class="ligne-montant"><span>${tr("Frais de service Cleaneroo")} (${est.fraisServicePct} %)</span><span>${euros(est.fraisServiceC)}</span></div>
          <div class="ligne-montant total"><span>${tr("Total à payer")}</span><span>${euros(est.totalAPayerC)}</span></div>` : ""}
        ${est.creditImpotC ? `<div class="ligne-montant" style="color:var(--succes);font-weight:700"><span>soit ${euros(est.apresCreditImpotC)} après crédit d'impôt, si éligible</span></div>` : ""}`;
   // Mise en page du 06/12/2026 : les questions à gauche, le prix à droite qui reste visible en descendant (ordinateur) ;
   // téléphone : une seule colonne et la barre du prix en bas, comme avant. Les calculs ne changent pas.
-  const prixAffiche = est.devisObligatoire ? sansPrix(est) : euros(est.fraisServicePct ? est.totalAPayerC : est.totalC);
+  const prixAffiche = est.devisObligatoire ? sansPrix(est) : est.fourchette ? fourchetteTxt(est) : euros(est.fraisServicePct ? est.totalAPayerC : est.totalC);
   racine.innerHTML = `<section class="bloc" style="padding-top:28px"><div class="conteneur simulateur sim-2col">
     <div class="sim-questions">
     ${bandeauRubrique(r.id, `<h1>Estimer mon prix</h1>
@@ -354,7 +364,7 @@ function rendreSimulation() {
       <p class="muet" style="margin:0 0 12px">${icone(r.icone)} ${esc(r.nom)}${est.dureeMin ? ` · ${duree(est.dureeMin)}` : ""}${est.nombreCleaneurs === 2 ? " · 2 Cleaneurs" : ""}</p>
       ${prix}
       <button type="button" class="bouton plein sim-reserver-cote" data-sim-reserver>Réserver avec ces choix</button>
-      <p class="petit">Prix maximum : le montant final ne peut pas le dépasser sans votre accord. Le jour et l'heure choisis ensuite peuvent encore le baisser (créneau malin −${REGLES.CRENEAU_MALIN_PCT} %).</p>
+      ${est.fourchette ? "" : `<p class="petit">Prix maximum : le montant final ne peut pas le dépasser sans votre accord. Le jour et l'heure choisis ensuite peuvent encore le baisser (créneau malin −${REGLES.CRENEAU_MALIN_PCT} %).</p>`}
       ${reservationsFermees() ? `<p class="petit"><b>Les réservations ouvrent très bientôt.</b> ${MESSAGE_LANCEMENT}</p>` : ""}
     </div>
     </aside>
@@ -724,6 +734,39 @@ function blocConfigurerBien() {
     <button type="button" class="bouton plein" style="margin-top:10px" data-configurer-bien="" data-categorie="${cat}">${tr(LIBELLES_BIENS[cat]?.[1] || "+ Nouveau logement")}</button>`;
 }
 
+/** Prestations spécialisées (30/12/2026) : la question propre au type, l'évacuation des déchets et la visite d'évaluation. */
+function questionsSpeciales() {
+  const t = TARIFS_SPECIAUX[b.typeLieuId];
+  if (!t) return "";
+  if (b.surfaceSpecialePour !== b.typeLieuId) {   // surface proposée par défaut pour ce type (une seule fois)
+    b.surfaceSpecialePour = b.typeLieuId;
+    if (t.surface) b.surface = surfaceSpecialeDefaut(b.typeLieuId);
+    b = { pieces: 1, hauteurNid: 2, evacuationM3: 1, logementSpecial: "t2t3", niveauEncombrement: "leger", ...b };
+  }
+  let h = "";
+  if (t.mode === "LOGEMENT") h += titre(tr("Type de logement")) + choix(LOGEMENTS_SPECIAUX.map(([id, nom]) => [id, tr(nom)]), b.logementSpecial || "t2t3", "logementSpecial");
+  if (t.mode === "PIECES") h += titre(tr("Pièces touchées")) + `<div class="carte">${compteur(tr("Nombre de pièces à traiter"), "pieces", b.pieces || 1, { min: 1, max: t.piecesMax })}
+    <p class="petit">${tr("Deux passages compris.")}</p></div>`;
+  if (t.hauteurMaxM != null) h += titre(tr("Hauteur du nid")) + `<div class="carte">${compteur(tr("Hauteur approximative"), "hauteurNid", b.hauteurNid || 2, { min: 1, max: 15, unite: " m" })}
+    ${Number(b.hauteurNid) > t.hauteurMaxM ? `<p style="color:var(--alerte);font-size:14px">${tr("Au-delà de 5 m : sur devis.")}</p>` : ""}</div>`;
+  if (t.mode === "M2_NIVEAU") h += titre(tr("Niveau d'encombrement")) + NIVEAUX_ENCOMBREMENT.map(([id, nom, aide, ex]) =>
+    `<button type="button" class="option ${(b.niveauEncombrement || "leger") === id ? "choisi" : ""}" data-champ="niveauEncombrement" data-valeur="${id}">
+      ${esc(tr(nom))}<span class="detail">${esc(tr(aide))} ${esc(tr(ex))}</span></button>`).join("");
+  if (t.surface) h += titre(tr(t.surfaceTouchee ? "Surface touchée" : "Surface à traiter")) + `<div class="carte">${compteur(tr("Surface"), "surface", b.surface, { min: 1, max: 5000, unite: " m²" })}
+    ${t.surfaceTouchee ? `<p class="petit">${tr("Seulement la ou les pièces concernées, pas tout le logement.")}</p>` : ""}
+    ${surfaceEffective(b) > REGLES.SEUIL_DEVIS_SURFACE_M2 ? `<p style="color:var(--alerte);font-size:14px">${tr("Au-delà de 300 m² : devis obligatoire.")}</p>` : ""}</div>`;
+  if (t.evacuation) h += titre(tr("Évacuation des déchets")) + `<div class="carte">${caseCocher(tr("Faire évacuer les déchets"), "evacuation", !!b.evacuation, tr("Volume estimé à emporter, ajouté au prix estimé."))}
+    ${b.evacuation ? compteur(tr("Volume estimé"), "evacuationM3", b.evacuationM3 || 1, { min: 1, max: REGLES.EVACUATION_M3_MAX, unite: " m³" })
+      + `<p class="petit">${tr("Repères : 1 m³ ≈ un lave-linge et quelques cartons ; 10 m³ ≈ une petite camionnette pleine.")}</p>` : ""}</div>`;
+  h += `<div class="carte" style="margin-top:12px">${caseCocher(tr("Je souhaite une visite d'évaluation avant le prix définitif"), "visiteEvaluation", visiteDemandee(),
+    visiteConseillee(entreeSpeciale()) ? tr("Conseillée pour ce chantier : le professionnel vient voir avant de confirmer son prix.") : "")}</div>`;
+  return h;
+}
+/** Brouillon vu par le calcul de la fourchette : l'évacuation ne compte que si elle est cochée. */
+const entreeSpeciale = (x = b) => ({ ...x, evacuationM3: x.evacuation ? x.evacuationM3 || 1 : 0 });
+/** Visite d'évaluation : cochée d'office quand elle est conseillée, tant que le client n'a pas décidé lui-même. */
+const visiteDemandee = (x = b) => (x.visiteEvaluation ?? visiteConseillee(entreeSpeciale(x)));
+
 /** Questions qui font le prix (étape 2 de la réservation, et simulateur « Estimer mon prix » sans l'en-tête). */
 function questionnaire(enTete = true) {
   const r = rubrique(b.rubriqueId);
@@ -735,8 +778,8 @@ function questionnaire(enTete = true) {
   if (enTete) h += choixDuBien();
   if (accesToit(b.rubriqueId, b.typeLieuId)) h += `<div class="note" style="margin-top:14px">${icone("garantie")} <span>${tr("Accès au toit : demande proposée uniquement aux Cleaners qui ont fourni une attestation de travail en hauteur et une assurance RC Pro couvrant ces travaux.")}</span></div>`;
   if (b.rubriqueId === "special") {
-    h += `<div class="note" style="margin-top:14px">Prix fixé à l'avance selon le type d'intervention et la surface : forfait, puis prix au m² au-delà.</div>`
-      + (TARIFS_SPECIAUX[b.typeLieuId]?.certibiocide ? `<div class="note" style="margin-top:8px">Intervention réalisée par un Cleaneur titulaire du Certibiocide « nuisibles », vérifié avant activation.</div>` : "");
+    h += `<div class="note" style="margin-top:14px">${tr("Prix estimé en fourchette : le professionnel confirme son prix dans cette fourchette après avoir vu vos photos, ou après une visite pour les chantiers importants. Vous validez avant tout paiement.")}</div>`
+      + (TARIFS_SPECIAUX[b.typeLieuId]?.certibiocide ? `<div class="note" style="margin-top:8px">${tr("Intervention réalisée par un Cleaner titulaire du Certibiocide « nuisibles », vérifié avant activation.")}</div>` : "");
   }
   // Logement enregistré dont la description est connue : plus de questions, un rappel avec « Modifier » (16 novembre 2026).
   const logFixe = enTete && !!logChoisi && [...RUBRIQUES_LOGEMENT, "rental"].includes(b.rubriqueId) && Number(b.surface) > 0 && !b.modifierLogement;
@@ -774,8 +817,7 @@ function questionnaire(enTete = true) {
   }
   if (["textiles", "hospitality"].includes(b.rubriqueId)) h += panierTextiles();
   if (b.rubriqueId !== "car") {
-    if (b.rubriqueId === "special" && TARIFS_SPECIAUX[b.typeLieuId]?.surface !== false) h += titre("Dimensions") + `<div class="carte">${compteur("Surface à traiter", "surface", b.surface, { min: 5, max: 5000, unite: " m²" })}`
-      + (surfaceEffective(b) > REGLES.SEUIL_DEVIS_SURFACE_M2 ? `<p style="color:var(--alerte);font-size:14px">Au-delà de 300 m² : devis obligatoire.</p>` : "") + `</div>`;
+    if (b.rubriqueId === "special") h += questionsSpeciales();
     if (!["textiles", "hospitality", "special", "pool"].includes(b.rubriqueId) && !logFixe && !(bienFixe && ["leisure", "boat"].includes(b.rubriqueId))) h += titre("Dimensions") + `<div class="carte">`
       + (b.rubriqueId === "windows" ? compteur("Nombre de fenêtres", "fenetres", b.fenetres, { min: 1, max: 200 })
           + compteur("Surface vitrée approximative", "surfaceVitree", b.surfaceVitree ?? 20, { min: 1, max: 500, unite: " m²" })
@@ -1415,8 +1457,8 @@ function etape5() {
       ${est.prixAttente ? `<h3 style="color:var(--primaire)">${tr(PRIX_ATTENTE)}</h3>`
         : est.devisObligatoire ? `<h3 style="color:var(--primaire)">Sur devis</h3><p class="muet" style="margin:4px 0 0">Un professionnel qualifié évalue votre besoin et vous propose un devis. Aucun engagement.</p>`
         : est.lignes.filter(l => !ligneZone(l)).map(l => { const inclus = l.montantC === 0 && l.note === "inclus";
-            return `<div class="ligne-montant"><span>${esc(l.libelle)}${l.note && !inclus ? `<span class="note-ligne">${l.note}</span>` : ""}</span><span>${inclus ? "Inclus" : euros(l.montantC)}</span></div>`; }).join("")
-          + `<div class="ligne-montant total"><span>Total estimé</span><span>${euros(est.totalC)}</span></div>
+            return `<div class="ligne-montant"><span>${esc(l.libelle)}${l.note && !inclus ? `<span class="note-ligne">${l.note}</span>` : ""}</span><span>${inclus ? "Inclus" : montantLigne(l)}</span></div>`; }).join("")
+          + (est.fourchette ? blocFourchette(est) + `<p class="petit">${icone("cadenas")} ${tr("Aucun paiement maintenant : vous validez le prix proposé par le professionnel avant de payer.")}</p>` : `<div class="ligne-montant total"><span>Total estimé</span><span>${euros(est.totalC)}</span></div>
              ${est.prixLibre ? `<p class="petit">${tr("Prix conseillé Cleaneroo pour ce logement")} : <b>${euros(est.prixConseilleC)}</b>. ${tr("Les frais Cleaneroo sont compris dans ce prix : le Cleaneur reçoit le reste.")}</p>
                ${messagePlancher(est.totalC, est.prixConseilleC) ? `<div class="note"><span>${messagePlancher(est.totalC, est.prixConseilleC)}</span></div>` : ""}` : ""}
              ${est.fraisOfferts ? `<div class="ligne-montant remise"><span>${tr("Frais de service Cleaneroo")} · ${tr(avantages?.ambassadeur_jusqu ? "offerts (Ambassadeur)" : "offerts (parrainage)")}</span><span>0 €</span></div>` : ""}
@@ -1432,7 +1474,7 @@ function etape5() {
              <p class="petit">Prix approximatif : le montant final ne peut pas le dépasser sans votre accord.</p>
              <p class="petit"><a href="#/paiements/client">${icone("carte-bancaire")} ${tr("Paiements : le pas à pas")} ›</a></p>
              ${est.nombreCleaneurs === 2 ? `<p class="petit">Au-delà de 6 h de travail, la mission est confiée à 2 Cleaneurs.</p>` : ""}
-             ${passagesPlanifies(b) > 1 && !(b.rubriqueId === "car" && b.pass) ? `<p class="petit">${passagesPlanifies(b)} passages planifiés : chaque passage est une demande séparée, au même prix.</p>` : ""}`}
+             ${passagesPlanifies(b) > 1 && !(b.rubriqueId === "car" && b.pass) ? `<p class="petit">${passagesPlanifies(b)} passages planifiés : chaque passage est une demande séparée, au même prix.</p>` : ""}`)}
     </div>
     ${est.devisObligatoire ? "" : blocPass(true)}
     ${est.creditImpotC ? `<p class="petit">50 % des dépenses pour les prestations éligibles réalisées à votre domicile (résidence principale ou secondaire), dans la limite des plafonds légaux (12 000 € par an, majorés dans certains cas).</p>` : ""}
@@ -1466,7 +1508,7 @@ function notePaiement(est) {
 function valeursRecap(est) {
   const r = rubrique(b.rubriqueId), f = formuleDe(b);
   const debut = debutChoisi();
-  const prix = est.devisObligatoire ? sansPrix(est) : euros(est.fraisServicePct || est.fraisOfferts || est.remiseParrainageC || est.cagnotteC ? est.totalAPayerC : est.totalC);
+  const prix = est.devisObligatoire ? sansPrix(est) : est.fourchette ? fourchetteTxt(est) : euros(est.fraisServicePct || est.fraisOfferts || est.remiseParrainageC || est.cagnotteC ? est.totalAPayerC : est.totalC);
   const dureeTxt = est.dureeMin ? (est.nombreCleaneurs === 2 ? `2 Cleaneurs × ${duree(est.dureeMin)}` : duree(est.dureeMin)) : "";
   const quand = b.flexible ? tr("Date flexible") : debut ? `${dateCourte(debut)} · ${heure(debut.getHours())}-${heure(debut.getHours() + 1)}` : b.jour ? `${dateCourte(new Date(b.jour + "T00:00"))} · ${tr("heure à choisir")}` : "";
   const logement = b.logementId ? logements().find(l => l.id === b.logementId) : null;
@@ -1492,9 +1534,9 @@ function recapitulatif(est) {
       </ul>
       ${v.n === null ? "" : v.n > 0 ? `<p class="recap-dispo ok">${icone("valide")} ${v.n} ${tr(v.n > 1 ? "Cleaneurs vérifiés couvrent votre secteur." : "Cleaneur vérifié couvre votre secteur.")}</p>`
         : v.n === 0 ? `<p class="recap-dispo">${icone("alerte")} ${tr("Pas encore de Cleaneur dans votre secteur")}</p>` : ""}
-      <div class="recap-prix"><span>${tr(est.devisObligatoire ? "Prix" : est.fraisServicePct || est.fraisOfferts || est.remiseParrainageC || est.cagnotteC ? "Total à payer" : "Total estimé")}</span><b>${v.prix}</b></div>
+      <div class="recap-prix"><span>${tr(est.devisObligatoire ? "Prix" : est.fourchette ? "Prix estimé" : est.fraisServicePct || est.fraisOfferts || est.remiseParrainageC || est.cagnotteC ? "Total à payer" : "Total estimé")}</span><b>${v.prix}</b></div>
       ${est.creditImpotC ? `<p class="petit recap-credit">${tr("soit")} ${euros(est.apresCreditImpotC)} ${tr("après crédit d'impôt, si éligible")}</p>` : ""}
-      <p class="petit muet recap-paiement">${icone("cadenas")} ${tr(est.devisObligatoire ? "Aucun paiement avant le devis." : "Payé à la réservation, versé au Cleaneur seulement après votre validation.")}</p>
+      <p class="petit muet recap-paiement">${icone("cadenas")} ${tr(est.devisObligatoire ? "Aucun paiement avant le devis." : est.fourchette ? "Aucun paiement maintenant : vous validez le prix proposé par le professionnel avant de payer." : "Payé à la réservation, versé au Cleaneur seulement après votre validation.")}</p>
     </aside>`;
 }
 /** Remet à jour le récapitulatif seul (disponibilité connue après coup). */
@@ -1703,7 +1745,7 @@ function rendreSansReentree() {
   if (b && b.rubriqueId && etape > 1) est = estimer(b, debutChoisi());
   racine.innerHTML = `<section class="bloc" style="padding-top:28px"><div class="${est ? "resa-avec-recap" : etape === 1 ? "etroit resa-centre" : "etroit"}"><div class="resa-etape">
     <div class="tete-etape petit">${etape > 1 ? `<button type="button" class="retour-haut" data-retour>‹ Retour</button>` : ""}<span>Étape ${etape} sur 5</span>
-      ${est && !est.devisObligatoire ? `<b style="color:var(--primaire)">${est.fraisServicePct || est.fraisOfferts || est.remiseParrainageC || est.cagnotteC ? `${tr("Total à payer")} ${euros(est.totalAPayerC)}` : `Total estimé ${euros(est.totalC)}`}</b>` : ""}</div>
+      ${est && est.fourchette && !est.devisObligatoire ? `<b style="color:var(--primaire)">${tr("Prix estimé")} ${fourchetteTxt(est)}</b>` : est && !est.devisObligatoire ? `<b style="color:var(--primaire)">${est.fraisServicePct || est.fraisOfferts || est.remiseParrainageC || est.cagnotteC ? `${tr("Total à payer")} ${euros(est.totalAPayerC)}` : `Total estimé ${euros(est.totalC)}`}</b>` : ""}</div>
     <div class="progression">${[1, 2, 3, 4, 5].map(i => `<span class="${i <= etape ? "fait" : ""}"></span>`).join("")}</div>
     ${[etape1, etape2, etape3, etape4, etape5][etape - 1]()}
   </div>${recapitulatif(est)}</div></section>`;
@@ -1949,6 +1991,9 @@ async function envoyer() {
     if (b.rubriqueId === "rental") details.etapesInclusesLinge = etapesIncluses(b);   // étapes incluses d'office (lavage du linge) : visibles du Cleaneur   // prompt 2, partie 6
     details.langue = langue;
     details.fraisServicePct = est.fraisServicePct; details.fraisServiceC = est.fraisServiceC;
+    // Prestations spécialisées (30/12/2026) : fourchette (prestation, avant frais de service) ; aucun paiement avant le prix confirmé.
+    delete details.fourchette;
+    if (est.fourchette) { details.fourchette = { basC: est.fourchette.basC, hautC: est.fourchette.hautC }; details.visiteEvaluation = visiteDemandee(); }
     delete details.prixLibre; delete details.prixConseilleC;
     if (est.prixLibre) { details.prixLibre = true; details.prixConseilleC = est.prixConseilleC; }   // prix fixé par la conciergerie   // frais de service Cleaneroo (à part)   // langue des SMS et des messages : celle de la réservation
     const nombre = passagesPlanifies(b);
@@ -1996,7 +2041,7 @@ async function envoyer() {
     }
     const { reference, jeton } = premiere;
     await enregistrerProche(b, b.passagesEnvoyes);
-    const aPayer = !est.devisObligatoire;
+    const aPayer = !est.devisObligatoire && !est.fourchette;   // spécialisées : payé quand le client accepte le prix confirmé
     // Réservation préparée par Cleaneroo AI : l'analyse est rattachée à la demande, avec les options retirées et l'avertissement lu.
     if (b.diagnosticIa?.analyseId) await supabase.rpc("lier_analyse_ia", { p_analyse: b.diagnosticIa.analyseId, p_reference: reference, p_jeton: jeton,
       p_options_retirees: b.diagnosticIa.retirees || [] }).then(() => null, () => null);

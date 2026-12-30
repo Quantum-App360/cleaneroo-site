@@ -266,6 +266,15 @@ export const REGLES = {
   MAJORATION_DIMANCHE_PCT: 25,
   CRENEAU_MALIN_PCT: 10,
   MAJORATION_URGENCE_SPECIALE_PCT: 30,  // prestations spécialisées : intervention urgente (sous 24 à 48 h)
+  // Prestations spécialisées en fourchette (30/12/2026, Vincent) : le Cleaner confirme son prix dans la fourchette, le client l'accepte avant de payer.
+  MAJORATION_NUIT_WE_SPECIALE_PCT: 30,   // à valider : entre 20 h et 7 h, le dimanche ou un jour férié ; jamais cumulée avec l'urgence (la plus forte)
+  EVACUATION_M3_BAS_C: 4000,             // provisoire, à confirmer : évacuation des déchets, par m³ (borne basse)
+  EVACUATION_M3_HAUT_C: 7000,            // provisoire, à confirmer : borne haute
+  EVACUATION_M3_MAX: 60,
+  VISITE_CONSEILLEE_M2: 50,              // visite d'évaluation proposée d'office au-delà (et pour l'encombrement lourd)
+  VISITE_CONSEILLEE_M3: 15,
+  CHIFFRAGE_REPONSE_H: 72,               // le client répond au prix proposé sous 72 h, sinon la demande repart aux autres Cleaners
+  HORS_FOURCHETTE_MAX_PCT: 50,           // après une visite seulement : au-dessus de la borne haute, avec l'accord exprès du client, au plus +50 %
   ENGAGEMENT_PCT: { 0: 0, 3: 5, 6: 10, 12: 15 },
   // Pass Entretien véhicule (26/11/2026, décision de Michael) : mêmes valeurs que outils/base-pass-entretien.sql (à changer ensemble).
   // apres : nombre de passages précédents (non annulés) ; −5 % dès le 3e passage, −10 % dès le 6e, jamais plus.

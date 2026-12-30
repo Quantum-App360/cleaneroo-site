@@ -23,6 +23,7 @@ import { blocApercuTournee, brancherApercuTournee } from "./tournee.js";
 import { pageNotifications } from "./notifications.js";
 import { pageMessages } from "./messages.js";
 import { blocPropositionsClient } from "./propositions.js";
+import { blocChiffrageClient } from "./chiffrage.js";
 import { blocConsommablesClient } from "./consommables.js";
 import { blocFavori } from "./favoris.js";
 import { blocModifier, blocReportPass, boutonBon, brancherBons, blocConstat } from "./demande-actions.js";
@@ -635,7 +636,9 @@ function mailAssurance(d, lien) {
   return `mailto:?subject=${encodeURIComponent(`Sinistre : intervention de nettoyage Cleaneroo ${d.reference}`)}&body=${encodeURIComponent(corps)}`;
 }
 
-let demandeAffichee = null;   // pour le suivi en direct (carte)
+let demandeAffichee = null;
+/** Prestation spécialisée en fourchette dont le prix n'est pas encore confirmé (30/12/2026). */
+const aChiffrer = d => !!d?.details?.fourchette && !d.details.prixConfirmeC && d.rubrique_id === "special";   // pour le suivi en direct (carte)
 async function pageDemande(ref, jeton) {
   let d = null;
   try { d = await suivre(ref, jeton); } catch { /* lien invalide */ }
@@ -677,7 +680,11 @@ async function pageDemande(ref, jeton) {
       <p style="margin:6px 0 0"><b>Durée estimée :</b> ${duree(d.duree_min)}${d.nombre_cleaneurs === 2 ? " · 2 Cleaneurs" : ""}</p>
       ${(() => { // Même décompte qu'à l'étape 5 : prestation, frais de service, remises, total à payer, après crédit d'impôt.
         if (d.sur_devis) return `<p style="margin:6px 0 0"><b>Prix :</b> sur devis</p>`;
-        const frais = Number(d.details?.fraisServiceC) || 0, remise = (Number(d.remise_parrainage_c) || 0) + (Number(d.cagnotte_c) || 0);
+        // Prestation spécialisée : fourchette tant que le prix n'est pas confirmé, puis le prix confirmé (frais de service recalculés).
+        const pctF = Number(d.details?.fraisServicePct) || 0, avecFrais = c => c + Math.round(c * pctF / 100);
+        if (aChiffrer(d) && ["VERIFICATION", "PUBLIEE"].includes(d.statut)) return `<p style="margin:6px 0 0"><b>${tr("Prix estimé")} :</b> ${tr("entre")} ${euros(avecFrais(d.details.fourchette.basC))} ${tr("et")} ${euros(avecFrais(d.details.fourchette.hautC))}${pctF ? ` (${tr("frais de service compris")})` : ""}</p>
+          <p class="petit" style="margin:4px 0 0">${tr("Aucun paiement maintenant : vous validez le prix proposé par le professionnel avant de payer.")}</p>`;
+        const frais = d.details?.prixConfirmeC ? Math.round(d.estimation_c * pctF / 100) : Number(d.details?.fraisServiceC) || 0, remise = (Number(d.remise_parrainage_c) || 0) + (Number(d.cagnotte_c) || 0);
         const total = d.estimation_c + frais - remise;
         return `<p style="margin:6px 0 0"><b>Prix :</b> ${euros(d.estimation_c)}${frais ? ` · ${tr("frais de service")} ${euros(frais)}` : ""}${remise ? ` · ${tr("remise")} −${euros(remise)}` : ""}</p>
           <p style="margin:6px 0 0"><b>${tr("Total à payer")} :</b> ${euros(total)}${d.credit_impot_c ? ` · ${euros(total - d.credit_impot_c)} ${tr("après crédit d'impôt, si éligible")}` : ""}</p>`; })()}
@@ -975,7 +982,9 @@ async function afficherPage() {
     if (document.getElementById("paiement-client")) import("./proche.js").then(m => m.blocProcheSuivi(document.getElementById("paiement-client"), decodeURIComponent(ref || ""), decodeURIComponent(jeton || ""), demandeAffichee || {})).catch(() => null);
     blocRemplacementClient(document.getElementById("remplacement-client"), decodeURIComponent(ref || ""), decodeURIComponent(jeton || ""));
     blocConsommablesClient(document.getElementById("consommables-client"), decodeURIComponent(ref || ""), decodeURIComponent(jeton || ""));
-    blocPropositionsClient(document.getElementById("propositions-client"), decodeURIComponent(ref || ""), decodeURIComponent(jeton || ""));
+    // Prestation spécialisée pas encore chiffrée (30/12/2026) : prix et visites proposés par les professionnels, à la place des acceptations.
+    if (aChiffrer(demandeAffichee)) blocChiffrageClient(document.getElementById("propositions-client"), decodeURIComponent(ref || ""), decodeURIComponent(jeton || ""), demandeAffichee);
+    else blocPropositionsClient(document.getElementById("propositions-client"), decodeURIComponent(ref || ""), decodeURIComponent(jeton || ""));
     blocFavoriDemande(document.getElementById("favori-demande"), decodeURIComponent(ref || ""), decodeURIComponent(jeton || ""));
     blocProchainPassage(document.getElementById("prochain-passage"), demandeAffichee || {}, decodeURIComponent(jeton || ""));
     blocRetardClient(document.getElementById("retard-client"), decodeURIComponent(ref || ""), decodeURIComponent(jeton || ""));

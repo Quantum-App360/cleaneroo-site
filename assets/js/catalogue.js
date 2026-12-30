@@ -1,6 +1,7 @@
 // Catalogue des prestations : copie EXACTE de Catalogue.kt et de Reservation.kt (application Android).
 import { icone } from "./icones.js";
 import { REGLES, euros } from "./regles.js";
+import { cesuEstFerie } from "./cesu.js";
 /** Tâche : groupe = intertitre ; parSurface = chiffrée pour la surface de référence, au prorata au-delà ; types = types de lieu (vide = tous). */
 const T = (id, nom, prixC, minutes, o = {}) => ({ id, nom, prixC, minutes, groupe: "", parSurface: false, types: [], parConvives: false, ...o });
 /** Genre de formule : décide des questions affichées sous les formules (GenreFormule dans l'appli). */
@@ -850,33 +851,85 @@ export function formulesPour(r) {
 }
 
 /**
- * Prestations spécialisées : prix fixé à l'avance (copie de TARIFS_SPECIAUX dans Catalogue.kt).
- * Forfait jusqu'à [jusquaM2], puis prix au m² au-delà ; durée de base + minutes par m² au-delà.
- * Prix moyens du marché relevés en novembre 2026 (comparateurs de travaux, sites spécialisés).
- * certibiocide : réservé aux Cleaneurs titulaires du Certibiocide « nuisibles ». surface : la surface est demandée.
+ * Prestations spécialisées (30/12/2026, décision de Vincent après comparaison avec le marché) : prix ESTIMÉ en fourchette [bas, haut],
+ * TTC avant coefficient de zone et frais de service. Le Cleaner confirme son prix dans la fourchette (photos ou visite d'évaluation),
+ * le client l'accepte avant tout paiement. Copie dans Catalogue.kt (TARIFS_SPECIAUX).
+ * mode : LOGEMENT (forfait par logement), PIECES (1re pièce + pièces en plus), FORFAIT, M2 (au m², minimum), M2_NIVEAU (au m² selon l'encombrement).
+ * certibiocide : réservé aux Cleaners titulaires du Certibiocide « nuisibles ». surface : la surface est demandée.
+ * minutes, jusquaM2, minutesParM2, minutesParPiece : durée prévue (planning seulement, jamais le prix).
  */
 export const TARIFS_SPECIAUX = {
-  cafards: { prixC: 16000, jusquaM2: 50, prixM2C: 200, minutes: 90, minutesParM2: 1, certibiocide: true, surface: true },
-  punaises: { prixC: 30000, jusquaM2: 30, prixM2C: 800, minutes: 120, minutesParM2: 2, certibiocide: true, surface: true },
-  rats: { prixC: 22000, jusquaM2: 100, prixM2C: 100, minutes: 90, minutesParM2: 0.5, certibiocide: true, surface: true },
-  guepes: { prixC: 13000, jusquaM2: 0, prixM2C: 0, minutes: 60, minutesParM2: 0, certibiocide: true, surface: false },
-  desinfection: { prixC: 15000, jusquaM2: 25, prixM2C: 600, minutes: 90, minutesParM2: 2, certibiocide: false, surface: true },
-  encombre: { prixC: 40000, jusquaM2: 16, prixM2C: 2500, minutes: 240, minutesParM2: 6, certibiocide: false, surface: true },
-  sinistre: { prixC: 30000, jusquaM2: 8, prixM2C: 4000, minutes: 180, minutesParM2: 5, certibiocide: false, surface: true },
-  deces: { prixC: 40000, jusquaM2: 10, prixM2C: 3500, minutes: 180, minutesParM2: 4, certibiocide: false, surface: true },
+  cafards: { mode: "LOGEMENT", logements: { studio: [10000, 15000], t2t3: [15000, 22000], grand: [22000, 30000] }, certibiocide: true, surface: false,
+    minutes: 90, minutesLogement: { studio: 0, t2t3: 30, grand: 60 } },
+  punaises: { mode: "PIECES", premiere: [25000, 35000], parPiece: [12000, 18000], piecesMax: 10, certibiocide: true, surface: false, minutes: 120, minutesParPiece: 30 },
+  rats: { mode: "FORFAIT", fourchette: [18000, 28000], certibiocide: true, surface: false, minutes: 90 },
+  guepes: { mode: "FORFAIT", fourchette: [10000, 16000], certibiocide: true, surface: false, hauteurMaxM: 5, minutes: 60 },
+  desinfection: { mode: "M2", m2: [500, 800], minimumC: 15000, surfaceDefaut: 25, certibiocide: false, surface: true, minutes: 90, jusquaM2: 25, minutesParM2: 2 },
+  encombre: { mode: "M2_NIVEAU", niveaux: { leger: { m2: [1200, 1800], minimumC: 40000 }, lourd: { m2: [2000, 3000], minimumC: 60000 } }, surfaceDefaut: 40,
+    evacuation: true, certibiocide: false, surface: true, minutes: 240, jusquaM2: 16, minutesParM2: 6 },
+  deces: { mode: "M2", m2: [3000, 4500], minimumC: 45000, surfaceDefaut: 15, surfaceTouchee: true, evacuation: true, certibiocide: false, surface: true,
+    minutes: 180, jusquaM2: 10, minutesParM2: 4 },
+  sinistre: { mode: "M2", m2: [1500, 3500], minimumC: 35000, surfaceDefaut: 20, surfaceTouchee: true, certibiocide: false, surface: true, minutes: 180, jusquaM2: 8, minutesParM2: 5 },
 };
+/** Logements (cafards) et niveaux d'encombrement : libellé, aide et exemple affichés au client. */
+export const LOGEMENTS_SPECIAUX = [["studio", "Studio ou T1"], ["t2t3", "T2 ou T3"], ["grand", "T4 et plus, ou maison"]];
+export const NIVEAUX_ENCOMBREMENT = [
+  ["leger", "Encombrement léger", "On circule, mais les sols et les meubles sont couverts d'objets.", "Ex. : cartons, vêtements et papiers empilés, cuisine à reprendre."],
+  ["lourd", "Encombrement lourd", "On circule difficilement : accumulation sur une grande hauteur, déchets.", "Ex. : pièces remplies, couloirs étroits entre les piles, odeurs."]];
 const tarifSpecial = id => TARIFS_SPECIAUX[id] || TARIFS_SPECIAUX.desinfection;
-const auDela = (t, surface) => (t.surface ? Math.max(0, surface - t.jusquaM2) : 0);
-/** Prix TTC d'une prestation spécialisée (urgente : +30 %), arrondi à l'euro. */
-export function prixSpecialC(typeId, surface, urgent) {
-  const t = tarifSpecial(typeId);
-  const base = t.prixC + auDela(t, surface) * t.prixM2C;
-  return arrondiEuro(urgent ? base * (100 + REGLES.MAJORATION_URGENCE_SPECIALE_PCT) / 100 : base);
+const borne = (x, n) => Math.max(1, Math.min(n, Math.round(Number(x) || 1)));
+/** Surface proposée par défaut pour un type (désinfection 25 m², décès 15 m² touchés, sinistre 20 m², encombré 40 m²). */
+export const surfaceSpecialeDefaut = id => tarifSpecial(id).surfaceDefaut || 25;
+/** Nuit (20 h – 7 h), dimanche ou jour férié : majoration des prestations spécialisées. */
+export function nuitWeSpecial(date) {
+  if (!date) return false;
+  const d = new Date(date); if (Number.isNaN(+d)) return false;
+  const h = d.getHours();
+  return h >= 20 || h < 7 || d.getDay() === 0 || cesuEstFerie(d);
 }
-/** Durée de base (minutes) d'une prestation spécialisée. */
-export const minutesSpeciales = (typeId, surface) => { const t = tarifSpecial(typeId); return t.minutes + auDela(t, surface) * t.minutesParM2; };
-/** Prix d'appel de la pastille (« dès 130 € »). */
-export const prixAppelSpecialC = () => Math.min(...Object.values(TARIFS_SPECIAUX).map(t => t.prixC));
+/** Majoration retenue (%) : urgence ou nuit / week-end, jamais cumulées (la plus forte). */
+export const majorationSpecialePct = (urgent, nuitWe) => Math.max(urgent ? REGLES.MAJORATION_URGENCE_SPECIALE_PCT : 0, nuitWe ? REGLES.MAJORATION_NUIT_WE_SPECIALE_PCT : 0);
+/** Au-delà : sur devis (surface au-delà du seuil, nid de guêpes trop haut). */
+export function specialeSurDevis(b) {
+  const t = tarifSpecial(b.typeLieuId);
+  return (t.surface && Number(b.surface) > REGLES.SEUIL_DEVIS_SURFACE_M2) || (t.hauteurMaxM != null && Number(b.hauteurNid) > t.hauteurMaxM);
+}
+/** Fourchette TTC d'une prestation spécialisée, avant zone et frais de service : { basC, hautC }, arrondis à l'euro.
+ *  Minimum appliqué à chaque borne, puis évacuation des déchets, puis majoration (urgence ou nuit / week-end). */
+export function fourchetteSpecialeC(b, nuitWe = false) {
+  const t = tarifSpecial(b.typeLieuId), s = Math.max(1, Number(b.surface) || t.surfaceDefaut || 1);
+  let f;
+  if (t.mode === "LOGEMENT") f = t.logements[b.logementSpecial] || t.logements.t2t3;
+  else if (t.mode === "PIECES") { const n = borne(b.pieces || 1, t.piecesMax); f = [0, 1].map(i => t.premiere[i] + (n - 1) * t.parPiece[i]); }
+  else if (t.mode === "FORFAIT") f = t.fourchette;
+  else {
+    const n = t.mode === "M2_NIVEAU" ? t.niveaux[b.niveauEncombrement] || t.niveaux.leger : t;
+    f = [0, 1].map(i => Math.max(n.minimumC, Math.round(s * n.m2[i])));
+  }
+  if (t.evacuation && b.evacuation !== false && Number(b.evacuationM3) > 0) {   // décochée : rien
+    const m3 = borne(b.evacuationM3, REGLES.EVACUATION_M3_MAX);
+    f = [f[0] + m3 * REGLES.EVACUATION_M3_BAS_C, f[1] + m3 * REGLES.EVACUATION_M3_HAUT_C];
+  }
+  const pct = majorationSpecialePct(b.formuleId === "urgente", nuitWe);
+  const [basC, hautC] = f.map(c => arrondiEuro(c * (100 + pct) / 100));
+  return { basC, hautC };
+}
+/** Visite d'évaluation conseillée : encombrement lourd, plus de 50 m² ou plus de 15 m³ à évacuer. */
+export function visiteConseillee(b) {
+  const t = tarifSpecial(b.typeLieuId);
+  return (t.mode === "M2_NIVEAU" && b.niveauEncombrement === "lourd") || (t.surface && Number(b.surface) > REGLES.VISITE_CONSEILLEE_M2)
+    || (t.evacuation && b.evacuation !== false && Number(b.evacuationM3) > REGLES.VISITE_CONSEILLEE_M3);
+}
+/** Durée prévue (minutes) d'une prestation spécialisée : sert au planning, pas au prix. */
+export function minutesSpeciales(typeId, b = {}) {
+  const t = tarifSpecial(typeId);
+  const plus = t.mode === "LOGEMENT" ? (t.minutesLogement[b.logementSpecial] ?? 30)
+    : t.mode === "PIECES" ? (borne(b.pieces || 1, t.piecesMax) - 1) * t.minutesParPiece
+    : t.surface ? Math.max(0, (Number(b.surface) || 0) - t.jusquaM2) * t.minutesParM2 : 0;
+  return t.minutes + plus;
+}
+/** Prix d'appel de la pastille (« dès 100 € ») : la plus petite borne basse. */
+export const prixAppelSpecialC = () => Math.min(...Object.keys(TARIFS_SPECIAUX).map(id => fourchetteSpecialeC({ typeLieuId: id, surface: 1, pieces: 1, logementSpecial: "studio" }).basC));
 
 export const BESOINS_SPECIAUX = [["desinfection", "Désinfection approfondie"], ["encombre", "Logement très encombré"], ["sinistre", "Après sinistre"], ["deces", "Nettoyage après décès"]];
 

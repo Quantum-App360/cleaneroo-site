@@ -14,6 +14,7 @@ import { blocPeriodes } from "./periodes.js";
 import { blocNiveau } from "./niveaux.js";
 import { blocRetardCleaneur, brancherRetards } from "./retards.js";
 import { formulaireProposition, brancherPropositions } from "./propositions.js";
+import { chargerChiffrages, blocChiffrageCleaner, brancherChiffrage } from "./chiffrage.js";
 import { blocConsommablesCleaneur } from "./consommables.js";
 import { zoneSignature, signaturesDe } from "./signature.js";
 import { blocCeQuiMeManque } from "./dossier.js";
@@ -591,7 +592,7 @@ function blocPlage(m) {
 function carteDisponible(m) {
   const r = rubrique(m.rubrique_id);
   return `<div class="carte ligne-compte" data-dispo="${esc(m.reference)}">${icone(r.icone, { tuile: true })}
-    <div class="corps"><div class="haut"><h3>${m.urgence ? `<span class="tampon urgence">${icone("alerte")} Urgence</span> ` : ""}${r.nom}</h3><b>${m.sur_devis ? tr("Sur devis") : euros(m.estimation_c)}</b></div>
+    <div class="corps"><div class="haut"><h3>${m.urgence ? `<span class="tampon urgence">${icone("alerte")} Urgence</span> ` : ""}${r.nom}</h3><b>${m.sur_devis ? tr("Sur devis") : chiffrages.has(m.reference) ? `${euros(chiffrages.get(m.reference).fourchette_bas_c)} – ${euros(chiffrages.get(m.reference).fourchette_haut_c)}` : euros(m.estimation_c)}</b></div>
       ${m.urgence ? `<p class="petit" style="margin:2px 0 0;color:var(--succes);font-weight:700">${tr("Renfort : 0 % de commission")} · ${tr("vous touchez")} ${euros(m.estimation_c)}</p>` : ""}
       <p class="muet" style="margin:2px 0 0">${quand(m)} · ${duree(m.duree_min)}${m.nombre_cleaneurs === 2 ? " · 2 Cleaners" : ""}</p>
       ${blocPlage(m)}
@@ -601,9 +602,11 @@ function carteDisponible(m) {
         <span class="petit">${tr("Réservée pour vous jusqu'à")} ${new Date(personnelles.get(m.reference)).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" })}</span>
         <div class="boutons-ligne"><button type="button" class="bouton" data-prendre="${esc(m.reference)}">${tr("Prendre la mission")}</button>
         <button type="button" class="bouton secondaire" data-pas-dispo="${esc(m.reference)}">${tr("Je ne suis pas disponible")}</button></div></div>`
+      : chiffrages.has(m.reference) ? blocChiffrageCleaner(m, chiffrages.get(m.reference))
       : formulaireProposition(m, mesPropositions.find(x => x.reference === m.reference), distances.get(m.reference) ?? null)}</div>`;
 }
 let mesPropositions = [];
+let chiffrages = new Map();   // prestations spécialisées à chiffrer (30/12/2026) : référence → fourchette, réponses, visite
 /** Demandes où le client m'a demandé personnellement (référence → fin de l'exclusivité). */
 let personnelles = new Map();
 let plages = new Map();   // référence → fin de la plage horaire (le Cleaner choisit son heure d'arrivée)
@@ -717,7 +720,7 @@ export async function brancherMissions(vue, p) {
   styles();
   let [miennes, dispo, geo, selfie, avert] = await Promise.all([mesMissions().then(x => x || []).catch(() => []), missionsDisponibles().then(x => x || []).catch(() => []), etatGeoloc(),
     selfieDuJour().catch(() => "aucun"), p.role === "admin" ? null : mesAvertissements().catch(() => null)]);
-  mesPropositions = await supabase.rpc("mes_propositions").then(r => r.data || []).catch(() => []);
+  [mesPropositions, chiffrages] = await Promise.all([supabase.rpc("mes_propositions").then(r => r.data || []).catch(() => []), chargerChiffrages().catch(() => new Map())]);
   personnelles = new Map((await mesDemandesPersonnelles().catch(() => [])).map(x => [x.reference, x.jusqu]));
   plages = new Map(((await plagesMissions().catch(() => [])) || []).map(x => [x.reference, x.plage_fin]));
   const [propositions, invitations] = p.employeur_id ? [[], []] : await Promise.all([mesPropositionsPassage().catch(() => null).then(x => x || []),
@@ -903,6 +906,7 @@ ${p.employeur_id ? "" : `    <h2 class="titre-section" id="missions-disponibles"
     zoneSignature(z, z.dataset.signatureCleaneur, { apres: () => { z.innerHTML = `<p class="petit" style="color:var(--succes);margin-top:8px">${icone("valide")} ${tr("Compte rendu signé.")}</p>`; } });
   });
   brancherPropositions(boite, () => brancherMissions(vue, p));
+  brancherChiffrage(boite, () => brancherMissions(vue, p));
   majTemps(boite);
   clearInterval(minuterieFrise);
   minuterieFrise = setInterval(() => { if (!boite.isConnected) return clearInterval(minuterieFrise); majTemps(boite); }, 60000);

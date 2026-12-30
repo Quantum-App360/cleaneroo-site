@@ -1,7 +1,7 @@
 // Calcul de l'estimation : copie EXACTE de Estimation.kt (§ 8 du cahier des charges), dans le même ordre.
 import { ficheTerritoire } from "./territoires.js";
 import { REGLES, duree, pctLieu, libelleLieu, libelleZone, fraisServicePct, palierPass , creditImpotPossible } from "./regles.js";
-import { prixSpecialC, minutesSpeciales, equipementsPour, surfaceEffective, TYPES_IMMEUBLE, tranchesConvives, minutesEtapesLocation, prixOptionsLocationC, PACK_ETAPES_CONSEILLE, PACK_CONSOMMABLES_CONSEILLE } from "./catalogue.js";
+import { TARIFS_SPECIAUX, fourchetteSpecialeC, nuitWeSpecial, specialeSurDevis, minutesSpeciales, equipementsPour, surfaceEffective, TYPES_IMMEUBLE, tranchesConvives, minutesEtapesLocation, prixOptionsLocationC, PACK_ETAPES_CONSEILLE, PACK_CONSOMMABLES_CONSEILLE } from "./catalogue.js";
 import { ANCIENNES_FORMULES_LOCATION } from "./catalogue.js";
 import { rubrique, formulesPour, TYPES_LIEU, RUBRIQUES_CREDIT_IMPOT, TYPES_VITRES_ELIGIBLES, prixLigne, minutesLigne, libelleLigne,
   arrondiEuro, tachesPour, tacheChiffree, packsPour, remisePack } from "./catalogue.js";
@@ -64,7 +64,7 @@ export function calculer(entree) {
   }
 
   // 2. Prix de base (textiles : une ligne par élément du panier, au prix forfaitaire)
-  // Prestations spécialisées : prix fixé à l'avance (forfait + m²), calculé dans entreeEstimation.
+  // Prestations spécialisées : borne basse de la fourchette (la borne haute est calculée de la même façon à la fin), voir entreeEstimation.
   const prixBase = vehicule ? 0 : forfait ? panier.reduce((s, l) => s + zone(prixLigne(l)), 0) : e.prixImposeC > 0 ? zone(e.prixImposeC) : zone(Math.round(taux * (dureePrix || dureeBase) / 60));
   if (forfait) panier.forEach(l => lignes.push({ libelle: libelleLigne(l), montantC: zone(prixLigne(l)) }));
   else if (!vehicule) lignes.push({ libelle: `${r.nom} · ${duree(dureeBase)}`, montantC: prixBase });
@@ -195,12 +195,19 @@ export function calculer(entree) {
   // Frais de service Cleaneroo (hors crédit d'impôt) : affichés à part, en plus du prix de la prestation.
   const fraisPct = e.fraisServicePct || 0, fraisC = Math.round(total * fraisPct / 100);
   const aPayer = total + fraisC - remise - cagnotte;
-  return {
+  const res = {
     lignes, totalC: total, dureeMin: deux ? arrondiQuartSup(dureeTotale / 2) : dureeTotale,
     nombreCleaneurs: deux ? 2 : 1, devisObligatoire: devis, creditImpotC: credit,
     fraisServicePct: fraisPct, fraisServiceC: fraisC, fraisOfferts: !!e.fraisOfferts, remiseParrainageC: remise, cagnotteC: cagnotte,
     totalAPayerC: aPayer, apresCreditImpotC: aPayer - credit,
   };
+  // Prestations spécialisées : même calcul pour la borne haute (zone, frais de service) ; le prix confirmé par le Cleaner est entre les deux.
+  if (e.fourchetteC && !devis) {
+    const h = calculer({ ...entree, prixImposeC: e.fourchetteC[1], fourchetteC: null });
+    res.fourchette = { basC: total, hautC: h.totalC, basAPayerC: aPayer, hautAPayerC: h.totalAPayerC };
+    res.lignes = lignes.map((l, i) => (i === 0 ? { ...l, libelle: `${r.nom} · prix estimé`, montantC: total, hautC: h.totalC } : l));
+  }
+  return res;
 }
 
 export function eligibleCreditImpot(rubriqueId, espacePersonnel, typeLieuId = "") {
@@ -372,6 +379,7 @@ export function heuresProposees(b, dureeMin = 0) {
 export const menageTientEntreVoyageurs = (b, dureeMin) => (b.departVoyageursH ?? 10) * 60 + dureeMin <= (b.arriveeSuivanteH ?? 16) * 60;
 
 /** Construit l'entrée de l'estimateur à partir d'un brouillon (entreeEstimation de Reservation.kt). */
+const lieuSpecialSurface = b => !!TARIFS_SPECIAUX[b.typeLieuId]?.surface;
 export function entreeEstimation(b, espacePersonnel, debut) {
   const r = rubrique(b.rubriqueId);
   const formules = formulesPour(r);
@@ -396,7 +404,10 @@ export function entreeEstimation(b, espacePersonnel, debut) {
   if (b.rubriqueId === "windows") { dureeImposee = Math.max(f.minimumMin, b.fenetres * 15); m2h = 0; surface = 0; }
   if (b.rubriqueId === "textiles" || b.rubriqueId === "hospitality") { m2h = 0; surface = 0; }
   // Prestations spécialisées : durée et prix fixés par le type d'intervention et la surface à traiter
-  if (b.rubriqueId === "special") { dureeImposee = minutesSpeciales(b.typeLieuId, b.surface); m2h = 0; surface = b.surface; }
+  // Prestations spécialisées (30/12/2026) : fourchette de prix estimée ; la durée sert au planning. Nuit / week-end selon le passage demandé.
+  const special = b.rubriqueId === "special";
+  const fourchette = special ? fourchetteSpecialeC(b, nuitWeSpecial(debut || b.creneau || null)) : null;
+  if (special) { dureeImposee = minutesSpeciales(b.typeLieuId, b); m2h = 0; surface = lieuSpecialSurface(b) ? b.surface : 0; }
   // Immeubles : hall et entrée + chaque palier (au moins un quart d'heure), puis formule et type
   if (b.rubriqueId === "communal" && TYPES_IMMEUBLE.includes(b.typeLieuId)) { dureeImposee = dureeImmeubleMin(b.surfacePalier ?? REGLES.SURFACE_PALIER_DEFAUT_M2, b.paliers ?? REGLES.PALIERS_DEFAUT, f.m2ParHeure); m2h = 0; }
   if (b.rubriqueId === "construction") { dureeImposee = b.surface * 60 / f.m2ParHeure * coefLieu; m2h = 0; }
@@ -405,7 +416,7 @@ export function entreeEstimation(b, espacePersonnel, debut) {
   const dispo = debut ? disponibilite(new Date(), debut) : null;
   return {
     rubriqueId: b.rubriqueId, surfaceM2: surface, m2ParHeure: m2h, minimumMin: minimumLieu,
-    prixImposeC: b.rubriqueId === "special" ? prixSpecialC(b.typeLieuId, b.surface, b.formuleId === "urgente") : 0,
+    prixImposeC: special ? fourchette.basC : 0, fourchetteC: special ? [fourchette.basC, fourchette.hautC] : null,
     coefTemps: ["car", "construction", "kitchen", "special", "rental"].includes(b.rubriqueId) ? 1.0 : f.coef * coefLieu,
     tauxC: lieu?.tauxC || f.tauxC || 0,   // façades et panneaux solaires : taux propre au type de lieu
     coefPrix: 1.0, // déjà appliqué aux tâches chiffrées
@@ -415,13 +426,13 @@ export function entreeEstimation(b, espacePersonnel, debut) {
     optionsLocationC: b.rubriqueId === "rental" ? prixOptionsLocationC(etapesPayantes(b), (b.etapesPerso || []).length, b.chambres, b.sdb) : 0,
     consommablesAControler: b.rubriqueId === "rental" && consommablesDe(b).length > 0,
     salissure: b.salissure, taches: tachesChoisies, remisePackPct: pack ? pack.remisePct : 0, remisePackC: pack ? remisePack(pack, chiffrees) * n : null,
-    surDevis: !!lieu?.surDevis,   // accès au toit : pente, hauteur et matériau changent tout, le prix est sur devis
+    surDevis: !!lieu?.surDevis || (special && specialeSurDevis(b)),   // accès au toit : pente, hauteur et matériau changent tout, le prix est sur devis
     formuleId: pack && ["confort", "prestige"].includes(pack.id) ? pack.id : "", tachesFormule: pack ? pack.tacheIds : [],
     // Parrainage sans trésorerie (26/11/2026) : frais de service offerts (avantage de parrainage ou Ambassadeur), décidés par la base.
     fraisServicePct: b.fraisOfferts ? 0 : fraisServicePct(espacePersonnel, !!b.abonnePro, b.codePostal),
     fraisOfferts: !!b.fraisOfferts && fraisServicePct(espacePersonnel, !!b.abonnePro, b.codePostal) > 0,
     tachesPersonnalisees: b.tachesPerso.length,
-    dimanche: debut ? debut.getDay() === 0 : false,
+    dimanche: debut && !special ? debut.getDay() === 0 : false,   // spécialisées : majoration nuit / week-end dans la fourchette
     creneauMalin: dispo === "MALIN" && !b.flexible,
     engagementMois: b.engagementMois, espacePersonnel, typeLieuId: b.typeLieuId,
     panier: b.rubriqueId === "textiles" || b.rubriqueId === "hospitality" ? b.panier || [] : [],

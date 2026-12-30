@@ -1025,6 +1025,83 @@
   },
   {
    "id": "n94",
+   "source": "outils/base-prestations-speciales-fourchette.sql",
+   "fonction": "proposer_prix_special",
+   "moment": "",
+   "espace": "client",
+   "type": "mission",
+   "niveau": "important",
+   "titre": "Visite d'évaluation proposée",
+   "texte": "Inès propose de passer voir avant de confirmer son prix. Choisissez un créneau depuis votre suivi."
+  },
+  {
+   "id": "n95",
+   "source": "outils/base-prestations-speciales-fourchette.sql",
+   "fonction": "proposer_prix_special",
+   "moment": "",
+   "espace": "client",
+   "type": "mission",
+   "niveau": "important",
+   "titre": "Prix proposé : 65,00 €",
+   "texte": "Inès propose 65,00 € (frais de service en plus). Accepter et payer, ou refuser sans frais, depuis votre suivi. Sans réponse sous 72 h, la proposition expire."
+  },
+  {
+   "id": "n96",
+   "source": "outils/base-prestations-speciales-fourchette.sql",
+   "fonction": "choisir_visite_speciale",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "mission",
+   "niveau": "important",
+   "titre": "Visite d'évaluation confirmée",
+   "texte": "Le client vous attend le 10 h 00. Après la visite, proposez votre prix depuis la mission."
+  },
+  {
+   "id": "n97",
+   "source": "outils/base-prestations-speciales-fourchette.sql",
+   "fonction": "accepter_prix_special",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "mission",
+   "niveau": "important",
+   "titre": "Prix accepté",
+   "texte": "Le client accepte votre prix de 65,00 €. La mission est confirmée dès son paiement : vous êtes prévenu."
+  },
+  {
+   "id": "n98",
+   "source": "outils/base-prestations-speciales-fourchette.sql",
+   "fonction": "refuser_prix_special",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "info",
+   "niveau": "standard",
+   "titre": "Proposition non retenue",
+   "texte": "Le client n'a pas retenu votre proposition."
+  },
+  {
+   "id": "n99",
+   "source": "outils/base-prestations-speciales-fourchette.sql",
+   "fonction": "chiffrage_paye",
+   "moment": "",
+   "espace": "cleaneur",
+   "type": "mission",
+   "niveau": "important",
+   "titre": "Mission confirmée",
+   "texte": "Le client a payé le prix confirmé : la mission est ferme."
+  },
+  {
+   "id": "n100",
+   "source": "outils/base-prestations-speciales-fourchette.sql",
+   "fonction": "chiffrages_tick",
+   "moment": "",
+   "espace": "client",
+   "type": "mission",
+   "niveau": "standard",
+   "titre": "Demande toujours ouverte",
+   "texte": "Aucun prix n'a été proposé après la visite : votre demande est de nouveau ouverte aux autres Cleaners."
+  },
+  {
+   "id": "n101",
    "source": "outils/base-prix-conciergeries.sql",
    "fonction": "relancer_prix_bas",
    "moment": "",
@@ -1035,7 +1112,7 @@
    "texte": "Ménage du 04/12 à Gap : passez à 65,00 € pour le confier plus vite. Ouvrez la demande pour ajuster le prix."
   },
   {
-   "id": "n95",
+   "id": "n102",
    "source": "outils/base-propositions-2.sql",
    "fonction": "proposer",
    "moment": "",
@@ -1046,7 +1123,7 @@
    "texte": "Inès · 65,00 €"
   },
   {
-   "id": "n96",
+   "id": "n103",
    "source": "outils/base-propositions-2.sql",
    "fonction": "expirer_propositions",
    "moment": "",
@@ -1057,7 +1134,7 @@
    "texte": "Le client n'a pas répondu à temps : vous êtes libéré de ce créneau."
   },
   {
-   "id": "n97",
+   "id": "n104",
    "source": "outils/base-propositions.sql",
    "fonction": "refuser_proposition",
    "moment": "",
@@ -1068,7 +1145,7 @@
    "texte": "Le client a choisi une autre option."
   },
   {
-   "id": "n98",
+   "id": "n105",
    "source": "outils/base-rapport-mensuel.sql",
    "fonction": "envoyer_rapports_mensuels",
    "moment": "",
@@ -1079,7 +1156,7 @@
    "texte": ""
   },
   {
-   "id": "n99",
+   "id": "n106",
    "source": "outils/base-recap-annuel.sql",
    "fonction": "envoyer_recaps_annuels",
    "moment": "",
@@ -1090,7 +1167,7 @@
    "texte": "3 prestation3s……, … perçus au total (commissions Cleaneroo : 65,00 €). Ces sommes sont à déclarer à l'URSSAF et aux impôts ; Cleaneroo les déclare aussi à l'administration fiscale (article 242 bis du Code général des impôts). Le détail par trimestre est dans votre espace, onglet Gains."
   },
   {
-   "id": "n100",
+   "id": "n107",
    "source": "outils/base-recrutement.sql",
    "fonction": "verifier_ambassadeur",
    "moment": "",
@@ -1101,7 +1178,7 @@
    "texte": "Merci ! 3 Cleaners au dossier validé grâce à vous. Votre badge est visible dans votre espace, rubrique Ambassadeur."
   },
   {
-   "id": "n101",
+   "id": "n108",
    "source": "outils/base-recrutement.sql",
    "fonction": "recompenser_dossier",
    "moment": "",
@@ -1112,7 +1189,7 @@
    "texte": "Le dossier de Inès est validé : une mission sans commission vous attend, utilisable dès l'ouverture des réservations."
   },
   {
-   "id": "n102",
+   "id": "n109",
    "source": "outils/base-recrutement.sql",
    "fonction": "recompenser_dossier",
    "moment": "",
@@ -1123,7 +1200,7 @@
    "texte": "Vous avez rejoint Cleaneroo grâce à un parrain : une mission sans commission vous attend, en plus de votre première mission accompagnée."
   },
   {
-   "id": "n103",
+   "id": "n110",
    "source": "outils/base-recrutement.sql",
    "fonction": "palier_filleuls_actifs",
    "moment": "",
@@ -1134,7 +1211,7 @@
    "texte": "… de vos filleuls travaillent avec Cleaneroo : la formule Pro vous est offerte … mois, à la suite de vos offres en cours."
   },
   {
-   "id": "n104",
+   "id": "n111",
    "source": "outils/base-releves-proprietaires.sql",
    "fonction": "publier_releve",
    "moment": "",
@@ -1145,7 +1222,7 @@
    "texte": "Votre conciergerie a partagé le relevé de 11/2026 : retrouvez-le dans « Équipe et propriétaires »."
   },
   {
-   "id": "n105",
+   "id": "n112",
    "source": "outils/base-sante-site.sql",
    "fonction": "veille_sante",
    "moment": "",
@@ -1156,7 +1233,7 @@
    "texte": ""
   },
   {
-   "id": "n106",
+   "id": "n113",
    "source": "outils/base-societe-equipe.sql",
    "fonction": "rejoindre_equipe",
    "moment": "",
@@ -1167,7 +1244,7 @@
    "texte": "Sa pièce d'identité est en cours de vérification par Cleaneroo."
   },
   {
-   "id": "n107",
+   "id": "n114",
    "source": "outils/base-societe-equipe.sql",
    "fonction": "decider_salarie",
    "moment": "",
@@ -1178,7 +1255,7 @@
    "texte": "Votre employeur peut vous attribuer des missions."
   },
   {
-   "id": "n108",
+   "id": "n115",
    "source": "outils/base-tese-embauche.sql",
    "fonction": "cesu_candidater",
    "moment": "",
@@ -1189,7 +1266,7 @@
    "texte": "Une personne a répondu à votre offre. Ouvrez votre espace employeur pour voir son profil."
   },
   {
-   "id": "n109",
+   "id": "n116",
    "source": "outils/base-tese-embauche.sql",
    "fonction": "cesu_proposer_contrat",
    "moment": "",
@@ -1200,7 +1277,7 @@
    "texte": "Un employeur vous propose un contrat de travail. Lisez-le et signez-le dans votre espace Emploi CESU."
   },
   {
-   "id": "n110",
+   "id": "n117",
    "source": "outils/base-tese-embauche.sql",
    "fonction": "cesu_declarer_mois",
    "moment": "",
@@ -1211,7 +1288,7 @@
    "texte": "Votre employeur indique avoir déclaré le mois de 11/2026…TESE… au TESE. Votre bulletin de salaire est établi par l'Urssaf.… au Cesu. Votre bulletin arrive de l'Urssaf.…"
   },
   {
-   "id": "n111",
+   "id": "n118",
    "source": "outils/base-tese-embauche.sql",
    "fonction": "cesu_frais_mois_resultat",
    "moment": "",
@@ -1222,7 +1299,7 @@
    "texte": "Le prélèvement des frais de service du mois n'a pas pu se faire. Mettez à jour votre carte dans votre espace employeur."
   },
   {
-   "id": "n112",
+   "id": "n119",
    "source": "outils/base-tese-embauche.sql",
    "fonction": "cesu_signer_contrat",
    "moment": "",
@@ -1233,7 +1310,7 @@
    "texte": "Le contrat est signé par les deux. Faites la déclaration préalable à l'embauche sur letese.urssaf.fr avant le premier jour de travail."
   },
   {
-   "id": "n113",
+   "id": "n120",
    "source": "outils/base-voyage-2.sql",
    "fonction": "proposer_renfort",
    "moment": "",
@@ -1244,7 +1321,7 @@
    "texte": "Un Cleaner vérifié propose ses services pour « … ». Retrouvez sa réponse dans votre espace."
   },
   {
-   "id": "n114",
+   "id": "n121",
    "source": "outils/base-voyage-2.sql",
    "fonction": "decider_renfort",
    "moment": "",
@@ -1255,7 +1332,7 @@
    "texte": ""
   },
   {
-   "id": "n115",
+   "id": "n122",
    "source": "outils/base-voyage.sql",
    "fonction": "confier_pendant_voyage",
    "moment": "",

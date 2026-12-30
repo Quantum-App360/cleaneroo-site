@@ -11,6 +11,7 @@
 // la prestation + pourboire + prime d'urgence − pénalités, au plus 50 %) est transférée sur son compte de versement ; virement chaque vendredi.
 // Actions du Cleaneur connecté : connect (→ formulaire Stripe : identité, IBAN), connect_etat (versements activés ?).
 // Ancien fonctionnement (empreinte) gardé pour les demandes déjà garanties : encaisser, annuler, statuts AUTORISE / ENCAISSE / ANNULE.
+// Prestations spécialisées (30/12/2026, base-prestations-speciales-fourchette.sql) : payées seulement après le prix confirmé (chiffrage ACCEPTE).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 // Prix vérifié par le serveur (refonte du 20 novembre 2026) : les MÊMES fichiers que le site (assets/js/prix-serveur.js,
 // figés sur un commit du dépôt), avec les tarifs publiés depuis l'espace de gestion. Après chaque changement des règles
@@ -122,6 +123,15 @@ async function verifierPrix(admin: Admin, d: Demande): Promise<{ pct: number; er
       await admin.from("demandes").update({ conseil_c: verif.normal.totalC }).eq("id", d.id);
     return { pct: abonne || d.frais_offerts ? 0 : 8 };
   }
+  // Prestations spécialisées (30/12/2026) : prix confirmé par le Cleaner et accepté par le client ; il doit être dans la fourchette
+  // recalculée ici (à 1 € près), ou au-dessus seulement si le client a accepté l'écart après une visite (au plus +50 %).
+  if (d.chiffrage === "ACCEPTE") {
+    const prix = d.estimation_c ?? 0, f = verif?.normal.fourchette;
+    const dansFourchette = f ? prix >= f.basC - 100 && prix <= f.hautC + 100 : prix >= (d.fourchette_bas_c ?? Infinity) && prix <= (d.fourchette_haut_c ?? 0);
+    const ecartAccepte = !!d.details?.horsFourchette && prix <= Math.round((d.fourchette_haut_c ?? 0) * 1.5);
+    if (!dansFourchette && !ecartAccepte) return { pct: pctDefaut, erreur: "prix_a_verifier" };
+    return { pct: d.frais_offerts ? 0 : verif?.normal.fraisServicePct ?? pctDefaut };
+  }
   if (verif && !verif.normal.devisObligatoire) {
     const initial = d.estimation_initiale_c ?? d.estimation_c ?? 0;
     const proche = (x: number) => Math.abs(initial - x) <= 100;
@@ -182,7 +192,7 @@ async function confirmerSession(admin: Admin, d: Demande, idSession: string) {
     await admin.from("demandes").update({ paiement_statut: "A_PRELEVER", paiement_client: client, paiement_moyen: moyen, paiement_test: d.paiement_test })
       .eq("groupe_paiement", d.groupe_paiement).neq("id", d.id).is("paiement_statut", null).neq("statut", "ANNULEE");
   }
-  if (statut === "PAYE") await notifierClient(admin, d, "Paiement reçu", `${euros(pi.amount)} : le montant reste bloqué jusqu'à votre validation de la prestation. Votre demande est transmise aux Cleaneurs.`, "standard");
+  if (statut === "PAYE") await notifierClient(admin, d, "Paiement reçu", `${euros(pi.amount)} : le montant reste bloqué jusqu'à votre validation de la prestation. ${d.chiffrage === "ACCEPTE" ? "Votre intervention est confirmée." : "Votre demande est transmise aux Cleaneurs."}`, "standard");
   return statut;
 }
 
@@ -335,7 +345,9 @@ async function synchroniser(admin: Admin) {
   const { data: impayees } = await admin.from("demandes").select("*").in("statut", ["VERIFICATION", "PUBLIEE", "CONFIRMEE"]).eq("sur_devis", false)
     .or("paiement_statut.is.null,paiement_statut.eq.EN_ATTENTE,paiement_statut.eq.ECHEC").limit(200);
   for (const d of impayees || []) {
-    const depart = Math.max(Date.parse(d.cree_le), d.prelancement ? OUVERTURE : 0);
+    if (["A_CHIFFRER", "VISITE"].includes(d.chiffrage)) continue;    // spécialisée : rien à payer avant le prix confirmé
+    // Prix confirmé : le délai de paiement court depuis l'acceptation du client.
+    const depart = Math.max(Date.parse(d.chiffre_le || d.cree_le), d.prelancement ? OUVERTURE : 0);
     if (maintenant < depart) continue;                       // pré-réservation : rien à payer avant l'ouverture
     const journal = Array.isArray(d.paiement_journal) ? d.paiement_journal : [];
     // Prélèvement refusé : jusqu'à 24 h avant le passage (sans date : 24 h après le refus) ; sinon 24 h après la demande
@@ -506,6 +518,8 @@ Deno.serve(async (req) => {
 
     if (action === "creer") {
       if (d.sur_devis) return reponse({ erreur: "sur_devis" }, 400);
+      // Prestation spécialisée pas encore chiffrée : ni empreinte ni débit avant que le client accepte un prix confirmé.
+      if (["A_CHIFFRER", "VISITE"].includes(d.chiffrage)) return reponse({ erreur: "a_chiffrer" }, 400);
       if (["ANNULEE", "TERMINEE"].includes(d.statut)) return reponse({ erreur: "statut" }, 400);
       if (["AUTORISE", "ENCAISSE", "PAYE", "LIBERE", "A_PRELEVER"].includes(d.paiement_statut)) return reponse({ erreur: "deja_paye" }, 400);
       if (Date.now() < OUVERTURE) return reponse({ erreur: "fermees" }, 400);
