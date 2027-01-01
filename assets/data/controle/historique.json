@@ -699,5 +699,22 @@
    "Leaflet",
    "adresses IGN"
   ]
+ },
+ {
+  "date": "2027-01-01T02:25:00+00:00",
+  "controles": 1008,
+  "problemes": 0,
+  "sains": 1008,
+  "parType": {},
+  "parEspace": {},
+  "duree": 362,
+  "complet": true,
+  "corrections": [],
+  "cartesRemplacees": [
+   "fonds de carte OpenFreeMap",
+   "fonds OpenStreetMap",
+   "Leaflet",
+   "adresses IGN"
+  ]
  }
 ]
