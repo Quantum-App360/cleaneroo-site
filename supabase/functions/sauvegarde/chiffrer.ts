@@ -5,8 +5,8 @@
 // une fuite du Google Drive ne révèle donc aucune donnée. Outil de relecture : outils/restaurer_sauvegarde.py.
 // Format : "CLNR1" | longueur de la clé chiffrée (2 octets) | clé chiffrée | nonce (12 octets) | contenu chiffré.
 
-/** Clé publique (SPKI, base64). Publique par nature : elle ne permet que de chiffrer. */
-export const CLE_PUBLIQUE = "MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEA8wjiPJhkQKbNrrf8w7mhlTy4Wj19904285QhaoF4WcJX7mfRT2Pn2pr/2MwE2YGD9qi3qN4bPq+xAUKYvcCA5u1Uvf0xVhgAqMzm5OrpiaZn/g7FDRxWHqWikBkQpbSdrZ7L3TwCcV8OHRyV/CGvLUbqRKa34jUAUw+W/DsOjCo+suQObAHqdm24QodVDrss4FpPiLmTbVKiUDTE9oPJMVTsl/WhJSidLs6hwcHW401AtgC2qIWNgPKddN+vcPHcz1JUPq9kLl1i0VQ+S1FlcZjLzGQNOX/2SYVnfCehj8Z8P8Y5prfH+bFBJGjTgWcL8Ek4qxxZG4176q+IgQXmHhhOFRSabXz1YGWZgVWxO4zGca+xiRDLf7WrDBardbVhy/WMaU6nodblHLyLwVMMYvmaLylDucD9cBUS+O16yvmFsRMROx5XtlB9n3cSe3CfPtgQgsbnXfGQVo+ovhWOYVmhRV4xUMA5imFbS6eqcMkPUFXMS6zJsIvDfqHEsVwThpwr2CgkBB4BBnWfVst58NinwrrZinp2YBSJvQiXeCDrz0LJZUgRkAWjNvpp2U4xoB/P09xWyNHsn+8Lfv8NJ/YKGk91W0PStQ6Blbp4BQiClnWXJ7uMXT1crilwo4n3i7Ie6GJd8tjt5zKs3G971zhVCLGKXrFirNPA47sdD6UCAwEAAQ==";
+/** Clé publique (SPKI, base64). Publique par nature : elle ne permet que de chiffrer. Changée le 01/01/2027 au soir (l'ancienne clé privée a été exposée avant tout usage). */
+export const CLE_PUBLIQUE = "MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAwQBDZXlp3yG/j/p6PRAdjiPuDCD6r9t6IKMEWpllEX1MOfMqjgMPqyMC5exgukiCfZ7YzM8dGXa5kAchgsN8ce2qX8CaNy9U4dso3BD1WuoYdoBgIO17okGmEFnDDlSVGBsM8Btx1qEaPq0wDuhjVhaRtkHv/CkKqa7hM7/BrRdXRgtECPz535eHBcndsRa2P3ennZq9LvGSEVRgCoRE4YfhkQHzde+YNjZSHVDn66Y6YtsWQoxAKkHI8Sc5XBXal5qtLbNVsU6W4YCCkN6cv2LkzXqRo34V55y2yqSjVaBLK7eXmijNOPc9F0EuUFGiJCTqJ3ygndkwnypx4FBcrsbOyA4DEC9TC+ev8gWJ3n+LDpxXSAnUXgLgWkTtEbaDiHdJm1NjdeL99zjXpwi6xiSysqhARkvmGaeoGcffvzXERP4lbtnnFZjYXcGbLI6gjtlEs6EERlUXC26l3zG8nZgulT9h48hLR4f+kz2smpcZv2zpN1H03x0OHKRvnsUr0pM41H5bp/kp+oRJpDL6lyo8no4d2HV+4H4Ci0gyYXeweGMEni6tnslS6ZXtd3k5z7IQcT68y4SFBGUMjrwErYwntpjiTP5iCfbKVJwlXK1PWHqfcq1MOvbEhV9XIHG5q67nNUxRHDBDi3FekX5m35fYSBlou0yG+OwWVsxyp7cCAwEAAQ==";
 
 const b64 = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
