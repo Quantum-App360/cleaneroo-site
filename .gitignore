@@ -1,1 +1,6 @@
 __pycache__/
+
+# Sauvegardes chiffrées et clé privée : jamais sur GitHub (01/01/2027)
+*.pem
+*.clnr
+restauration/
