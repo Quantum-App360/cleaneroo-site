@@ -94,6 +94,5 @@ Mise à jour : 4 décembre 2026, parties 1 à 4 faites (SQL de la partie 4 à ex
 # Option « Carnet du logement » (2 janvier 2027)
 
 - Onglet « Carnet » (`assets/js/carnet.js`) : espace Conciergerie ou SCI, et compte Particulier qui loue. Prix : `REGLES.OPTION_CARNET`.
-- **Base à installer : `outils/base-carnet-logement.sql`** (pas encore fait). Sans elle, l'onglet présente l'option et l'exemple PDF, activation fermée ;
-  il s'ouvre tout seul dès qu'elle est installée, sans remise en ligne du site.
+- Base `outils/base-carnet-logement.sql` installée le 02/01/2027 à la demande de Michael et essayée (droits, dépôt de pièces, arrêt de l'option) : activation ouverte.
 - Rien n'est débité : la facturation de l'option reste à construire avec l'ouverture des paiements. À reporter dans les applis.
