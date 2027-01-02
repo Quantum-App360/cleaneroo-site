@@ -32,7 +32,7 @@ export function entreesMenu(type, societe = aUneSociete()) {
     case "entreprise": return [["#/compte/entreprise", "Accueil", "logement", "accueil"], ["#/mes-demandes", "Réservations", "calendrier"], MESSAGES,
       ["#/compte/entreprise", "Mon compte", "equipe", "compte"]];
     case "pro": return [["#/compte/pro", "Aujourd'hui", "horloge", "aujourdhui"], ["#/compte/pro", "Planning", "calendrier", "planning"],
-      ["#/compte/pro", "Logements", "cle", "biens"], ["#/compte/pro", "Ménages", "termine", "menages"], ["#/compte/pro", "Gestion", "document", "gestion"]];
+      ["#/compte/pro", "Logements", "cle", "biens"], ["#/compte/pro", "Ménages", "termine", "menages"], ["#/compte/pro", "Carnet", "document", "carnet", null, "ordinateur"], ["#/compte/pro", "Gestion", "document", "gestion"]];
     case "hotellerie": return [["#/compte/hotellerie", "Pilotage", "horloge", "aujourdhui"], ["#/compte/hotellerie", "Rotation", "repeter", "menages"],
       ["#/compte/hotellerie", "Hébergements", "location", "biens"], ["#/compte/hotellerie", "Qualité", "bouclier-coche", "qualite"], ["#/compte/hotellerie", "Gestion", "document", "gestion"]];
     // « Mes effectifs » (09/12/2026, Vincent) : la rubrique « Équipe » de la société, directement depuis le menu de gauche (ordinateur).

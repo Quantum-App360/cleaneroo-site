@@ -289,6 +289,15 @@
       "cause": "Une liste encore en chargement (filtre choisi pendant le premier chargement, réseau lent) se dessinait après la fiche ouverte et la recouvrait ; aucun signe de chargement pendant l'ouverture.",
       "regle": "Tout écran qui attend des données avant de dessiner prend un jeton et vérifie, après chaque attente, qu'il est toujours le dernier écran demandé ; un clic affiche tout de suite « Ouverture… ».",
       "prevention": "Test dans tests.html (jetonDossiers) ; appliquer le même jeton aux autres écrans à chargement long."
+    },
+    {
+      "id": "ancre-lue-comme-page",
+      "depuis": "2027-01-02",
+      "vu": 1,
+      "probleme": "Espace Conciergerie : « Mes biens », « Ajouter un séjour » et « Mes Cleaneurs » renvoyaient à l'accueil du site.",
+      "cause": "Un lien interne (#liste-biens) change l'adresse ; la navigation du site (#/…) le lisait comme une page inconnue.",
+      "regle": "Dans un espace, un lien vers un bloc de la même page ne change jamais l'adresse : sous-onglets.js ouvre la bonne rubrique, arrête le lien et fait défiler.",
+      "prevention": "Cliquer chaque raccourci d'un nouvel écran et vérifier que l'adresse reste #/compte/…"
     }
   ]
 }

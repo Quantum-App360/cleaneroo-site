@@ -90,3 +90,10 @@ Mise à jour : 4 décembre 2026, parties 1 à 4 faites (SQL de la partie 4 à ex
 - **Partie 5** : voir l'espace d'un vrai utilisateur. Seulement avec l'accord de l'utilisateur : il active « Autoriser le support à voir mon espace », l'accès se coupe au bout de 24 h, en lecture seule stricte, chaque consultation est enregistrée, et il faut une mention dans les CGU et la politique de confidentialité. Il faut le feu vert de Michael et de Vincent.
 - **Partie 6** : outils IA. D'abord une estimation du coût par mois pour Michael ; rien n'est activé avant son accord.
 - **Plus tard** : reporter le mode démo dans les applications Android et iOS.
+
+# Option « Carnet du logement » (2 janvier 2027)
+
+- Onglet « Carnet » (`assets/js/carnet.js`) : espace Conciergerie ou SCI, et compte Particulier qui loue. Prix : `REGLES.OPTION_CARNET`.
+- **Base à installer : `outils/base-carnet-logement.sql`** (pas encore fait). Sans elle, l'onglet présente l'option et l'exemple PDF, activation fermée ;
+  il s'ouvre tout seul dès qu'elle est installée, sans remise en ligne du site.
+- Rien n'est débité : la facturation de l'option reste à construire avec l'ouverture des paiements. À reporter dans les applis.

@@ -236,6 +236,7 @@ export function ongletPro(p, biens, hotellerie = false, demandes = []) {
       <a class="carte raccourci" href="#liste-biens">${icone("logement", { tuile: true })}<b>Mes biens</b><span class="petit">Calendriers, accès, étapes photo</span></a>
       <a class="carte raccourci" href="#/importer-biens">${icone("logement", { tuile: true })}<b>Importer mes logements</b><span class="petit">Tableau Excel ou logiciel de gestion</span></a>
       <a class="carte raccourci" href="#liste-invitations">${icone("cleaneurs", { tuile: true })}<b>Mes Cleaneurs</b><span class="petit">Inviter vos habitués</span></a>
+      ${hotellerie ? "" : `<a class="carte raccourci" href="#carnet-logement">${icone("document", { tuile: true })}<b>${tr("Carnet des logements")}</b><span class="petit">${tr("Dépenses, entretien, bilan de l'année")}</span></a>`}
     </div>
     <h2 class="titre-section">${icone("sur-place", { tuile: true })}Aujourd'hui et demain</h2>
     <p class="petit" style="margin-top:0">Alertes et rotations : départs, ménages, arrivées. Tout ce qui demande votre attention, au même endroit.</p>

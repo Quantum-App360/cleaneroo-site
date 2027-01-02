@@ -16,13 +16,13 @@ const GROUPES = {
       ["#cleaneur-profil", "compte"], ["#cleaneur-gains", "compte"], ["#activer-societe", "compte"],
       ["#mon-activite, #formules-cleaneur, [data-factures], .parrainage, .bloc-parrainage", "compte"], ["#bloc-invitation, #comment-cleaneur", "compte"], ["#vitrine-pro", "societe"]] },
   // Particulier : le compte en trois rubriques (l'accueil est #/tableau, les réservations #/mes-demandes).
-  particulier: { onglets: [["profil", "Votre profil"], ["factures", "Paiements et factures"], ["parrainage", "Parrainage"]],
+  particulier: { onglets: [["profil", "Votre profil"], ["factures", "Paiements et factures"], ["carnet", "Carnet"], ["parrainage", "Parrainage"]],
     defaut: "profil", details: null,
-    regles: [[".acces-particulier, #form-profil, #equipe", "profil"], ["[data-factures]", "factures"], [".parrainage, .bloc-parrainage", "parrainage"]] },
+    regles: [["#carnet-logement", "carnet"], [".acces-particulier, #form-profil, #equipe", "profil"], ["[data-factures]", "factures"], [".parrainage, .bloc-parrainage", "parrainage"]] },
   // Conciergerie : Aujourd'hui · Planning · Logements · Ménages · Gestion (Équipe, Indicateurs et rapports, Abonnement, Compte).
-  pro: { onglets: [["aujourdhui", "Aujourd'hui"], ["planning", "Planning"], ["biens", "Logements"], ["menages", "Ménages"], ["gestion", "Gestion"]],
+  pro: { onglets: [["aujourdhui", "Aujourd'hui"], ["planning", "Planning"], ["biens", "Logements"], ["menages", "Ménages"], ["carnet", "Carnet"], ["gestion", "Gestion"]],
     alias: { equipe: "gestion", rapports: "gestion", compte: "gestion" }, defaut: "aujourdhui", details: null,
-    regles: [[".entete-pro, .grille-raccourcis, #chiffres-pro, #pro-aujourdhui, #a-programmer", "aujourdhui"], ["#semaine-pro, #agenda-pro", "planning"],
+    regles: [["#carnet-logement", "carnet"], [".entete-pro, .grille-raccourcis, #chiffres-pro, #pro-aujourdhui, #a-programmer", "aujourdhui"], ["#semaine-pro, #agenda-pro", "planning"],
       ["#carte-biens, #liste-biens, #aucun-bien, .aide-ical, .outils-biens", "biens"], ["#pro-menages, #titre-menages", "menages"], ["#pro-rapports, #titre-rapports", "gestion"],
       ["#liste-invitations, #equipe", "gestion"],
       ["#abonnement-pro, [data-factures], .parrainage, .bloc-parrainage, #vitrine-pro", "gestion"], ["details:has(#form-profil)", "gestion"]] },
@@ -144,6 +144,8 @@ export function installerSousOnglets(vue, espace) {
     const cible = a && document.getElementById(a.getAttribute("href").slice(1));
     const nom = cible?.closest("[data-sous]:not([data-sous='tous'])")?.dataset.sous;
     if (nom && nom !== actif) choisir(nom);
+    // 02/01/2027 : l'adresse ne change pas (« #liste-biens » était lu comme une page inconnue et renvoyait à l'accueil du site).
+    if (cible) { e.preventDefault(); const plie = cible.closest("details"); if (plie) plie.open = true; requestAnimationFrame(() => cible.scrollIntoView({ behavior: "smooth", block: "start" })); }
   }, true);
   styles(g);
 }

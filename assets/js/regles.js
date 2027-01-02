@@ -118,6 +118,8 @@ export const REGLES = {
     { id: "t6", max: 100000, prixC: 59900, debut: 300, parLogementC: 100, grandCompte: true, inclus: ["0 % de frais de service", "Vue par logement", "Cleaneur attitré", "Facturation mensuelle groupée", "Import de tous vos logements", "Connexion à votre logiciel de gestion", "Interlocuteur dédié", "Garantie rotation"] },
   ],
   ABONNEMENT_PRO_SUR_DEVIS_LOGEMENTS: 100000,
+  // Option « Carnet du logement » (02/01/2027, Michael) : prix HT par logement et par mois, moins cher au-delà du seuil (carnet.js).
+  OPTION_CARNET: { parLogementC: 300, seuil: 40, auDelaC: 150 },
   // Offre « Conciergerie fondatrice » (24/11/2026), seule source de vérité (copie dans outils/base-offre-conciergerie.sql) :
   // inscription jusqu'au 31 janvier 2027 23 h 59 (Paris), sans limite de nombre ; 3 mois de la tranche gratuits et 0 % de frais de service
   // à partir de la PREMIÈRE INTERVENTION TERMINÉE ET VALIDÉE ; +1 mois (une seule fois, ajouté à la fin) si 3 Cleaneurs invités ont leur
@@ -688,6 +690,8 @@ export function etatOffreConciergerie({ inscritLe, debut = null, cleaneursBonus 
 export const tranchePour = (n, codePostal = "") => reglesDuLieu(codePostal).ABONNEMENTS_PRO.find(t => Math.max(1, n) <= t.max) || null;
 /** Prix mensuel HT d'une tranche pour n logements (centimes) : forfait de la tranche + prix par logement au-delà de son début. */
 export const prixAbonnementProC = (t, n) => t.prixC + (t.parLogementC ? t.parLogementC * Math.max(0, n - (t.debut || 0)) : 0);
+/** Option Carnet : prix mensuel HT (centimes) pour n logements. */
+export const prixOptionCarnetC = n => { const O = REGLES.OPTION_CARNET; return O.parLogementC * Math.min(n, O.seuil) + O.auDelaC * Math.max(0, n - O.seuil); };
 /** Abonnement réellement facturé pour un mois : jamais plus que les frais de service (8 %) qu'aurait coûté ce volume de ménages. */
 export const abonnementFactureC = (t, n, volumeMoisC, codePostal = "") => Math.min(prixAbonnementProC(t, n), Math.round((volumeMoisC || 0) * reglesDuLieu(codePostal).FRAIS_SERVICE_PRO_PCT / 100));
 /** Volume de ménages mensuel (centimes) à partir duquel l'abonnement coûte moins que les 8 % de frais (arrondi à l'euro supérieur). */

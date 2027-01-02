@@ -446,6 +446,42 @@ export async function archiveZip(liste, { titre, qui }) {
   return zipSync(fichiers, { level: 6 });
 }
 
+/** Archive ZIP à partir de fichiers déjà prêts : { "dossier/nom": octets }. */
+export async function zipFichiers(fichiers) { const { zipSync } = await import(FFLATE); return zipSync(fichiers, { level: 6 }); }
+
+/* ------------------------------------------------------------------ Carnet du logement : bilan annuel (02/01/2027, carnet.js) */
+/** b : résultat de bilanCarnet. Logo officiel non modifié. Aucune mention de ce qui est déductible. */
+export async function carnetPdf(b, { nom, societe = "", categories = {}, exemple = false }) {
+  const { doc, page: pg } = await nouveauDoc(`Carnet du logement ${b.annee} · ${nom}`);
+  const vert = [0.118, 0.478, 0.369], gris = [0.337, 0.424, 0.435], orange = [0.7, 0.25, 0.1], jour = d => new Date(`${String(d).slice(0, 10)}T12:00:00`).toLocaleDateString("fr-FR");
+  try { const logo = await doc.embedPng(await (await fetch(new URL("../img/logo-complet.png", import.meta.url))).arrayBuffer()), h = 78; pg.p.drawImage(logo, { x: 50, y: 733, width: logo.width * h / logo.height, height: h }); } catch { pg.p.drawText("Cleaneroo", { x: 50, y: 770, size: 20, font: pg.f.gras }); }
+  pg.droite("CARNET DU LOGEMENT", 545, 790, { taille: 9, gras: true }); pg.droite(`Bilan ${b.annee}`, 545, 763, { taille: 22, gras: true }); pg.droite(`Édité le ${dateFr(new Date())}`, 545, 746, { taille: 9 });
+  pg.y = 704; pg.trait(722);
+  if (exemple) { pg.texte("EXEMPLE FICTIF : logement, dates et montants inventés", { taille: 10, gras: true, couleur: orange }); pg.espace(10); }
+  pg.texte(nom, { taille: 18, gras: true });
+  const adresse = [b.bien.rue, [b.bien.codePostal, b.bien.ville].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  if (adresse || societe) pg.texte([adresse, societe].filter(Boolean).join(" · "), { taille: 9.5, couleur: gris });
+  pg.espace(12);
+  const chiffres = [[String(b.menages.length), "ménages terminés"], [String(b.incidents.length), "incidents notés"], [eur(b.totalC), "dépenses de l'année"], [String(b.manquants.length), "justificatifs manquants"]];
+  chiffres.forEach(([v, l], i) => { pg.p.drawText(propre(v), { x: 50 + i * 125, y: pg.y - 8, size: 17, font: pg.f.gras, color: lib.rgb(...vert) }); pg.p.drawText(propre(l), { x: 50 + i * 125, y: pg.y - 23, size: 8.5, font: pg.f.normal, color: lib.rgb(...gris) }); });
+  pg.y -= 52;
+  const titre = t => { pg.place(60); pg.espace(8); pg.texte(t, { taille: 13, gras: true, couleur: vert }); pg.espace(2); };
+  // Une ligne : libellé à gauche (retour à la ligne si besoin), montant ou état à droite, sur la même page.
+  const rangee = (texte, droite, { gras = false } = {}) => { pg.place(36); const y = pg.y; if (droite) pg.droite(droite, 545, y, { gras }); pg.texte(texte, { gras, largeur: 380 }); pg.trait(pg.y + 8); pg.espace(4); };
+  titre("Dépenses par catégorie");
+  b.parCategorie.forEach(c => rangee(`${categories[c.categorie] || c.categorie} (${c.pieces} ${c.pieces > 1 ? "pièces" : "pièce"})`, eur(c.montantC)));
+  rangee("Total", eur(b.totalC), { gras: true });
+  if (b.depenses.length) { titre("Détail des dépenses"); b.depenses.slice().reverse().forEach(d => rangee(`${jour(d.jour)} · ${d.libelle}${d.auto ? ` · facture ${d.numero}` : d.piece ? "" : " · JUSTIFICATIF MANQUANT"}`, eur(d.montantC))); }
+  titre("Incidents");
+  if (b.incidents.length) b.incidents.forEach(i => rangee(`${jour(i.date)} · ${i.texte}${i.montantC ? ` · coût noté ${eur(i.montantC)}` : ""}`, i.statut === "RESOLU" ? "Résolu" : "À régler")); else pg.texte("Aucun incident noté cette année.");
+  titre("Entretien à prévoir");
+  if (b.aPrevoir.length) b.aPrevoir.forEach(e => rangee(e.libelle, jour(e.jour))); else pg.texte("Aucun entretien prévu.");
+  pg.place(50); pg.espace(12);
+  pg.texte("Montants TTC. Le coût noté sur un incident n'est pas ajouté au total. Cleaneroo classe les pièces et ne donne pas de conseil fiscal : le caractère déductible d'une dépense est à valider par un expert-comptable. Ce document ne vaut pas facture.", { taille: 8, couleur: gris });
+  const pages = doc.getPages(); pages.forEach((p, k) => p.drawText(propre(`Cleaneroo · cleaneroo.fr · Page ${k + 1} / ${pages.length}`), { x: 50, y: 26, size: 8, font: pg.f.normal, color: lib.rgb(...gris) }));
+  return doc.save();
+}
+
 /* ------------------------------------------------------------------ Dossier pour l'assurance (dommage) */
 export async function dossierAssurancePdf({ litige, demande, client, cleaneur, photos = [] }) {
   const { doc, page: pg } = await nouveauDoc(`Dossier de déclaration ${demande?.reference || ""}`);

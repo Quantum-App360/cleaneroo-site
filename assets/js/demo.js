@@ -248,6 +248,11 @@ export function baseDemo(situation = "actif") {
       ...piecesAdminDemo()],
     cleaneurs_admin: cleanersAdminDemo(),
     periodes_fermees: [], factures: [], avis: [], messages: [], propositions,
+    // Option Carnet (02/01/2027) : verrouillée pour un compte tout juste inscrit ou en vérification, active ailleurs avec quelques lignes fictives.
+    carnet_options: vide || situation === "verification" ? [] : [{ client_id: ID, actif: true, active_le: jour(-10) }],
+    carnet_lignes: vide || situation === "verification" ? [] : biens.filter(b => b.espace_demo === "pro").slice(0, 2).flatMap((b, i) => [
+      { id: `demo-k${i}1`, client_id: ID, bien_id: b.id, genre: "depense", jour: `${new Date().getFullYear()}-01-01`, libelle: "Ampoules et piles", categorie: "produits", montant_c: 1890, justificatif: i ? "demo" : "", fait: false },
+      { id: `demo-k${i}2`, client_id: ID, bien_id: b.id, genre: "entretien", jour: jour(30 + i).slice(0, 10), libelle: "Faire entretenir la chaudière", categorie: "", montant_c: 0, justificatif: "", fait: false }]),
     // Hôtel de démonstration (16/12/2026) : 2 étages de 6 chambres et leur état du jour, pour le plan et l'étage en 3D
     unites: [1, 2].flatMap(e => Array.from({ length: 6 }, (_, i) => ({ id: `demo-u${e}${i + 1}`, client_id: ID, code: `${e}0${i + 1}`, niveau: String(e), actif: true, nature: "chambre" }))),
     unites_jour: [1, 2].flatMap(e => Array.from({ length: 6 }, (_, i) => ({ unite_id: `demo-u${e}${i + 1}`, client_id: ID, jour: new Date().toISOString().slice(0, 10),
@@ -476,6 +481,7 @@ export function clientDemo() {
     from: (table) => requete(table),
     rpc: async (nom, args) => {
       if (nom === "mon_profil") return { data: copie(P), error: null };
+      if (nom === "choisir_option_carnet") { const T = lireBase(); T.carnet_options = [{ client_id: ID, actif: !!args?.p_actif, active_le: new Date().toISOString() }]; sauver(T, "carnet_options"); return { data: "ok", error: null }; }
       if (nom === "ajouter_statut") { if (!P.statuts.includes(args?.s)) P.statuts.push(args?.s); P.espace = args?.s; sauverProfil(); return { data: "ok", error: null }; }
       if (["accepter_mission", "mes_propositions", "propositions_de", "accepter_proposition", "refuser_proposition", "retirer_proposition"].includes(nom))
         return { data: acceptationDemo(nom, args), error: null };

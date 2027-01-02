@@ -15,6 +15,7 @@ import { blocContrat } from "./dossier.js";
 import { blocAbonnementPro, brancherAbonnementPro, texteOffreConciergerieCourt } from "./abonnement-pro.js";
 import { blocEquipe } from "./equipe.js";
 import { installerSousOnglets } from "./sous-onglets.js";
+import { blocCarnet, loueSonLogement, effacerJustificatifs } from "./carnet.js";
 import { verrouillerPrestations } from "./prestations-cleaneur.js";
 import { verifierSiret, MESSAGES_SIRET, SIRET_REFUSE, ficheEntreprise } from "./siret-officiel.js";
 import { blocInvitationsPro, brancherInvitationsPro, blocCodeInvitation, brancherCodeInvitation } from "./invitations.js";
@@ -154,11 +155,11 @@ export async function pageCompte(vue, param) {
   const contenu = demande ? vitrineEspace(demande) + `<button type="button" class="bouton plein" data-ajouter-statut="${demande}" style="margin-top:14px">Ajouter cet espace à mon compte</button>`
     : onglet === "hotellerie" ? hubHotellerie(p) + ongletHotellerie(p, biens.filter(l => categorieBien(l) === "logement"), demandes) + blocVitrine(p) + `<details class="carte" style="margin-top:14px"><summary>Mes informations</summary>${formulaireProfil(p, false)}</details>`
     : onglet === "entreprise" ? ongletEntreprise(p, biens, demandes) + blocVitrine(p) + `<details class="carte" style="margin-top:14px"><summary>Mes informations</summary>${formulaireProfil(p, false)}</details>`
-    : onglet === "pro" ? ongletPro(p, biens.filter(l => categorieBien(l) === "logement"), false, demandes) + `<h2 class="titre-section">${icone("paiement", { tuile: true })}${tr("Mon abonnement")}</h2>${blocAbonnementPro(p, biens)}` + blocInvitationsPro() + blocVitrine(p)
+    : onglet === "pro" ? ongletPro(p, biens.filter(l => categorieBien(l) === "logement"), false, demandes) + `<div id="carnet-logement"></div><h2 class="titre-section">${icone("paiement", { tuile: true })}${tr("Mon abonnement")}</h2>${blocAbonnementPro(p, biens)}` + blocInvitationsPro() + blocVitrine(p)
       + `<details class="carte" style="margin-top:14px"><summary>Mes informations</summary>${formulaireProfil(p, false)}</details>`
     : onglet === "cleaneur" ? ongletCleaneur(p, docs, { dossier: cleaneur ? blocDossier(p, docs) : "", profil: cleaneur ? formulaireProfil(p, true) : "" }) + (cleaneur ? blocCodeInvitation() : "")
       + (cleaneur && (p.societe_equipe || (p.societe && p.siret_societe)) ? blocVitrine(p) : "")
-    : ongletParticulier(p, biens, demandes) + formulaireProfil(p, false);
+    : ongletParticulier(p, biens, demandes) + formulaireProfil(p, false) + (loueSonLogement(biens, demandes) ? `<div id="carnet-logement"></div>` : "");
   const etiquette = admin ? ROLES.admin : statuts.map(x => NOMS_STATUTS[x][0]).join(" · ");
   const manquants = admin ? [] : ["particulier", "entreprise", "pro", "hotellerie", "cleaneur"].filter(x => !statuts.includes(x));
   vue.innerHTML = `<section class="bloc"><div class="etroit large-compte">
@@ -201,6 +202,8 @@ export async function pageCompte(vue, param) {
   // Jauge d'ouverture du secteur (26/12/2026) : Cleaner et particulier, tant que les réservations ne sont pas ouvertes partout.
   if (vue.querySelector("#jauge-secteur") && p?.code_postal) import("./jauge-secteur.js").then(m => m.blocJauge(vue.querySelector("#jauge-secteur"), p.code_postal, { cleaner: onglet === "cleaneur" })).catch(() => null);
   if (vue.querySelector("#renfort-saison")) import("./renfort-saison.js").then(m => m.blocRenfortSaison(vue.querySelector("#renfort-saison"), p)).catch(() => null);
+  // Option « Carnet du logement » (02/01/2027)
+  if (vue.querySelector("#carnet-logement")) blocCarnet(vue.querySelector("#carnet-logement"), { biens: biens.filter(l => categorieBien(l) === "logement"), demandes, nomBien: nomDuBien, societe: p.societe || "" }).catch(() => null);
   blocEquipe(vue.querySelector("#equipe"), onglet === "pro", biens);   // Équipe et propriétaires   // onglet « Factures » de l'espace
   document.body.classList.remove("salarie");
   // Arrivée depuis « Inscrire ma société de nettoyage » (orientation.js) : rubrique « Mon compte », bloc « Ma société » ouvert.
@@ -265,6 +268,7 @@ export async function pageCompte(vue, param) {
     champSuppr.oninput = () => { boutonSuppr.disabled = champSuppr.value.trim() !== "SUPPRIMER"; };
     boutonSuppr.onclick = async () => {
       boutonSuppr.disabled = true;
+      await effacerJustificatifs().catch(() => null);   // pièces du Carnet
       const { data } = await supabase.rpc("supprimer_mon_compte", { p_confirmation: champSuppr.value.trim() });
       if (data !== "ok") { boutonSuppr.disabled = false; vue.querySelector("#erreur-suppression").textContent = tr(data === "admin" ? "Un compte d'administration ne peut pas être supprimé ici." : "Le service est momentanément indisponible. Réessayez dans quelques minutes."); return; }
       await deconnecter().catch(() => null); majLienCompte(); location.hash = "#/"; alert(tr("Votre compte a été supprimé."));
