@@ -29,7 +29,7 @@ import { blocFavori } from "./favoris.js";
 import { blocModifier, blocReportPass, boutonBon, brancherBons, blocConstat } from "./demande-actions.js";
 import { blocSupplementClient } from "./supplement.js";
 import { blocPaiement } from "./paiement.js";
-import { CONDITIONS, CONFIDENTIALITE, MENTIONS, texteLegal, GESTION_AVIS } from "./legal.js";
+import { CONDITIONS, CONFIDENTIALITE, MENTIONS, texteLegal, majTexte, GESTION_AVIS } from "./legal.js";
 import { pageQuiSommesNous } from "./qui-sommes-nous.js";
 import { pageDesignSystem, brancherDesignSystem } from "./design-system.js";
 import { pageAccueilLT, brancherAccueilLT, chargerFeuilleLT, enrichirEspaceLT, enrichirEspaceProLT, suiteAccueilLT, brancherSuiteAccueilLT, friseLancementAccueil, finaleAccueil } from "./accueil-lt.js";
@@ -599,10 +599,10 @@ function pageDevenir() {
 const pageTexte = (titre, html) => `<section class="bloc"><div class="etroit"><h1>${titre}</h1><div class="trait-corail"></div>${html}</div></section>`;
 
 /** Pages légales : textes de legal.js (site et appli identiques, 4 langues). */
-const pageLegale = (titre, liste, numeros = true) => pageTexte(titre, liste.map(([t, x], i) =>
+const pageLegale = (titre, liste, numeros = true, maj = "") => pageTexte(titre, (maj ? `<p class="petit muet">${esc(majTexte(maj))}</p>` : "") + liste.map(([t, x], i) =>
   `<h3 style="margin:22px 0 6px">${numeros ? `${i + 1}. ` : ""}${esc(tr(t))}</h3><p style="margin:0">${esc(texteLegal(x))}</p>`).join(""));
-function pageConfidentialite() { return pageLegale("Confidentialité", CONFIDENTIALITE); }
-function pageConditions() { return pageLegale("Conditions générales", CONDITIONS); }
+function pageConfidentialite() { return pageLegale("Confidentialité", CONFIDENTIALITE, true, "confidentialite"); }
+function pageConditions() { return pageLegale("Conditions générales", CONDITIONS, true, "conditions"); }
 function pageMentions() { return pageLegale("Mentions légales", MENTIONS, false); }
 function pageGestionAvis() { return pageLegale("Comment nous gérons les avis", GESTION_AVIS, false); }
 

@@ -39,6 +39,10 @@ begin
   delete from public.demandes_support where cree_le < now() - interval '3 years'; get diagnostics c = row_count; n := n || jsonb_build_object('support', c);
   delete from public.inscriptions where cree_le < now() - interval '3 years'; get diagnostics c = row_count; n := n || jsonb_build_object('inscriptions', c);
 
+  -- Carnet du logement (02/01/2027) : pièces qui ne sont plus liées à aucune ligne (ligne retirée, compte supprimé).
+  fichiers := fichiers || coalesce((select jsonb_agg(jsonb_build_object('b', o.bucket_id, 'c', o.name)) from storage.objects o
+    where o.bucket_id = 'carnet-justificatifs' and o.created_at < now() - interval '1 day'
+      and not exists (select 1 from public.carnet_lignes l where l.justificatif = o.name)), '[]');
   return jsonb_build_object('lignes', n, 'fichiers', fichiers);
 end $$;
 revoke all on function public.purge_donnees() from public, anon, authenticated;

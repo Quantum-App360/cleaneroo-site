@@ -15,3 +15,6 @@ Rappels essentiels pour ce dépôt :
 - Après une modification : `VERSION` dans `outils/generer_pages.py`, `python3 outils/generer_pages.py`, tous les tests de `tests.html` réussis, puis envoyer sur `main`.
 - **Apprendre des failles** (demande de Michael, 26/12/2026) : lire `assets/data/controle/apprentissage.json` avant de travailler et appliquer
   ses règles ; après chaque panne ou défaut corrigé, y ajouter la leçon (cause, règle, prévention) et, si possible, un test dans `tests.html`.
+- **Textes juridiques toujours à jour** (demande de Michael, 02/01/2027) : toute nouveauté qui touche des données, un prix, une option, un
+  prestataire ou une durée met à jour, dans le même enregistrement, `assets/js/legal.js` (4 langues, date `MAJ_TEXTES`) et le document
+  « Registre des activités de traitement de Cleaneroo ». Vérifier que chaque durée annoncée est vraiment appliquée en base.

@@ -96,3 +96,10 @@ Mise à jour : 4 décembre 2026, parties 1 à 4 faites (SQL de la partie 4 à ex
 - Onglet « Carnet » (`assets/js/carnet.js`) : espace Conciergerie ou SCI, et compte Particulier qui loue. Prix : `REGLES.OPTION_CARNET`.
 - Base `outils/base-carnet-logement.sql` installée le 02/01/2027 à la demande de Michael et essayée (droits, dépôt de pièces, arrêt de l'option) : activation ouverte.
 - Rien n'est débité : la facturation de l'option reste à construire avec l'ouverture des paiements. À reporter dans les applis.
+
+# Textes juridiques (2 janvier 2027)
+
+- Mis à jour : conditions (option Carnet, données confiées par les professionnels) et confidentialité (Carnet, CESU/TESE, Mode Voyage, sauvegarde chiffrée
+  chez Google gardée 30 jours, prestataires, invitations Ambassadeur). Date affichée en haut des pages : `MAJ_TEXTES` (`legal.js`).
+- À reporter dans l'appli (`Legal.kt`). À faire relire par l'avocate. Article « Parrainage » : en attente de sa validation, pas encore publié.
+- `purge_donnees()` efface aussi les justificatifs du Carnet qui ne sont plus liés à une ligne (ligne retirée, compte supprimé).
